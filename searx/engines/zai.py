@@ -92,11 +92,9 @@ _SEARCH_ENGINES = (
 )
 
 
-def setup(engine_data: dict[str, t.Any]):
+def setup(_engine_settings: dict[str, t.Any]):
     if not api_key:
-        raise ValueError(
-            "missing api key (billed API -- create one at https://open.bigmodel.cn or https://z.ai)"
-        )
+        raise ValueError("missing api key (billed API -- create one at https://open.bigmodel.cn or https://z.ai)")
     if not 1 <= results_per_page <= 50:
         raise ValueError("results_per_page must be between 1 and 50")
     if search_engine not in _SEARCH_ENGINES:
@@ -152,9 +150,7 @@ def response(resp: "SXNG_Response") -> EngineResults:
     # a 200-shaped body ({"error": {"code", "message"}})
     if isinstance(json_resp.get("error"), dict):
         err = json_resp["error"]
-        raise SearxEngineAPIException(
-            f"Z.ai: {err.get('code') or 'error'} {err.get('message') or ''}".rstrip()
-        )
+        raise SearxEngineAPIException(f"Z.ai: {err.get('code') or 'error'} {err.get('message') or ''}".rstrip())
 
     for item in json_resp.get("search_result") or []:
         url = item.get("link")

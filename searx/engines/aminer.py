@@ -92,11 +92,9 @@ ERROR_HINTS = {
 }
 
 
-def setup(engine_data: dict[str, t.Any]) -> bool:
+def setup(_engine_settings: dict[str, t.Any]) -> bool:
     if not api_key:
-        raise ValueError(
-            "missing api key -- the Authorization token from the AMiner console"
-        )
+        raise ValueError("missing api key -- the Authorization token from the AMiner console")
     if aminer_categ not in LANES:
         raise ValueError(f"aminer_categ '{aminer_categ}' is not supported (one of: {', '.join(LANES)})")
     if aminer_categ == "paper_pro":

@@ -58,11 +58,9 @@ time_range_dict = {"day": 1, "week": 7, "month": 30, "year": 365}
 """``time_range`` rides the query syntax's ``after:`` operator (UTC date)."""
 
 
-def setup(engine_data: dict[str, t.Any]):
+def setup(_engine_settings: dict[str, t.Any]):
     if not api_key:
-        raise ValueError(
-            "missing api key (billed API -- create one on the DeepSeek platform)"
-        )
+        raise ValueError("missing api key (billed API -- create one on the DeepSeek platform)")
     if not 1 <= results_per_page <= 50:
         raise ValueError("results_per_page must be between 1 and 50")
 
@@ -112,9 +110,7 @@ def response(resp: "SXNG_Response") -> EngineResults:
     # a 200-shaped body
     if isinstance(json_resp.get("error"), dict):
         err = json_resp["error"]
-        raise SearxEngineAPIException(
-            f"DeepSeek: {err.get('type') or 'error'} {err.get('message') or ''}".rstrip()
-        )
+        raise SearxEngineAPIException(f"DeepSeek: {err.get('type') or 'error'} {err.get('message') or ''}".rstrip())
 
     for item in json_resp.get("results") or []:
         url = item.get("url")

@@ -83,7 +83,7 @@ time_range_dict = {
 }
 
 
-def setup(engine_data: dict[str, t.Any]):
+def setup(_engine_settings: dict[str, t.Any]):
     if not api_key:
         raise ValueError("missing api key (billed API -- create one at https://open.bocha.cn)")
     if not 1 <= results_per_page <= 50:
