@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { EmptyState } from "@hezhijie0327/zjdesign";
 import { Cookie, ExternalLink, Key, Link as LinkIcon, RefreshCw, Trash2 } from "lucide-react";
 import { ClickToCopy } from "@/components/CopyButton.tsx";
 import { Link } from "@/components/Link.tsx";
-import { PaperEmpty } from "@/components/PaperEmpty.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { OUTLINE_PILL } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
@@ -42,7 +42,7 @@ export function CookieTab({ data, form }: { data: PreferencesPageData; form: Pre
           </table>
         </div>
       ) : (
-        <PaperEmpty className="py-4" icon={Cookie} line={t("no_cookies")} title={t("no_cookies")} />
+        <EmptyState className="py-4" icon={<Cookie />} line={t("no_cookies")} title={t("no_cookies")} />
       )}
 
       <SectionLabel label={t("cookie_group_share")} />

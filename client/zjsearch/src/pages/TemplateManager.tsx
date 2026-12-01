@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { EmptyState } from "@hezhijie0327/zjdesign";
 import { Check, FileText, Pencil, Plus, Presentation, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
-import { PaperEmpty } from "@/components/PaperEmpty.tsx";
 import { Card, SectionLabel } from "@/components/SettingParts.tsx";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
 import {
@@ -336,14 +336,14 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
           templates.length === 0 ? (
             // the ONE empty-state language: the torn note with icon + title
             // + guidance, inside the card's own frame
-            <PaperEmpty
+            <EmptyState
               className="py-4"
-              icon={KNOWLEDGE_KIND_ICONS.templates}
+              icon={<KNOWLEDGE_KIND_ICONS.templates />}
               line={t("template_none_line")}
               title={t("knowledge_kind_empty")}
             />
           ) : (
-            <PaperEmpty className="py-4" icon={Search} line={t("no_results_found")} title={t("no_results_found")} />
+            <EmptyState className="py-4" icon={<Search />} line={t("no_results_found")} title={t("no_results_found")} />
           )
         ) : (
           shown.map((template) => {

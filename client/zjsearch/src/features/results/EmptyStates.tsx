@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { EmptyState } from "@hezhijie0327/zjdesign";
 import { ChevronLeft, Info, RefreshCw, Search, SearchX } from "lucide-react";
-import { PaperEmpty } from "@/components/PaperEmpty.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { CHIP_ACCENT_SOFT, PAPER_STRIP } from "@/lib/styles.ts";
 import type { SearchPageData } from "@/lib/types.ts";
@@ -31,9 +31,9 @@ export function NoResults({
     );
   }
   return (
-    <PaperEmpty
+    <EmptyState
       hint={firstPage ? t("try_other_query") : undefined}
-      icon={SearchX}
+      icon={<SearchX />}
       line={firstPage ? t("no_results_found") : t("go_previous_page")}
       title={firstPage ? t("sorry") : t("no_more_results")}
     >
@@ -56,7 +56,7 @@ export function NoResults({
           {t("previous_page")}
         </button>
       ) : null}
-    </PaperEmpty>
+    </EmptyState>
   );
 }
 

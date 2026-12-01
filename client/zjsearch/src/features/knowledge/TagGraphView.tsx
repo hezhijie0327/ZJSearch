@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { EmptyState } from "@hezhijie0327/zjdesign";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PaperEmpty } from "@/components/PaperEmpty.tsx";
 import { PanelSearch } from "@/features/knowledge/PanelSearch.tsx";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
 import { formatDate } from "@/lib/format.ts";
@@ -733,9 +733,9 @@ export function TagGraphView({
       ) : graph.nodes.length === 0 ? (
         // the ONE empty-state language (the AGENTS.md contract): icon disc
         // + title + guidance on the torn note -- not a bare paragraph
-        <PaperEmpty
+        <EmptyState
           className="mt-3"
-          icon={KNOWLEDGE_KIND_ICONS.graph}
+          icon={<KNOWLEDGE_KIND_ICONS.graph />}
           line={t("knowledge_graph_empty_line")}
           title={t("knowledge_graph_empty")}
         />

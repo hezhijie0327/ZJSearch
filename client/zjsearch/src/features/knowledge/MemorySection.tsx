@@ -7,10 +7,10 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
+import { EmptyState } from "@hezhijie0327/zjdesign";
 import { Check, MemoryStick, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
-import { PaperEmpty } from "@/components/PaperEmpty.tsx";
 import { Card } from "@/components/SettingParts.tsx";
 import { META_CHIP } from "@/features/knowledge/rowParts.tsx";
 import { formatDate } from "@/lib/format.ts";
@@ -84,9 +84,9 @@ export function MemorySection({
         ) : null}
       </div>
       {memories.length === 0 ? (
-        <PaperEmpty
+        <EmptyState
           className="py-6"
-          icon={MemoryStick}
+          icon={<MemoryStick />}
           line={t("knowledge_memory_empty_line")}
           title={t("knowledge_kind_empty")}
         />

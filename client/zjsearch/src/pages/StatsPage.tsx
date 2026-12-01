@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { EmptyState } from "@hezhijie0327/zjdesign";
 import { ChartColumn, ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "@/components/Link.tsx";
 import { Meter } from "@/components/Meter.tsx";
-import { PaperEmpty } from "@/components/PaperEmpty.tsx";
 import { Card, SectionLabel } from "@/components/SettingParts.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { SortHeader } from "@/components/SortHeader.tsx";
@@ -163,7 +163,7 @@ export function StatsPage({ data, embedded = false }: { data: StatsPageData; emb
         ) : null}
 
         {engines.length === 0 ? (
-          <PaperEmpty icon={ChartColumn} line={t("no_data_available")} title={t("no_results_found")} />
+          <EmptyState icon={<ChartColumn />} line={t("no_data_available")} title={t("no_results_found")} />
         ) : (
           <Card>
             <SectionLabel label={t("stats_engines_n", { n: String(engines.length) })} />

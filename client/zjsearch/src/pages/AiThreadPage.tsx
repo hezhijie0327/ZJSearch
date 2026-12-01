@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { AutoGrowTextarea } from "@hezhijie0327/zjdesign";
+import { AutoGrowTextarea, EmptyState } from "@hezhijie0327/zjdesign";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { MessageCircleQuestion, Zap } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { BootRunBody } from "@/components/BootGhosts.tsx";
 import { HelpModal } from "@/components/HelpModal.tsx";
-import { PaperEmpty } from "@/components/PaperEmpty.tsx";
 import { SubmitCircle } from "@/components/SearchBox.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
@@ -410,10 +409,10 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
           // the empty-state contract: the notice sits on the family paper
           // ground (torn note + two tape corners via PaperEmpty) — the one
           // gold PAPER_STRIP, same action language as the 404
-          <PaperEmpty
+          <EmptyState
             className="mt-24"
-            headingTag="h1"
-            icon={MessageCircleQuestion}
+            heading="h1"
+            icon={<MessageCircleQuestion />}
             line={t("knowledge_thread_not_found_hint")}
             title={t("knowledge_thread_not_found")}
           >
@@ -426,7 +425,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
             >
               {t("back_to_search")}
             </button>
-          </PaperEmpty>
+          </EmptyState>
         ) : null}
       </main>
       {renderHelp ? (

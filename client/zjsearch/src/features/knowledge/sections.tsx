@@ -7,12 +7,12 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
+import { EmptyState } from "@hezhijie0327/zjdesign";
 import type { LucideIcon } from "lucide-react";
 import { Check, FileDown, FileText, Globe, Search, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { Link } from "@/components/Link.tsx";
-import { PaperEmpty } from "@/components/PaperEmpty.tsx";
 import { Card, SectionLabel } from "@/components/SettingParts.tsx";
 import { KNOWLEDGE_KIND_ICONS, META_CHIP, RowActions } from "@/features/knowledge/rowParts.tsx";
 import { useHostFavicon } from "@/lib/favicons.ts";
@@ -120,7 +120,7 @@ export function ThreadRows({
   const shown = reportsOnly ? threads.filter((thread) => thread.reports > 0) : threads;
   if (threads.length === 0) {
     return (
-      <PaperEmpty icon={KNOWLEDGE_KIND_ICONS.run} line={t("knowledge_empty_hint")} title={t("knowledge_empty")}>
+      <EmptyState icon={<KNOWLEDGE_KIND_ICONS.run />} line={t("knowledge_empty_hint")} title={t("knowledge_empty")}>
         {onHome ? (
           <button className={CHIP_SOLID} onClick={onHome} type="button">
             {t("back_to_search")}
@@ -130,7 +130,7 @@ export function ThreadRows({
             {t("back_to_search")}
           </Link>
         )}
-      </PaperEmpty>
+      </EmptyState>
     );
   }
   return (
@@ -152,9 +152,9 @@ export function ThreadRows({
         // the report filter emptied the list (threads exist, none carries a
         // report) -- the same paper empty, the filter chip above stays so
         // the user can toggle it off
-        <PaperEmpty
+        <EmptyState
           className="py-4"
-          icon={FileText}
+          icon={<FileText />}
           line={t("knowledge_reports_filter_empty")}
           title={t("no_results_found")}
         />
@@ -339,7 +339,7 @@ export function SearchResults({
     return <BootRowsCard rows={4} />;
   }
   if (groups.size === 0) {
-    return <PaperEmpty icon={Search} line={t("knowledge_no_match_line")} title={t("knowledge_thread_no_match")} />;
+    return <EmptyState icon={<Search />} line={t("knowledge_no_match_line")} title={t("knowledge_thread_no_match")} />;
   }
   return (
     <div className="space-y-6">
@@ -401,7 +401,7 @@ export function SearchResults({
 export function KindItemRows({
   items,
   label,
-  emptyIcon,
+  emptyIcon: EmptyIcon,
   emptyLine,
   onOpenInspector,
   onOpenThread,
@@ -421,8 +421,8 @@ export function KindItemRows({
   const t = useT();
   if (items.length === 0) {
     return (
-      <PaperEmpty
-        icon={emptyIcon}
+      <EmptyState
+        icon={<EmptyIcon />}
         line={emptyLine ?? t("knowledge_kind_empty_line")}
         title={t("knowledge_kind_empty")}
       />
