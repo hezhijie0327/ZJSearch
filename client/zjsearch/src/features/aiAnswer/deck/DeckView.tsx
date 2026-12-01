@@ -33,10 +33,10 @@
  * per-page pagination).
  */
 
-import { fitVisibleSlides, observeLateContent } from "@hezhijie0327/zjdesign/deck";
+import { useDeckPlayer } from "@hezhijie0327/zjdesign/deck";
 import { type PrintSource, printDocument } from "@hezhijie0327/zjdesign/print";
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Printer, StickyNote } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
 import { HOST_CSS } from "@/features/aiAnswer/deck/deckStyles.ts";
@@ -130,15 +130,6 @@ export function DeckView({ outline, sections, meta, onCite, settled, fileTag }: 
     const knownNs = new Set(meta.map((source) => source.n).filter((n): n is number => Number.isInteger(n)));
     return buildCitationMap(texts, knownNs.size > 0 ? knownNs : undefined);
   }, [outline.sections, sections, meta]);
-  const [mode, setMode] = useState<"paged" | "stacked">("paged");
-  const [active, setActive] = useState(0);
-  const [showNotes, setShowNotes] = useState(false);
-  // Dual-track fullscreen: the native Fullscreen API can be half-broken
-  // in webview/preview environments (the DOM state
-  // flips but the view never expands, events never dispatch); a rejected
-  // promise or an unavailable API falls back to pseudo-fullscreen
-  const [nativeFs, setNativeFs] = useState(false);
-  const [pseudoFs, setPseudoFs] = useState(false);
   const [css, setCss] = useState("");
   const [partsHtml, setPartsHtml] = useState<DeckPartHtml[]>([]);
   const [failed, setFailed] = useState(false);
@@ -146,7 +137,6 @@ export function DeckView({ outline, sections, meta, onCite, settled, fileTag }: 
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const touchX = useRef<number | null>(null);
   // Compile cache (key → source text + artifact): a settled section's
   // slides never recompile while unchanged
   const compileCache = useRef(new Map<string, { src: string; html: string }>());
@@ -234,56 +224,31 @@ export function DeckView({ outline, sections, meta, onCite, settled, fileTag }: 
   const slides = useMemo(() => partsHtml.flatMap((part) => splitSlides(part.html)), [partsHtml]);
   const total = slides.length;
 
-  // Functional update: rapid clicks / multiple same-frame events never
-  // compute from a stale `active`
-  const goTo = useCallback(
-    (next: number | ((prev: number) => number)) => {
-      setActive((prev) => {
-        const target = typeof next === "function" ? next(prev) : next;
-        return Math.max(0, Math.min(total - 1, target));
-      });
+  // The player state machine lives in the package (DESIGN.md §5.2): mode,
+  // page turns, fullscreen dual track, keyboard, touch swipes and the
+  // hidden/aria/fit pass over the resident canvases.
+  const {
+    mode,
+    setMode,
+    active,
+    goTo,
+    showNotes,
+    setShowNotes,
+    fullscreen,
+    toggleFullscreen,
+    onTouchStart,
+    onTouchEnd,
+  } = useDeckPlayer({
+    total,
+    rootRef,
+    stageRef,
+    canvasRef,
+    contentKey: partsHtml,
+    labels: {
+      slide: t("deck_slide"),
+      slideN: (m, n) => t("deck_slide_n", { n: String(n), m: String(m) }),
     },
-    [total],
-  );
-
-  // Page turn = toggling hidden per section across the FULL DOM (print and
-  // preview need every page resident in the document);
-  // display:none ↔ block replays the CSS page-turn animation on its own.
-  // Visible sections get their aria semantics in place.
-  // After the toggle, run the overflow fit on the newly visible page
-  // (display:none pages have no measurable size -- measured on arrival).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: explicit partsHtml dependency -- hidden + aria must replay once the compiled artifact reaches the DOM
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) {
-      return;
-    }
-    canvas.querySelectorAll("section").forEach((section, index) => {
-      const isActive = mode === "paged" && index === active;
-      section.toggleAttribute("data-slide-hidden", mode === "paged" && index !== active);
-      if (isActive) {
-        section.setAttribute("role", "group");
-        section.setAttribute("aria-roledescription", t("deck_slide"));
-        section.setAttribute("aria-label", t("deck_slide_n", { n: String(index + 1), m: String(total) }));
-      } else {
-        section.removeAttribute("role");
-        section.removeAttribute("aria-roledescription");
-        section.removeAttribute("aria-label");
-      }
-    });
-    fitVisibleSlides(canvas);
-  }, [mode, active, partsHtml, total, t]);
-
-  // Late content (mermaid svg replacing a placeholder, images loading)
-  // triggers an overflow remeasure -- after a chart renders, its page may
-  // go from "fits" to "overflows"
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) {
-      return;
-    }
-    return observeLateContent(canvas);
-  }, []);
+  });
 
   // Mermaid placeholder containers (compile output): mount MermaidBlock
   // onto each for lazy rendering -- the renderer brings its own
@@ -324,118 +289,6 @@ export function DeckView({ outline, sections, meta, onCite, settled, fileTag }: 
     [],
   );
 
-  // Native fullscreen state sync (Esc / system gesture exits must also
-  // land the button state)
-  useEffect(() => {
-    const onFullscreenChange = () => setNativeFs(document.fullscreenElement === rootRef.current);
-    document.addEventListener("fullscreenchange", onFullscreenChange);
-    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
-  }, []);
-
-  // Pseudo-fullscreen exit: Esc (native fullscreen's Esc is the browser's
-  // own business)
-  useEffect(() => {
-    if (!pseudoFs) {
-      return;
-    }
-    const onEsc = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setPseudoFs(false);
-      }
-    };
-    window.addEventListener("keydown", onEsc);
-    return () => window.removeEventListener("keydown", onEsc);
-  }, [pseudoFs]);
-
-  // Continuous mode: the stage height = the canvas's post-scale actual
-  // height (transform takes no part in layout)
-  useEffect(() => {
-    if (mode !== "stacked") {
-      return;
-    }
-    const stage = stageRef.current;
-    const canvas = canvasRef.current;
-    if (!stage || !canvas) {
-      return;
-    }
-    const sync = () => {
-      stage.style.height = `${canvas.getBoundingClientRect().height}px`;
-    };
-    sync();
-    const observer = new ResizeObserver(sync);
-    observer.observe(canvas);
-    return () => {
-      observer.disconnect();
-      stage.style.height = "";
-    };
-  }, [mode]);
-
-  const onKey = useCallback(
-    (event: { key: string; preventDefault: () => void; target: EventTarget | null }) => {
-      const target = event.target;
-      if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable]")) {
-        return;
-      }
-      switch (event.key) {
-        case "ArrowRight":
-        case "PageDown":
-          event.preventDefault();
-          goTo((prev) => prev + 1);
-          break;
-        case "ArrowLeft":
-        case "PageUp":
-          event.preventDefault();
-          goTo((prev) => prev - 1);
-          break;
-        case "Home":
-          event.preventDefault();
-          goTo(0);
-          break;
-        case "End":
-          event.preventDefault();
-          goTo(total - 1);
-          break;
-        default:
-          break;
-      }
-    },
-    [goTo, total],
-  );
-
-  // Paged mode: window-level keyboard page turns
-  useEffect(() => {
-    if (mode !== "paged") {
-      return;
-    }
-    const listener = (event: KeyboardEvent) => onKey(event);
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
-  }, [mode, onKey]);
-
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      // Optimistic flip: environments where fullscreenchange never
-      // dispatches must still land the button state
-      setNativeFs(false);
-      void document.exitFullscreen().catch(() => {});
-      return;
-    }
-    if (pseudoFs) {
-      setPseudoFs(false);
-      return;
-    }
-    const el = rootRef.current;
-    if (el?.requestFullscreen && document.fullscreenEnabled) {
-      el.requestFullscreen().then(
-        () => setNativeFs(true),
-        () => setPseudoFs(true),
-      );
-    } else {
-      setPseudoFs(true);
-    }
-  };
-
-  const fullscreen = nativeFs || pseudoFs;
   const current = slides[active];
 
   // Compiler unavailable (a lazy chunk-404-grade accident): degrade to the
@@ -525,24 +378,7 @@ export function DeckView({ outline, sections, meta, onCite, settled, fileTag }: 
           hidden per section through the effect); part containers carry the
           marpit class -- the theme scoping selector div.marpit > section
           holds per container */}
-      <div
-        className="deck-stage"
-        onTouchEnd={(event) => {
-          const start = touchX.current;
-          touchX.current = null;
-          if (start === null || mode !== "paged") {
-            return;
-          }
-          const dx = (event.changedTouches[0]?.clientX ?? start) - start;
-          if (Math.abs(dx) > 48) {
-            goTo((prev) => prev + (dx < 0 ? 1 : -1));
-          }
-        }}
-        onTouchStart={(event) => {
-          touchX.current = event.touches[0]?.clientX ?? null;
-        }}
-        ref={stageRef}
-      >
+      <div className="deck-stage" onTouchEnd={onTouchEnd} onTouchStart={onTouchStart} ref={stageRef}>
         {/* The citation chip's delegation container: citeToLinks' #ref-n
             anchors are focusable in their own right and
             Enter-reachable (click events join the citation-locate chain
