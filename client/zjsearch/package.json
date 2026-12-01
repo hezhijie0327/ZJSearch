@@ -50,7 +50,7 @@
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
     "unist-util-visit": "^5.2.0",
-    "@hezhijie0327/zjdesign": "link:../../../ZJDesign"
+    "@hezhijie0327/zjdesign": "latest"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
@@ -77,13 +77,5 @@
       "biome check --write --no-errors-on-unmatched"
     ]
   },
-  "packageManager": "pnpm@12.5.1",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "workerd",
-      "sharp",
-      "@tailwindcss/oxide"
-    ]
-  }
+  "packageManager": "pnpm@12.5.1"
 }
