@@ -25,6 +25,6 @@
 @import "./map.css";
 
 /* Fragment classes live in the package's shipped JS — scan its dist too. */
-@source "../node_modules/@hezhijie0327/zjdesign/dist";
+@source "../../node_modules/@hezhijie0327/zjdesign/dist";
 
 @custom-variant dark (&:where(.dark, .dark *));
