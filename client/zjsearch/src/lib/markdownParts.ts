@@ -6,13 +6,13 @@
 // prompt-grammar contract (DESIGN.md §5.1) is unchanged.
 
 export {
-  MD,
-  SHARED_REMARK,
   holdBackTail,
   inlineMdHtml,
+  MD,
   normalizeEmphasis,
   remarkCallouts,
   remarkHtmlFallback,
   remarkMark,
+  SHARED_REMARK,
   sharedRemarkWithMath,
 } from "@hezhijie0327/zjdesign/markdown";
