@@ -1,3 +1,6 @@
+packages:
+  - "."
+
 minimumReleaseAge: 0
 
 # 依赖版本覆盖（与 ZJBlog ff3fa11 同款）：
