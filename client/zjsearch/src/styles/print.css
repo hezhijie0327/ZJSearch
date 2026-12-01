@@ -1,69 +1,16 @@
 /* SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0 */
 
-/** The print / Save-as-PDF face of the theme (the AI report's engine is
-    the browser's own dialog — no jsPDF, no CJK font embedding): the
-    design language on paper.  PAPER IS ALWAYS THE LIGHT THEME — a white
-    ground and the warm light palette — but every value stays the theme's
-    own: the color tokens are @property-registered <color>s whose
-    registered initial-value IS the light palette, so neutralizing the
-    dark/black overrides with `initial` restores them from the one source
-    of truth (tokens.css) with no hex duplication to drift (a browser
-    without @property prints plain black-on-white instead — readable,
-    just unaccented).  Interactive chrome disappears, clamped content
-    expands, Collapse panels print open, and the wordmark stays.  A
-    `.zjs-print-hide` hook marks the components that must never print
-    (floating pills, overlays, export chips); the structural selectors
-    below cover the rest. */
+/** The print / Save-as-PDF CONTENT rules of the theme — the pipeline face
+    (the injected document #zjs-print-view-root, its preview face, the
+    light-theme token force, the @page margins, the close chip) lives in
+    the package (@hezhijie0327/zjdesign print.css + print.ts, family
+    contract DESIGN.md §5.3).  This file carries what the CLONE needs on
+    the paper: chrome hiding, clamps expanding, the .zjs-print-sheet
+    editorial rhythm, link reveals.  A `.zjs-print-hide` hook marks the
+    components that must never print (floating pills, overlays, export
+    chips). */
 
 @media print {
-  /* ── palette: paper is always the LIGHT theme ─────────────────────
-     the dark/black token overrides neutralize on paper: `initial` on a
-     registered custom property computes to its registered initial-value,
-     which tokens.css pins to the light palette.  The one deliberate
-     exception is --bg: the PAPER GROUND is pure white (the app's light
-     --bg is a warm off-white that reads as a smudge against the white
-     @page margins); every surface tier above it stays tokened. */
-  .dark,
-  .black {
-    --bg: #ffffff;
-    --surface: initial;
-    --surface-2: initial;
-    --line: initial;
-    --ink: initial;
-    --ink-2: initial;
-    --ink-3: initial;
-    --accent: initial;
-    --accent-hover: initial;
-    --accent-strong: initial;
-    --accent-strong-hover: initial;
-    --accent-soft: initial;
-    --accent-contrast: initial;
-    --highlight-bg: initial;
-    --danger: initial;
-    --warning: initial;
-    --ok: initial;
-    --shadow-card: initial;
-    --shadow-pop: initial;
-    color-scheme: light;
-  }
-
-  * {
-    print-color-adjust: exact;
-  }
-
-  /* the palette cross-fade must never bleed into a print snapshot: the
-     light force applies ATOMICALLY on paper */
-  html {
-    transition: none !important;
-  }
-
-  html,
-  body {
-    background: #ffffff !important;
-    height: auto !important;
-    overflow: visible !important;
-  }
-
   /* the hero shell locks document scrolling — printing needs it back */
   .zjs-hero-lock,
   .zjs-hero-lock body {
@@ -98,15 +45,6 @@
     line-clamp: unset !important;
     overflow: visible !important;
     display: block !important;
-  }
-
-  /* any paper: text the clone carries never loses characters to the
-     screen ellipsis — narrow sheets (custom/receipt sizes) let it wrap
-     instead (family doctrine: ZJBlog print.css's resume .truncate twin) */
-  .zjs-print-sheet .truncate {
-    overflow: visible !important;
-    text-overflow: clip !important;
-    white-space: normal !important;
   }
 
   /* Collapse panels print open (the research timeline is part of the
@@ -156,34 +94,6 @@
   }
 }
 
-/* ── the dedicated print view: while body.zjs-print-view is set, ONLY the
-   report sheet prints — the app underneath disappears.  Paper is always
-   LIGHT and the sheet's GROUND is always PURE WHITE (never the light
-   theme's warm off-white --bg: against the white @page margins it reads
-   as a yellow smudge; that warm tone is why the dark force above pins
-   --bg to #ffffff too).  Token-driven components recolor through their
-   variables; the mermaid diagrams — the one component family with colors
-   BAKED into the DOM — re-render light via the same body-class marker,
-   see PrintView/MermaidBlock.  The sheet's own face is the
-   .zjs-print-sheet report theme below. ── */
-#zjs-print-view-root {
-  display: none;
-}
-
-@media print {
-  body.zjs-print-view > *:not(#zjs-print-view-root) {
-    display: none !important;
-  }
-
-  #zjs-print-view-root {
-    display: block !important;
-    background: #ffffff !important;
-    color: var(--ink);
-    min-height: 100vh;
-    padding: 40px;
-  }
-}
-
 /* ── the report sheet: the print document carries the SCREEN's editorial
    scale — the clone keeps its §4 long-form classes (the fluid root pinned
    at its desktop 17px cap, the MD six-step heading chain, 0.875em
@@ -191,15 +101,6 @@
    sheet itself only states rhythm and the furniture (wordmark / injected
    heading / sources tail) sizes itself inline or via its own class —
    nothing here re-states a body size or a palette value. ── */
-/* Paper size/orientation deliberately stay with the print dialog: declaring
-   `size` here would lock the dialog's controls instead of following them
-   (@page cannot be scoped by class — this rule is inherently document-wide).
-   The a4 clone is fluid and reflows to whatever paper the dialog names; the
-   deck sheets re-assert their own fixed 16:9 size inside the injected
-   document (lib/print.ts) — slides ARE fixed-size paper. */
-@page {
-  margin: 16mm 14mm;
-}
 
 /* paper has no viewport: the §4 fluid long-form base pins at its desktop
    cap — the sheet keeps the 17px/1.8 voice the screen's wide reading
@@ -208,11 +109,6 @@
 .zjs-print-sheet .zjs-prose-overview,
 .zjs-print-sheet .prose-basic {
   font-size: 1.0625rem;
-}
-
-.zjs-print-sheet {
-  line-height: 1.8;
-  color: var(--ink);
 }
 
 .zjs-print-sheet p {
@@ -236,14 +132,9 @@
   color: var(--ink-2);
 }
 
-.zjs-print-sheet img {
-  max-width: 100%;
-  height: auto;
-}
-
 /* the answer's inline gallery tiles are FIXED-HEIGHT fills (h-24, the
-   photo covers the tile edge to edge on screen) -- the generic height:
-   auto above would letterbox them onto their bg-surface-2 ground (the
+   photo covers the tile edge to edge on screen) -- the package base's
+   height: auto would letterbox them onto their bg-surface-2 ground (the
    framed-box artifact) and the load fade would print a half-faded grey
    tile; restore the screen geometry on paper */
 .zjs-print-sheet .zjs-gallery-tile img {
@@ -308,108 +199,4 @@
 .zjs-print-sheet table,
 .zjs-print-sheet pre {
   break-inside: auto;
-}
-
-/* ── the webview preview: embedded browsers silently no-op window.print()
-   (no dialog, no afterprint), so printDocument flips the root to a
-   readable on-screen preview after a short wait — the same light paper,
-   scrollable, capped to the paper measure, with a close chip (Escape
-   works too).  The light force mirrors the @media print block above,
-   scoped to the sheet (keep the two lists in sync). ── */
-#zjs-print-view-root.zjs-print-preview {
-  display: block;
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: #ffffff;
-  padding: 48px 40px 72px;
-}
-
-.zjs-print-view .zjs-print-hint,
-#zjs-print-view-root .zjs-print-hint {
-  position: fixed;
-  top: 16px;
-  inset-inline-end: 64px;
-  z-index: 95;
-  max-width: 340px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--ink-2);
-  text-align: end;
-}
-#zjs-print-view-root.zjs-print-preview > * {
-  max-width: 210mm;
-  margin-inline: auto;
-}
-/* the DECK paper: 16:9 landscape sheets -- the preview face shows the
-   slides at the marpit canvas width (the stage's cqw scale follows), not
-   the 210mm portrait measure */
-#zjs-print-view-root.zjs-print-deck.zjs-print-preview {
-  padding: 32px 24px 64px;
-}
-#zjs-print-view-root.zjs-print-deck.zjs-print-preview > * {
-  max-width: 1280px;
-}
-.dark #zjs-print-view-root.zjs-print-preview,
-.black #zjs-print-view-root.zjs-print-preview {
-  --bg: #ffffff;
-  --surface: initial;
-  --surface-2: initial;
-  --line: initial;
-  --ink: initial;
-  --ink-2: initial;
-  --ink-3: initial;
-  --accent: initial;
-  --accent-hover: initial;
-  --accent-strong: initial;
-  --accent-strong-hover: initial;
-  --accent-soft: initial;
-  --accent-contrast: initial;
-  --highlight-bg: initial;
-  --danger: initial;
-  --warning: initial;
-  --ok: initial;
-  --shadow-card: initial;
-  --shadow-pop: initial;
-  color-scheme: light;
-}
-/* twin of the @media print rule above: the preview face is the paper's
-   twin — truncate lines wrap, never ellipsize */
-#zjs-print-view-root.zjs-print-preview .truncate {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-}
-#zjs-print-view-root .zjs-print-close {
-  position: fixed;
-  top: 14px;
-  inset-inline-end: 14px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 9999px;
-  background: #ffffff;
-  color: var(--ink-2);
-  font-size: 15px;
-  line-height: 1;
-  cursor: pointer;
-  transition: color 150ms;
-}
-#zjs-print-view-root .zjs-print-close:hover {
-  color: var(--ink);
-}
-@media print {
-  /* the preview furniture never prints */
-  #zjs-print-view-root.zjs-print-preview {
-    position: static;
-    overflow: visible;
-    padding: 0;
-  }
-  #zjs-print-view-root .zjs-print-close {
-    display: none !important;
-  }
 }

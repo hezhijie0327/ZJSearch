@@ -6,8 +6,8 @@
  * bundles with their precompressed siblings.
  */
 
-import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
+import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { brotliCompressSync, gzipSync, constants as zlibConstants } from "node:zlib";
@@ -185,7 +185,7 @@ async function gzipPublished(rootStatic: string): Promise<void> {
   }
   for (const sub of ["chunk", "assets"]) {
     const subDir = path.join(rootStatic, sub);
-    if (!(existsSync(subDir))) {
+    if (!existsSync(subDir)) {
       continue; // a clean build without that emission — nothing to compress
     }
     const walk = async (dir: string): Promise<void> => {

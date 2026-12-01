@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { escapeHtml } from "@hezhijie0327/zjdesign/print";
 import { Archive, Award, BookMarked, BookOpen, Bot as BotGlyph, Globe, Server } from "lucide-react";
 import { useState } from "react";
 import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
@@ -10,7 +11,6 @@ import { Snippet, Thumb } from "@/features/results/cardParts.tsx";
 import { categoryLabel } from "@/lib/categories.ts";
 import { formatScore } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
-import { escapeHtml } from "@/lib/print.ts";
 import { CHIP, CHIP_HOVER } from "@/lib/styles.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
 

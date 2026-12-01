@@ -1,11 +1,11 @@
 import { Collapse } from "@hezhijie0327/zjdesign";
+import { escapeHtml } from "@hezhijie0327/zjdesign/print";
 import { Check, ChevronDown, CircleAlert, ListTodo } from "lucide-react";
 import { useState } from "react";
 import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import type { AiSearchRun } from "@/features/results/aiSearch/useAiSearch.ts";
 import { Snippet } from "@/features/results/cardParts.tsx";
 import { useT } from "@/lib/i18n.ts";
-import { escapeHtml } from "@/lib/print.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the

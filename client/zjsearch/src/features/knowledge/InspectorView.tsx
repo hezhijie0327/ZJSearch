@@ -1,3 +1,4 @@
+import { printDocument } from "@hezhijie0327/zjdesign/print";
 import { Check, ChevronLeft, Copy, ExternalLink, MessageCircleQuestion, Printer } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Card, SectionLabel } from "@/components/SettingParts.tsx";
@@ -12,7 +13,6 @@ import { buildAnswerMarkdown, buildDeckMarkdown, buildReportMarkdown } from "@/l
 import { useT } from "@/lib/i18n.ts";
 import type { OverviewUsage } from "@/lib/kb/projections.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
-import { printDocument } from "@/lib/print.ts";
 import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, READ_PANE } from "@/lib/styles.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
@@ -230,8 +230,10 @@ export function InspectorView({
     }
     const heading = item.title || item.url || t("knowledge_title");
     printDocument({
+      brand: "ZJSearch",
       // a deck doc prints on its own 16:9 sheets -- the cover slide is
       // the title page (the injected heading would buy a near-blank page 1)
+      wordmark: !reportDoc?.deck,
       paper: reportDoc?.deck ? "deck" : "a4",
       hint: t("print_hint_webview"),
       heading: reportDoc?.deck ? null : heading,

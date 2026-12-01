@@ -3,6 +3,7 @@
 import { Collapse } from "@hezhijie0327/zjdesign";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
+import { printDocument } from "@hezhijie0327/zjdesign/print";
 import {
   Brain,
   ChevronDown,
@@ -72,7 +73,6 @@ import { useT } from "@/lib/i18n.ts";
 import { useImgFallback } from "@/lib/imgFallback.ts";
 import { holdBackTail, inlineMdHtml } from "@/lib/markdownParts.ts";
 import { animateScroll, scrollIntoViewAnimated } from "@/lib/motion.ts";
-import { printDocument } from "@/lib/print.ts";
 import {
   CHIP_ACCENT,
   CHIP_BTN,
@@ -810,6 +810,7 @@ function AiSearchRunSectionImpl({
                   const clone = el.cloneNode(true) as HTMLElement;
                   applyLocalCiteNumbers(clone, printMap);
                   printDocument({
+                    brand: "ZJSearch",
                     // a report carries its own H1 (the injected heading
                     // would print it twice); a single-write answer takes
                     // the question as its title line

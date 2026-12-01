@@ -34,6 +34,7 @@
  */
 
 import { fitVisibleSlides, observeLateContent } from "@hezhijie0327/zjdesign/deck";
+import { type PrintSource, printDocument } from "@hezhijie0327/zjdesign/print";
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Printer, StickyNote } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -45,7 +46,6 @@ import { applyLocalCiteNumbers, buildCitationMap, citedSourceRows, citeToLinks }
 import { cn } from "@/lib/cn.ts";
 import { useT } from "@/lib/i18n.ts";
 import { holdBackTail } from "@/lib/markdownParts.ts";
-import { type PrintSource, printDocument } from "@/lib/print.ts";
 import { CHIP, ICON_BTN, META_ROW } from "@/lib/styles.ts";
 
 interface DeckViewOutline {
@@ -485,8 +485,10 @@ export function DeckView({ outline, sections, meta, onCite, settled, fileTag }: 
       const clone = rootEl.cloneNode(true) as HTMLElement;
       applyLocalCiteNumbers(clone, printMap);
       printDocument({
+        brand: "ZJSearch",
         title: outline.title,
         fileTag,
+        wordmark: false,
         paper: "deck",
         hint: t("print_hint_webview"),
         source: clone,
