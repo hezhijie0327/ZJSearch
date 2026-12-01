@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { AlignCenterVertical, Globe, Languages, Link as LinkIcon, Monitor, Moon, Sun, Tag } from "lucide-react";
+import { AlignCenterVertical, Globe, Link as LinkIcon, Monitor, Tag } from "lucide-react";
 import { Fragment } from "react";
 import { capitalize } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
-import { SEGMENT_ACTIVE, SEGMENT_IDLE, SEGMENT_SM } from "@/lib/styles.ts";
-import type { ThemeStyle } from "@/lib/theme.ts";
-import { applyCenterAlignment, applyThemeStyle } from "@/lib/theme.ts";
+import { applyCenterAlignment } from "@/lib/theme.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import { Card, SectionLabel, Select, SettingRow, Switch } from "@/pages/preferences/parts.tsx";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
@@ -21,31 +19,18 @@ export function UiTab({
   locked: Set<string>;
 }) {
   const t = useT();
-  const locales = Object.entries(data.locales).sort((a, b) => a[1].localeCompare(b[1]));
   // grouped like the plugins tab; a group only renders while at least one of
-  // its rows survives the locked-preferences filter
-  const showLook =
-    !locked.has("locale") || !locked.has("theme") || !locked.has("simple_style") || !locked.has("center_alignment");
+  // its rows survives the locked-preferences filter. The interface language
+  // and the theme style live in the header toggles (the family design) --
+  // the preferences panel keeps the deployment-level choices (theme template,
+  // center alignment) and the display group.
+  const showLook = !locked.has("theme") || !locked.has("center_alignment");
   const showDisplay = !locked.has("favicon_resolver") || !locked.has("urlformatting") || !locked.has("query_in_title");
   return (
     <Card>
       {showLook ? (
         <Fragment>
           <SectionLabel label={t("ui_group_look")} />
-          {!locked.has("locale") ? (
-            <SettingRow
-              description={t("change_layout_language")}
-              icon={<Languages className="size-4.5" />}
-              title={t("interface_language")}
-            >
-              <Select
-                ariaLabel={t("interface_language")}
-                onChange={form.setLocale}
-                options={locales.map(([id, name]) => ({ value: id, label: name }))}
-                value={form.locale}
-              />
-            </SettingRow>
-          ) : null}
           {!locked.has("theme") ? (
             <SettingRow description={t("change_layout")} icon={<Monitor className="size-4.5" />} title={t("theme")}>
               <Select
@@ -57,35 +42,6 @@ export function UiTab({
                 }))}
                 value={form.theme}
               />
-            </SettingRow>
-          ) : null}
-          {!locked.has("simple_style") ? (
-            <SettingRow description={t("choose_auto")} icon={<Sun className="size-4.5" />} title={t("theme_style")}>
-              <div className="inline-flex rounded-xl border border-line bg-surface p-0.5">
-                {(
-                  [
-                    ["auto", capitalize(t("auto")), <Sun className="size-3.5" key="a" />],
-                    ["light", capitalize(t("light")), <Sun className="size-3.5" key="l" />],
-                    ["dark", capitalize(t("dark")), <Moon className="size-3.5" key="d" />],
-                    ["black", capitalize(t("black")), <Moon className="size-3.5" key="b" />],
-                  ] as const
-                ).map(([value, label, icon]) => (
-                  <button
-                    aria-pressed={form.themeStyle === value}
-                    className={`${SEGMENT_SM} gap-1.5 rounded-lg ${form.themeStyle === value ? SEGMENT_ACTIVE : SEGMENT_IDLE}`}
-                    key={value}
-                    onClick={() => {
-                      form.setThemeStyle(value);
-                      applyThemeStyle(value as ThemeStyle);
-                    }}
-                    title={label}
-                    type="button"
-                  >
-                    {icon}
-                    <span className="hidden md:inline">{label}</span>
-                  </button>
-                ))}
-              </div>
             </SettingRow>
           ) : null}
           {!locked.has("center_alignment") ? (

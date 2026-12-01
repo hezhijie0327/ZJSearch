@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { LanguageToggle, ThemeToggle } from "@hezhijie0327/zjdesign";
+import { cookieThemeStorage } from "@hezhijie0327/zjdesign/hooks";
 import { ChartColumn, Info, LibraryBig, MonitorDown, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -7,12 +9,44 @@ import { BrandDot } from "@/components/Brand.tsx";
 import { Link } from "@/components/Link.tsx";
 import { siteConfig } from "@/config/site.ts";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { fetchText } from "@/lib/http.ts";
+import { type CatalogTag, themeLocaleTag, useT } from "@/lib/i18n.ts";
 import { canPromptInstall, onPwaInstallChange, promptInstall } from "@/lib/pwa.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { ICON_BTN, SCROLLBAR_NONE } from "@/lib/styles.ts";
 import { flashToast } from "@/lib/toast.ts";
 import type { GlobalData } from "@/lib/types.ts";
+
+/** The toggle writes the simple_style cookie (the server renders the first
+ *  paint from it); one adapter instance keeps useTheme's effect deps stable. */
+const COOKIE_STORAGE = /* @__PURE__ */ cookieThemeStorage();
+
+/** The UI-language cycle: the two shipped catalogs, alternating. Saving rides
+ *  the preferences endpoint (a partial POST only re-writes `locale`), then
+ *  the page reloads so the server renders the new language. */
+const LOCALE_CYCLE: CatalogTag[] = ["en", "zh-CN"];
+
+function LanguageButton({ locale }: { locale: string }) {
+  const t = useT();
+  const current = themeLocaleTag(locale);
+  const next = LOCALE_CYCLE[(LOCALE_CYCLE.indexOf(current) + 1) % LOCALE_CYCLE.length] ?? "en";
+  return (
+    <LanguageToggle
+      label={t("interface_language")}
+      onClick={() => {
+        const fd = new FormData();
+        fd.set("locale", next);
+        void fetchText("/preferences", { body: fd, method: "POST", redirect: "follow" })
+          .then(() => {
+            window.location.reload();
+          })
+          .catch(() => {
+            flashToast(t("save_failed"), { tone: "danger" });
+          });
+      }}
+    />
+  );
+}
 
 function ProgressBar({ active }: { active: boolean }) {
   if (!active) {
@@ -51,9 +85,9 @@ function KnowledgeButton({ globals }: { globals: GlobalData }) {
   );
 }
 
-/** Right-side icon group: knowledge / about / stats / preferences open as
-    slide-in panels (URL unchanged); theme style lives in the preferences
-    panel. */
+/** Right-side icon group: theme / language toggles (the family design) +
+    knowledge / about / stats / preferences opening as slide-in panels (URL
+    unchanged). */
 export function HeaderActions({ globals }: { globals: GlobalData }) {
   const t = useT();
   const { openOverlay } = useOverlay();
@@ -73,6 +107,18 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
   };
   return (
     <div className="zjs-print-hide flex items-center gap-0.5 sm:gap-1">
+      <ThemeToggle
+        labels={{
+          auto: t("theme_style"),
+          light: t("light"),
+          dark: t("dark"),
+          black: t("black"),
+        }}
+        order={["auto", "light", "dark", "black"]}
+        storage={COOKIE_STORAGE}
+        variant="dynamic"
+      />
+      <LanguageButton locale={globals.locale} />
       {installable ? (
         <button
           aria-label={t("install_app")}

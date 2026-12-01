@@ -66,7 +66,6 @@
     "husky": "^9.1.7",
     "lighthouse": "^13.6.0",
     "lint-staged": "^17.6.1",
-    "sharp": "~0.35.5",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "unified": "^11.0.5",

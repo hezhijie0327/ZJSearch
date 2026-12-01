@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-// KaTeX typography for the math pipeline (lazy-loaded plugins, css is small
-// enough to ride the results stylesheet; the woff2 fonts load on demand)
-import "katex/dist/katex.min.css";
-
+import { Markdown as FamilyMarkdown } from "@hezhijie0327/zjdesign/markdown";
+// The packaged family renderer (@hezhijie0327/zjdesign/markdown): the
+// SHARED_REMARK chain, the lazy KaTeX pipeline (singleDollarTextMath OFF —
+// unaudited model output, `$$..$$` only) and the CJK emphasis normalization
+// all live there; this file carries only the answer's business mapping
+// (citation chips, mermaid, galleries) via the components override.
 import { memo, type ReactNode, useEffect, useRef, useState } from "react";
-import Markdown from "react-markdown";
-import type { PluggableList } from "unified";
 import { AnswerGallery, renderWithGalleries } from "@/features/aiAnswer/AnswerGallery.tsx";
 import { Lightbox, type LightboxItem } from "@/features/aiAnswer/AttachmentLightbox.tsx";
 import type { AiSearchGallery, AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
 import { markdownComponents } from "@/features/aiAnswer/markdownComponents.tsx";
-import { normalizeEmphasis, SHARED_REMARK, sharedRemarkWithMath } from "@/lib/markdownParts.ts";
 
 /** The answer body, memoized: the card re-renders on every clamp
     measurement (contentPx), and a fresh components object made
@@ -19,21 +18,7 @@ import { normalizeEmphasis, SHARED_REMARK, sharedRemarkWithMath } from "@/lib/ma
     MermaidBlock and reset its svg/failed state on every tick, flickering
     the answer (and any diagram) for as long as the content height kept
     changing.  Stable props (markdown text, per-result meta, settled) keep
-    the subtree untouched by measurement churn.
-    The KaTeX math pipeline (the ZJBlog remark-math + rehype-katex pair):
-    a sizable dependency, lazy-loaded only when the answer actually
-    carries math; until it loads the body renders as plain markdown (the
-    delimiters flash raw for a beat -- the mermaid placeholder's own
-    pattern).  DELIBERATE FAMILY DIVERGENCE (DESIGN.md §5.1's separator
-    seam):
-    singleDollarTextMath is OFF -- our content is UNAUDITED model output,
-    and a currency pair ($3,000 ... $5,000) would ride straight into
-    KaTeX as garbled formulas (the false-positive class ZJBlog's
-    0f92d7a had to escape by hand in its human-audited content; a model
-    cannot be taught to escape every dollar).  Inline math is therefore
-    $$..$$ only, exactly what spine.markdown_surface teaches. */
-const MATH_FENCE = /\$\$[\s\S]+?\$\$|^```math/m;
-
+    the subtree untouched by measurement churn. */
 export const MarkdownAnswer = memo(function MarkdownAnswer({
   markdown,
   meta,
@@ -55,34 +40,13 @@ export const MarkdownAnswer = memo(function MarkdownAnswer({
       surfaces (the deck's own paging semantics) do not pass it */
   figureLightbox?: boolean;
 }) {
-  const needsMath = MATH_FENCE.test(markdown);
-  const [mathPlugins, setMathPlugins] = useState<[PluggableList, PluggableList] | null>(null);
-  useEffect(() => {
-    if (!needsMath || mathPlugins) {
-      return;
-    }
-    let cancelled = false;
-    void Promise.all([import("remark-math"), import("rehype-katex")]).then(([rm, rh]) => {
-      if (!cancelled) {
-        setMathPlugins([[rm.default, { singleDollarTextMath: false }] as PluggableList, [rh.default] as PluggableList]);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [needsMath, mathPlugins]);
-  const withMath = needsMath && mathPlugins;
+  const components = markdownComponents(meta, onCite, settled, figureLightbox);
   const body = (text: string, key: string) => (
-    <Markdown
-      components={markdownComponents(meta, onCite, settled, figureLightbox)}
-      key={key}
-      rehypePlugins={withMath ? mathPlugins[1] : undefined}
-      remarkPlugins={withMath ? sharedRemarkWithMath(mathPlugins[0]) : SHARED_REMARK}
-    >
+    <FamilyMarkdown components={components} key={key} normalize>
       {text}
-    </Markdown>
+    </FamilyMarkdown>
   );
-  const content = renderWithGalleries(normalizeEmphasis(markdown), galleries, body, (index, key) => (
+  const content = renderWithGalleries(markdown, galleries, body, (index, key) => (
     <AnswerGallery gallery={galleries?.[index] ?? EMPTY_GALLERY} key={key} onCite={onCite} />
   ));
   if (!figureLightbox) {

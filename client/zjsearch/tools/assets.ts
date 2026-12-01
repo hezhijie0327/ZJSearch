@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 /**
- * Build-time brand assets: copy theme SVGs and rasterize the PWA/favicon PNGs
- * into the served static folder (searx/static/themes/zjsearch/img/).
+ * Build-time brand assets: copy the ZJDesign favicon suite into the served
+ * static folder (searx/static/themes/zjsearch/img/) and publish the JS/CSS
+ * bundles with their precompressed siblings.
  */
 
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { brotliCompressSync, gzipSync, constants as zlibConstants } from "node:zlib";
-import sharp from "sharp";
 
 export function plgAssets(PATH: { brand: string; dist: string; root: string }): import("vite").Plugin {
   return {
@@ -24,36 +25,25 @@ export function plgAssets(PATH: { brand: string; dist: string; root: string }): 
       // serve SearXNG's own license next to it (instance info page)
       await fs.copyFile(path.resolve(PATH.root, "LICENSE"), path.join(PATH.dist, "LICENSE-SearXNG.txt"));
 
-      const copies = ["favicon.svg", "empty_favicon.svg"] as const;
-      for (const file of copies) {
-        await fs.copyFile(path.resolve(PATH.brand, file), path.join(imgDir, file));
-      }
-
-      const src = path.resolve(PATH.brand, "favicon.svg");
-      // transparent full-bleed rasters (DESIGN.md §2.2: transparent ground, usable on light and dark backgrounds as-is)
-      const sizes: Array<[string, number]> = [
-        ["favicon.png", 512],
-        ["192.png", 192],
-        ["512.png", 512],
-      ];
-      for (const [file, size] of sizes) {
-        await sharp(src, { density: 300 }).resize(size, size).png().toFile(path.join(imgDir, file));
-      }
-      // apple-touch gets the family fixed light base + safe margin (iOS fills
-      // transparent areas with black — DESIGN.md §2.2 solid base + safe margin)
-      const glyph = await sharp(src, { density: 300 }).resize(138, 138).png().toBuffer();
-      await sharp({ create: { width: 180, height: 180, channels: 4, background: "#faf9f6" } })
-        .composite([{ input: glyph, gravity: "centre" }])
-        .png()
-        .toFile(path.join(imgDir, "apple-touch-icon.png"));
-      // the PWA maskable variant: the same recipe at 512 (the mark holds the
-      // 80% safe zone; Android's circular mask crops the fixed base, not
-      // the mark)
-      const maskable = await sharp(src, { density: 300 }).resize(410, 410).png().toBuffer();
-      await sharp({ create: { width: 512, height: 512, channels: 4, background: "#faf9f6" } })
-        .composite([{ input: maskable, gravity: "centre" }])
-        .png()
-        .toFile(path.join(imgDir, "maskable-512.png"));
+      // the brand suite comes from ZJDesign (the family's single favicon
+      // source): the search.svg artwork plus its rasterized PNG suite
+      // (rasterize-favicons.mjs — transparent 192/512, paper-ground
+      // maskable + apple-touch). The served names are the template URLs
+      // (templates/zjsearch/base.html + manifest.json).
+      const require = createRequire(import.meta.url);
+      const favicons = path.join(
+        path.dirname(require.resolve("@hezhijie0327/zjdesign/package.json")),
+        "dist",
+        "favicons",
+      );
+      const suite = path.join(favicons, "png", "search");
+      await fs.copyFile(path.join(favicons, "search.svg"), path.join(imgDir, "favicon.svg"));
+      await fs.copyFile(path.resolve(PATH.brand, "empty_favicon.svg"), path.join(imgDir, "empty_favicon.svg"));
+      await fs.copyFile(path.join(suite, "icon-512.png"), path.join(imgDir, "favicon.png"));
+      await fs.copyFile(path.join(suite, "icon-192.png"), path.join(imgDir, "192.png"));
+      await fs.copyFile(path.join(suite, "icon-512.png"), path.join(imgDir, "512.png"));
+      await fs.copyFile(path.join(suite, "apple-touch-icon.png"), path.join(imgDir, "apple-touch-icon.png"));
+      await fs.copyFile(path.join(suite, "icon-maskable-512.png"), path.join(imgDir, "maskable-512.png"));
 
       // the app bundle URLs live at the static ROOT (/static/zjsearch.min.js —
       // webapp.custom_url_for only maps filenames that exist there), so
