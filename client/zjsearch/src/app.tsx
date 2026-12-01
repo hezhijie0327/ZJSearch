@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Toaster } from "@hezhijie0327/zjdesign";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { Compass, Search } from "lucide-react";
 import type { ReactNode } from "react";
@@ -324,6 +325,7 @@ export function App({ initialData, settings }: { initialData: AnyPageData | null
           <OverlayProvider panels={{ renderPage: renderOverlayPanel }}>
             <Pages />
           </OverlayProvider>
+          <Toaster />
         </RouterProvider>
       </I18nContext.Provider>
     </SettingsContext.Provider>

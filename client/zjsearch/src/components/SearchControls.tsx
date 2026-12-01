@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import type { DropdownOption } from "@hezhijie0327/zjdesign";
+import { Dropdown } from "@hezhijie0327/zjdesign";
 import { Clock, Ellipsis, Languages, Shield } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { CategoryIcon } from "@/components/CategoryIcon.tsx";
 import { CategoryTab } from "@/components/CategoryTab.tsx";
-import type { DropdownOption } from "@/components/Dropdown.tsx";
-import { Dropdown } from "@/components/Dropdown.tsx";
 import { categoryLabel } from "@/lib/categories.ts";
 import { languageOptions, useT } from "@/lib/i18n.ts";
 import { animateScroll } from "@/lib/motion.ts";

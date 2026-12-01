@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import type { DropdownOption } from "@hezhijie0327/zjdesign";
+import { Dropdown } from "@hezhijie0327/zjdesign";
 import { AlertTriangle, ExternalLink, Sparkle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import type { DropdownOption } from "@/components/Dropdown.tsx";
-import { Dropdown } from "@/components/Dropdown.tsx";
 import { Link } from "@/components/Link.tsx";
 // the panel furniture (Card / SectionLabel / SettingRow / IconTile) is
 // shared with the knowledge panel -- re-exported so the tabs keep one

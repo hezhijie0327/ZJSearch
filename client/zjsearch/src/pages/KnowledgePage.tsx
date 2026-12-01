@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Dropdown } from "@hezhijie0327/zjdesign";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { LibraryBig } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
-import { Dropdown } from "@/components/Dropdown.tsx";
 import { CompactPager } from "@/components/SettingParts.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { AdminView } from "@/features/knowledge/AdminView.tsx";

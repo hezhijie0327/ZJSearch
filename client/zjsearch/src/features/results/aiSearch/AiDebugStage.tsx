@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Dropdown } from "@hezhijie0327/zjdesign";
 import { ChevronLeft, ChevronRight, FlaskConical, Pause, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Dropdown } from "@/components/Dropdown.tsx";
 import { OverviewCard } from "@/features/aiAnswer/AIOverview.tsx";
 import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
 import { AiSearchRunSection } from "@/features/results/aiSearch/AiSearchRunSection.tsx";

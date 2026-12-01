@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Dropdown } from "@hezhijie0327/zjdesign";
 import { Gauge, Telescope, Zap } from "lucide-react";
-import { Dropdown } from "@/components/Dropdown.tsx";
 import type { AiSearchMode } from "@/features/results/aiSearch/runModel.ts";
 import type { Translate } from "@/lib/i18n.ts";
 import { useT } from "@/lib/i18n.ts";
