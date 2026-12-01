@@ -10,7 +10,7 @@ import { Link } from "@/components/Link.tsx";
 import { siteConfig } from "@/config/site.ts";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { fetchText } from "@/lib/http.ts";
-import { type CatalogTag, themeLocaleTag, useT } from "@/lib/i18n.ts";
+import { type CatalogTag, themeLocaleTag, useLocaleSetter, useT } from "@/lib/i18n.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { ICON_BTN, SCROLLBAR_NONE } from "@/lib/styles.ts";
 import { flashToast } from "@/lib/toast.ts";
@@ -25,7 +25,7 @@ const COOKIE_STORAGE = /* @__PURE__ */ cookieThemeStorage();
  *  the page reloads so the server renders the new language. */
 const LOCALE_CYCLE: CatalogTag[] = ["en", "zh-CN"];
 
-function LanguageButton({ locale }: { locale: string }) {
+function LanguageButton({ locale, onLocale }: { locale: string; onLocale: (tag: string) => void }) {
   const t = useT();
   const current = themeLocaleTag(locale);
   const next = LOCALE_CYCLE[(LOCALE_CYCLE.indexOf(current) + 1) % LOCALE_CYCLE.length] ?? "en";
@@ -33,15 +33,14 @@ function LanguageButton({ locale }: { locale: string }) {
     <LanguageToggle
       label={t("interface_language")}
       onClick={() => {
+        // instant flip (the catalogs are client-side); the preference rides
+        // the preferences endpoint in the background — no reload
+        onLocale(next);
         const fd = new FormData();
         fd.set("locale", next);
-        void fetchText("/preferences", { body: fd, method: "POST", redirect: "follow" })
-          .then(() => {
-            window.location.reload();
-          })
-          .catch(() => {
-            flashToast(t("save_failed"), { tone: "danger" });
-          });
+        void fetchText("/preferences", { body: fd, method: "POST", redirect: "follow" }).catch(() => {
+          flashToast(t("save_failed"), { tone: "danger" });
+        });
       }}
     />
   );
@@ -77,6 +76,7 @@ function KnowledgeButton({ globals }: { globals: GlobalData }) {
     unchanged). */
 export function HeaderActions({ globals }: { globals: GlobalData }) {
   const t = useT();
+  const onLocale = useLocaleSetter();
   const { openOverlay } = useOverlay();
   const { installable, promptInstall } = usePwaInstall();
   const installApp = async () => {
@@ -98,7 +98,7 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
         storage={COOKIE_STORAGE}
         variant="dynamic"
       />
-      <LanguageButton locale={globals.locale} />
+      <LanguageButton locale={globals.locale} onLocale={onLocale} />
       {installable ? (
         <button
           aria-label={t("install_app")}

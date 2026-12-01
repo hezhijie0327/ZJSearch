@@ -75,10 +75,16 @@ export function themeLocaleTag(locale: string): CatalogTag {
 }
 
 export const I18nContext = createContext<string>("en");
+/** The locale setter channel (the header toggle flips the client state). */
+export const LocaleSetterContext = createContext<(tag: string) => void>(() => {});
 
 /** The active UI locale tag (server preference mirrored by the client). */
 export function useLocale(): string {
   return useContext(I18nContext);
+}
+
+export function useLocaleSetter(): (tag: string) => void {
+  return useContext(LocaleSetterContext);
 }
 
 export function useT(): Translate {

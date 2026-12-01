@@ -4,7 +4,7 @@ import { Toaster } from "@hezhijie0327/zjdesign";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { Compass, Search } from "lucide-react";
 import type { ReactNode } from "react";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   BootActions,
   BootDocTitle,
@@ -20,7 +20,7 @@ import { Link } from "@/components/Link.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { OverlayProvider } from "@/features/overlay/OverlayProvider.tsx";
 import { setDateFormatLocale } from "@/lib/format.ts";
-import { I18nContext, themeLocaleTag, useT } from "@/lib/i18n.ts";
+import { I18nContext, LocaleSetterContext, themeLocaleTag, useT } from "@/lib/i18n.ts";
 import { RouterProvider, useRouter } from "@/lib/router.tsx";
 import type { ClientSettings } from "@/lib/settings.ts";
 import { SettingsContext } from "@/lib/settings.ts";
@@ -312,22 +312,29 @@ function renderOverlayPanel(data: AnyPageData, hint?: string) {
 }
 
 export function App({ initialData, settings }: { initialData: AnyPageData | null; settings: ClientSettings }) {
-  const locale = initialData?.globals.locale ?? "en";
+  // the UI locale lives in CLIENT state: the toggle flips it instantly (the
+  // catalogs are client-side) and persists through the preferences endpoint
+  // in the background — no reload. Server-rendered strings inside page_data
+  // (category labels, engine descriptions) keep their rendered language
+  // until the page re-fetches them.
+  const [locale, setLocale] = useState(initialData?.globals.locale ?? "en");
   // the dates speak the UI's language (formatDate's formatters rebuild
   // once per change)
   useEffect(() => {
     setDateFormatLocale(themeLocaleTag(locale));
   }, [locale]);
   return (
-    <SettingsContext.Provider value={settings}>
-      <I18nContext.Provider value={locale}>
-        <RouterProvider initialData={initialData}>
-          <OverlayProvider panels={{ renderPage: renderOverlayPanel }}>
-            <Pages />
-          </OverlayProvider>
-          <Toaster />
-        </RouterProvider>
-      </I18nContext.Provider>
-    </SettingsContext.Provider>
+    <LocaleSetterContext.Provider value={setLocale}>
+      <SettingsContext.Provider value={settings}>
+        <I18nContext.Provider value={locale}>
+          <RouterProvider initialData={initialData}>
+            <OverlayProvider panels={{ renderPage: renderOverlayPanel }}>
+              <Pages />
+            </OverlayProvider>
+            <Toaster />
+          </RouterProvider>
+        </I18nContext.Provider>
+      </SettingsContext.Provider>
+    </LocaleSetterContext.Provider>
   );
 }
