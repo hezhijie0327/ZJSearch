@@ -173,7 +173,9 @@ export function EngineTable({
   showMetrics: boolean;
 }) {
   const t = useT();
-  const { sort, cycleSort } = useSortState<EngineSortKey>();
+  // default presentation is the flat A-Z name sort; the name header still
+  // cycles asc → desc → none, so the grouped natural order stays reachable
+  const { sort, cycleSort } = useSortState<EngineSortKey>({ key: "name", asc: true });
 
   const engineRow = (engine: EngineEntry): ReactNode => (
     <EngineRow

@@ -149,6 +149,7 @@ export const EN = {
   engines_list: "Currently used search engines",
   enable_all: "Enable all",
   disable_all: "Disable all",
+  restore_engines_default: "Restore default engines",
   engine_name: "Engine name",
   bang: "!bang",
   weight: "Weight",

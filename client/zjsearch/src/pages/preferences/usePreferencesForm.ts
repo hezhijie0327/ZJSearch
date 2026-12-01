@@ -9,11 +9,23 @@
  * are re-enabled by the server).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchText } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n.ts";
 import { flashToast } from "@/lib/toast.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
+
+function defaultEnginesMap(data: PreferencesPageData): Record<string, boolean> {
+  const map: Record<string, boolean> = {};
+  for (const tabInfo of data.engine_tabs) {
+    for (const group of tabInfo.groups) {
+      for (const engine of group.engines) {
+        map[`${engine.name}__${tabInfo.category}`] = !engine.disabled;
+      }
+    }
+  }
+  return map;
+}
 
 export function usePreferencesForm(data: PreferencesPageData) {
   const kv = data.kv;
@@ -43,17 +55,10 @@ export function usePreferencesForm(data: PreferencesPageData) {
   const [imageProxy, setImageProxy] = useState(kv.image_proxy);
   const [queryInTitle, setQueryInTitle] = useState(kv.query_in_title);
   const [centerAlignment, setCenterAlignment] = useState(kv.center_alignment);
-  const [engines, setEngines] = useState<Record<string, boolean>>(() => {
-    const map: Record<string, boolean> = {};
-    for (const tabInfo of data.engine_tabs) {
-      for (const group of tabInfo.groups) {
-        for (const engine of group.engines) {
-          map[`${engine.name}__${tabInfo.category}`] = !engine.disabled;
-        }
-      }
-    }
-    return map;
-  });
+  // pristine per-engine defaults — the restore action seeds from it; the
+  // setters always replace the map, so the memo object is never mutated
+  const defaultEngines = useMemo(() => defaultEnginesMap(data), [data]);
+  const [engines, setEngines] = useState<Record<string, boolean>>(defaultEngines);
   const [plugins, setPlugins] = useState<Record<string, boolean>>(() => {
     const map: Record<string, boolean> = {};
     for (const plugin of data.plugins) {
@@ -74,6 +79,15 @@ export function usePreferencesForm(data: PreferencesPageData) {
       const next = { ...prev };
       for (const key of keys) {
         next[key] = value;
+      }
+      return next;
+    });
+  };
+  const resetEngines = (keys: string[]) => {
+    setEngines((prev) => {
+      const next = { ...prev };
+      for (const key of keys) {
+        next[key] = defaultEngines[key] ?? true;
       }
       return next;
     });
@@ -216,6 +230,7 @@ export function usePreferencesForm(data: PreferencesPageData) {
     engines,
     toggleEngine,
     setAllEngines,
+    resetEngines,
     plugins,
     setPluginEnabled,
     pastedHash,
