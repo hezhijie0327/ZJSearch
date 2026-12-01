@@ -33,11 +33,11 @@
  * per-page pagination).
  */
 
+import { fitVisibleSlides, observeLateContent } from "@hezhijie0327/zjdesign/deck";
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Printer, StickyNote } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
-import { fitVisibleSlides, observeLateContent } from "@/features/aiAnswer/deck/deckFit.ts";
 import { HOST_CSS } from "@/features/aiAnswer/deck/deckStyles.ts";
 import { MarkdownAnswer } from "@/features/aiAnswer/MarkdownAnswer.tsx";
 import { MermaidBlock } from "@/features/aiAnswer/markdownComponents.tsx";

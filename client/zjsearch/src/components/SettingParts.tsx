@@ -6,7 +6,7 @@
 export {
   Card,
   CompactPager,
-  SettingsCard,
   SectionLabel,
   SettingRow,
+  SettingsCard,
 } from "@hezhijie0327/zjdesign";
