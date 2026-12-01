@@ -18,7 +18,7 @@ import { CHIP } from "@/lib/styles.ts";
     expand chip instead of wall-to-wall 30px text. */
 
 function factHtml(text: string): string {
-  return inlineMdHtml(text).replace(/\[(\d{1,3})\]/g, (_mark, n: string) => {
+  return inlineMdHtml(text).replace(/\[(\d{1,3})\]/g, (_mark: string, n: string) => {
     const num = Number(n);
     if (!(num > 0)) {
       return `[${n}]`;
