@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { LanguageToggle, ThemeToggle } from "@hezhijie0327/zjdesign";
+import { LanguageToggle, ThemeToggle, usePwaInstall } from "@hezhijie0327/zjdesign";
 import { cookieThemeStorage } from "@hezhijie0327/zjdesign/hooks";
 import { ChartColumn, Info, LibraryBig, MonitorDown, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { BrandDot } from "@/components/Brand.tsx";
 import { Link } from "@/components/Link.tsx";
 import { siteConfig } from "@/config/site.ts";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { fetchText } from "@/lib/http.ts";
 import { type CatalogTag, themeLocaleTag, useT } from "@/lib/i18n.ts";
-import { canPromptInstall, onPwaInstallChange, promptInstall } from "@/lib/pwa.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { ICON_BTN, SCROLLBAR_NONE } from "@/lib/styles.ts";
 import { flashToast } from "@/lib/toast.ts";
@@ -91,16 +90,9 @@ function KnowledgeButton({ globals }: { globals: GlobalData }) {
 export function HeaderActions({ globals }: { globals: GlobalData }) {
   const t = useT();
   const { openOverlay } = useOverlay();
-  const [installable, setInstallable] = useState(false);
-  useEffect(() => {
-    setInstallable(canPromptInstall());
-    return onPwaInstallChange(() => {
-      setInstallable(canPromptInstall());
-    });
-  }, []);
+  const { installable, promptInstall } = usePwaInstall();
   const installApp = async () => {
     const outcome = await promptInstall();
-    setInstallable(canPromptInstall());
     if (outcome === "accepted") {
       flashToast(t("install_app_done"), { tone: "ok" });
     }

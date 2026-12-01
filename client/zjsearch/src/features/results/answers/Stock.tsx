@@ -7,6 +7,7 @@
     Red/green follows the locale convention: zh-CN reads red = up / green =
     down, international markets read the opposite. */
 
+import { makeChartScale, RangeLine, SegmentLine } from "@hezhijie0327/zjdesign";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { useContext, useState } from "react";
 import { I18nContext, useT } from "@/lib/i18n.ts";
@@ -38,85 +39,9 @@ function rangeLabel(range: RangeKey, t: ReturnType<typeof useT>): string {
   return t(keys[range]);
 }
 
-/** Shared 0–100 SVG projection for the stock charts: min→max mapped with an
-    8% bleed so strokes and endpoint labels never clip.  `extra` values join
-    the domain (the previous close) so reference lines and polylines agree. */
-function makeScale(values: number[], extra: number[] = []) {
-  const all = [...values, ...extra];
-  const min = Math.min(...all);
-  const max = Math.max(...all);
-  const span = max - min || 1;
-  return {
-    xPct: (idx: number) => (values.length < 2 ? 0 : (idx / (values.length - 1)) * 100),
-    yPct: (value: number) => ((max + span * 0.08 - value) / (span * 1.16)) * 100,
-  };
-}
-
-/** Intraday line colored per segment against the previous close (Yahoo
-    style): runs above the reference stroke in the bullish color, below in
-    the bearish one. */
-function SegmentLine({
-  bearStroke,
-  bullStroke,
-  prevClose,
-  series,
-}: {
-  bearStroke: string;
-  bullStroke: string;
-  prevClose: number;
-  series: number[];
-}) {
-  const { xPct, yPct } = makeScale(series, [prevClose]);
-
-  const runs: Array<{ above: boolean; points: string[] }> = [];
-  let current: { above: boolean; points: string[] } | null = null;
-  series.forEach((v, i) => {
-    const above = v >= prevClose;
-    const point = `${xPct(i).toFixed(2)},${yPct(v).toFixed(2)}`;
-    if (current && current.above === above) {
-      current.points.push(point);
-      return;
-    }
-    // start the new run from the previous run's last point so the line
-    // stays connected across the reference
-    const previous = current?.points[current.points.length - 1];
-    current = { above, points: previous ? [previous, point] : [point] };
-    runs.push(current);
-  });
-
-  return (
-    <svg aria-hidden="true" className="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100">
-      {runs.map((run, index) => (
-        <polyline
-          className={run.above ? bullStroke : bearStroke}
-          fill="none"
-          key={index}
-          points={run.points.join(" ")}
-          strokeWidth="1.25"
-          vectorEffect="non-scaling-stroke"
-        />
-      ))}
-    </svg>
-  );
-}
-
-function RangeLine({ areaClass, series, strokeClass }: { areaClass: string; series: number[]; strokeClass: string }) {
-  const first = series[0];
-  const last = series[series.length - 1];
-  if (first === undefined || last === undefined || series.length < 2) {
-    return null;
-  }
-  const { xPct, yPct } = makeScale(series);
-  const line = series.map((v, i) => `${xPct(i).toFixed(2)},${yPct(v).toFixed(2)}`).join(" ");
-  const firstY = yPct(first).toFixed(2);
-  const lastY = yPct(last).toFixed(2);
-  return (
-    <svg aria-hidden="true" className="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100">
-      <path className={areaClass} d={`M0 ${firstY} L${line} L100 ${lastY} L100 100 L0 100 Z`} />
-      <polyline className={strokeClass} fill="none" points={line} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
+// makeScale / SegmentLine / RangeLine are the packaged chart pair now
+// (@hezhijie0327/zjdesign — the same overlay geometry, family tokens as
+// defaults); this card keeps only the stock-specific composition.
 
 function xAxisLabels(labels: string[]): string[] {
   const n = labels.length;
@@ -148,7 +73,7 @@ export function StockAnswer({ answer }: { answer: Extract<AnswerData, { template
   // one shared projection for the 1D segments and every overlay: the
   // previous-close reference joins the domain so the dashed line, the
   // polyline and the hover dot all agree on the vertical mapping
-  const scale = makeScale(closes, range === "1D" ? [d.previous_close] : []);
+  const scale = makeChartScale(closes, range === "1D" ? [d.previous_close] : []);
 
   const stats: Array<[string, string]> = (
     [
@@ -247,7 +172,7 @@ export function StockAnswer({ answer }: { answer: Extract<AnswerData, { template
               <SegmentLine
                 bearStroke={bearStroke}
                 bullStroke={bullStroke}
-                prevClose={d.previous_close}
+                reference={d.previous_close}
                 series={closes}
               />
             ) : (

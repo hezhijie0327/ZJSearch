@@ -9,7 +9,6 @@ import { configureDecision } from "@/lib/decision.ts";
 import { configureEmbeddingDimensions, configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractPageData, parseBootData, parseClientSettings, parseEmbeddedPageData } from "@/lib/pageData.ts";
 import { configurePgEmbedModel } from "@/lib/pg.ts";
-import { initPwaInstall } from "@/lib/pwa.ts";
 import { configureRerank } from "@/lib/rerank.ts";
 import { watchSystemTheme } from "@/lib/theme.ts";
 import { type AnyPageData, isErrorPageData, isPendingSearchData, isRedirectPageData } from "@/lib/types.ts";
@@ -123,6 +122,3 @@ if ("serviceWorker" in navigator) {
     void navigator.serviceWorker.register("/sw.js").catch(() => {});
   });
 }
-
-/* PWA: capture beforeinstallprompt for the header's install action */
-initPwaInstall();
