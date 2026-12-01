@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { AutoGrowTextarea } from "@hezhijie0327/zjdesign";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { LoaderCircle, Search, SendHorizontal, X } from "lucide-react";
 // SubmitEvent is React's own (the DOM global of the same name is shadowed):
 // FormEvent is the deprecated React-19 placeholder
 import { type KeyboardEvent, type SubmitEvent, useEffect, useId, useRef, useState } from "react";
-import { AutoGrowTextarea } from "@/components/AutoGrowTextarea.tsx";
 import { fetchJson } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n.ts";
 import { useRouter } from "@/lib/router.tsx";

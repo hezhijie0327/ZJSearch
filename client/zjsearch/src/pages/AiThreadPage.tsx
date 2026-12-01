@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { AutoGrowTextarea } from "@hezhijie0327/zjdesign";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { MessageCircleQuestion, Zap } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { AutoGrowTextarea } from "@/components/AutoGrowTextarea.tsx";
 import { BootRunBody } from "@/components/BootGhosts.tsx";
 import { HelpModal } from "@/components/HelpModal.tsx";
 import { PaperEmpty } from "@/components/PaperEmpty.tsx";
