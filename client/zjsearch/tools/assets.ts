@@ -7,6 +7,7 @@
  */
 
 import fs from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { brotliCompressSync, gzipSync, constants as zlibConstants } from "node:zlib";
@@ -125,10 +126,18 @@ export function plgAssets(PATH: { brand: string; dist: string; root: string }): 
       // pg.worker-*.js), so the worker lane ignores these copies.  They
       // change only with the pglite version and keep their literal names,
       // so they stay on WhiteNoise's DEFAULT caching (no immutable).
-      await fs.cp(path.join(PATH.dist, "assets"), path.join(rootStatic, "assets"), { recursive: true });
+      // a clean build (fresh tmp, emptied dist) may not have emitted an
+      // assets/ at all — copying a missing directory must not fail the
+      // pipeline; the chunk/ rebuild below tolerates the same emptiness
+      const distAssets = path.join(PATH.dist, "assets");
+      if (existsSync(distAssets)) {
+        await fs.cp(distAssets, path.join(rootStatic, "assets"), { recursive: true });
+      }
       const rootChunk = path.join(rootStatic, "chunk");
       await fs.rm(rootChunk, { force: true, recursive: true });
-      await fs.cp(path.join(PATH.dist, "chunk"), rootChunk, { recursive: true });
+      if (existsSync(path.join(PATH.dist, "chunk"))) {
+        await fs.cp(path.join(PATH.dist, "chunk"), rootChunk, { recursive: true });
+      }
       await gzipPublished(rootStatic);
     },
   };
@@ -175,6 +184,10 @@ async function gzipPublished(rootStatic: string): Promise<void> {
     }
   }
   for (const sub of ["chunk", "assets"]) {
+    const subDir = path.join(rootStatic, sub);
+    if (!(existsSync(subDir))) {
+      continue; // a clean build without that emission — nothing to compress
+    }
     const walk = async (dir: string): Promise<void> => {
       for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
         const file = path.join(dir, entry.name);
