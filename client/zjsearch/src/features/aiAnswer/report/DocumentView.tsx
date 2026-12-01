@@ -202,7 +202,10 @@ export function DocumentView({
           slip, tape a SIBLING of the clipped note */}
       <div className="relative mb-5">
         <Tape className="w-16 bg-accent-soft/80" corner="start" seed={outline.title} />
-        <nav aria-label={t("ai_report_toc")} className="paper-note px-4 py-3">
+        <nav
+          aria-label={t("ai_report_toc")}
+          className="paper-note sticky top-6 max-h-[calc(100dvh-6rem)] overflow-y-auto px-4 py-3"
+        >
           <ol className="space-y-1">
             {outline.sections.map((section, index) => (
               <li key={section.id}>

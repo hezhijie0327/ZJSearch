@@ -180,8 +180,8 @@ importers:
         specifier: ^0.0.17
         version: 0.0.17(@electric-sql/pglite@0.5.16)
       '@hezhijie0327/zjdesign':
-        specifier: 0.1.4-0038eed
-        version: 0.1.4-0038eed(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.1.4-84938db
+        version: 0.1.4-84938db(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@marp-team/marp-core':
         specifier: ^4.4.0
         version: 4.4.0
@@ -448,13 +448,17 @@ packages:
   '@formatjs/intl-localematcher@0.6.2':
     resolution: {integrity: sha512-XOMO2Hupl0wdd172Y06h6kLpBz6Dv+J4okPLl4LPtzbr8f66WbIoy4ev98EBuZ6ZK4h5ydTN6XneT4QVpD7cdA==}
 
-  '@hezhijie0327/zjdesign@0.1.4-0038eed':
-    resolution: {integrity: sha512-mJHaCl1YXK2PrD6Zita3iul2hd2uoiCYjQF3+KK9znFzPzEYwLPaWdZzqMdqX/2uMl3iKJg2YksZ9+8C2TCYng==}
+  '@hezhijie0327/zjdesign@0.1.4-84938db':
+    resolution: {integrity: sha512-5+hST9UNU0OLgbno0lnubAZzo8gAEEFA0lICPcQW6LX91CypSGBmdtMOANjQCIdQMCf1Q+5B1SKYai7//8fm2g==}
     peerDependencies:
       lucide-react: ^1.60.0
+      mermaid: '>=10'
       react: ^19.0.0
       react-dom: ^19.0.0
       tailwindcss: ^4.0.0
+    peerDependenciesMeta:
+      mermaid:
+        optional: true
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
@@ -2984,7 +2988,7 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@hezhijie0327/zjdesign@0.1.4-0038eed(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@hezhijie0327/zjdesign@0.1.4-84938db(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
@@ -3012,6 +3016,8 @@ snapshots:
       unified: 11.0.5
       unist: 0.0.1
       unist-util-visit: 5.2.0
+    optionalDependencies:
+      mermaid: 12.3.0
     transitivePeerDependencies:
       - '@types/react'
       - ajv

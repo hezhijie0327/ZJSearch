@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { LanguageToggle, ThemeToggle, usePwaInstall } from "@hezhijie0327/zjdesign";
+import { LanguageToggle, ProgressBar, ThemeToggle, usePwaInstall } from "@hezhijie0327/zjdesign";
 import { cookieThemeStorage } from "@hezhijie0327/zjdesign/hooks";
 import { ChartColumn, Info, LibraryBig, MonitorDown, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
@@ -44,18 +44,6 @@ function LanguageButton({ locale }: { locale: string }) {
           });
       }}
     />
-  );
-}
-
-function ProgressBar({ active }: { active: boolean }) {
-  if (!active) {
-    return null;
-  }
-  // purely decorative: the search box spinner already announces loading
-  return (
-    <div aria-hidden="true" className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden">
-      <div className="h-full w-full origin-left bg-accent-strong animate-progress" />
-    </div>
   );
 }
 
@@ -224,7 +212,7 @@ export function Shell({
   if (embedded) {
     return (
       <div className="relative">
-        <ProgressBar active={loading} />
+        {loading ? <ProgressBar /> : null}
         {children}
       </div>
     );
@@ -232,7 +220,7 @@ export function Shell({
   if (hero) {
     return (
       <div className="flex h-dvh flex-col overflow-hidden">
-        <ProgressBar active={loading} />
+        {loading ? <ProgressBar /> : null}
         <TopNav globals={globals} />
         {/* app-shell scroll area: hidden scrollbar, contained overscroll; the
             footer rides inside so it scrolls away with overflowing content */}
@@ -245,7 +233,7 @@ export function Shell({
   }
   return (
     <div className="flex min-h-dvh flex-col">
-      <ProgressBar active={loading} />
+      {loading ? <ProgressBar /> : null}
       {hideTopNav ? null : <TopNav globals={globals} />}
       <div className="flex flex-1 flex-col">{children}</div>
       <Footer />
