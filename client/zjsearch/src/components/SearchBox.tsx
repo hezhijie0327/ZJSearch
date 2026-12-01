@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { LoaderCircle, Search, SendHorizontal, X } from "lucide-react";
 // SubmitEvent is React's own (the DOM global of the same name is shadowed):
 // FormEvent is the deprecated React-19 placeholder
@@ -10,7 +11,6 @@ import { useT } from "@/lib/i18n.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
 import { DISABLED, ICON_BTN } from "@/lib/styles.ts";
-import { useExitPresence } from "@/lib/useExitPresence.ts";
 
 interface Suggestion {
   text: string;

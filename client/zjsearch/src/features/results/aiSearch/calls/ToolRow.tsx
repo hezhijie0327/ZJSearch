@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Collapse } from "@hezhijie0327/zjdesign";
 import { memo, useState } from "react";
-import { Collapse } from "@/components/Collapse.tsx";
 import { TOOL_VIEWS } from "@/features/results/aiSearch/calls/registry.ts";
 import {
   CallContent,

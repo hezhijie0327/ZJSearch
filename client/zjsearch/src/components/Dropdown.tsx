@@ -6,11 +6,11 @@
  * dismissal.
  */
 
+import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { Check, ChevronDown } from "lucide-react";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SCROLLBAR_NONE } from "@/lib/styles.ts";
-import { useExitPresence } from "@/lib/useExitPresence.ts";
 
 export interface DropdownOption {
   value: string;

@@ -14,9 +14,9 @@
  * and collapse to an instant jump under reduced motion.
  */
 
-export function reducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+import { reducedMotion } from "@hezhijie0327/zjdesign/hooks";
+
+export { reducedMotion };
 
 type ScrollTarget = { top?: number; left?: number };
 

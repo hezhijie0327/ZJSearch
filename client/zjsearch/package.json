@@ -49,7 +49,8 @@
     "remark-emoji": "^5.0.2",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
-    "unist-util-visit": "^5.2.0"
+    "unist-util-visit": "^5.2.0",
+    "@hezhijie0327/zjdesign": "link:../../../ZJDesign"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
@@ -76,5 +77,13 @@
       "biome check --write --no-errors-on-unmatched"
     ]
   },
-  "packageManager": "pnpm@12.5.1"
+  "packageManager": "pnpm@12.5.1",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd",
+      "sharp",
+      "@tailwindcss/oxide"
+    ]
+  }
 }

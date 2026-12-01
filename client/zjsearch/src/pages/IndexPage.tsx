@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Collapse } from "@hezhijie0327/zjdesign";
+import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { Lightbulb, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Collapse } from "@/components/Collapse.tsx";
 import { HelpModal } from "@/components/HelpModal.tsx";
 import { SearchBox, SubmitCircle } from "@/components/SearchBox.tsx";
 import { CategoryTabs, defaultFilterValues, type FilterValues, SearchFilters } from "@/components/SearchControls.tsx";
 import { Shell } from "@/components/Shell.tsx";
-import { Tape } from "@/components/Tape.tsx";
 import { focusSearchInput, type HotkeyTarget, useHotkeys } from "@/features/hotkeys.ts";
 import { AttachmentPicker } from "@/features/results/aiSearch/AttachmentPicker.tsx";
 import { DepthControls, parseDepthMode } from "@/features/results/aiSearch/depth.tsx";
@@ -17,7 +18,6 @@ import { type StringKey, useT } from "@/lib/i18n.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
 import type { BasicPageData } from "@/lib/types.ts";
-import { useExitPresence } from "@/lib/useExitPresence.ts";
 import { useHotkeyHint } from "@/lib/useHotkeyHint.ts";
 import { preloadResultsPage } from "@/pages/lazyPages.ts";
 

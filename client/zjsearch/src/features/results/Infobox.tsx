@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { ExternalLink, ImageOff, Search } from "lucide-react";
 import { ClampReveal } from "@/components/ClampReveal.tsx";
-import { Tape } from "@/components/Tape.tsx";
 import { useImgFallback } from "@/lib/imgFallback.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
 import { PILL } from "@/lib/styles.ts";

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { ChevronDown, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AutoGrowTextarea } from "@/components/AutoGrowTextarea.tsx";
@@ -43,7 +44,6 @@ import { useRouter } from "@/lib/router.tsx";
 import { fetchSearchPage, parseSearchUrl, shareableSearchUrl } from "@/lib/searchParams.ts";
 import { useHasPlugin, useSettings } from "@/lib/settings.ts";
 import type { ResultItem, SearchPageData } from "@/lib/types.ts";
-import { useExitPresence } from "@/lib/useExitPresence.ts";
 import { AiBootGhost } from "@/pages/results/AiBootGhost.tsx";
 import { BackToTop } from "@/pages/results/BackToTop.tsx";
 

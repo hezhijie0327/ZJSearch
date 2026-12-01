@@ -179,6 +179,9 @@ importers:
       '@electric-sql/pglite-pgvector':
         specifier: ^0.0.17
         version: 0.0.17(@electric-sql/pglite@0.5.16)
+      '@hezhijie0327/zjdesign':
+        specifier: link:../../../ZJDesign
+        version: link:../../../ZJDesign
       '@marp-team/marp-core':
         specifier: ^4.4.0
         version: 4.4.0

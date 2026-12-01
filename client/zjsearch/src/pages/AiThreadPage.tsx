@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { MessageCircleQuestion, Zap } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AutoGrowTextarea } from "@/components/AutoGrowTextarea.tsx";
@@ -24,7 +25,6 @@ import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
 import { PAPER_STRIP } from "@/lib/styles.ts";
 import type { AiThreadPageData } from "@/lib/types.ts";
-import { useExitPresence } from "@/lib/useExitPresence.ts";
 
 // the debug stage LAZY-loads behind the `debug` thread id: its fixture catalog is
 // ~1,500 lines of QA-only data that otherwise rides EVERY real thread

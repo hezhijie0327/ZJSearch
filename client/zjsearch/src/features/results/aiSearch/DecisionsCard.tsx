@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Collapse } from "@hezhijie0327/zjdesign";
 import { ChevronDown, CircleHelp, CornerDownRight, Scale } from "lucide-react";
 import { useState } from "react";
-import { Collapse } from "@/components/Collapse.tsx";
 import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import type { AiDecision } from "@/features/results/aiSearch/runModel.ts";
 import { CapList } from "@/features/results/CapList.tsx";

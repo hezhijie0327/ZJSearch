@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Collapse } from "@hezhijie0327/zjdesign";
+import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { Brain, ChevronDown, CircleAlert, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Collapse } from "@/components/Collapse.tsx";
-import { Tape } from "@/components/Tape.tsx";
 import type { AiSearchGallery, AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
 import { MarkdownAnswer } from "@/features/aiAnswer/MarkdownAnswer.tsx";
 import { ThinkScroll } from "@/features/aiAnswer/ThinkScroll.tsx";

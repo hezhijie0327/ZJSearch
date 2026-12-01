@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Collapse } from "@hezhijie0327/zjdesign";
+import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { Tape } from "@hezhijie0327/zjdesign/paper";
 import {
   Brain,
   ChevronDown,
@@ -24,8 +27,6 @@ import {
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ClampReveal } from "@/components/ClampReveal.tsx";
-import { Collapse } from "@/components/Collapse.tsx";
-import { Tape } from "@/components/Tape.tsx";
 import { AiRunFooter } from "@/features/aiAnswer/AiRunFooter.tsx";
 import { Lightbox as AttachmentLightbox } from "@/features/aiAnswer/AttachmentLightbox.tsx";
 import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
@@ -80,7 +81,6 @@ import {
   CHIP_OUTLINE_IDLE,
   META_TOGGLE,
 } from "@/lib/styles.ts";
-import { useExitPresence } from "@/lib/useExitPresence.ts";
 
 const RUN_TITLE_PREVIEW_PX = 113;
 

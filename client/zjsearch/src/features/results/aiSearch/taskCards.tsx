@@ -1,6 +1,6 @@
+import { Collapse } from "@hezhijie0327/zjdesign";
 import { Check, ChevronDown, CircleAlert, ListTodo } from "lucide-react";
 import { useState } from "react";
-import { Collapse } from "@/components/Collapse.tsx";
 import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import type { AiSearchRun } from "@/features/results/aiSearch/useAiSearch.ts";
 import { Snippet } from "@/features/results/cardParts.tsx";

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Collapse } from "@hezhijie0327/zjdesign";
 import { Check, CircleAlert, CircleHelp, NotebookPen, Swords } from "lucide-react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { Collapse } from "@/components/Collapse.tsx";
 import type { LedgerFact, LedgerGap } from "@/features/results/aiSearch/ledger.ts";
 import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import { CAP_CHIP_CLASS, CapChip } from "@/features/results/CapChip.tsx";

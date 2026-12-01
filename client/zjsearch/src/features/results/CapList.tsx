@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Collapse } from "@hezhijie0327/zjdesign";
 import { type ReactNode, useState } from "react";
-import { Collapse } from "@/components/Collapse.tsx";
 import { CAP_CHIP_CLASS, CapChip } from "@/features/results/CapChip.tsx";
 
 /**

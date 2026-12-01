@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { ArrowUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n.ts";
 import { animateScroll } from "@/lib/motion.ts";
-import { useExitPresence } from "@/lib/useExitPresence.ts";
 
 /** The floating back-to-top chip -- PAGE-PRIVATE (this page is the only
     consumer; DESIGN.md §12 folds single-consumer components into their

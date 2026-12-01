@@ -5,9 +5,9 @@
 // on a torn `.paper-note` pinned by two tape corners.  The tape is a
 // SIBLING of the clipped note and the micro-tilt is fixed, never random.
 
+import { Tape } from "@hezhijie0327/zjdesign/paper";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Tape } from "@/components/Tape.tsx";
 import { cn } from "@/lib/cn.ts";
 
 export function PaperEmpty({

@@ -1,6 +1,6 @@
+import { Collapse } from "@hezhijie0327/zjdesign";
 import { Brain, Check, ChevronDown, Compass, FoldVertical, Lightbulb, LoaderCircle } from "lucide-react";
 import { memo, useMemo, useState } from "react";
-import { Collapse } from "@/components/Collapse.tsx";
 import { ThinkScroll } from "@/features/aiAnswer/ThinkScroll.tsx";
 import { ToolRow } from "@/features/results/aiSearch/calls/ToolRow.tsx";
 import type {

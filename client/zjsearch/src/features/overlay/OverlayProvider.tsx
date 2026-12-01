@@ -9,6 +9,7 @@
  * pages themselves.
  */
 
+import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { X } from "lucide-react";
 import {
   createContext,
@@ -38,7 +39,6 @@ import { extractPageData } from "@/lib/pageData.ts";
 import { ICON_BTN } from "@/lib/styles.ts";
 import type { AnyPageData } from "@/lib/types.ts";
 import { isKnowledgePageData, isPreferencesPageData, isStatsPageData } from "@/lib/types.ts";
-import { useExitPresence } from "@/lib/useExitPresence.ts";
 
 /** Panels the app can render inside the drawer. Returning null means "this
     payload is not panel-able" and shows the fallback with an escape link. */

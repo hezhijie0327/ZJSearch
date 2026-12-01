@@ -4,11 +4,11 @@
 // enough to ride the results stylesheet; the woff2 fonts load on demand)
 import "katex/dist/katex.min.css";
 
+import { Collapse } from "@hezhijie0327/zjdesign";
+import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { ArrowUp, Brain, ChevronDown, Copy, FileText, RefreshCw, Search, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ClampReveal } from "@/components/ClampReveal.tsx";
-import { Collapse } from "@/components/Collapse.tsx";
-import { Tape } from "@/components/Tape.tsx";
 import { AiRunFooter } from "@/features/aiAnswer/AiRunFooter.tsx";
 import { type AiSourceMeta, extractRunMeta, splitAnswerStream } from "@/features/aiAnswer/aiOverview.ts";
 import { MarkdownAnswer } from "@/features/aiAnswer/MarkdownAnswer.tsx";

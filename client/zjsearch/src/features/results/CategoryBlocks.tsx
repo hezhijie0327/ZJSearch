@@ -7,8 +7,8 @@
  * via its header.
  */
 
+import { Collapse } from "@hezhijie0327/zjdesign";
 import { useMemo } from "react";
-import { Collapse } from "@/components/Collapse.tsx";
 import { AppsGrid } from "@/features/results/AppsGrid.tsx";
 import { collectBlocks } from "@/features/results/blocks.ts";
 import { CardList } from "@/features/results/CardList.tsx";

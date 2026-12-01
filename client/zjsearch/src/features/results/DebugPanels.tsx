@@ -8,6 +8,7 @@
  * errors.
  */
 
+import { Collapse } from "@hezhijie0327/zjdesign";
 import {
   AlertTriangle,
   ChevronDown,
@@ -24,7 +25,6 @@ import {
   Timer,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Collapse } from "@/components/Collapse.tsx";
 import { Meter } from "@/components/Meter.tsx";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { useCopyToast } from "@/lib/clipboard.ts";

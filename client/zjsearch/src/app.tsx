@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { Compass, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { Suspense, useEffect } from "react";
@@ -16,7 +17,6 @@ import {
 } from "@/components/BootGhosts.tsx";
 import { Link } from "@/components/Link.tsx";
 import { Shell } from "@/components/Shell.tsx";
-import { Tape } from "@/components/Tape.tsx";
 import { OverlayProvider } from "@/features/overlay/OverlayProvider.tsx";
 import { setDateFormatLocale } from "@/lib/format.ts";
 import { I18nContext, themeLocaleTag, useT } from "@/lib/i18n.ts";

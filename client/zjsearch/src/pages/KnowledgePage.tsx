@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { LibraryBig } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -46,7 +47,6 @@ import {
 } from "@/lib/styles.ts";
 import { flashToast } from "@/lib/toast.ts";
 import type { KnowledgePageData } from "@/lib/types.ts";
-import { useExitPresence } from "@/lib/useExitPresence.ts";
 import { TemplateManagerPanel } from "@/pages/TemplateManager.tsx";
 
 /** The library listings paginate -- 40 rows in one card read as an

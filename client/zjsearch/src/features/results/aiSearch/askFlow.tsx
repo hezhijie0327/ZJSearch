@@ -1,14 +1,14 @@
+import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { Check, Compass, MessageCircleQuestion } from "lucide-react";
 import { type KeyboardEvent as ReactKeyboardEvent, useState } from "react";
 import { createPortal } from "react-dom";
-import { Tape } from "@/components/Tape.tsx";
 import { parseClarifyPairs } from "@/features/results/aiSearch/ledger.ts";
 import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import type { AiAskQuestion, AiSearchRun } from "@/features/results/aiSearch/useAiSearch.ts";
 import { useDialogFocus } from "@/lib/dialogFocus.ts";
 import { useT } from "@/lib/i18n.ts";
 import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, PAPER_STRIP } from "@/lib/styles.ts";
-import { useExitPresence } from "@/lib/useExitPresence.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the

@@ -3,13 +3,13 @@ import { imageAlt } from "@/lib/format.ts";
 
 /** Image results: borderless masonry grid; the lightbox opens through a portal. */
 
+import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { ImageOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Lightbox } from "@/features/results/image/Lightbox.tsx";
 import { useT } from "@/lib/i18n.ts";
 import type { ResultItem } from "@/lib/types.ts";
-import { useExitPresence } from "@/lib/useExitPresence.ts";
 import { useGraceThumb } from "@/lib/useGraceThumb.ts";
 
 function ImageTile({
