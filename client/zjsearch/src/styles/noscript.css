@@ -8,8 +8,11 @@
      RSS feed's visual language — own palette following the system preference,
      plus the server-rendered theme classes (base.html resolves the
      simple_style preference onto <html>): an explicit choice beats the
-     system, exactly like in the app.  Dark/black mirror the app palettes. */
-box-sizing: border-box;
+     system, exactly like in the app.  The palette rides the package tokens
+     resolved by the server-rendered theme classes (html.light / .dark /
+     .black) — no private mirror of the values. */
+  .zjs-noscript {
+    box-sizing: border-box;
     min-height: 100vh;
     background: var(--bg);
     color: var(--ink);
