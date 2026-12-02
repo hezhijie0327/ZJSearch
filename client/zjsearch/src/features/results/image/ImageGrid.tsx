@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 import { imageAlt } from "@hezhijie0327/zjdesign";
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { cn, MEDIA_FAILED } from "@hezhijie0327/zjdesign/styles";
 
 /** Image results: borderless masonry grid; the lightbox opens through a portal. */
@@ -11,7 +12,6 @@ import { createPortal } from "react-dom";
 import { Lightbox } from "@/features/results/image/Lightbox.tsx";
 import { useT } from "@/lib/i18n.ts";
 import type { ResultItem } from "@/lib/types.ts";
-import { useGraceThumb } from "@/lib/useGraceThumb.ts";
 
 function ImageTile({
   results,
@@ -29,7 +29,7 @@ function ImageTile({
   const result = results[index];
   // missing or unloadable thumbnails collapse to a quiet placeholder tile
   // (a hung request gets the same treatment after a grace period)
-  const { failed, loaded, setFailed, setLoaded } = useGraceThumb(thumbSrc || undefined);
+  const [failed, markFailed, , loaded, markLoaded] = useImgFallback(thumbSrc || undefined, { graceMs: 12000 });
   const reported = useRef(false);
   useEffect(() => {
     // one report per tile: the grid aggregates the count for its notice
@@ -75,11 +75,11 @@ function ImageTile({
         fetchPriority={index < 4 ? "high" : undefined}
         loading={index < 4 ? "eager" : "lazy"}
         onError={() => {
-          setFailed(true);
-          setLoaded(true);
+          markFailed();
+          markLoaded(true);
         }}
         onLoad={() => {
-          setLoaded(true);
+          markLoaded(true);
         }}
         src={thumbSrc}
       />

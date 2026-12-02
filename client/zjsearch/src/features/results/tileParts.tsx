@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { Calendar, Eye, Globe, type LucideIcon, User, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { EnginesLine, ResultLink } from "@/features/results/cardParts.tsx";
 import { TILE_BADGE } from "@/lib/styles.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
-import { useGraceThumb } from "@/lib/useGraceThumb.ts";
 
 /** Corner badge on a media tile — duration, filesize (dark pill, bottom-right). */
 export function TileBadge({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -59,7 +59,7 @@ export function TileThumb({
   eager?: boolean;
   imgClassName?: string;
 }) {
-  const { failed, loaded, setFailed, setLoaded } = useGraceThumb(src);
+  const [failed, markFailed, , loaded, markLoaded] = useImgFallback(src, { graceMs: 12000 });
   if (failed) {
     return <>{placeholder}</>;
   }
@@ -72,8 +72,8 @@ export function TileThumb({
       decoding="async"
       fetchPriority={eager ? "high" : undefined}
       loading={eager ? "eager" : "lazy"}
-      onError={() => setFailed(true)}
-      onLoad={() => setLoaded(true)}
+      onError={markFailed}
+      onLoad={() => markLoaded(true)}
       src={src ?? ""}
     />
   );

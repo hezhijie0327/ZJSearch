@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Collapse, formatDate, formatLength, formatScore } from "@hezhijie0327/zjdesign";
+import { Collapse, formatDate, formatLength, formatScore, Snippet as PackageSnippet } from "@hezhijie0327/zjdesign";
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { CARD_FLAT, cn, MEDIA_FAILED } from "@hezhijie0327/zjdesign/styles";
 import {
   Archive,
   Award,
   Calendar,
-  ChevronDown,
   CircleAlert,
   Clock,
   Eye,
@@ -17,15 +17,14 @@ import {
   Server,
   User,
 } from "lucide-react";
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useCacheUrl } from "@/features/results/CacheUrlProvider.tsx";
 import { CapChip } from "@/features/results/CapChip.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
-import { CHIP_HOVER, CHIP_TOUCH, META_ROW, META_TOGGLE, PILL, TILE_BADGE } from "@/lib/styles.ts";
+import { CHIP_HOVER, CHIP_TOUCH, META_ROW, PILL, TILE_BADGE } from "@/lib/styles.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
-import { useGraceThumb } from "@/lib/useGraceThumb.ts";
 
 // ------------------------------------------------------------- shared parts
 
@@ -247,7 +246,7 @@ export function Thumb({
 }) {
   // the shared 12s grace: a hung thumbnail degrades to the placeholder
   // exactly like the grid tiles (the old local state waited forever)
-  const { failed, loaded, setFailed, setLoaded } = useGraceThumb(src || undefined);
+  const [failed, markFailed, , loaded, thumbMarkLoaded] = useImgFallback(src || undefined, { graceMs: 12000 });
   if (failed) {
     return (
       <span className={cn(MEDIA_FAILED, "rounded-xl", className)}>
@@ -264,11 +263,9 @@ export function Thumb({
         className={`size-full object-cover transition-opacity duration-300 ${eager || loaded ? "opacity-100" : "opacity-0"}`}
         decoding="async"
         loading={eager ? "eager" : "lazy"}
-        onError={() => {
-          setFailed(true);
-        }}
+        onError={markFailed}
         onLoad={() => {
-          setLoaded(true);
+          thumbMarkLoaded(true);
         }}
         src={src}
       />
@@ -409,11 +406,9 @@ export interface CardProps {
   /** first results load their thumbnail eagerly (LCP) */
   eager?: boolean;
 }
-/** Collapsed snippet preview: 2 lines of text-sm/leading-relaxed (22.75px
-    each) — 46px is the exact rendered height, so the ease lands without a
-    final snap when the clamp takes over. */
-const SNIPPET_PREVIEW_PX = 46;
-
+/** Collapsed snippet preview: the package Snippet (the line-clamp preview
+    + the pixel-ease expansion + the overflow-only toggle now live family
+    wide); the 46px preview and the type tier stay this app's vocabulary. */
 export function Snippet({
   className = "",
   contentHtml,
@@ -421,108 +416,9 @@ export function Snippet({
 }: {
   className?: string;
   contentHtml: string;
-  /** the paragraph's own type classes -- the rail's compact cards drop to
-      the 13px tier while result cards keep the 14px body default */
   textClass?: string;
 }) {
-  const t = useT();
-  const ref = useRef<HTMLParagraphElement | null>(null);
-  const [overflow, setOverflow] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [clamped, setClamped] = useState(true);
-  /** pixel cap while the expand/collapse ease plays (null = unbounded) */
-  const [animPx, setAnimPx] = useState<number | null>(null);
-
-  // new content resets to the collapsed preview
-  // biome-ignore lint/correctness/useExhaustiveDependencies: contentHtml keys the reset — re-run only when the snippet text changes
-  useLayoutEffect(() => {
-    setExpanded(false);
-    setClamped(true);
-    setAnimPx(null);
-    setOverflow(false);
-  }, [contentHtml]);
-
-  // overflow = the text needs more than the 2-line preview; re-checked
-  // whenever the collapsed box re-flows (rail appearing, container queries
-  // change the column width).  Only the collapsed idle state measures —
-  // touching the states mid-ease would kill the animation, and an expanded
-  // snippet simply keeps its toggle.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: contentHtml is the commit key — the fresh text must be re-measured
-  useLayoutEffect(() => {
-    if (expanded || animPx !== null || !clamped) {
-      return;
-    }
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setOverflow(el.scrollHeight > el.clientHeight + 1);
-    const ro = new ResizeObserver(() => {
-      setOverflow(el.scrollHeight > el.clientHeight + 1);
-    });
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-    };
-  }, [contentHtml, expanded, animPx, clamped]);
-
-  const easeFrames = (apply: () => void) => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(apply);
-    });
-  };
-
-  const toggle = () => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    if (expanded) {
-      // collapse: pin the full height, ease down to the preview, re-clamp at
-      // the end (the label flips immediately)
-      setAnimPx(el.scrollHeight);
-      easeFrames(() => {
-        setAnimPx(SNIPPET_PREVIEW_PX);
-      });
-    } else {
-      // expand: pin the preview height, lift the clamp, ease up, drop the cap
-      setAnimPx(el.clientHeight);
-      easeFrames(() => {
-        setClamped(false);
-        setAnimPx(el.scrollHeight);
-      });
-    }
-    setExpanded(!expanded);
-  };
-
-  return (
-    <div className={className}>
-      <p
-        className={`${textClass} transition-[max-height] duration-300 ease-out ${clamped && animPx === null ? "line-clamp-2" : ""}`}
-        dangerouslySetInnerHTML={{ __html: contentHtml }}
-        dir="auto"
-        onTransitionEnd={(event) => {
-          if (event.propertyName !== "max-height") {
-            return;
-          }
-          if (expanded) {
-            setAnimPx(null); // fully revealed: late growth must not sit under a stale cap
-          } else {
-            setClamped(true);
-            setAnimPx(null);
-          }
-        }}
-        ref={ref}
-        style={{ maxHeight: animPx ?? undefined }}
-      />
-      {overflow || expanded ? (
-        <button aria-expanded={expanded} className={`${META_TOGGLE} mt-0.5 text-xs`} onClick={toggle} type="button">
-          {expanded ? t("collapse") : t("expand")}
-          <ChevronDown className={`size-3 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`} />
-        </button>
-      ) : null}
-    </div>
-  );
+  return <PackageSnippet className={className} contentHtml={contentHtml} textClass={textClass} />;
 }
 
 /** Placeholder of a text card, in the loaded card's exact slot rhythm
