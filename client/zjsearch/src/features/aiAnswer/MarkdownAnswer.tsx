@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Markdown as FamilyMarkdown } from "@hezhijie0327/zjdesign/markdown";
+import { type LightboxItem, LightboxViewer } from "@hezhijie0327/zjdesign/media";
 // The packaged family renderer (@hezhijie0327/zjdesign/markdown): the
 // SHARED_REMARK chain, the lazy KaTeX pipeline (singleDollarTextMath OFF —
 // unaudited model output, `$$..$$` only) and the CJK emphasis normalization
@@ -8,7 +9,6 @@ import { Markdown as FamilyMarkdown } from "@hezhijie0327/zjdesign/markdown";
 // (citation chips, mermaid, galleries) via the components override.
 import { memo, type ReactNode, useEffect, useRef, useState } from "react";
 import { AnswerGallery, renderWithGalleries } from "@/features/aiAnswer/AnswerGallery.tsx";
-import { Lightbox, type LightboxItem } from "@/features/aiAnswer/AttachmentLightbox.tsx";
 import type { AiSearchGallery, AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
 import { markdownComponents } from "@/features/aiAnswer/markdownComponents.tsx";
 
@@ -147,7 +147,7 @@ function FigureLightboxRoot({ children }: { children: ReactNode }) {
     <>
       <div ref={ref}>{children}</div>
       {preview && preview.items.length > 0 && (
-        <Lightbox initialIndex={preview.index} items={preview.items} onClose={closePreview} />
+        <LightboxViewer initialIndex={preview.index} items={preview.items} onClose={closePreview} />
       )}
     </>
   );

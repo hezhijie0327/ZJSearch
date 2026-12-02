@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
+import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
 import { Eye, ImageOff } from "lucide-react";
 import { useState } from "react";
-import { Lightbox } from "@/features/aiAnswer/AttachmentLightbox.tsx";
 import type { ToolView } from "@/features/results/aiSearch/calls/types.ts";
 import { useT } from "@/lib/i18n.ts";
 
@@ -35,7 +35,7 @@ function ViewImageBody({ url }: { url: string }) {
       </button>
       <p className="mt-1.5 text-center text-xs text-ink-3">{t("ai_attach_preview")}</p>
       {open ? (
-        <Lightbox initialIndex={0} items={[{ alt: url, kind: "img", src: url }]} onClose={() => setOpen(false)} />
+        <LightboxViewer initialIndex={0} items={[{ alt: url, kind: "img", src: url }]} onClose={() => setOpen(false)} />
       ) : null}
     </div>
   );

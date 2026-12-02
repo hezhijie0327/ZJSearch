@@ -2,6 +2,7 @@
 
 import { ClampReveal, Collapse } from "@hezhijie0327/zjdesign";
 import { animateScroll, scrollIntoViewAnimated, useExitPresence, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
+import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
 import {
@@ -28,7 +29,6 @@ import {
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AiRunFooter } from "@/features/aiAnswer/AiRunFooter.tsx";
-import { Lightbox as AttachmentLightbox } from "@/features/aiAnswer/AttachmentLightbox.tsx";
 import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
 import { DeckView } from "@/features/aiAnswer/deck/DeckView.tsx";
 import { haltText } from "@/features/aiAnswer/halts.ts";
@@ -489,7 +489,7 @@ function AiSearchRunSectionImpl({
           pops). */}
       {viewAttachment !== null && run.attachments?.some((attachment) => attachment.kind === "image")
         ? createPortal(
-            <AttachmentLightbox
+            <LightboxViewer
               initialIndex={Math.max(
                 0,
                 run.attachments.slice(0, viewAttachment).filter((attachment) => attachment.kind === "image").length,
@@ -501,6 +501,13 @@ function AiSearchRunSectionImpl({
                   kind: "img" as const,
                   src: attachment.data ?? "",
                 }))}
+              labels={{
+                close: t("lightbox.close"),
+                next: t("lightbox.next"),
+                prev: t("lightbox.prev"),
+                zoomIn: t("lightbox.zoomIn"),
+                zoomOut: t("lightbox.zoomOut"),
+              }}
               onClose={() => setViewAttachment(null)}
             />,
             document.body,

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
+import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
 import { AppWindow, Camera } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Lightbox } from "@/features/aiAnswer/AttachmentLightbox.tsx";
 import type { ToolRowProps, ToolView } from "@/features/results/aiSearch/calls/types.ts";
 import {
   ACTION_ICONS,
@@ -46,7 +46,7 @@ function BrowserShot({ call, t, hidePage }: ToolRowProps & { hidePage?: boolean 
       )}
       {page && !hidePage ? <LocationLine page={page} /> : null}
       {zoom && call.img ? (
-        <Lightbox
+        <LightboxViewer
           initialIndex={0}
           items={[{ alt: page?.title || page?.url || t("ai_browser_act_screenshot"), kind: "img", src: call.img }]}
           onClose={() => {
