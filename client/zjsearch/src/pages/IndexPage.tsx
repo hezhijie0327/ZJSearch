@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Collapse } from "@hezhijie0327/zjdesign";
-import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { Lightbulb, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -117,7 +116,6 @@ export function IndexPage({ data }: { data: IndexData }) {
   };
 
   const [helpOpen, setHelpOpen] = useState(false);
-  const { render: renderHelp, closing: helpClosing } = useExitPresence(helpOpen);
   const [hintHidden, setHintHidden] = useHotkeyHint();
   const settings = useSettings();
   const t = useT();
@@ -334,9 +332,7 @@ export function IndexPage({ data }: { data: IndexData }) {
           </button>
         </div>
       </Collapse>
-      {renderHelp ? (
-        <HelpModal ai={aiMode} closing={helpClosing} layout={settings.hotkeys} onClose={() => setHelpOpen(false)} />
-      ) : null}
+      <HelpModal ai={aiMode} layout={settings.hotkeys} onClose={() => setHelpOpen(false)} open={helpOpen} />
     </Shell>
   );
 }

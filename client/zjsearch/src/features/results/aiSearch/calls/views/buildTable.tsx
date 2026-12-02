@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Table as DataTable } from "@hezhijie0327/zjdesign";
 import { Table } from "lucide-react";
 import type { ToolView } from "@/features/results/aiSearch/calls/types.ts";
 
@@ -28,51 +29,43 @@ export const buildTableView: ToolView = {
       return null;
     }
     const withRefs = rows.some((row) => (row.refs ?? []).length > 0);
+    const tableRows = rows.map((row, ri) => ({ id: String(ri), ...row }));
+    const tableColumns = [
+      ...columns.map((col, ci) => ({
+        key: String(ci),
+        label: String(col),
+        render: (row: (typeof tableRows)[number]) => <span dir="auto">{String(row.cells?.[ci] ?? "")}</span>,
+      })),
+      ...(withRefs
+        ? [
+            {
+              key: "refs",
+              label: t("ai_search_sources"),
+              render: (row: (typeof tableRows)[number]) => (
+                <span className="flex flex-wrap items-center gap-1">
+                  {(row.refs ?? []).map(String).map((ref) => (
+                    <span
+                      className="inline-flex h-4 min-w-4 items-center justify-center rounded bg-accent-soft px-1 text-xs font-medium leading-4 text-accent"
+                      key={ref}
+                    >
+                      [{ref}]
+                    </span>
+                  ))}
+                </span>
+              ),
+            },
+          ]
+        : []),
+    ];
     return (
       <div className="mt-1 overflow-x-auto rounded-lg bg-surface-2/50 p-2">
-        <table className="w-full border-collapse text-xs">
-          <thead>
-            <tr>
-              {columns.map((col, i) => (
-                <th className="border-b border-line px-2 py-1 text-start font-medium text-ink-3" key={i}>
-                  {String(col)}
-                </th>
-              ))}
-              {withRefs ? (
-                <th className="border-b border-line px-2 py-1 text-start font-medium text-ink-3">
-                  {t("ai_search_sources")}
-                </th>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, ri) => (
-              <tr key={ri}>
-                {(row.cells ?? []).map((cell, ci) => (
-                  <td className="border-b border-line/50 px-2 py-1 text-ink" dir="auto" key={ci}>
-                    {String(cell ?? "")}
-                  </td>
-                ))}
-                {withRefs ? (
-                  <td className="border-b border-line/50 px-2 py-1">
-                    {(row.refs ?? []).length > 0 ? (
-                      <span className="flex flex-wrap items-center gap-1">
-                        {(row.refs ?? []).map(String).map((ref) => (
-                          <span
-                            className="inline-flex h-4 min-w-4 items-center justify-center rounded bg-accent-soft px-1 text-xs font-medium leading-4 text-accent"
-                            key={ref}
-                          >
-                            [{ref}]
-                          </span>
-                        ))}
-                      </span>
-                    ) : null}
-                  </td>
-                ) : null}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          caption={String(columns.join(" · "))}
+          className="bg-transparent text-xs shadow-none"
+          columns={tableColumns}
+          rowKey={(row) => row.id}
+          rows={tableRows}
+        />
         {typeof call.args?.note === "string" && call.args.note ? (
           <p className="mt-1 px-2 text-xs text-ink-3" dir="auto">
             {call.args.note}

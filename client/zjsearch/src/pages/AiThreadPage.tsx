@@ -2,7 +2,7 @@
 
 import { EmptyState } from "@hezhijie0327/zjdesign";
 import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
-import { scrollIntoViewAnimated, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { MessageCircleQuestion, Zap } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { BootRunBody } from "@/components/BootGhosts.tsx";
@@ -217,7 +217,6 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
   // "?" opens the shortcuts help, `i`/`/` focus the composer; the
   // result-navigation keys have nothing to act on here (AI-only page)
   const [helpOpen, setHelpOpen] = useState(false);
-  const { render: renderHelp, closing: helpClosing } = useExitPresence(helpOpen);
   const settings = useSettings();
   const hotkeyTarget: HotkeyTarget = {
     move: () => {},
@@ -431,9 +430,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
           </EmptyState>
         ) : null}
       </main>
-      {renderHelp ? (
-        <HelpModal ai closing={helpClosing} layout={settings.hotkeys} onClose={() => setHelpOpen(false)} />
-      ) : null}
+      <HelpModal ai layout={settings.hotkeys} onClose={() => setHelpOpen(false)} open={helpOpen} />
     </Shell>
   );
 }

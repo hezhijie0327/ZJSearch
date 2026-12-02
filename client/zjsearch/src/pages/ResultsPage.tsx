@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
-import { animateScroll, scrollIntoViewAnimated, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { ChevronDown, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Brand } from "@/components/Brand.tsx";
@@ -120,7 +120,6 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
 
   const settings = useSettings();
   const [helpOpen, setHelpOpen] = useState(false);
-  const { render: renderHelp, closing: helpClosing } = useExitPresence(helpOpen);
   const [collapsedBlocks, setCollapsedBlocks] = useState<Record<string, boolean>>({});
   const [hotkeysSelected, setHotkeysSelected] = useState(-1);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -1116,9 +1115,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
       </main>
 
       <BackToTop overChrome={composerLive || waitBarLive} />
-      {renderHelp ? (
-        <HelpModal ai={aiMode} closing={helpClosing} layout={settings.hotkeys} onClose={() => setHelpOpen(false)} />
-      ) : null}
+      <HelpModal ai={aiMode} layout={settings.hotkeys} onClose={() => setHelpOpen(false)} open={helpOpen} />
     </Shell>
   );
 }

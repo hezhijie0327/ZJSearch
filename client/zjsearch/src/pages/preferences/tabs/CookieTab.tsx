@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { ClickToCopy, EmptyState } from "@hezhijie0327/zjdesign";
+import { ClickToCopy, EmptyState, Table } from "@hezhijie0327/zjdesign";
 import { Cookie, ExternalLink, Key, Link as LinkIcon, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "@/components/Link.tsx";
 import { useT } from "@/lib/i18n.ts";
@@ -20,26 +20,28 @@ export function CookieTab({ data, form }: { data: PreferencesPageData; form: Pre
       <SectionLabel label={t("cookie_group_stored")} />
       <SettingRow description={t("cookies_list_desc")} icon={<Cookie className="size-4.5" />} title={t("cookies")} />
       {data.cookies.length > 0 ? (
-        <div className="w-full overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-surface-2 text-ink-3">
-              <tr>
-                <th className="px-4 py-2 font-medium sm:px-6">{t("cookie_name")}</th>
-                <th className="px-4 py-2 font-medium">{t("value")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.cookies.map((cookie) => (
-                <tr className="border-t border-line" key={cookie.name}>
-                  <td className="px-4 py-1.5 font-mono sm:px-6">{cookie.name}</td>
-                  <td className="px-4 py-1.5 break-all" title={cookie.value.length > 64 ? cookie.value : undefined}>
-                    {cookie.value.length > 64 ? `${cookie.value.slice(0, 64)}…` : cookie.value}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table
+          caption={t("cookies")}
+          columns={[
+            {
+              className: "font-mono",
+              key: "name",
+              label: t("cookie_name"),
+              render: (cookie) => cookie.name,
+            },
+            {
+              key: "value",
+              label: t("value"),
+              render: (cookie) => (
+                <span title={cookie.value.length > 64 ? cookie.value : undefined}>
+                  {cookie.value.length > 64 ? `${cookie.value.slice(0, 64)}…` : cookie.value}
+                </span>
+              ),
+            },
+          ]}
+          rowKey={(cookie) => cookie.name}
+          rows={data.cookies}
+        />
       ) : (
         <EmptyState className="py-4" icon={<Cookie />} line={t("no_cookies")} title={t("no_cookies")} />
       )}
