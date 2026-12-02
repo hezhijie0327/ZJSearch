@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { AppWindow, Camera } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Lightbox } from "@/features/aiAnswer/AttachmentLightbox.tsx";
@@ -13,7 +14,6 @@ import {
   TabStripView,
 } from "@/features/results/aiSearch/calls/views/browseParts.tsx";
 import { MultiSteps } from "@/features/results/aiSearch/calls/views/browseSteps.tsx";
-import { useImgFallback } from "@/lib/imgFallback.ts";
 
 function BrowserShot({ call, t, hidePage }: ToolRowProps & { hidePage?: boolean }): ReactNode {
   const [zoom, setZoom] = useState(false);

@@ -8,16 +8,15 @@ import { imageAlt } from "@/lib/format.ts";
  * the back button dismisses it.
  */
 
+import { useDialogFocus, useZoomPan } from "@hezhijie0327/zjdesign/hooks";
 import { ChevronLeft, ChevronRight, Download, ExternalLink, ImageOff, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EnginesLine } from "@/features/results/cardParts.tsx";
-import { useDialogFocus } from "@/lib/dialogFocus.ts";
 import { formatFilesize } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import { newTabLinkProps, resultHost } from "@/lib/link.ts";
 import { useSettings } from "@/lib/settings.ts";
 import type { ResultItem } from "@/lib/types.ts";
-import { useZoomPan } from "@/lib/zoomPan.ts";
 
 /** The viewer is a fixed DARK media overlay in every palette (like photo
     viewers everywhere): tiles-over-image chrome uses its own zinc scale at

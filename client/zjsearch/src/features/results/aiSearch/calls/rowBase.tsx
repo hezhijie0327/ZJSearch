@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import {
   ArrowUpRight,
   Bug,
@@ -17,7 +18,6 @@ import type { AiSearchCall, AiSearchSource } from "@/features/results/aiSearch/u
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { formatMs } from "@/lib/format.ts";
 import { type Translate, useT } from "@/lib/i18n.ts";
-import { useImgFallback } from "@/lib/imgFallback.ts";
 import { HOVER_CHIP, READ_PANE, SCROLLBAR_NONE } from "@/lib/styles.ts";
 
 /**

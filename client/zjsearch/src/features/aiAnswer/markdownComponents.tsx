@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { Copy, ImageOff } from "lucide-react";
 import { Children, isValidElement, type ReactNode, useEffect, useRef, useState } from "react";
 import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
@@ -7,7 +8,6 @@ import { CitationChip, CitationGroupChip } from "@/features/aiAnswer/citationChi
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { cn } from "@/lib/cn.ts";
 import { useT } from "@/lib/i18n.ts";
-import { useImgFallback } from "@/lib/imgFallback.ts";
 import { MD } from "@/lib/markdownParts.ts";
 import { HOVER_CHIP } from "@/lib/styles.ts";
 

@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Meter, SortHeader, type SortState, useSortState } from "@hezhijie0327/zjdesign";
 import { AlertTriangle, Check, Minus } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Meter } from "@/components/Meter.tsx";
-import { SortHeader } from "@/components/SortHeader.tsx";
 import { engineGroupLabel } from "@/lib/categories.ts";
 import { loadEngineDescriptions } from "@/lib/engineDescriptions.ts";
 import { useT } from "@/lib/i18n.ts";
 import { CODE_CHIP, reliabilityColor } from "@/lib/styles.ts";
-import { type SortState, useSortState } from "@/lib/tableSort.ts";
 import type { EngineEntry, PreferencesPageData } from "@/lib/types.ts";
 import { EngineTooltip, Switch } from "@/pages/preferences/parts.tsx";
 

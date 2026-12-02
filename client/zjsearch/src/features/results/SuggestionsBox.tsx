@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { animateScroll } from "@hezhijie0327/zjdesign/hooks";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n.ts";
-import { animateScroll } from "@/lib/motion.ts";
 import { DISABLED, PILL, SCROLLBAR_NONE } from "@/lib/styles.ts";
 import type { SearchPageData } from "@/lib/types.ts";
 

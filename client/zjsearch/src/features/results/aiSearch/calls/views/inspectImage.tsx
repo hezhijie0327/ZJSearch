@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { Eye, ImageOff } from "lucide-react";
 import { useState } from "react";
 import { Lightbox } from "@/features/aiAnswer/AttachmentLightbox.tsx";
 import type { ToolView } from "@/features/results/aiSearch/calls/types.ts";
 import { useT } from "@/lib/i18n.ts";
-import { useImgFallback } from "@/lib/imgFallback.ts";
 
 /** The inspect_image body: the fetched image on the machine-voice ground
     (padded, centered, never edge-to-edge); clicking opens the FAMILY

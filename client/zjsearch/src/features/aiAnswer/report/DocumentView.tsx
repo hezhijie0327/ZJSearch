@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Collapse } from "@hezhijie0327/zjdesign";
+import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { Brain, ChevronDown, CircleAlert, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -10,7 +11,6 @@ import { ThinkScroll } from "@/features/aiAnswer/ThinkScroll.tsx";
 import { citedSourceRows, citeToLinks } from "@/lib/citations.ts";
 import { useT } from "@/lib/i18n.ts";
 import { holdBackTail } from "@/lib/markdownParts.ts";
-import { scrollIntoViewAnimated } from "@/lib/motion.ts";
 import { META_TOGGLE } from "@/lib/styles.ts";
 
 /**

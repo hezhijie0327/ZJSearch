@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { ArrowUpRight } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
 import { useHostFavicon } from "@/lib/favicons.ts";
 import { useT } from "@/lib/i18n.ts";
-import { useImgFallback } from "@/lib/imgFallback.ts";
 import { hostnameOf } from "@/lib/link.ts";
 
 /** The citation chips' shared hover-panel state: open on hover/focus with

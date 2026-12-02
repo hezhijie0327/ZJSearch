@@ -8,6 +8,7 @@
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
 import { EmptyState } from "@hezhijie0327/zjdesign";
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import type { LucideIcon } from "lucide-react";
 import { Check, FileDown, FileText, Globe, Search, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -18,7 +19,6 @@ import { KNOWLEDGE_KIND_ICONS, META_CHIP, RowActions } from "@/features/knowledg
 import { useHostFavicon } from "@/lib/favicons.ts";
 import { formatDate } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
-import { useImgFallback } from "@/lib/imgFallback.ts";
 import type { ThreadSummary } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 import { newTabLinkProps } from "@/lib/link.ts";

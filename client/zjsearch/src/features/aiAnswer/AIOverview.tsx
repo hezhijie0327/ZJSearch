@@ -4,11 +4,10 @@
 // enough to ride the results stylesheet; the woff2 fonts load on demand)
 import "katex/dist/katex.min.css";
 
-import { Collapse } from "@hezhijie0327/zjdesign";
+import { ClampReveal, Collapse } from "@hezhijie0327/zjdesign";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { ArrowUp, Brain, ChevronDown, Copy, FileText, RefreshCw, Search, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ClampReveal } from "@/components/ClampReveal.tsx";
 import { AiRunFooter } from "@/features/aiAnswer/AiRunFooter.tsx";
 import { type AiSourceMeta, extractRunMeta, splitAnswerStream } from "@/features/aiAnswer/aiOverview.ts";
 import { MarkdownAnswer } from "@/features/aiAnswer/MarkdownAnswer.tsx";
@@ -543,6 +542,7 @@ export function OverviewCard({
               <ClampReveal
                 active={state.phase === "done"}
                 buttonClassName="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full border border-line py-2 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink"
+                labels={{ collapse: t("collapse"), expand: t("expand") }}
                 previewPx={OVERVIEW_PREVIEW_PX}
               >
                 <MarkdownAnswer

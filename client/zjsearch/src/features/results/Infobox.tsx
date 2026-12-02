@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { ClampReveal } from "@hezhijie0327/zjdesign";
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { ExternalLink, ImageOff, Search } from "lucide-react";
-import { ClampReveal } from "@/components/ClampReveal.tsx";
-import { useImgFallback } from "@/lib/imgFallback.ts";
+import { useT } from "@/lib/i18n.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
 import { PILL } from "@/lib/styles.ts";
 import type { GlobalData, InfoboxData } from "@/lib/types.ts";
@@ -40,6 +41,7 @@ export function Infobox({
   globals: GlobalData;
   onSearch: (q: string) => void;
 }) {
+  const t = useT();
   return (
     // the family pinned-card language (DESIGN.md §7): the knowledge card
     // pins with one tape corner + the micro-tilt opposite the AI Overview
@@ -58,6 +60,7 @@ export function Infobox({
         <ClampReveal
           buttonClassName="mt-2 flex w-full items-center justify-center gap-1 border-t border-line pt-2.5 text-[13px] text-ink-3 transition-colors hover:text-ink"
           className="mt-3"
+          labels={{ collapse: t("collapse"), expand: t("expand") }}
           previewPx={INFOBOX_PREVIEW_PX}
         >
           {infobox.attributes && infobox.attributes.length > 0 ? (

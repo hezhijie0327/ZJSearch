@@ -11,13 +11,12 @@
 // foreignObject -- the image would be bare boxes and arrows.  Inline SVG
 // zooms as vectors.
 
+import { useImgFallback, useZoomPan, ZOOM_MAX, ZOOM_MIN } from "@hezhijie0327/zjdesign/hooks";
 import { ChevronLeft, ChevronRight, ImageOff, Minus, Plus, X } from "lucide-react";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn.ts";
 import { useT } from "@/lib/i18n.ts";
-import { useImgFallback } from "@/lib/imgFallback.ts";
 import { ICON_BTN } from "@/lib/styles.ts";
-import { useZoomPan, ZOOM_MAX, ZOOM_MIN } from "@/lib/zoomPan.ts";
 
 /** The lightbox image stage (per-item state): dead bytes swap to the
     failed glyph -- an attachment record can be gone while its meta lives. */

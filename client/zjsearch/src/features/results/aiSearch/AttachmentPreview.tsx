@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useDialogFocus } from "@hezhijie0327/zjdesign/hooks";
 import { X } from "lucide-react";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { MarkdownAnswer } from "@/features/aiAnswer/MarkdownAnswer.tsx";
 import type { AiSearchAttachment } from "@/features/results/aiSearch/runModel.ts";
-import { useDialogFocus } from "@/lib/dialogFocus.ts";
 import { useT } from "@/lib/i18n.ts";
 
 /**

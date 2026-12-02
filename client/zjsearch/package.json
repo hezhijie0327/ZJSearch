@@ -28,7 +28,7 @@
     "@electric-sql/pglite": "^0.5.16",
     "@electric-sql/pglite-pg_textsearch": "^0.0.18",
     "@electric-sql/pglite-pgvector": "^0.0.17",
-    "@hezhijie0327/zjdesign": "0.1.4-ac2f517",
+    "@hezhijie0327/zjdesign": "0.1.4-90aae3b",
     "@marp-team/marp-core": "^4.4.0",
     "@mdit/plugin-mark": "^2.2.0",
     "@mdit/plugin-tasklist": "^1.3.0",

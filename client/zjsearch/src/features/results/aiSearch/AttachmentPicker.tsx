@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { FileText, Paperclip, X } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { AiSearchAttachment } from "@/features/results/aiSearch/runModel.ts";
 import { useT } from "@/lib/i18n.ts";
-import { useImgFallback } from "@/lib/imgFallback.ts";
 
 /**
  * The AI composer's paperclip: pick (or paste) images AND documents.

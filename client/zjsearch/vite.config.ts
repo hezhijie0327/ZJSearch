@@ -96,6 +96,9 @@ export default {
     // out of the deployed static folder unless they are explicitly requested
     sourcemap: process.env.ZJSEARCH_SOURCEMAP === "1",
     rollupOptions: {
+      // the package's optional STL peer — no zjsearch surface renders 3D, so
+      // the dynamic import stays unresolved-at-rest
+      external: ["three"],
       // Upstream node_modules noise, warning-only, every build:
       //   EVAL -- pglite's emscripten dist ships two direct `eval` calls;
       //   MODULE_LEVEL_DIRECTIVE -- lucide-react's RSC "use client" markers.

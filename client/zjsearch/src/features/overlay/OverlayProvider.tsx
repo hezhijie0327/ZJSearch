@@ -10,7 +10,7 @@
  */
 
 import { Drawer } from "@hezhijie0327/zjdesign";
-import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import {
   createContext,
   type ReactNode,
@@ -31,7 +31,6 @@ import {
   BootStatsTable,
   BootTabCard,
 } from "@/components/BootGhosts.tsx";
-import { useDialogFocus } from "@/lib/dialogFocus.ts";
 import { fetchText } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n.ts";
 import { isModifiedClick } from "@/lib/link.ts";

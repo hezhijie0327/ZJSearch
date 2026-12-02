@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { ImageOff } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { type AiSearchGallery, splitGallerySegments } from "@/features/aiAnswer/aiOverview.ts";
-import { useImgFallback } from "@/lib/imgFallback.ts";
 
 /**
  * One inline image group of the AI answer (the server-validated

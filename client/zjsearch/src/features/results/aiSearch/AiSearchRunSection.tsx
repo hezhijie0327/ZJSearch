@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Collapse } from "@hezhijie0327/zjdesign";
-import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { ClampReveal, Collapse } from "@hezhijie0327/zjdesign";
+import { animateScroll, scrollIntoViewAnimated, useExitPresence, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
 import {
@@ -27,7 +27,6 @@ import {
 } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ClampReveal } from "@/components/ClampReveal.tsx";
 import { AiRunFooter } from "@/features/aiAnswer/AiRunFooter.tsx";
 import { Lightbox as AttachmentLightbox } from "@/features/aiAnswer/AttachmentLightbox.tsx";
 import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
@@ -70,9 +69,7 @@ import { useCopyToast } from "@/lib/clipboard.ts";
 import { buildAnswerMarkdown, buildReportMarkdown } from "@/lib/exporters.ts";
 import { formatDuration } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
-import { useImgFallback } from "@/lib/imgFallback.ts";
 import { holdBackTail, inlineMdHtml } from "@/lib/markdownParts.ts";
-import { animateScroll, scrollIntoViewAnimated } from "@/lib/motion.ts";
 import {
   CHIP_ACCENT,
   CHIP_BTN,

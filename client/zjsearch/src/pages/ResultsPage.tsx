@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { AutoGrowTextarea } from "@hezhijie0327/zjdesign";
-import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
+import { animateScroll, scrollIntoViewAnimated, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { ChevronDown, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Brand } from "@/components/Brand.tsx";
@@ -39,7 +39,6 @@ import { readCookie } from "@/lib/cookies.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n.ts";
 import { recallPages } from "@/lib/kb/recall.ts";
 import { threadUrl } from "@/lib/kb/shared.ts";
-import { animateScroll, scrollIntoViewAnimated } from "@/lib/motion.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { fetchSearchPage, parseSearchUrl, shareableSearchUrl } from "@/lib/searchParams.ts";
 import { useHasPlugin, useSettings } from "@/lib/settings.ts";
@@ -911,7 +910,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                       ) : null}
                       <form
                         aria-label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
-                        className={`rounded-2xl border bg-surface px-5 py-4 shadow-card transition-colors focus-within:border-accent ${
+                        className={`overflow-hidden rounded-2xl border bg-surface shadow-card transition-colors focus-within:border-accent ${
                           steering ? "border-accent/60" : "border-line"
                         }`}
                         onSubmit={(event) => {
@@ -919,18 +918,17 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                           sendFollowup();
                         }}
                       >
-                        {/* the ask pane grows with a pasted brief: Enter
-                            submits (boundary steer while streaming),
-                            Shift+Enter stays a newline while idle and rides
-                            the preempt lane while steering; IME composition
-                            owns Enter */}
-                        <AutoGrowTextarea
-                          aria-label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
-                          className="w-full bg-transparent text-base text-ink outline-none placeholder:text-ink-3"
-                          name="q"
-                          onChange={(event) => {
-                            setFollowupQuery(event.target.value);
-                          }}
+                        {/* the ask composer rides the package markdown editor:
+                            the toolbar wraps the selection (bold / italic /
+                            code / lists) for quick MD edits; Enter submits
+                            (boundary steer while streaming), Shift+Enter
+                            stays a newline while idle and rides the preempt
+                            lane while steering; IME composition owns Enter */}
+                        <MarkdownEditor
+                          autoGrow
+                          className="border-0 focus-within:border-transparent"
+                          label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
+                          onChange={setFollowupQuery}
                           onKeyDown={(event) => {
                             if (event.nativeEvent.isComposing || event.key !== "Enter") {
                               return;
@@ -942,45 +940,48 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                             sendFollowup(event.shiftKey);
                           }}
                           placeholder={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
+                          textareaClassName="text-base"
                           value={followupQuery}
                         />
-                        <SteerChips chips={steer.chips} onReorder={steer.reorder} onRetract={steer.retract} />
-                        <div
-                          className={`mt-3 flex flex-wrap items-center gap-2 ${steering ? "justify-end" : "justify-between"}`}
-                        >
-                          {steering ? null : (
-                            <DepthControls
-                              mode={researchMode}
-                              onChange={(value) => {
-                                setResearchMode(value);
-                              }}
-                            />
-                          )}
-                          <div className="flex items-center gap-2">
-                            <AttachmentPicker
-                              disabled={aiSearch.phase !== "done"}
-                              items={followupAttachments}
-                              onChange={setFollowupAttachments}
-                            />
-                            {steering ? (
-                              <button
-                                aria-label={t("ai_steer_send")}
-                                className="grid size-9 place-items-center rounded-full text-accent transition-colors hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-40"
-                                disabled={!followupQuery.trim()}
-                                onClick={() => {
-                                  sendFollowup(true);
+                        <div className="px-5 pb-4">
+                          <SteerChips chips={steer.chips} onReorder={steer.reorder} onRetract={steer.retract} />
+                          <div
+                            className={`mt-3 flex flex-wrap items-center gap-2 ${steering ? "justify-end" : "justify-between"}`}
+                          >
+                            {steering ? null : (
+                              <DepthControls
+                                mode={researchMode}
+                                onChange={(value) => {
+                                  setResearchMode(value);
                                 }}
-                                title={t("ai_steer_send")}
-                                type="button"
-                              >
-                                <Zap aria-hidden="true" className="size-4" />
-                              </button>
-                            ) : null}
-                            <SubmitCircle
-                              disabled={!followupQuery.trim() || (steering ? false : aiSearch.phase !== "done")}
-                              label={steering ? t("ai_steer_send") : t("ai_search_followup")}
-                              send
-                            />
+                              />
+                            )}
+                            <div className="flex items-center gap-2">
+                              <AttachmentPicker
+                                disabled={aiSearch.phase !== "done"}
+                                items={followupAttachments}
+                                onChange={setFollowupAttachments}
+                              />
+                              {steering ? (
+                                <button
+                                  aria-label={t("ai_steer_send")}
+                                  className="grid size-9 place-items-center rounded-full text-accent transition-colors hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-40"
+                                  disabled={!followupQuery.trim()}
+                                  onClick={() => {
+                                    sendFollowup(true);
+                                  }}
+                                  title={t("ai_steer_send")}
+                                  type="button"
+                                >
+                                  <Zap aria-hidden="true" className="size-4" />
+                                </button>
+                              ) : null}
+                              <SubmitCircle
+                                disabled={!followupQuery.trim() || (steering ? false : aiSearch.phase !== "done")}
+                                label={steering ? t("ai_steer_send") : t("ai_search_followup")}
+                                send
+                              />
+                            </div>
                           </div>
                         </div>
                       </form>

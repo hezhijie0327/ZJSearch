@@ -5,6 +5,7 @@
  * the user asks for the map (mirrors the upstream MapView client plugin).
  */
 
+import { reducedMotion } from "@hezhijie0327/zjdesign/hooks";
 import { Crosshair, MapPin } from "lucide-react";
 import type Feature from "ol/Feature.js";
 import type BaseLayer from "ol/layer/Base.js";
@@ -13,7 +14,6 @@ import type VectorSource from "ol/source/Vector.js";
 import { useEffect, useRef, useState } from "react";
 import { CopyButton } from "@/components/CopyButton.tsx";
 import { useT } from "@/lib/i18n.ts";
-import { reducedMotion } from "@/lib/motion.ts";
 import { PILL } from "@/lib/styles.ts";
 
 interface MapResultProps {
