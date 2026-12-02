@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { formatMs } from "@hezhijie0327/zjdesign";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import {
   ArrowUpRight,
@@ -16,7 +17,6 @@ import {
 import type { ReactNode } from "react";
 import type { AiSearchCall, AiSearchSource } from "@/features/results/aiSearch/useAiSearch.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
-import { formatMs } from "@/lib/format.ts";
 import { type Translate, useT } from "@/lib/i18n.ts";
 import { HOVER_CHIP, READ_PANE, SCROLLBAR_NONE } from "@/lib/styles.ts";
 

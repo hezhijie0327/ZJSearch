@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { LanguageToggle, ProgressBar, ThemeToggle, usePwaInstall } from "@hezhijie0327/zjdesign";
+import { InstallAppButton, LanguageToggle, ProgressBar, ThemeToggle } from "@hezhijie0327/zjdesign";
+import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { cookieThemeStorage } from "@hezhijie0327/zjdesign/hooks";
-import { ChartColumn, Info, LibraryBig, MonitorDown, SlidersHorizontal } from "lucide-react";
+import { Footer as PackageFooter } from "@hezhijie0327/zjdesign/layout";
+import { ChartColumn, Info, LibraryBig, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import { BrandDot } from "@/components/Brand.tsx";
 import { Link } from "@/components/Link.tsx";
 import { siteConfig } from "@/config/site.ts";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
@@ -78,40 +79,17 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
   const t = useT();
   const onLocale = useLocaleSetter();
   const { openOverlay } = useOverlay();
-  const { installable, promptInstall } = usePwaInstall();
-  const installApp = async () => {
-    const outcome = await promptInstall();
-    if (outcome === "accepted") {
-      flashToast(t("install_app_done"), { tone: "ok" });
-    }
-  };
   return (
     <div className="zjs-print-hide flex items-center gap-0.5 sm:gap-1">
-      <ThemeToggle
-        labels={{
-          auto: t("theme_style"),
-          light: t("light"),
-          dark: t("dark"),
-          black: t("black"),
-        }}
-        order={["auto", "light", "dark", "black"]}
-        storage={COOKIE_STORAGE}
-        variant="dynamic"
-      />
+      <ThemeToggle order={["auto", "light", "dark", "black"]} storage={COOKIE_STORAGE} variant="dynamic" />
       <LanguageButton locale={globals.locale} onLocale={onLocale} />
-      {installable ? (
-        <button
-          aria-label={t("install_app")}
-          className={ICON_BTN}
-          onClick={() => {
-            void installApp();
-          }}
-          title={t("install_app")}
-          type="button"
-        >
-          <MonitorDown className="size-4.5" />
-        </button>
-      ) : null}
+      <InstallAppButton
+        onOutcome={(outcome) => {
+          if (outcome === "accepted") {
+            flashToast(t("install_app_done"), { tone: "ok" });
+          }
+        }}
+      />
       <KnowledgeButton globals={globals} />
       {globals.about_url ? (
         <button
@@ -159,10 +137,7 @@ function TopNav({ globals }: { globals: GlobalData }) {
   return (
     <nav className="zjs-appbar sticky top-0 z-50 flex h-14 items-center justify-between gap-3 border-b border-line/80 bg-bg/80 px-4 backdrop-blur-md sm:px-6">
       <Link ariaLabel={globals.instance_name} className="shrink-0 select-none" href="/" title={globals.instance_name}>
-        <span className="font-serif text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-          {globals.instance_name}
-          <BrandDot />
-        </span>
+        <Wordmark className="text-xl sm:text-2xl">{globals.instance_name}</Wordmark>
       </Link>
       <HeaderActions globals={globals} />
     </nav>
@@ -172,11 +147,11 @@ function TopNav({ globals }: { globals: GlobalData }) {
 function Footer() {
   const year = new Date().getFullYear();
   return (
-    <footer className="mx-auto w-full max-w-5xl px-4 pb-8 text-center text-xs text-ink-3 sm:px-6">
+    <PackageFooter bordered={false} className="pb-8 pt-0">
       <p className="leading-5">
         © {year} {siteConfig.copyright}
       </p>
-    </footer>
+    </PackageFooter>
   );
 }
 

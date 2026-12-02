@@ -34,7 +34,9 @@
  */
 
 import { useDeckPlayer } from "@hezhijie0327/zjdesign/deck";
+import { holdBackTail } from "@hezhijie0327/zjdesign/markdown";
 import { type PrintSource, printDocument } from "@hezhijie0327/zjdesign/print";
+import { cn } from "@hezhijie0327/zjdesign/styles";
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Printer, StickyNote } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -43,9 +45,7 @@ import { HOST_CSS } from "@/features/aiAnswer/deck/deckStyles.ts";
 import { MarkdownAnswer } from "@/features/aiAnswer/MarkdownAnswer.tsx";
 import { MermaidBlock } from "@/features/aiAnswer/markdownComponents.tsx";
 import { applyLocalCiteNumbers, buildCitationMap, citedSourceRows, citeToLinks } from "@/lib/citations.ts";
-import { cn } from "@/lib/cn.ts";
 import { useT } from "@/lib/i18n.ts";
-import { holdBackTail } from "@/lib/markdownParts.ts";
 import { CHIP_TOUCH, ICON_BTN, META_ROW } from "@/lib/styles.ts";
 
 interface DeckViewOutline {
@@ -161,7 +161,7 @@ export function DeckView({ outline, sections, meta, onCite, settled, fileTag }: 
     let timer = 0;
     const run = async () => {
       try {
-        const { compileDeck } = await import("@/lib/deck/compile.ts");
+        const { compileDeck } = await import("@hezhijie0327/zjdesign/markdown");
         if (cancelled) {
           return;
         }
@@ -170,7 +170,7 @@ export function DeckView({ outline, sections, meta, onCite, settled, fileTag }: 
           if (cached && cached.src === source) {
             return cached.html;
           }
-          const result = compileDeck(source, { html: false });
+          const result = compileDeck(source, { html: false, math: true, stripPageRule: false });
           const html = result.slides.join("\n");
           compileCache.current.set(key, { src: source, html });
           if (!cssCache.current) {

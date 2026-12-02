@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-import { imageAlt } from "@/lib/format.ts";
+import { imageAlt } from "@hezhijie0327/zjdesign";
 
 /** Image results: borderless masonry grid; the lightbox opens through a portal. */
 

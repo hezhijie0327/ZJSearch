@@ -1,7 +1,7 @@
+import { Card, SectionLabel } from "@hezhijie0327/zjdesign";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
 import { Check, ChevronLeft, Copy, ExternalLink, MessageCircleQuestion, Printer } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Card, SectionLabel } from "@/components/SettingParts.tsx";
 import { AiRunFooter, type AiUsage } from "@/features/aiAnswer/AiRunFooter.tsx";
 import { type AiSourceMeta, extractRunMeta } from "@/features/aiAnswer/aiOverview.ts";
 import { DeckView } from "@/features/aiAnswer/deck/DeckView.tsx";

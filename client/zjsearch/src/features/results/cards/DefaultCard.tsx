@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { formatLength, imageAlt } from "@hezhijie0327/zjdesign";
 import { useState } from "react";
 import {
   type CardProps,
@@ -15,7 +16,6 @@ import {
   Thumb,
   Title,
 } from "@/features/results/cardParts.tsx";
-import { formatLength, imageAlt } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 
 /** News results share the DefaultCard anatomy (thumbnail on the right, same

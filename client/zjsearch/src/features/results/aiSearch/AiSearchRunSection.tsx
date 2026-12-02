@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { ClampReveal, Collapse } from "@hezhijie0327/zjdesign";
+import { ClampReveal, Collapse, formatDuration } from "@hezhijie0327/zjdesign";
 import { animateScroll, scrollIntoViewAnimated, useExitPresence, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
+import { holdBackTail, inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
@@ -67,9 +68,7 @@ import {
 } from "@/lib/citations.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { buildAnswerMarkdown, buildReportMarkdown } from "@/lib/exporters.ts";
-import { formatDuration } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
-import { holdBackTail, inlineMdHtml } from "@/lib/markdownParts.ts";
 import {
   CHIP_ACCENT,
   CHIP_BTN,

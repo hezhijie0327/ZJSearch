@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { cn } from "@hezhijie0327/zjdesign/styles";
 import type { ReactNode } from "react";
 import { ResultCard } from "@/features/results/cards/ResultCard.tsx";
 import { ResultRow } from "@/features/results/ResultRow.tsx";
-import { cn } from "@/lib/cn.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
 
 /** One entry per rendered row, carrying its page-global hotkey index. */

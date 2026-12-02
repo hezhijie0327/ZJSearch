@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { EmptyState } from "@hezhijie0327/zjdesign";
+import { Card, EmptyState, SectionLabel } from "@hezhijie0327/zjdesign";
 import { Check, FileText, Pencil, Plus, Presentation, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
-import { Card, SectionLabel } from "@/components/SettingParts.tsx";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
 import {
   type ReportTemplate,

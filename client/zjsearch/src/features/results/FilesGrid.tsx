@@ -6,6 +6,7 @@
     slot and the magnet/torrent action sits in the tile center like the
     media play buttons. */
 
+import { formatDate, formatFilesize } from "@hezhijie0327/zjdesign";
 import { ArrowDown, ArrowUp, Download, FileText, Film, Magnet, Music } from "lucide-react";
 import {
   TileBadge,
@@ -17,7 +18,6 @@ import {
   TileMetaDate,
   TileTitle,
 } from "@/features/results/tileParts.tsx";
-import { formatDate, formatFilesize } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
 

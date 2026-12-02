@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { imageAlt } from "@hezhijie0327/zjdesign";
 import { Globe, Package, Tag, Truck } from "lucide-react";
 import { ResultLink } from "@/features/results/cardParts.tsx";
 import { TileCell, TileEngines, TilePlaceholder, TileThumb, TileTitle } from "@/features/results/tileParts.tsx";
-import { imageAlt } from "@/lib/format.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
 
 export function ProductGrid({

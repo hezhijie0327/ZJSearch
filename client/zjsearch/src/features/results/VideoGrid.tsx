@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { formatDate, formatLength, imageAlt } from "@hezhijie0327/zjdesign";
 import { Play } from "lucide-react";
 import { useState } from "react";
 import { ResultLink } from "@/features/results/cardParts.tsx";
@@ -17,7 +18,6 @@ import {
   TileThumb,
   TileTitle,
 } from "@/features/results/tileParts.tsx";
-import { formatDate, formatLength, imageAlt } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
 

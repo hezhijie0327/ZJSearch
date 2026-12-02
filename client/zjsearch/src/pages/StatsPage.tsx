@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { EmptyState, Meter, SortHeader, useSortState } from "@hezhijie0327/zjdesign";
+import { Card, EmptyState, Meter, round1, SectionLabel, SortHeader, useSortState } from "@hezhijie0327/zjdesign";
 import { ChartColumn, ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "@/components/Link.tsx";
-import { Card, SectionLabel } from "@/components/SettingParts.tsx";
 import { Shell } from "@/components/Shell.tsx";
-import { round1 } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import { reliabilityColor } from "@/lib/styles.ts";
 import type { EngineStat, StatsPageData } from "@/lib/types.ts";

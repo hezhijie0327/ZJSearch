@@ -16,6 +16,7 @@
  * translations honest at compile time.
  */
 
+import type { ZjLocale } from "@hezhijie0327/zjdesign/i18n";
 import { createContext, useContext, useMemo } from "react";
 import { EN, type StringKey } from "@/lib/i18n/en.ts";
 import { ZH_CN } from "@/lib/i18n/zh-CN.ts";
@@ -53,12 +54,12 @@ export function languageOptions(
 }
 
 /** Catalogs keyed by their locale tag; the catalog file name IS the tag. */
-const CATALOGS: Record<string, Partial<Record<StringKey, string>>> = {
+const CATALOGS: Record<ZjLocale, Partial<Record<StringKey, string>>> = {
   en: EN,
   "zh-CN": ZH_CN,
 };
 
-export type CatalogTag = keyof typeof CATALOGS;
+export type CatalogTag = ZjLocale;
 
 /** Resolve any BCP-47 tag the server may send onto a catalog we ship.
     Simplified Chinese only (zh-CN, zh-Hans-CN, zh); Traditional stays

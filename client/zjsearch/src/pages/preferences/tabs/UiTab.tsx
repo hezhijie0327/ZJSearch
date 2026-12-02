@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { capitalize } from "@hezhijie0327/zjdesign";
 import { AlignCenterVertical, Globe, Link as LinkIcon, Monitor, Tag } from "lucide-react";
 import { Fragment } from "react";
-import { capitalize } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import { applyCenterAlignment } from "@/lib/theme.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Collapse } from "@hezhijie0327/zjdesign";
+import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { Check, CircleAlert, CircleHelp, NotebookPen, Swords } from "lucide-react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { LedgerFact, LedgerGap } from "@/features/results/aiSearch/ledger.ts";
@@ -8,7 +9,6 @@ import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import { CAP_CHIP_CLASS, CapChip } from "@/features/results/CapChip.tsx";
 import { Snippet } from "@/features/results/cardParts.tsx";
 import { useT } from "@/lib/i18n.ts";
-import { inlineMdHtml } from "@/lib/markdownParts.ts";
 import { CHIP_TOUCH } from "@/lib/styles.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight

@@ -7,12 +7,11 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
+import { Card, formatFilesize } from "@hezhijie0327/zjdesign";
 import type { LucideIcon } from "lucide-react";
 import { ArrowDown, ArrowUp, Brain, Database, DatabaseZap, FileDown, FileUp, Gauge, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Card } from "@/components/SettingParts.tsx";
 import { type EmbedUsageTotals, readEmbedUsage } from "@/lib/embed.ts";
-import { formatFilesize } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import type { KnowledgeStats } from "@/lib/kb/stats.ts";
 import { type RerankUsageTotals, readRerankUsage } from "@/lib/rerank.ts";

@@ -8,7 +8,7 @@
  * errors.
  */
 
-import { Collapse, Meter } from "@hezhijie0327/zjdesign";
+import { Collapse, Meter, round1 } from "@hezhijie0327/zjdesign";
 import {
   AlertTriangle,
   ChevronDown,
@@ -28,7 +28,6 @@ import { type ReactNode, useState } from "react";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { downloadResults } from "@/lib/exporters.ts";
-import { round1 } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import { isModifiedClick } from "@/lib/link.ts";
 import { META_TOGGLE, PILL, SCROLLBAR_NONE } from "@/lib/styles.ts";

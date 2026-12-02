@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { EmptyState } from "@hezhijie0327/zjdesign";
+import { EmptyState, formatDate } from "@hezhijie0327/zjdesign";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PanelSearch } from "@/features/knowledge/PanelSearch.tsx";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
-import { formatDate } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import { itemsByTag } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";

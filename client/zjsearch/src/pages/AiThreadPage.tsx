@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { EmptyState } from "@hezhijie0327/zjdesign";
+import { NotFound } from "@hezhijie0327/zjdesign";
 import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { MessageCircleQuestion, Zap } from "lucide-react";
@@ -22,7 +22,6 @@ import { useAiSteer } from "@/features/results/aiSearch/useAiSteer.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
-import { ACTION_STRIP } from "@/lib/styles.ts";
 import type { AiThreadPageData } from "@/lib/types.ts";
 
 // the debug stage LAZY-loads behind the `debug` thread id: its fixture catalog is
@@ -408,26 +407,16 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
             ) : null}
           </div>
         ) : showMissing ? (
-          // the empty-state contract: the notice sits on the family paper
-          // ground (torn note + two tape corners via PaperEmpty) — the one
-          // gold ACTION_STRIP, same action language as the 404
-          <EmptyState
-            className="mt-24"
-            heading="h1"
-            icon={<MessageCircleQuestion />}
-            line={t("knowledge_thread_not_found_hint")}
+          <NotFound
+            actionLabel={t("back_to_search")}
+            className="pb-12 pt-16"
+            description={t("knowledge_thread_not_found_hint")}
+            icon={<MessageCircleQuestion className="size-7" />}
+            onAction={() => {
+              navigate("/");
+            }}
             title={t("knowledge_thread_not_found")}
-          >
-            <button
-              className={`${ACTION_STRIP} -rotate-1 px-4 py-2 text-accent-contrast [--strip:var(--accent-strong)] hover:[--strip:var(--accent-strong-hover)]`}
-              onClick={() => {
-                navigate("/");
-              }}
-              type="button"
-            >
-              {t("back_to_search")}
-            </button>
-          </EmptyState>
+          />
         ) : null}
       </main>
       <HelpModal ai layout={settings.hotkeys} onClose={() => setHelpOpen(false)} open={helpOpen} />

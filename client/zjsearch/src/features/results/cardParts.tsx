@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Collapse } from "@hezhijie0327/zjdesign";
+import { Collapse, formatDate, formatLength, formatScore } from "@hezhijie0327/zjdesign";
 import {
   Archive,
   Award,
@@ -19,7 +19,6 @@ import {
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { useCacheUrl } from "@/features/results/CacheUrlProvider.tsx";
 import { CapChip } from "@/features/results/CapChip.tsx";
-import { formatDate, formatLength, formatScore } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
 import { CHIP_HOVER, CHIP_TOUCH, META_ROW, META_TOGGLE, PILL, TILE_BADGE } from "@/lib/styles.ts";

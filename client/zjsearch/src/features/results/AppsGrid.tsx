@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-import { imageAlt } from "@/lib/format.ts";
+import { imageAlt } from "@hezhijie0327/zjdesign";
 
 /** App-store tiles for the apps category (google play, fdroid, apk mirror):
     square store icon beside the app name, short description below. */

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-import { imageAlt } from "@/lib/format.ts";
+import { imageAlt } from "@hezhijie0327/zjdesign";
 
 /**
  * Kagi-style image lightbox: image centered, top bar with the image details
@@ -8,11 +8,11 @@ import { imageAlt } from "@/lib/format.ts";
  * the back button dismisses it.
  */
 
+import { formatFilesize } from "@hezhijie0327/zjdesign";
 import { useDialogFocus, useZoomPan } from "@hezhijie0327/zjdesign/hooks";
 import { ChevronLeft, ChevronRight, Download, ExternalLink, ImageOff, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EnginesLine } from "@/features/results/cardParts.tsx";
-import { formatFilesize } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import { newTabLinkProps, resultHost } from "@/lib/link.ts";
 import { useSettings } from "@/lib/settings.ts";

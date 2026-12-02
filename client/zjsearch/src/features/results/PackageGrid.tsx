@@ -4,6 +4,7 @@
     language of FilesGrid applied to software packages - icon tile with the
     version badge, author/updated meta row, homepage/source actions. */
 
+import { formatDate } from "@hezhijie0327/zjdesign";
 import { Code, ExternalLink, Package as PackageIcon } from "lucide-react";
 import { ResultLink } from "@/features/results/cardParts.tsx";
 import {
@@ -15,7 +16,6 @@ import {
   TileMetaDate,
   TileTitle,
 } from "@/features/results/tileParts.tsx";
-import { formatDate } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
 

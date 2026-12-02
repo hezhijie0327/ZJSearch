@@ -6,7 +6,7 @@
  * constants only pin down the names the client special-cases.
  */
 
-import { capitalize } from "@/lib/format.ts";
+import { capitalize } from "@hezhijie0327/zjdesign";
 import type { StringKey, Translate } from "@/lib/i18n.ts";
 
 /** Pseudo category of engine-bang searches (`!imdb bat`): the results carry

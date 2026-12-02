@@ -7,22 +7,20 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { EmptyState } from "@hezhijie0327/zjdesign";
+import { Card, EmptyState, formatDate, SectionLabel } from "@hezhijie0327/zjdesign";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
+import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import type { LucideIcon } from "lucide-react";
 import { Check, FileDown, FileText, Globe, Search, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { Link } from "@/components/Link.tsx";
-import { Card, SectionLabel } from "@/components/SettingParts.tsx";
 import { KNOWLEDGE_KIND_ICONS, META_CHIP, RowActions } from "@/features/knowledge/rowParts.tsx";
 import { useHostFavicon } from "@/lib/favicons.ts";
-import { formatDate } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import type { ThreadSummary } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
-import { inlineMdHtml } from "@/lib/markdownParts.ts";
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
     directory's empty note and each view's own empty state wear the same
     icon -- one map, so they cannot drift apart again (the Layers-era

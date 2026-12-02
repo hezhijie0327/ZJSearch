@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { imageAlt } from "@hezhijie0327/zjdesign";
 import { Globe, Tag, Truck } from "lucide-react";
 import {
   type CardProps,
@@ -12,7 +13,6 @@ import {
   Thumb,
   Title,
 } from "@/features/results/cardParts.tsx";
-import { imageAlt } from "@/lib/format.ts";
 import { META_ROW } from "@/lib/styles.ts";
 
 export function ProductCard({ result, globals }: CardProps) {

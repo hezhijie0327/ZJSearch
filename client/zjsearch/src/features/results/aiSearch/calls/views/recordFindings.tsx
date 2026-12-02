@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { NotebookPen } from "lucide-react";
 import { BodyRow } from "@/features/results/aiSearch/calls/bodyParts.tsx";
 import type { ToolView } from "@/features/results/aiSearch/calls/types.ts";
 import { Snippet } from "@/features/results/cardParts.tsx";
-import { inlineMdHtml } from "@/lib/markdownParts.ts";
 import { CHIP_TOUCH } from "@/lib/styles.ts";
 
 interface LedgerArgFact {

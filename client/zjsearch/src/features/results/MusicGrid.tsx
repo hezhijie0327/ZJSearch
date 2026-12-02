@@ -5,6 +5,7 @@
     streams get a custom mini player (blur + play/pause + seek), embeddable
     sources play inside the tile like videos do. */
 
+import { formatClock, formatDate, formatLength, imageAlt } from "@hezhijie0327/zjdesign";
 import { Music as MusicIcon, Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ResultLink } from "@/features/results/cardParts.tsx";
@@ -22,7 +23,6 @@ import {
   TileThumb,
   TileTitle,
 } from "@/features/results/tileParts.tsx";
-import { formatClock, formatDate, formatLength, imageAlt } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import { DISABLED } from "@/lib/styles.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";

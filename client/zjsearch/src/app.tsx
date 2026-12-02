@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Toaster } from "@hezhijie0327/zjdesign";
-import { Tape } from "@hezhijie0327/zjdesign/paper";
-import { Compass, Search } from "lucide-react";
+import { LocaleProvider, NotFound, setDateFormatLocale, Toaster } from "@hezhijie0327/zjdesign";
+import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useState } from "react";
 import {
@@ -19,12 +18,10 @@ import {
 import { Link } from "@/components/Link.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { OverlayProvider } from "@/features/overlay/OverlayProvider.tsx";
-import { setDateFormatLocale } from "@/lib/format.ts";
 import { I18nContext, LocaleSetterContext, themeLocaleTag, useT } from "@/lib/i18n.ts";
 import { RouterProvider, useRouter } from "@/lib/router.tsx";
 import type { ClientSettings } from "@/lib/settings.ts";
 import { SettingsContext } from "@/lib/settings.ts";
-import { ACTION_STRIP } from "@/lib/styles.ts";
 import type { AnyPageData } from "@/lib/types.ts";
 import {
   isAiOverviewDebugPageData,
@@ -124,28 +121,8 @@ function Pages() {
       // URLs) are instance details a prober shouldn't get served for free
       return (
         <Shell globals={globals} hideTopNav>
-          <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 pb-24 animate-fade-up">
-            {/* same composition as the results empty state — icon disc,
-                heading, muted line, one action — on the family paper ground
-                (torn note + two tape corners, tape as SIBLING of the clipped
-                note; the micro-tilt is fixed, never random) */}
-            <div className="relative w-full max-w-md -rotate-[0.35deg]">
-              <Tape className="w-24 bg-accent-soft/80" corner="start" seed="setup-a" />
-              <Tape className="w-20 bg-accent-soft/60" corner="end" seed="setup-b" />
-              <div className="paper-note px-6 py-10 text-center">
-                <span className="mx-auto grid size-14 place-items-center rounded-full bg-accent-soft text-accent">
-                  <Compass aria-hidden="true" className="size-7" />
-                </span>
-                <h1 className="mt-4 text-2xl font-semibold tracking-tight text-ink">404</h1>
-                <p className="mt-1.5 text-sm text-ink-2">{t("page_not_found")}</p>
-                <Link
-                  className={`${ACTION_STRIP} mt-5 -rotate-1 px-4 py-2 text-accent-contrast [--strip:var(--accent-strong)] hover:[--strip:var(--accent-strong-hover)]`}
-                  href="/"
-                >
-                  {t("back_to_search")}
-                </Link>
-              </div>
-            </div>
+          <main className="flex flex-1 flex-col">
+            <NotFound actionLabel={t("back_to_search")} description={t("page_not_found")} linkComponent={Link} />
           </main>
         </Shell>
       );
@@ -324,17 +301,19 @@ export function App({ initialData, settings }: { initialData: AnyPageData | null
     setDateFormatLocale(themeLocaleTag(locale));
   }, [locale]);
   return (
-    <LocaleSetterContext.Provider value={setLocale}>
-      <SettingsContext.Provider value={settings}>
-        <I18nContext.Provider value={locale}>
-          <RouterProvider initialData={initialData}>
-            <OverlayProvider panels={{ renderPage: renderOverlayPanel }}>
-              <Pages />
-            </OverlayProvider>
-            <Toaster />
-          </RouterProvider>
-        </I18nContext.Provider>
-      </SettingsContext.Provider>
-    </LocaleSetterContext.Provider>
+    <LocaleProvider locale={themeLocaleTag(locale)} syncDocumentLang={false}>
+      <LocaleSetterContext.Provider value={setLocale}>
+        <SettingsContext.Provider value={settings}>
+          <I18nContext.Provider value={locale}>
+            <RouterProvider initialData={initialData}>
+              <OverlayProvider panels={{ renderPage: renderOverlayPanel }}>
+                <Pages />
+              </OverlayProvider>
+              <Toaster />
+            </RouterProvider>
+          </I18nContext.Provider>
+        </SettingsContext.Provider>
+      </LocaleSetterContext.Provider>
+    </LocaleProvider>
   );
 }

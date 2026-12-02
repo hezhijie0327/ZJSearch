@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
+import { BackToTop } from "@hezhijie0327/zjdesign/layout";
 import { ChevronDown, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Brand } from "@/components/Brand.tsx";
 import { HelpModal } from "@/components/HelpModal.tsx";
+import { Link } from "@/components/Link.tsx";
 import { SearchBox, SubmitCircle } from "@/components/SearchBox.tsx";
 import { CategoryTabs, type FilterValues, SearchFilters } from "@/components/SearchControls.tsx";
 import { HeaderActions, Shell } from "@/components/Shell.tsx";
@@ -44,7 +46,6 @@ import { fetchSearchPage, parseSearchUrl, shareableSearchUrl } from "@/lib/searc
 import { useHasPlugin, useSettings } from "@/lib/settings.ts";
 import type { ResultItem, SearchPageData } from "@/lib/types.ts";
 import { AiBootGhost } from "@/pages/results/AiBootGhost.tsx";
-import { BackToTop } from "@/pages/results/BackToTop.tsx";
 
 /** stable empty set: the derived aiCited must not churn the apply effect
     when the marks are invalidated (a fresh identity per render would) */
@@ -781,7 +782,14 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
             <h1 className="sr-only">{data.q}</h1>
             <div className="zjs-results-header-row mx-auto flex h-full w-full items-center gap-4 px-4 sm:px-6">
               <div className="hidden min-[480px]:block">
-                <Brand className="text-2xl" globals={globals} />
+                <Link
+                  ariaLabel={globals.instance_name}
+                  className="shrink-0 select-none"
+                  href="/"
+                  title={globals.instance_name}
+                >
+                  <Wordmark className="text-2xl">{globals.instance_name}</Wordmark>
+                </Link>
               </div>
               <div className="min-w-0 flex-1 max-w-2xl">
                 <SearchBox initialQuery={data.q} onSubmitQuery={submitQuery} />
@@ -803,7 +811,14 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                   page has no other brand surface; overflow-hidden + a short
                   max-width keeps a long instance name from panning */}
               <div className="min-w-0 max-w-[40vw] overflow-hidden">
-                <Brand className="truncate text-lg sm:text-xl" globals={globals} />
+                <Link
+                  ariaLabel={globals.instance_name}
+                  className="block shrink-0 select-none truncate"
+                  href="/"
+                  title={globals.instance_name}
+                >
+                  <Wordmark className="truncate text-lg sm:text-xl">{globals.instance_name}</Wordmark>
+                </Link>
               </div>
               <div className="ms-auto flex items-center gap-3">
                 <HeaderActions globals={globals} />
@@ -1114,7 +1129,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
         </div>
       </main>
 
-      <BackToTop overChrome={composerLive || waitBarLive} />
+      <BackToTop className={composerLive || waitBarLive ? "zjs-print-hide hidden lg:grid" : "zjs-print-hide"} />
       <HelpModal ai={aiMode} layout={settings.hotkeys} onClose={() => setHelpOpen(false)} open={helpOpen} />
     </Shell>
   );

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { formatDate, imageAlt } from "@hezhijie0327/zjdesign";
 import { Activity, BookOpen, Calendar, ExternalLink, FileText, Fingerprint, Quote, User } from "lucide-react";
 import type { ReactNode } from "react";
 import { CapChip } from "@/features/results/CapChip.tsx";
@@ -13,7 +14,6 @@ import {
   Thumb,
   Title,
 } from "@/features/results/cardParts.tsx";
-import { formatDate, imageAlt } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import { CHIP_HOVER, CHIP_TOUCH, META_ROW, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";

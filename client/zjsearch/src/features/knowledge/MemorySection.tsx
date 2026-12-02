@@ -7,13 +7,11 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { EmptyState } from "@hezhijie0327/zjdesign";
+import { Card, EmptyState, formatDate } from "@hezhijie0327/zjdesign";
 import { Check, MemoryStick, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
-import { Card } from "@/components/SettingParts.tsx";
 import { META_CHIP } from "@/features/knowledge/rowParts.tsx";
-import { formatDate } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import type { MemoryRow } from "@/lib/kb/memory.ts";
 import { CHIP_BTN } from "@/lib/styles.ts";

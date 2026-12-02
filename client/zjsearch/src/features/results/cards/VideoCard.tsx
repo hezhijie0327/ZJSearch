@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { formatLength, imageAlt } from "@hezhijie0327/zjdesign";
 import { Play } from "lucide-react";
 import { useState } from "react";
 import {
@@ -15,7 +16,6 @@ import {
   Title,
 } from "@/features/results/cardParts.tsx";
 import { TileCloseAction } from "@/features/results/tileParts.tsx";
-import { formatLength, imageAlt } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 
 export function VideoCard({ eager, result, globals }: CardProps) {

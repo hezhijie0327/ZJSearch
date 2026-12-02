@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-import { imageAlt } from "@/lib/format.ts";
+import { imageAlt } from "@hezhijie0327/zjdesign";
 
 /** Poster wall for the movies category (`!movies`, tmdb / imdb): portrait
     posters in a denser grid, mirroring the video grid's tile language. */

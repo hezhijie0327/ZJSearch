@@ -2,6 +2,7 @@
 
 import { Collapse } from "@hezhijie0327/zjdesign";
 import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
+import { holdBackTail } from "@hezhijie0327/zjdesign/markdown";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { Brain, ChevronDown, CircleAlert, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -10,7 +11,6 @@ import { MarkdownAnswer } from "@/features/aiAnswer/MarkdownAnswer.tsx";
 import { ThinkScroll } from "@/features/aiAnswer/ThinkScroll.tsx";
 import { citedSourceRows, citeToLinks } from "@/lib/citations.ts";
 import { useT } from "@/lib/i18n.ts";
-import { holdBackTail } from "@/lib/markdownParts.ts";
 import { META_TOGGLE } from "@/lib/styles.ts";
 
 /**
