@@ -126,7 +126,7 @@ function TopNav({ globals }: { globals: GlobalData }) {
 function Footer() {
   const year = new Date().getFullYear();
   return (
-    <PackageFooter bordered={false} className="pb-8 pt-0">
+    <PackageFooter>
       <p className="leading-5">
         © {year} {siteConfig.copyright}
       </p>
