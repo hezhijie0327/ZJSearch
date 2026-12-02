@@ -12,7 +12,7 @@ import {
 } from "@/features/results/cardParts.tsx";
 import { MapResult } from "@/features/results/MapView.tsx";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP_TOUCH, CHIP_HOVER, META_ROW } from "@/lib/styles.ts";
+import { CHIP_HOVER, CHIP_TOUCH, META_ROW } from "@/lib/styles.ts";
 
 export function MapCard({ result, globals, autoOpenMap }: CardProps) {
   const t = useT();

@@ -36,7 +36,8 @@ export const META_ROW = `flex items-center overflow-x-auto whitespace-nowrap ${S
     own text colour / font / hover on top of the shape.  min-h-6 keeps every
     chip a 24px touch target (Lighthouse target-size / WCAG 2.5.8) without
     changing the 12px type tier. */
-export const CHIP_TOUCH = "inline-flex min-h-6 items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 transition-colors";
+export const CHIP_TOUCH =
+  "inline-flex min-h-6 items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 transition-colors";
 
 /** Mono-token variant of CHIP_TOUCH (IPs, digests, language pairs, algo names):
     same shape, monospace ink-2 text — the 12px meta tier for unbreakable

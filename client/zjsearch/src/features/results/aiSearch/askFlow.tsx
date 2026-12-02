@@ -7,7 +7,7 @@ import { parseClarifyPairs } from "@/features/results/aiSearch/ledger.ts";
 import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import type { AiAskQuestion, AiSearchRun } from "@/features/results/aiSearch/useAiSearch.ts";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, ACTION_STRIP } from "@/lib/styles.ts";
+import { ACTION_STRIP, CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE } from "@/lib/styles.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the

@@ -11,7 +11,7 @@ import { Snippet, Thumb } from "@/features/results/cardParts.tsx";
 import { categoryLabel } from "@/lib/categories.ts";
 import { formatScore } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP_TOUCH, CHIP_HOVER } from "@/lib/styles.ts";
+import { CHIP_HOVER, CHIP_TOUCH } from "@/lib/styles.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
 
 /**

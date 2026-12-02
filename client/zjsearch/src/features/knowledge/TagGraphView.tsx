@@ -11,7 +11,7 @@ import { itemsByTag } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 import type { TagGraph } from "@/lib/kb/tags.ts";
 import { graphSnapshot } from "@/lib/kb/tags.ts";
-import { CHIP_TOUCH, CHIP_BTN, CHIP_HOVER } from "@/lib/styles.ts";
+import { CHIP_BTN, CHIP_HOVER, CHIP_TOUCH } from "@/lib/styles.ts";
 
 /**
  * The knowledge page's TAG GRAPH (the GraphRAG view): nodes are concept

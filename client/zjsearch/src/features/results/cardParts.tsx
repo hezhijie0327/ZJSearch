@@ -22,7 +22,7 @@ import { CapChip } from "@/features/results/CapChip.tsx";
 import { formatDate, formatLength, formatScore } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
-import { CHIP_TOUCH, CHIP_HOVER, META_ROW, META_TOGGLE, PILL, TILE_BADGE } from "@/lib/styles.ts";
+import { CHIP_HOVER, CHIP_TOUCH, META_ROW, META_TOGGLE, PILL, TILE_BADGE } from "@/lib/styles.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
 import { useGraceThumb } from "@/lib/useGraceThumb.ts";

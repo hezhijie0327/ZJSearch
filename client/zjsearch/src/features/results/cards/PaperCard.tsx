@@ -15,7 +15,7 @@ import {
 } from "@/features/results/cardParts.tsx";
 import { formatDate, imageAlt } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP_TOUCH, CHIP_HOVER, META_ROW, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
+import { CHIP_HOVER, CHIP_TOUCH, META_ROW, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
 
 /** Scholarly layout (science intent, arxiv/pubmed/...): authors · venue ·
