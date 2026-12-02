@@ -4,14 +4,14 @@ import { InstallAppButton, LanguageToggle, ProgressBar, ThemeToggle } from "@hez
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { cookieThemeStorage } from "@hezhijie0327/zjdesign/hooks";
 import { Footer as PackageFooter } from "@hezhijie0327/zjdesign/layout";
-import { ChartColumn, Info, LibraryBig, SlidersHorizontal } from "lucide-react";
+import { LibraryBig, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Link } from "@/components/Link.tsx";
 import { siteConfig } from "@/config/site.ts";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { fetchText } from "@/lib/http.ts";
-import { type CatalogTag, themeLocaleTag, useLocaleSetter, useT } from "@/lib/i18n.ts";
+import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } from "@/lib/i18n.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { ICON_BTN, SCROLLBAR_NONE } from "@/lib/styles.ts";
 import { flashToast } from "@/lib/toast.ts";
@@ -22,12 +22,17 @@ import type { GlobalData } from "@/lib/types.ts";
 const COOKIE_STORAGE = /* @__PURE__ */ cookieThemeStorage();
 
 /** The UI-language cycle: the two shipped catalogs, alternating. Saving rides
- *  the preferences endpoint (a partial POST only re-writes `locale`), then
- *  the page reloads so the server renders the new language. */
+ *  the preferences endpoint using SearXNG's LOCALE_NAMES keys ("en" /
+ *  "zh-Hans-CN" — posting "zh-CN" gets rejected by preferences.py's choices). */
 const LOCALE_CYCLE: CatalogTag[] = ["en", "zh-CN"];
+const SERVER_LOCALE: Record<CatalogTag, string> = {
+  en: "en",
+  "zh-CN": "zh-Hans-CN",
+};
 
-function LanguageButton({ locale, onLocale }: { locale: string; onLocale: (tag: string) => void }) {
+function LanguageButton({ onLocale }: { onLocale: (tag: string) => void }) {
   const t = useT();
+  const locale = useLocale();
   const current = themeLocaleTag(locale);
   const next = LOCALE_CYCLE[(LOCALE_CYCLE.indexOf(current) + 1) % LOCALE_CYCLE.length] ?? "en";
   return (
@@ -38,7 +43,7 @@ function LanguageButton({ locale, onLocale }: { locale: string; onLocale: (tag: 
         // the preferences endpoint in the background — no reload
         onLocale(next);
         const fd = new FormData();
-        fd.set("locale", next);
+        fd.set("locale", SERVER_LOCALE[next]);
         void fetchText("/preferences", { body: fd, method: "POST", redirect: "follow" }).catch(() => {
           flashToast(t("save_failed"), { tone: "danger" });
         });
@@ -73,8 +78,8 @@ function KnowledgeButton({ globals }: { globals: GlobalData }) {
 }
 
 /** Right-side icon group: theme / language toggles (the family design) +
-    knowledge / about / stats / preferences opening as slide-in panels (URL
-    unchanged). */
+    conditional PWA install + knowledge / preferences (about & engine stats
+    live inside the preferences panel to keep the top bar uncluttered). */
 export function HeaderActions({ globals }: { globals: GlobalData }) {
   const t = useT();
   const onLocale = useLocaleSetter();
@@ -82,7 +87,7 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
   return (
     <div className="zjs-print-hide flex items-center gap-0.5 sm:gap-1">
       <ThemeToggle order={["auto", "light", "dark", "black"]} storage={COOKIE_STORAGE} variant="dynamic" />
-      <LanguageButton locale={globals.locale} onLocale={onLocale} />
+      <LanguageButton onLocale={onLocale} />
       <InstallAppButton
         onOutcome={(outcome) => {
           if (outcome === "accepted") {
@@ -91,32 +96,6 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
         }}
       />
       <KnowledgeButton globals={globals} />
-      {globals.about_url ? (
-        <button
-          aria-label={t("about")}
-          className={ICON_BTN}
-          onClick={() => {
-            openOverlay(globals.about_url, t("about"));
-          }}
-          title={t("about")}
-          type="button"
-        >
-          <Info className="size-4.5" />
-        </button>
-      ) : null}
-      {globals.enable_metrics ? (
-        <button
-          aria-label={t("engine_stats")}
-          className={ICON_BTN}
-          onClick={() => {
-            openOverlay("/stats", t("engine_stats"));
-          }}
-          title={t("engine_stats")}
-          type="button"
-        >
-          <ChartColumn className="size-4.5" />
-        </button>
-      ) : null}
       <button
         aria-label={t("preferences")}
         className={ICON_BTN}
