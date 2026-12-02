@@ -12,10 +12,36 @@
  */
 
 export {
+  BODY_CELL,
+  CHIP_ACCENT,
+  CHIP_ACCENT_SOFT,
+  CHIP_ACCENT_SOFT_SM,
+  CHIP_BTN,
+  CHIP_DANGER,
+  CHIP_DANGER_SM,
+  CHIP_GHOST,
+  CHIP_OUTLINE,
+  CHIP_OUTLINE_ACTIVE,
+  CHIP_OUTLINE_IDLE,
+  CHIP_OUTLINE_SM,
+  CHIP_OUTLINE_SM_ACTIVE,
+  CHIP_OUTLINE_SM_IDLE,
+  CHIP_SOLID,
+  CHIP_SOLID_SM,
+  CARD,
+  DIVIDE_LIST,
+  HOVER_CHIP,
   ICON_BTN,
+  LIST_ROW,
   META_TOGGLE,
+  MODAL_PANEL,
+  MODAL_SCRIM,
   READ_PANE,
+  SEGMENT_TOUCH,
+  SEGMENT_TOUCH_ACTIVE,
+  SEGMENT_TOUCH_IDLE,
   TAPE,
+  TILE_BADGE,
 } from "@hezhijie0327/zjdesign/styles";
 
 /** Hidden-scrollbar tail for horizontally swipeable rows (mobile-style). */
@@ -61,10 +87,7 @@ export const CATEGORY_GRID = "grid grid-cols-[repeat(auto-fill,minmax(8.25rem,1f
 
 /** Segmented-control language (preference tabs, info tabs, stock range
     picker): one shape, two states — selected fills accent-strong. */
-export const SEGMENT_TOUCH =
-  "flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-[13px] transition-colors";
-export const SEGMENT_TOUCH_ACTIVE = "bg-accent-strong font-medium text-accent-contrast";
-export const SEGMENT_TOUCH_IDLE = "text-ink-2 hover:bg-surface-2 hover:text-ink";
+
 
 /** Compact segmented control (in-row choice groups: preferences POST/GET,
     theme-style picker, stock range pills): SEGMENT_TOUCH at the 13px control tier
@@ -98,52 +121,39 @@ export const ACTION_STRIP =
 /** Hover-revealed corner chips over a pane/card (copy, external-open): a
     28px chip that appears on the group's hover AND focus (keyboard users
     tab to it -- without focus-within the control stays invisible). */
-export const HOVER_CHIP =
-  "grid size-7 place-items-center rounded-lg bg-surface/80 text-ink-3 backdrop-blur transition-opacity hover:text-ink opacity-0 group-hover:opacity-100 group-focus-within:opacity-100";
+
 
 /** Auxiliary circular ghost button, 28px with 14px icons -- the compact
     action tier for in-card rows (answer actions, row stars/trash, memory
     edit); the 36px ICON_BTN stays the chrome-level tier. */
-export const CHIP_BTN =
-  "grid size-7 place-items-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink";
+
 
 /** Outlined chip on the 13px control tier (choice chips, filter pills):
     one shape, two states -- pair the shape with CHIP_OUTLINE_IDLE or
     CHIP_OUTLINE_ACTIVE (the selected language per the design contract:
     border-accent-strong + bg-accent-soft + font-medium + text-accent). */
-export const CHIP_OUTLINE =
-  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] transition-colors";
-export const CHIP_OUTLINE_IDLE = "border-line text-ink-3 hover:bg-surface-2 hover:text-ink";
-export const CHIP_OUTLINE_ACTIVE =
-  "border-accent-strong bg-accent-soft font-medium text-accent hover:text-accent-hover";
+
 
 /** Borderless ghost pill on the same tier: the quiet half of a pill pair
     (cancel/dismiss beside a primary pill). */
-export const CHIP_GHOST =
-  "inline-flex items-center rounded-full px-3 py-1.5 text-[13px] text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink";
+
 
 /** Accent action chip on the 13px control tier (in-flow continue /
     regenerate-style actions): the soft accent fill with a hairline ring. */
-export const CHIP_SOLID =
-  "inline-flex items-center gap-1.5 rounded-full bg-accent-strong px-4 py-2 text-[13px] font-medium text-accent-contrast transition-colors hover:bg-accent-strong-hover";
+
 
 /** The destructive confirm pill (the delete confirm's one send button):
     the solid-danger sibling of CHIP_SOLID. */
-export const CHIP_DANGER =
-  "inline-flex items-center gap-1.5 rounded-full bg-danger px-4 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-danger/85";
 
-export const CHIP_ACCENT =
-  "inline-flex items-center gap-1.5 rounded-full border border-accent-strong/40 bg-accent-soft px-3 py-1.5 text-[13px] font-medium text-accent transition-colors hover:text-accent-hover";
 
 /** Soft accent action pill without the ring (empty-state actions, card
     download chips); hover deepens to the accent-strong fill. */
-export const CHIP_ACCENT_SOFT =
-  "inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1.5 text-[13px] font-medium text-accent transition-colors hover:bg-accent-strong hover:text-accent-contrast";
+
 
 /** Corner badge over media (duration / filesize): the 12px meta floor on a
     fixed-dark scrim, readable over any thumbnail in every palette.  Numerals
     are tabular so durations/sizes align across a grid. */
-export const TILE_BADGE = "absolute rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium tabular-nums text-white";
+
 
 /** Reliability column colour: green >=90, ink >=80, amber >=50, red below,
     muted when unknown — shared by the stats page and the engine tables. */
@@ -162,3 +172,14 @@ export function reliabilityColor(reliability: number | null): string {
   }
   return "text-ok";
 }
+
+/** The [n] cite chip: the squared accent-soft marker that locates a source
+ *  in the rail (the HTML-string renderer and the JSX renderer share it —
+ *  they used to be two drifting copies). */
+export const CITE_CHIP =
+  "inline-flex h-4 min-w-4 items-center justify-center rounded bg-accent-soft px-1 align-baseline text-xs font-medium leading-4 text-accent";
+export const CITE_CHIP_HOVER = "mx-0.5 cursor-pointer transition-colors hover:text-accent-hover";
+/** The phantom variant: a [n] whose source never landed (not clickable,
+ *  deliberately muted so it does not invite a click). */
+export const CITE_CHIP_PHANTOM =
+  "inline-flex h-4 min-w-4 items-center justify-center rounded bg-surface-2 px-1 text-xs leading-4 text-ink-2";

@@ -2,6 +2,7 @@
 
 import { formatScore } from "@hezhijie0327/zjdesign";
 import { escapeHtml } from "@hezhijie0327/zjdesign/print";
+import { TILE_BADGE } from "@hezhijie0327/zjdesign/styles";
 import { Archive, Award, BookMarked, BookOpen, Bot as BotGlyph, Globe, Server } from "lucide-react";
 import { useState } from "react";
 import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
@@ -146,9 +147,7 @@ function SourceCard({ cited, source }: { cited: boolean; source: AiSearchSource 
             <div className="relative hidden shrink-0 self-start sm:block">
               <Thumb alt="" className="h-16 w-24" src={source.img} />
               {isMedia && source.meta ? (
-                <span className="absolute bottom-1 end-1 rounded-md bg-black/70 px-1 py-0.5 text-xs font-medium leading-none text-white">
-                  {source.meta}
-                </span>
+                <span className={`absolute bottom-1 end-1 ${TILE_BADGE} leading-none`}>{source.meta}</span>
               ) : null}
             </div>
           ) : null}

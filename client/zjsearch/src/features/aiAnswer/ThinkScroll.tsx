@@ -4,6 +4,8 @@
 // enough to ride the results stylesheet; the woff2 fonts load on demand)
 import "katex/dist/katex.min.css";
 
+import { READ_PANE } from "@hezhijie0327/zjdesign/styles";
+
 import { Copy } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useCopyToast } from "@/lib/clipboard.ts";
@@ -67,7 +69,7 @@ export function ThinkScroll({ active, text }: { active: boolean; text: string })
         // boxed ground as the reading pane and the args debug pane -- THINK
         // (12px ink-3 on surface-2) vs CONTENT (14px ink on the plain
         // ground) distinguishes at a glance
-        className="max-h-40 overflow-y-auto overscroll-contain rounded-lg bg-surface-2/50 px-3 py-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-ink-3"
+        className={`${READ_PANE} max-h-40 overflow-y-auto overscroll-contain px-3 text-ink-3`}
         dir="auto"
         onScroll={() => {
           const el = scrollRef.current;

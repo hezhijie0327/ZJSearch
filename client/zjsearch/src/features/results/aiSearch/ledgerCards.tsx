@@ -9,7 +9,7 @@ import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import { CAP_CHIP_CLASS, CapChip } from "@/features/results/CapChip.tsx";
 import { Snippet } from "@/features/results/cardParts.tsx";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP_TOUCH } from "@/lib/styles.ts";
+import { CHIP_TOUCH, CITE_CHIP, CITE_CHIP_HOVER } from "@/lib/styles.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the
@@ -25,7 +25,7 @@ function factHtml(text: string): string {
     }
     return (
       `<button type="button" data-cite-n="${num}" title="Source [${num}]"` +
-      ` class="mx-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded bg-accent-soft px-1 align-baseline text-xs font-medium leading-4 text-accent transition-colors hover:text-accent-hover">[${num}]</button>`
+      ` class="${CITE_CHIP} ${CITE_CHIP_HOVER}">[${num}]</button>`
     );
   });
 }

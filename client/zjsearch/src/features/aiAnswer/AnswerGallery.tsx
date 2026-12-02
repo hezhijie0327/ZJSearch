@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
+import { TILE_BADGE } from "@hezhijie0327/zjdesign/styles";
 import { ImageOff } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { type AiSearchGallery, splitGallerySegments } from "@/features/aiAnswer/aiOverview.ts";
@@ -48,9 +49,7 @@ function GalleryTile({ item, onCite }: { item: AiSearchGallery; onCite?: (index:
           src={item.url}
         />
       )}
-      <span className="absolute bottom-1.5 end-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-xs font-medium leading-none text-white">
-        [{item.n}]
-      </span>
+      <span className={`absolute bottom-1.5 end-1.5 rounded-full ${TILE_BADGE} leading-none`}>[{item.n}]</span>
     </button>
   );
 }

@@ -51,7 +51,11 @@ export function AttachmentPreview({
       className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${closing ? "animate-fade-out" : ""}`}
       inert={closing || undefined}
     >
-      <div aria-hidden="true" className="absolute inset-0 animate-fade-in bg-black/70" onClick={onClose} />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 animate-fade-in bg-ink/60 backdrop-blur-[2px]"
+        onClick={onClose}
+      />
       <div
         aria-modal="true"
         className="relative z-10 flex max-h-full w-full max-w-3xl animate-fade-up flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card"

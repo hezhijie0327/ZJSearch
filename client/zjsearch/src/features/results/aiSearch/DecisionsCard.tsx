@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Collapse, formatMs, formatScore } from "@hezhijie0327/zjdesign";
+import { Collapse, formatMs, formatScore, Meter } from "@hezhijie0327/zjdesign";
 import { ChevronDown, CircleHelp, CornerDownRight, Scale } from "lucide-react";
 import { useState } from "react";
 import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
@@ -29,10 +29,12 @@ function ProbBar({ label, pct, highlight = false }: { label: string; pct: number
       <span className={`min-w-0 flex-1 truncate ${highlight ? "font-medium text-ink" : "text-ink-2"}`} dir="auto">
         {label}
       </span>
-      <span aria-hidden="true" className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-ink-3/20">
-        <span
-          className={`block h-full rounded-full ${highlight ? "bg-accent" : "bg-ink-3/50"}`}
-          style={{ width: `${Math.round(pct * 100)}%` }}
+      <span aria-hidden="true" className="w-16 shrink-0">
+        <Meter
+          fillClassName={highlight ? "bg-accent" : "bg-ink-3/50"}
+          max={1}
+          trackClassName="h-1.5 w-16 bg-ink-3/20"
+          value={pct}
         />
       </span>
       <span className={`w-9 shrink-0 text-end font-mono tabular-nums ${highlight ? "text-accent" : "text-ink-3"}`}>

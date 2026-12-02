@@ -286,7 +286,7 @@ export function BrowserLightbox({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/60 p-2 backdrop-blur-sm sm:p-6">
+    <div className="fixed inset-0 z-50 flex flex-col bg-ink/60 p-2 backdrop-blur-[2px] sm:p-6">
       <div aria-hidden="true" className="absolute inset-0 animate-fade-in" onClick={onClose} />
       <div
         aria-label={t("ai_browser_live")}

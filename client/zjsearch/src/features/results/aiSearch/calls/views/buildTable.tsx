@@ -3,6 +3,7 @@
 import { Table as DataTable } from "@hezhijie0327/zjdesign";
 import { Table } from "lucide-react";
 import type { ToolView } from "@/features/results/aiSearch/calls/types.ts";
+import { CITE_CHIP } from "@/lib/styles.ts";
 
 /** The build_table view (the report mode's structured-evidence
     channel): the table's caption is the row, the recorded matrix folds
@@ -44,10 +45,7 @@ export const buildTableView: ToolView = {
               render: (row: (typeof tableRows)[number]) => (
                 <span className="flex flex-wrap items-center gap-1">
                   {(row.refs ?? []).map(String).map((ref) => (
-                    <span
-                      className="inline-flex h-4 min-w-4 items-center justify-center rounded bg-accent-soft px-1 text-xs font-medium leading-4 text-accent"
-                      key={ref}
-                    >
+                    <span className={CITE_CHIP} key={ref}>
                       [{ref}]
                     </span>
                   ))}

@@ -1,23 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { formatMs } from "@hezhijie0327/zjdesign";
+import { type CallRowStatus, CallRow as PackageCallRow, DebugPane as PackageDebugPane } from "@hezhijie0327/zjdesign";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
-import {
-  ArrowUpRight,
-  Bug,
-  Check,
-  ChevronDown,
-  CircleAlert,
-  Copy,
-  Globe,
-  Hourglass,
-  LoaderCircle,
-  Minus,
-} from "lucide-react";
+import { BODY_CELL } from "@hezhijie0327/zjdesign/styles";
+import { ArrowUpRight, Copy, Globe } from "lucide-react";
 import type { ReactNode } from "react";
 import type { AiSearchCall, AiSearchSource } from "@/features/results/aiSearch/useAiSearch.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
-import { type Translate, useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n.ts";
 import { HOVER_CHIP, READ_PANE, SCROLLBAR_NONE } from "@/lib/styles.ts";
 
 /**
@@ -44,36 +34,6 @@ export function rawArgsOf(call: AiSearchCall): string | null {
   return call.args && Object.keys(call.args).length > 0 ? JSON.stringify(call.args, null, 2) : null;
 }
 
-/** The row-leading status mark: the pending spinner, the settled check,
-    the interrupted/duplicate minus, the held-for-approval hourglass (the
-    paid gate's parked state is a row the user must ACT on -- it does not
-    read as a skipped row), the error alert. */
-export function CallStatusIcon({ call }: { call: AiSearchCall }) {
-  return call.status === "pending" ? (
-    <LoaderCircle aria-hidden="true" className="size-3 shrink-0 animate-spin" />
-  ) : call.status === "ok" ? (
-    <Check aria-hidden="true" className="size-3 shrink-0 text-ok" />
-  ) : call.status === "approval" ? (
-    <Hourglass aria-hidden="true" className="size-3 shrink-0" />
-  ) : call.status === "interrupted" || call.status === "duplicate" ? (
-    <Minus aria-hidden="true" className="size-3 shrink-0" />
-  ) : (
-    <CircleAlert aria-hidden="true" className="size-3 shrink-0 text-danger" />
-  );
-}
-
-/** The row's settled-state text (interrupted / duplicate / failed) -- the
-    shared tail of every row's status-metric slot. */
-export function settledCallText(call: AiSearchCall, t: Translate): string {
-  return call.status === "interrupted"
-    ? t("ai_search_row_interrupted")
-    : call.status === "duplicate"
-      ? t("ai_search_row_duplicate")
-      : call.status === "approval"
-        ? t("ai_search_row_approval")
-        : t("ai_search_row_failed");
-}
-
 /** The row shell: status mark + the row's tool icon, label and status
     metric behind the fold toggle (aria-expanded + the rotating chevron
     when the row can fold), and -- beside the toggle, NOT nested in it --
@@ -92,6 +52,7 @@ export function CallRowShell({
   debuggable = false,
   debugOpen = false,
   onToggleDebug,
+  children,
 }: {
   call: AiSearchCall;
   expandable: boolean;
@@ -103,147 +64,62 @@ export function CallRowShell({
   debuggable?: boolean;
   debugOpen?: boolean;
   onToggleDebug?: () => void;
+  children?: ReactNode;
 }) {
-  const t = useT();
+  void expandable; // the package row derives it from children + onToggle
+  // the family CallRow owns the row language; this mapping is where the
+  // wire call's dialect (status enum, ms) meets it
   return (
-    <div
-      className={`flex min-h-6 w-full animate-fade-in items-center gap-1 px-1 text-xs ${
-        call.status === "error" ? "text-danger" : "text-ink-3"
-      }`}
+    <PackageCallRow
+      debugContent={<DebugPanesInline call={call} rawArgs={rawArgsOf(call)} />}
+      debuggable={debuggable}
+      debugOpen={debugOpen}
+      icon={icon}
+      label={label}
+      metric={metric || undefined}
+      ms={call.ms}
+      onToggle={onToggle}
+      onToggleDebug={onToggleDebug}
+      open={open}
+      status={call.status as CallRowStatus}
     >
-      <button
-        aria-expanded={expandable ? open : undefined}
-        className={`flex min-w-0 flex-1 items-center gap-1.5 ${expandable ? "transition-colors hover:text-ink" : ""}`}
-        onClick={() => {
-          if (expandable) {
-            onToggle();
-          }
-        }}
-        type="button"
-      >
-        <CallStatusIcon call={call} />
-        {icon}
-        <span className="truncate" dir="auto">
-          {label}
-        </span>
-        {/* ONE right-aligned cluster: the metric and the timing share a
-            single mono token (middot between) -- two competing number
-            groups read as clutter, one aligned edge reads as a table */}
-        <span className="ms-auto flex shrink-0 items-center gap-1 ps-2 font-mono text-xs tabular-nums">
-          {/* an EMPTY metric renders the bare timing -- the middot is the
-              metric/timing separator, never a leading ornament (an empty
-              slot must not leave an orphan `· <time>` cluster) */}
-          {metric ? <span>{metric}</span> : null}
-          {call.ms !== undefined ? (
-            <>
-              {metric ? (
-                <span aria-hidden="true" className="opacity-40">
-                  ·
-                </span>
-              ) : null}
-              {/* the parent cluster already paints ink-3 (AA-audited on
-                  every surface) -- a 60% opacity cut on top dropped the
-                  12px timing to ~3.4:1 in dark mode and failed the
-                  contrast gate; the token stays whole */}
-              <span>{formatMs(call.ms)}</span>
-            </>
-          ) : null}
-        </span>
-        {expandable ? (
-          <ChevronDown
-            aria-hidden="true"
-            className={`size-3 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-          />
-        ) : null}
-      </button>
-      {debuggable ? (
-        <button
-          aria-label={t("ai_debug")}
-          aria-pressed={debugOpen}
-          className={`grid size-6 shrink-0 place-items-center rounded-md transition-colors hover:bg-surface-2/50 hover:text-ink ${
-            call.status === "error" ? "text-danger/80 hover:text-danger" : debugOpen ? "text-accent" : ""
-          }`}
-          onClick={onToggleDebug}
-          title={t("ai_debug")}
-          type="button"
-        >
-          <Bug aria-hidden="true" className="size-3" />
-        </button>
-      ) : null}
-    </div>
+      {children}
+    </PackageCallRow>
   );
 }
 
-/** The tiny muted label above a debug pane. */
-function DebugLabel({ label }: { label: string }) {
-  return <div className="px-1 pb-1 text-xs font-medium text-ink-3">{label}</div>;
+/** The debug panes forwarded as the row's debugContent (args + receipt). */
+function DebugPanesInline({ call, rawArgs }: { call: AiSearchCall; rawArgs: string | null }) {
+  const response = call.raw ?? (call.raw === undefined ? call.feed : null);
+  return (
+    <>
+      {rawArgs ? <DebugArgs rawArgs={rawArgs} /> : null}
+      {response ? <DebugFeed error={call.status === "error"} feed={response} /> : null}
+    </>
+  );
 }
 
-/** The DEBUG pane: the model's raw tool-call arguments, exactly as
-    passed -- mono, scroll-capped, copyable. */
+/** The model's raw tool-call arguments pane (the package DebugPane at the
+    args reading: code-shaped, ltr, the standard scroll cap). */
 export function DebugArgs({ rawArgs }: { rawArgs: string }) {
   const t = useT();
-  const copyToast = useCopyToast();
-  return (
-    <div className="mt-1">
-      <DebugLabel label={t("ai_debug_args")} />
-      <div className="group relative">
-        <div className={`${READ_PANE} max-h-40 overflow-y-auto overscroll-contain`} dir="ltr">
-          {rawArgs}
-        </div>
-        <button
-          aria-label={t("copy")}
-          className={`absolute end-2 top-2 ${HOVER_CHIP}`}
-          onClick={() => {
-            copyToast(rawArgs);
-          }}
-          title={t("copy")}
-          type="button"
-        >
-          <Copy aria-hidden="true" className="size-3.5" />
-        </button>
-      </div>
-    </div>
-  );
+  return <PackageDebugPane content={rawArgs} label={t("ai_debug_args")} />;
 }
 
-/** The model's RECEIPT pane: the head of the exact tool-result text the
-    executor fed back (what the model actually saw).  Same visual language
-    as the args pane -- mono, scroll-capped, copyable -- with `dir="auto"`
-    (feed text is prose, often CJK). */
+/** The executor's receipt pane: prose-shaped (dir=auto); a feed past the
+    1000-char mark is the RAW channel's ground truth and gets the taller
+    scroll cap. Error feeds wear the danger text. */
 export function DebugFeed({ feed, error = false }: { feed: string; error?: boolean }) {
   const t = useT();
-  const copyToast = useCopyToast();
-  // the raw channel's pane scrolls taller (the FULL tool output is the
-  // developer's ground truth -- 40 heads vs 96 lets real responses breathe)
   const full = feed.length > 1000;
   return (
-    <div className="mt-1">
-      <div className={error ? "px-1 pb-1 text-xs font-medium text-danger" : undefined}>
-        <DebugLabel label={error ? t("ai_debug_error") : full ? t("ai_debug_raw") : t("ai_debug_feed")} />
-      </div>
-      <div className="group relative">
-        <div
-          className={`overflow-y-auto overscroll-contain rounded-lg bg-surface-2/50 py-2 pe-10 ps-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words ${
-            full ? "max-h-96" : "max-h-40"
-          } ${error ? "text-danger/85" : "text-ink-2"}`}
-          dir="auto"
-        >
-          {feed}
-        </div>
-        <button
-          aria-label={t("copy")}
-          className={`absolute end-2 top-2 ${HOVER_CHIP}`}
-          onClick={() => {
-            copyToast(feed);
-          }}
-          title={t("copy")}
-          type="button"
-        >
-          <Copy aria-hidden="true" className="size-3.5" />
-        </button>
-      </div>
-    </div>
+    <PackageDebugPane
+      content={feed}
+      dir="auto"
+      error={error}
+      label={error ? t("ai_debug_error") : full ? t("ai_debug_raw") : t("ai_debug_feed")}
+      maxH={full ? "max-h-96" : "max-h-40"}
+    />
   );
 }
 
@@ -316,7 +192,7 @@ export function CallContent({ call }: { call: AiSearchCall }) {
     result page.  Fed from the run's [n] registry slice for that call --
     the DEFAULT expansion body (every row whose content is neither a
     reading pane nor a bare args pane falls through to it). */
-export const BODY_ROW = "rounded-md bg-surface-2/60 px-2.5 py-2";
+export { BODY_CELL as BODY_ROW };
 /** One tool-row body's ITEM ground -- the search_web result card's
     vocabulary at list scale: items are OBJECTS on the box (their own
     elevated card, one gap step between), never text lines on a slab.

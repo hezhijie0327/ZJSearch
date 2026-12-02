@@ -9,7 +9,7 @@ import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
 import { CitationChip, CitationGroupChip } from "@/features/aiAnswer/citationChips.tsx";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { useT } from "@/lib/i18n.ts";
-import { HOVER_CHIP } from "@/lib/styles.ts";
+import { CITE_CHIP_PHANTOM, HOVER_CHIP } from "@/lib/styles.ts";
 
 /** mermaid is initialized ONCE per palette (global state — re-running
     initialize per rendered block per theme flip is wasted work); the lazy
@@ -294,7 +294,7 @@ export function markdownComponents(
       }
       const source = meta[n - 1];
       if (!source) {
-        return <span className="rounded bg-surface-2 px-1 text-xs text-ink-2">[{n}]</span>;
+        return <span className={CITE_CHIP_PHANTOM}>[{n}]</span>;
       }
       // compact [n] whose hover opens the source preview panel
       return <CitationChip n={n} onCite={onCite} source={source} />;

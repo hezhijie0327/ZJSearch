@@ -609,7 +609,7 @@ function AiSearchRunSectionImpl({
             {/* the macro-stage spine: visible even when the timeline folds --
             this is the orientation element for a ~10-minute deep run */}
             <Collapse className={researchOpen ? "mt-3" : ""} open={researchOpen}>
-              <div className="break-words rounded-lg border border-line p-3">
+              <div className="break-words rounded-lg border border-line bg-surface p-3">
                 {researchSteps.map((step, index) => (
                   <StepSegment
                     index={index}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { PingDot } from "@hezhijie0327/zjdesign";
 /** The browser mirror's shared anatomy (the rail card AND the Lightbox
     takeover): the wire-frame view type, the viewport-space helpers, the
     address form, the action mark overlay, the live pulse and the session
@@ -208,15 +209,8 @@ export function FrameImage({
 }
 
 export function LivePulse() {
-  return (
-    <span className="relative flex size-2 shrink-0">
-      <span
-        aria-hidden="true"
-        className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60"
-      />
-      <span aria-hidden="true" className="relative inline-flex size-2 rounded-full bg-accent" />
-    </span>
-  );
+  // the family ping dot (was a size-2 local variant -- the third copy)
+  return <PingDot live />;
 }
 
 /** The session tabs' shared anatomy (the rail card AND the takeover):

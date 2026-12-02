@@ -1,16 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Collapse } from "@hezhijie0327/zjdesign";
 import { memo, useState } from "react";
 import { TOOL_VIEWS } from "@/features/results/aiSearch/calls/registry.ts";
-import {
-  CallContent,
-  CallResults,
-  CallRowShell,
-  DebugPanes,
-  rawArgsOf,
-  settledCallText,
-} from "@/features/results/aiSearch/calls/rowBase.tsx";
+import { CallContent, CallResults, CallRowShell, rawArgsOf } from "@/features/results/aiSearch/calls/rowBase.tsx";
 import type { AiSearchCall, AiSearchSource } from "@/features/results/aiSearch/useAiSearch.ts";
 import { useT } from "@/lib/i18n.ts";
 
@@ -49,15 +41,10 @@ export const ToolRow = memo(function ToolRow({ call, results }: { call: AiSearch
   const body = custom ?? defaultBody;
   const expandable = view.expandable ? view.expandable(props) : body !== null;
   const always = view.alwaysContent?.(props) ?? null;
-  // the settled tails (interrupted / duplicate / failed) are the kernel's
-  // vocabulary; the view owns pending + ok
-  const metric =
-    call.status === "interrupted" ||
-    call.status === "duplicate" ||
-    call.status === "error" ||
-    call.status === "approval"
-      ? settledCallText(call, t)
-      : view.metric(props);
+  // the settled tails (interrupted / duplicate / approval / failed) are
+  // the package row's own vocabulary now -- only pending + ok rows ask the
+  // view for a metric
+  const metric = call.status === "pending" || call.status === "ok" ? view.metric(props) : undefined;
   return (
     <div>
       <CallRowShell
@@ -81,13 +68,9 @@ export const ToolRow = memo(function ToolRow({ call, results }: { call: AiSearch
           }
         }}
         open={open}
-      />
-      <Collapse className={debug ? "mt-1" : ""} open={debug && debuggable}>
-        <DebugPanes call={call} rawArgs={rawArgs} />
-      </Collapse>
-      <Collapse className={open ? "mt-1" : ""} open={open && expandable}>
+      >
         {body}
-      </Collapse>
+      </CallRowShell>
       {always}
     </div>
   );

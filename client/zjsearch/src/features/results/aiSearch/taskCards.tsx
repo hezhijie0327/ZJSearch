@@ -1,4 +1,4 @@
-import { Collapse } from "@hezhijie0327/zjdesign";
+import { Collapse, PingDot } from "@hezhijie0327/zjdesign";
 import { escapeHtml } from "@hezhijie0327/zjdesign/print";
 import { Check, ChevronDown, CircleAlert, ListTodo } from "lucide-react";
 import { useState } from "react";
@@ -81,23 +81,18 @@ function TaskItem({
                   : "ai_task_status_pending",
           )}
         </span>
-        <span className="relative mt-0.5 flex size-3 shrink-0 items-center justify-center">
+        <span className="mt-0.5 flex shrink-0 items-center justify-center">
           {task.status === "done" ? (
             <Check aria-hidden="true" className="size-3 text-ok" />
           ) : task.status === "active" ? (
-            <>
-              {/* the ping animates ONLY while the run streams: a settled
-                  run's never-finished subtask must not leave a permanent
-                  animation on the page (the occluded-webview jam feeder) */}
-              {live ? (
-                <span aria-hidden="true" className="absolute size-3 animate-ping rounded-full bg-accent/40" />
-              ) : null}
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-            </>
+            /* the ping animates ONLY while the run streams: a settled run's
+                never-finished subtask must not leave a permanent animation
+                on the page (the occluded-webview jam feeder) */
+            <PingDot live={live} />
           ) : task.status === "missed" ? (
             <CircleAlert aria-hidden="true" className="size-3 text-warning" />
           ) : (
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-ink-3/50" />
+            <PingDot state="pending" />
           )}
         </span>
         <div className="min-w-0 flex-1">

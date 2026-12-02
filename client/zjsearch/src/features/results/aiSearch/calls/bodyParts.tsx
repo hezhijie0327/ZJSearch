@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { BODY_CELL, cn } from "@hezhijie0327/zjdesign/styles";
 import { Copy } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCopyToast } from "@/lib/clipboard.ts";
@@ -17,7 +18,8 @@ import { CHIP_HOVER, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
     elevation at list scale -- items are OBJECTS on the box, never text
     lines on a slab. */
 export function BodyRow({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`min-w-0 rounded-md bg-surface-2/60 px-2.5 py-2 ${className}`}>{children}</div>;
+  // the family BODY_CELL (was a local copy with one drifted class)
+  return <div className={cn(BODY_CELL, className)}>{children}</div>;
 }
 
 /** A full-precision copyable value (the hash/ip answer vocabulary): the

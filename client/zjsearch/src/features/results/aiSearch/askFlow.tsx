@@ -179,7 +179,7 @@ export function ClarifyGate({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
         aria-hidden="true"
-        className={`absolute inset-0 ${closing ? "animate-fade-out" : "animate-fade-in"} bg-black/30`}
+        className={`absolute inset-0 ${closing ? "animate-fade-out" : "animate-fade-in"} bg-ink/30 backdrop-blur-[2px]`}
       />
       <div
         className={`relative z-10 flex max-h-full w-full max-w-lg ${closing ? "animate-fade-out" : "animate-fade-up"}`}

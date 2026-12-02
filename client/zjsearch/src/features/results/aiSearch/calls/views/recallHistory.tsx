@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { BODY_CELL as BODY_ROW } from "@hezhijie0327/zjdesign/styles";
 import { ArrowUpRight, BookMarked } from "lucide-react";
-import { BODY_ROW } from "@/features/results/aiSearch/calls/rowBase.tsx";
 import type { ToolView } from "@/features/results/aiSearch/calls/types.ts";
 import { resultHost } from "@/lib/link.ts";
 
