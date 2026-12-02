@@ -6,9 +6,9 @@
  * never reaches the address bar there.
  */
 
+import { ClickToCopy } from "@hezhijie0327/zjdesign";
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
-import { ClickToCopy } from "@/components/CopyButton.tsx";
 import { Infobox } from "@/features/results/Infobox.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { shareableSearchUrl } from "@/lib/searchParams.ts";
@@ -50,7 +50,7 @@ export function Sidebar({ data, onSearch }: { data: SearchPageData; onSearch: (q
 
       {globals.method === "POST" ? (
         <Box title={t("search_url")}>
-          <ClickToCopy value={searchUrl}>
+          <ClickToCopy feedback="toast" toastText={t("copied")} value={searchUrl}>
             <pre
               className="min-w-0 overflow-x-auto rounded-xl bg-surface-2 p-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap text-ink-2"
               dir="ltr"

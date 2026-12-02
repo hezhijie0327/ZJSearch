@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { EmptyState } from "@hezhijie0327/zjdesign";
+import { ClickToCopy, EmptyState } from "@hezhijie0327/zjdesign";
 import { Cookie, ExternalLink, Key, Link as LinkIcon, RefreshCw, Trash2 } from "lucide-react";
-import { ClickToCopy } from "@/components/CopyButton.tsx";
 import { Link } from "@/components/Link.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { OUTLINE_PILL } from "@/lib/styles.ts";
@@ -52,7 +51,12 @@ export function CookieTab({ data, form }: { data: PreferencesPageData; form: Pre
         stacked
         title={t("search_url_of_prefs")}
       >
-        <ClickToCopy className="mt-2" value={`${shareOrigin}/?preferences=${data.preferences_url_params}&q=%s`}>
+        <ClickToCopy
+          className="mt-2"
+          feedback="toast"
+          toastText={t("copied")}
+          value={`${shareOrigin}/?preferences=${data.preferences_url_params}&q=%s`}
+        >
           <pre
             className="max-h-28 min-w-0 overflow-y-auto rounded-xl bg-surface-2 p-3 font-mono text-xs break-all whitespace-pre-wrap text-ink-2"
             dir="ltr"
@@ -67,7 +71,12 @@ export function CookieTab({ data, form }: { data: PreferencesPageData; form: Pre
         stacked
         title={t("url_to_restore")}
       >
-        <ClickToCopy className="mt-2" value={`${shareOrigin}/preferences?preferences=${data.preferences_url_params}`}>
+        <ClickToCopy
+          className="mt-2"
+          feedback="toast"
+          toastText={t("copied")}
+          value={`${shareOrigin}/preferences?preferences=${data.preferences_url_params}`}
+        >
           <pre
             className="max-h-28 min-w-0 overflow-y-auto rounded-xl bg-surface-2 p-3 font-mono text-xs break-all whitespace-pre-wrap text-ink-2"
             dir="ltr"
@@ -77,7 +86,7 @@ export function CookieTab({ data, form }: { data: PreferencesPageData; form: Pre
         </ClickToCopy>
       </SettingRow>
       <SettingRow icon={<Key className="size-4.5" />} stacked title={t("copy_prefs_hash")}>
-        <ClickToCopy value={data.preferences_url_params}>
+        <ClickToCopy feedback="toast" toastText={t("copied")} value={data.preferences_url_params}>
           <pre
             className="max-h-28 min-w-0 overflow-y-auto rounded-xl bg-surface-2 p-3 font-mono text-xs break-all whitespace-pre-wrap text-ink-2"
             dir="ltr"

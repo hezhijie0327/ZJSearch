@@ -5,6 +5,7 @@
  * the user asks for the map (mirrors the upstream MapView client plugin).
  */
 
+import { CopyButton } from "@hezhijie0327/zjdesign";
 import { reducedMotion } from "@hezhijie0327/zjdesign/hooks";
 import { Crosshair, MapPin } from "lucide-react";
 import type Feature from "ol/Feature.js";
@@ -12,7 +13,6 @@ import type BaseLayer from "ol/layer/Base.js";
 import type { default as OlMap } from "ol/Map.js";
 import type VectorSource from "ol/source/Vector.js";
 import { useEffect, useRef, useState } from "react";
-import { CopyButton } from "@/components/CopyButton.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { PILL } from "@/lib/styles.ts";
 
@@ -236,8 +236,10 @@ export function MapResult({ longitude, latitude, boundingbox, geojson, label, au
           {longitude && latitude ? (
             <CopyButton
               className="absolute end-2 top-2 z-10 bg-surface font-mono"
+              feedback="toast"
               icon={<MapPin className="size-3 shrink-0" />}
               label={`${Number(latitude).toFixed(4)}, ${Number(longitude).toFixed(4)}`}
+              toastText={t("copied")}
               value={`${latitude}, ${longitude}`}
             />
           ) : null}

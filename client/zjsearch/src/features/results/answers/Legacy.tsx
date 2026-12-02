@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { ClickToCopy } from "@hezhijie0327/zjdesign";
 import { ShieldAlert } from "lucide-react";
-import { ClickToCopy } from "@/components/CopyButton.tsx";
 import { TorIcon } from "@/components/TorIcon.tsx";
 import { UnitConverterAnswer } from "@/features/results/answers/UnitConverter.tsx";
 import { useT } from "@/lib/i18n.ts";
@@ -43,7 +43,7 @@ export function LegacyAnswer({ answer }: { answer: Extract<AnswerData, { templat
         {data.ip ? (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-3">
             <span>{t("tor_external_ip")}:</span>
-            <ClickToCopy value={data.ip}>
+            <ClickToCopy feedback="toast" toastText={t("copied")} value={data.ip}>
               <span className={MONO_CHIP} dir="ltr">
                 {data.ip}
               </span>
@@ -64,7 +64,7 @@ export function LegacyAnswer({ answer }: { answer: Extract<AnswerData, { templat
         <span className={MONO_CHIP} dir="ltr">
           {data.algo}
         </span>
-        <ClickToCopy className="mt-2" value={data.digest}>
+        <ClickToCopy className="mt-2" feedback="toast" toastText={t("copied")} value={data.digest}>
           <p className="break-all font-mono text-sm text-ink-2" dir="ltr">
             {data.digest}
           </p>
@@ -78,7 +78,7 @@ export function LegacyAnswer({ answer }: { answer: Extract<AnswerData, { templat
         <p className="truncate text-xs text-ink-3" dir="ltr">
           <span className="font-mono font-medium text-accent">{data.func}</span>({data.args})
         </p>
-        <ClickToCopy className="mt-1" value={data.result}>
+        <ClickToCopy className="mt-1" feedback="toast" toastText={t("copied")} value={data.result}>
           <p className="break-all text-4xl font-semibold text-ink" dir="ltr">
             {data.result}
           </p>
@@ -107,7 +107,7 @@ export function LegacyAnswer({ answer }: { answer: Extract<AnswerData, { templat
     return (
       <div>
         <p className="text-xs text-ink-3">{data.label}</p>
-        <ClickToCopy className="mt-1" value={data.value}>
+        <ClickToCopy className="mt-1" feedback="toast" toastText={t("copied")} value={data.value}>
           <p className="min-w-0 break-all font-mono text-sm text-ink" dir="ltr">
             {data.value}
           </p>
@@ -121,7 +121,7 @@ export function LegacyAnswer({ answer }: { answer: Extract<AnswerData, { templat
         {data.swatch === "true" ? (
           <span className="size-10 shrink-0 rounded-xl border border-line" style={{ backgroundColor: data.value }} />
         ) : null}
-        <ClickToCopy className="min-w-0 flex-1" value={data.value}>
+        <ClickToCopy className="min-w-0 flex-1" feedback="toast" toastText={t("copied")} value={data.value}>
           <p className="break-all font-mono text-sm text-ink" dir="ltr">
             {data.value}
           </p>

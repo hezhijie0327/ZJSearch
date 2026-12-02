@@ -5,6 +5,7 @@
  *  the presentation lives family-wide, this file is the i18n + domain
  *  mapping only. */
 
+import { formatTokens, UsageFooter } from "@hezhijie0327/zjdesign";
 import {
   AlertTriangle,
   ArrowDown,
@@ -23,7 +24,6 @@ import {
   Wrench,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { formatTokens, UsageFooter } from "@hezhijie0327/zjdesign";
 import { haltLabelText, haltReasonText } from "@/features/aiAnswer/halts.ts";
 import { useT } from "@/lib/i18n.ts";
 
@@ -83,41 +83,109 @@ export function AiRunFooter({
   const icon = (node: ReactNode) => <span className="inline-flex size-3 shrink-0">{node}</span>;
   let outcome: { tone: "ok" | "warn" | "danger" | "neutral"; text: string; icon?: ReactNode } | null = null;
   if (finish === "length") {
-    outcome = { icon: icon(<AlertTriangle aria-hidden="true" className="size-3" />), text: t("ai_finish_length"), tone: "warn" };
+    outcome = {
+      icon: icon(<AlertTriangle aria-hidden="true" className="size-3" />),
+      text: t("ai_finish_length"),
+      tone: "warn",
+    };
   } else if (finish === "content_filter") {
-    outcome = { icon: icon(<ShieldAlert aria-hidden="true" className="size-3" />), text: t("ai_finish_content_filter"), tone: "danger" };
+    outcome = {
+      icon: icon(<ShieldAlert aria-hidden="true" className="size-3" />),
+      text: t("ai_finish_content_filter"),
+      tone: "danger",
+    };
   } else if (finish === "refusal") {
-    outcome = { icon: icon(<Ban aria-hidden="true" className="size-3" />), text: t("ai_finish_refusal"), tone: "danger" };
+    outcome = {
+      icon: icon(<Ban aria-hidden="true" className="size-3" />),
+      text: t("ai_finish_refusal"),
+      tone: "danger",
+    };
   } else if (finish === "tool_calls") {
-    outcome = { icon: icon(<Wrench aria-hidden="true" className="size-3" />), text: t("ai_finish_tool_calls"), tone: "neutral" };
+    outcome = {
+      icon: icon(<Wrench aria-hidden="true" className="size-3" />),
+      text: t("ai_finish_tool_calls"),
+      tone: "neutral",
+    };
   } else if (finish && finish !== "stop") {
-    outcome = { icon: icon(<AlertTriangle aria-hidden="true" className="size-3" />), text: t("ai_finish_other", { reason: finish }), tone: "warn" };
+    outcome = {
+      icon: icon(<AlertTriangle aria-hidden="true" className="size-3" />),
+      text: t("ai_finish_other", { reason: finish }),
+      tone: "warn",
+    };
   } else if (finish === "stop") {
-    outcome = { icon: icon(<CircleCheck aria-hidden="true" className="size-3" />), text: t("ai_finish_stop"), tone: "ok" };
+    outcome = {
+      icon: icon(<CircleCheck aria-hidden="true" className="size-3" />),
+      text: t("ai_finish_stop"),
+      tone: "ok",
+    };
   }
   const segments = usage
     ? [
-        { icon: icon(<ArrowUp aria-hidden="true" className="size-3" />), title: t("ai_usage_input_title"), value: formatTokens(usage.input) },
-        { icon: icon(<ArrowDown aria-hidden="true" className="size-3" />), title: t("ai_usage_output_title"), value: formatTokens(usage.output) },
+        {
+          icon: icon(<ArrowUp aria-hidden="true" className="size-3" />),
+          title: t("ai_usage_input_title"),
+          value: formatTokens(usage.input),
+        },
+        {
+          icon: icon(<ArrowDown aria-hidden="true" className="size-3" />),
+          title: t("ai_usage_output_title"),
+          value: formatTokens(usage.output),
+        },
         ...(usage.thoughts
-          ? [{ icon: icon(<Brain aria-hidden="true" className="size-3" />), title: t("ai_usage_thinking_title"), value: formatTokens(usage.thoughts) }]
+          ? [
+              {
+                icon: icon(<Brain aria-hidden="true" className="size-3" />),
+                title: t("ai_usage_thinking_title"),
+                value: formatTokens(usage.thoughts),
+              },
+            ]
           : []),
         ...(usage.cached
-          ? [{ icon: icon(<Database aria-hidden="true" className="size-3" />), title: t("ai_usage_cached_title"), value: formatTokens(usage.cached) }]
+          ? [
+              {
+                icon: icon(<Database aria-hidden="true" className="size-3" />),
+                title: t("ai_usage_cached_title"),
+                value: formatTokens(usage.cached),
+              },
+            ]
           : []),
         ...(usage.cache_write
-          ? [{ icon: icon(<DatabaseZap aria-hidden="true" className="size-3" />), title: t("ai_usage_cache_write_title"), value: formatTokens(usage.cache_write) }]
+          ? [
+              {
+                icon: icon(<DatabaseZap aria-hidden="true" className="size-3" />),
+                title: t("ai_usage_cache_write_title"),
+                value: formatTokens(usage.cache_write),
+              },
+            ]
           : []),
         // the non-generating endpoints' input-only buckets (each shows its
         // TOKENS; the tooltip names the model class)
         ...(usage.rerank
-          ? [{ icon: icon(<ArrowUpDown aria-hidden="true" className="size-3" />), title: t("ai_usage_rerank_title"), value: formatTokens(usage.rerank.tokens) }]
+          ? [
+              {
+                icon: icon(<ArrowUpDown aria-hidden="true" className="size-3" />),
+                title: t("ai_usage_rerank_title"),
+                value: formatTokens(usage.rerank.tokens),
+              },
+            ]
           : []),
         ...(usage.decision
-          ? [{ icon: icon(<Scale aria-hidden="true" className="size-3" />), title: t("ai_usage_decision_title"), value: formatTokens(usage.decision.tokens) }]
+          ? [
+              {
+                icon: icon(<Scale aria-hidden="true" className="size-3" />),
+                title: t("ai_usage_decision_title"),
+                value: formatTokens(usage.decision.tokens),
+              },
+            ]
           : []),
         ...(usage.embedding
-          ? [{ icon: icon(<Network aria-hidden="true" className="size-3" />), title: t("ai_usage_embedding_title"), value: formatTokens(usage.embedding.tokens) }]
+          ? [
+              {
+                icon: icon(<Network aria-hidden="true" className="size-3" />),
+                title: t("ai_usage_embedding_title"),
+                value: formatTokens(usage.embedding.tokens),
+              },
+            ]
           : []),
       ]
     : [];
@@ -131,7 +199,15 @@ export function AiRunFooter({
   return (
     <UsageFooter
       halt={halt}
-      model={model ? { icon: icon(<BrainCircuit aria-hidden="true" className="size-3" />), name: model, title: t("ai_run_model_title") } : null}
+      model={
+        model
+          ? {
+              icon: icon(<BrainCircuit aria-hidden="true" className="size-3" />),
+              name: model,
+              title: t("ai_run_model_title"),
+            }
+          : null
+      }
       outcome={outcome}
       segments={segments}
     />

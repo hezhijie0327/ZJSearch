@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import type { DropdownOption } from "@hezhijie0327/zjdesign";
-import { Dropdown } from "@hezhijie0327/zjdesign";
+import { Dropdown, Switch } from "@hezhijie0327/zjdesign";
 import { AlertTriangle, ExternalLink, Sparkle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "@/components/Link.tsx";
@@ -19,43 +19,7 @@ export { Card, SectionLabel, SettingRow } from "@/components/SettingParts.tsx";
 
 // ------------------------------------------------------------ layout blocks
 
-export function Switch({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  label: string;
-}) {
-  return (
-    <button
-      aria-checked={checked}
-      aria-label={label}
-      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
-        // the knob must keep >=3:1 against its track in every palette: light
-        // pairs the amber track with the dark accent-contrast knob, dark and
-        // black invert it — dark amber track with the amber knob on top
-        checked ? "bg-accent-strong dark:bg-accent-soft" : "bg-surface-2 ring-1 ring-line"
-      }`}
-      onClick={() => {
-        onChange(!checked);
-      }}
-      role="switch"
-      type="button"
-    >
-      <span
-        className={`size-5 rounded-full shadow transition-transform ${
-          // translate-x is physical: RTL tracks must move the knob the other way
-          checked
-            ? "translate-x-5 rtl:-translate-x-5 bg-accent-contrast dark:bg-accent-strong"
-            : "translate-x-0 bg-ink-3"
-        }`}
-      />
-    </button>
-  );
-}
-
+export { Switch };
 export function Select({
   value,
   options,

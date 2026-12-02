@@ -19,7 +19,9 @@ export {
 } from "@hezhijie0327/zjdesign/styles";
 
 /** Hidden-scrollbar tail for horizontally swipeable rows (mobile-style). */
-export const SCROLLBAR_NONE = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
+
+export { SCROLLBAR_NONE };
 
 /** Responsive variant: the hidden-scrollbar swipe behaviour kicks in from
     `sm:` up (below it the row wraps) — category/filter tab rows. */
