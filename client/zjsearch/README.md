@@ -192,17 +192,16 @@ client/zjsearch/
 └── src/
     ├── main.tsx           # boot: parse page-data + client_settings, mount
     ├── app.tsx            # providers + page switch + overlay panel registry
-    ├── styles/            # tokens · base · noscript · boot · prose · behaviors
-    ├── lib/               # foundations (no UI): types (server contract),
+    ├── styles/            # global.css (@hezhijie0327/zjdesign/tokens) · base · noscript · boot · prose · behaviors · print · map
+    ├── lib/               # app-domain foundations (no UI): types (server contract),
     │                      # pageData, searchParams, router, i18n/, categories,
-    │                      # cookies, settings, theme, format, link, motion,
-    │                      # http, dialogFocus, clipboard, styles (shared class
-    │                      # fragments), pg (browser-local PGlite store),
-    │                      # deck (Marpit pipeline), kb/, exporters, print
-    ├── components/        # shared UI: Shell, SearchBox (+ the AutoGrowTextarea
-    │                      # ask panes), SearchControls, Dropdown, Collapse,
-    │                      # ClampReveal, CapChip, BootGhosts, Meter, Tape,
-    │                      # PaperEmpty, SettingParts, …
+    │                      # cookies, settings, theme, link, http, clipboard,
+    │                      # styles (touch-tier fragments), pg (PGlite store), kb/, exporters
+    │                      # (format*, cn, markdownParts, compileDeck, printDocument ship from @hezhijie0327/zjdesign)
+    ├── components/        # app UI: Shell (HeaderActions: Theme / Language / InstallApp / Knowledge / Preferences),
+    │                      # SearchBox, SearchControls, HelpModal, BootGhosts, CategoryIcon, CategoryTab, Link, TorIcon
+    │                      # (Modal, Dropdown, Collapse, ClampReveal, Meter, Tape, NotFound, SettingParts, Table, Footer,
+    │                      #  Wordmark, BackToTop, MarkdownEditor, LightboxViewer ship from @hezhijie0327/zjdesign)
     ├── features/          # one dir per cohesive domain:
     │   ├── results/       #   layout detection, cards/grids, answers,
     │   │                  #   aiSearch/ (the AI run surfaces)
@@ -254,24 +253,26 @@ Weights: `font-extrabold` brand only, `font-semibold` headings,
 ### Motion, disclosure, feedback
 
 - Every JS-initiated scroll goes through `animateScroll()` /
-  `scrollIntoViewAnimated()` (`lib/motion.ts`) — native
+  `scrollIntoViewAnimated()` (`@hezhijie0327/zjdesign/hooks`) — native
   `behavior: "smooth"` is silently dropped by some webviews.
-- JS-toggled collapse goes through `components/Collapse.tsx`; modal
-  dialogs mount through `useDialogFocus`; one-shot confirmations go
-  through `flashToast()` — never render feedback in flow.
-- Long content clamps through `components/ClampReveal.tsx` (measured
-  preview + gradient scrim + expand pill); the AI run title uses it to
-  hold pasted research briefs at three lines — the boot ghost's
-  `line-clamp-3` and the static skeleton's `-webkit-line-clamp` mirror
-  the same height, so the three-way handover never shifts.
-- The ask panes (hero card + both follow-up composers) are
-  `components/AutoGrowTextarea.tsx`: one line tall at rest, grows with
-  a pasted brief to ~8 lines then scrolls internally; Enter submits,
-  Shift+Enter is a newline (the preempt-steer lane while a run
+- JS-toggled collapse goes through `@hezhijie0327/zjdesign` `Collapse`;
+  modal dialogs mount through `Modal` / `useDialogFocus`; one-shot
+  confirmations go through `flashToast()` (`Toaster` from the package) —
+  never render feedback in flow.
+- Long content clamps through `@hezhijie0327/zjdesign` `ClampReveal`
+  (measured preview + gradient scrim + expand pill); the AI run title uses
+  it to hold pasted research briefs at three lines — the boot ghost's
+  `line-clamp-3` and the static skeleton's `-webkit-line-clamp` mirror the
+  same height, so the three-way handover never shifts.
+- The ask panes (hero card + both follow-up composers) ride
+  `@hezhijie0327/zjdesign/editor` `MarkdownEditor` (`autoGrow`): Enter
+  submits, Shift+Enter is a newline (the preempt-steer lane while a run
   streams), and IME composition always owns Enter.
-- Shared Tailwind fragments live in `lib/styles.ts` (`CHIP`, `ICON_BTN`,
-  `META_ROW`, …) and panel furniture in
-  `components/SettingParts.tsx` — import, don't re-type.
+- Shared Tailwind fragments live in `@hezhijie0327/zjdesign/styles`
+  (`cn`, `CARD`, `ICON_BTN`, …) plus touch-tier app fragments in
+  `lib/styles.ts`, and panel furniture (`Card`, `SectionLabel`,
+  `SettingRow`, `CompactPager`) comes from `@hezhijie0327/zjdesign` —
+  import, don't re-type.
 - All HTTP calls go through `lib/http.ts` (`fetchText`/`fetchJson` with
   a uniform `HTTP <status>` error).
 

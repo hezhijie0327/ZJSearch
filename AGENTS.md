@@ -1711,11 +1711,10 @@ Motion & disclosure:
 
 Shared style & logic tokens (import, never re-type):
 
-- `components/SettingParts.tsx` is the PANEL FURNITURE shared by every
-  slide-in panel (preferences, knowledge, stats): `Card` (rounded-2xl
-  divide-y sectioned card), `SectionLabel` (the gray band header inside a
-  Card) and `SettingRow`/`IconTile` (icon-square + title/description +
-  right control) -- tune panel styling THERE, never per page.
+- Panel furniture (`Card`, `SectionLabel`, `SettingRow`, `SettingsCard`,
+  `CompactPager`) ships from `@hezhijie0327/zjdesign` — shared by every
+  slide-in panel (preferences, knowledge, stats); tune panel styling in
+  ZJDesign, never per page.
 - `components/CapList.tsx` is the CAP-AND-EXPAND LIST: head items + the
   older tail inside a Collapse (the +N reveal is a height animation) +
   the CapChip -- eight views hand-wired the slice+Collapse+CapChip trio
@@ -1788,14 +1787,21 @@ Shared style & logic tokens (import, never re-type):
   preferences and stats panel furniture (SettingParts owns it) stay on the
   box language; film-number perforated numerals were considered and
   rejected (noise at 11px — the TOC slip's mono numerals suffice).
-- `lib/format.ts`: `round1` (one-decimal display tier for times/scores),
-  `cap` (first-letter capitalisation), `formatScore`, `formatDate`,
-  `formatClock`. `lib/i18n.ts`: `languageOptions(locales, t, suffix?)` —
-  the one builder for every language picker (results filter row +
-  preferences general tab).
-- `components/Meter.tsx` is the only proportion bar (stats page, engine
-  timing strips, engine tables); `components/CopyButton.tsx` +
-  `ClickToCopy` + `useCopyToast` remain the only copy paths.
+- Formatting helpers (`round1`, `capitalize`, `formatScore`, `formatDate`,
+  `formatClock`, `formatFilesize`, `formatDuration`, `formatMs`, `imageAlt`,
+  `setDateFormatLocale`) ship from `@hezhijie0327/zjdesign`. `lib/i18n.ts`:
+  `languageOptions(locales, t, suffix?)` — the one builder for every
+  language picker (results filter row + preferences general tab); `App`
+  wraps in package `LocaleProvider`, and `Shell.tsx`'s `LanguageButton`
+  maps client `"zh-CN"` → SearXNG's `"zh-Hans-CN"` on `POST /preferences`.
+  Top-right `HeaderActions` stays slim (Theme, Language, Knowledge,
+  Preferences + conditional `InstallAppButton`); Engine Stats and About
+  live at the bottom of `PreferencesPage`.
+- `Meter`, `CopyButton`, `ClickToCopy`, `NotFound` (404 + thread-not-found),
+  `Footer`, `BackToTop`, `Wordmark`, `ClampReveal`, `Collapse`, `Modal`,
+  `Table`, `LightboxViewer`, and `MarkdownEditor` all ship from
+  `@hezhijie0327/zjdesign`; `useCopyToast` (`lib/clipboard.ts`) rides
+  package `copyText`.
 - Cap-and-expand chip rows ("show 3 + N") pair `lib/useCapExpand.ts` (owns
   the visibility state machine) with `components/CapChip.tsx` (renders the
   one "+N ⇄ ‹ show less" chip, `aria-expanded` included) — EnginesLine,
@@ -2671,13 +2677,12 @@ text, which IS the prompt-injection trust model; marpit's directive
 comments and speaker-note comments still parse under html:false
 (verified against the real kernel).
 
-CLIENT: `src/lib/deck/` is ZJBlog's deck pipeline twin (DESIGN.md §5.2
-— `compile.ts` the same marp-core kernel with the site seams at their
-zjsearch values (html=false, no shiki highlight, no image sizes, no
-heading demotion), `deckTheme.css` token-identical (no shiki vars; adds
-the `#ref-` citation-chip look), `deckCallouts.ts` verbatim).  The
-compiler is a LAZY chunk: marp-core statically requires mathjax-full and
-the full highlight.js registry — `vite.config.ts` aliases both to
+CLIENT: Deck compilation (`compileDeck`, `deckCallouts`, `MARP_THEME_CSS`
+with `#ref-` citation chips and `var(--shiki-light, var(--ink))` fallback)
+ships from `@hezhijie0327/zjdesign/markdown` — single source shared with
+ZJBlog (no local `src/lib/deck/` fork). `DeckView.tsx` calls
+`compileDeck(source, { html: false, math: true, stripPageRule: false })`.
+`vite.config.ts` aliases `mathjax-full` and `highlight.js` to
 `tools/deck-stubs/empty-dep.cjs` (a Proxy answering anything; the pinned
 config — math:"katex" + highlight:()=>"" — never executes those paths;
 verified 3.6MB→~0.9MB).  RECHECK THE ALIASES ON KERNEL UPGRADES.
