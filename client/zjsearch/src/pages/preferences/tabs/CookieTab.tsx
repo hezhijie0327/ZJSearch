@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { ClickToCopy, EmptyState, Table } from "@hezhijie0327/zjdesign";
+import { ClickToCopy, Table } from "@hezhijie0327/zjdesign";
 import { Cookie, ExternalLink, Key, Link as LinkIcon, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "@/components/Link.tsx";
 import { useT } from "@/lib/i18n.ts";
@@ -15,6 +15,8 @@ import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts"
 export function CookieTab({ data, form }: { data: PreferencesPageData; form: PreferencesForm }) {
   const t = useT();
   const shareOrigin = window.location.origin;
+  const searchUrl = `${shareOrigin}/?preferences=${data.preferences_url_params}&q=%s`;
+  const restoreUrl = `${shareOrigin}/preferences?preferences=${data.preferences_url_params}`;
   return (
     <Card>
       <SectionLabel label={t("cookie_group_stored")} />
@@ -43,60 +45,65 @@ export function CookieTab({ data, form }: { data: PreferencesPageData; form: Pre
           rows={data.cookies}
         />
       ) : (
-        <EmptyState className="py-4" icon={<Cookie />} line={t("no_cookies")} title={t("no_cookies")} />
+        <p className="px-1 py-2 text-sm text-ink-3">{t("no_cookies")}</p>
       )}
 
       <SectionLabel label={t("cookie_group_share")} />
-      <SettingRow
-        description={t("prefs_url_privacy_note")}
-        icon={<LinkIcon className="size-4.5" />}
-        stacked
-        title={t("search_url_of_prefs")}
-      >
-        <ClickToCopy
-          className="mt-2"
-          feedback="toast"
-          toastText={t("copied")}
-          value={`${shareOrigin}/?preferences=${data.preferences_url_params}&q=%s`}
-        >
-          <pre
-            className="max-h-28 min-w-0 overflow-y-auto rounded-xl bg-surface-2 p-3 font-mono text-xs break-all whitespace-pre-wrap text-ink-2"
-            dir="ltr"
-          >
-            {shareOrigin}/?preferences={data.preferences_url_params}&amp;q=%s
-          </pre>
-        </ClickToCopy>
-      </SettingRow>
-      <SettingRow
-        description={t("url_restore_desc")}
-        icon={<ExternalLink className="size-4.5" />}
-        stacked
-        title={t("url_to_restore")}
-      >
-        <ClickToCopy
-          className="mt-2"
-          feedback="toast"
-          toastText={t("copied")}
-          value={`${shareOrigin}/preferences?preferences=${data.preferences_url_params}`}
-        >
-          <pre
-            className="max-h-28 min-w-0 overflow-y-auto rounded-xl bg-surface-2 p-3 font-mono text-xs break-all whitespace-pre-wrap text-ink-2"
-            dir="ltr"
-          >
-            {shareOrigin}/preferences?preferences={data.preferences_url_params}
-          </pre>
-        </ClickToCopy>
-      </SettingRow>
-      <SettingRow icon={<Key className="size-4.5" />} stacked title={t("copy_prefs_hash")}>
-        <ClickToCopy feedback="toast" toastText={t("copied")} value={data.preferences_url_params}>
-          <pre
-            className="max-h-28 min-w-0 overflow-y-auto rounded-xl bg-surface-2 p-3 font-mono text-xs break-all whitespace-pre-wrap text-ink-2"
-            dir="ltr"
-          >
-            {data.preferences_url_params}
-          </pre>
-        </ClickToCopy>
-      </SettingRow>
+      {/* the share URLs and the hash read best as a table: one row per
+          artefact, the value truncated to one mono line (full text on
+          hover, click the cell to copy) */}
+      <Table
+        caption={t("cookie_group_share")}
+        columns={[
+          {
+            key: "label",
+            label: t("prefs_item"),
+            render: (share) => (
+              <div>
+                <span className="flex items-center gap-2">
+                  {share.icon}
+                  {share.label}
+                </span>
+                {share.desc ? <p className="mt-0.5 text-xs font-normal text-ink-3">{share.desc}</p> : null}
+              </div>
+            ),
+          },
+          {
+            key: "value",
+            label: t("value"),
+            render: (share) => (
+              <ClickToCopy className="block max-w-[22rem]" feedback="toast" toastText={t("copied")} value={share.value}>
+                <span className="block truncate font-mono text-xs" dir="ltr">
+                  {share.value}
+                </span>
+              </ClickToCopy>
+            ),
+          },
+        ]}
+        rowKey={(share) => share.key}
+        rows={[
+          {
+            desc: t("prefs_url_privacy_note"),
+            icon: <LinkIcon className="size-3.5 shrink-0 text-ink-3" />,
+            key: "search",
+            label: t("search_url_of_prefs"),
+            value: searchUrl,
+          },
+          {
+            desc: t("url_restore_desc"),
+            icon: <ExternalLink className="size-3.5 shrink-0 text-ink-3" />,
+            key: "restore",
+            label: t("url_to_restore"),
+            value: restoreUrl,
+          },
+          {
+            icon: <Key className="size-3.5 shrink-0 text-ink-3" />,
+            key: "hash",
+            label: t("copy_prefs_hash"),
+            value: data.preferences_url_params,
+          },
+        ]}
+      />
       <SettingRow icon={<RefreshCw className="size-4.5" />} stacked title={t("insert_prefs_hash")}>
         <input
           aria-label={t("insert_prefs_hash")}

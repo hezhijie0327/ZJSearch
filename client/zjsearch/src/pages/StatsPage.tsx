@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Card, EmptyState, Meter, round1, SectionLabel, SortHeader, useSortState } from "@hezhijie0327/zjdesign";
+import {
+  BarList,
+  Card,
+  DonutChart,
+  EmptyState,
+  Meter,
+  round1,
+  SectionLabel,
+  SortHeader,
+  useSortState,
+} from "@hezhijie0327/zjdesign";
 import { ChartColumn, ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "@/components/Link.tsx";
@@ -98,9 +108,11 @@ function ErrorTable({ errors, title }: { errors: StatsPageData["errors"]; title:
   );
 }
 
-export function StatsPage({ data, embedded = false }: { data: StatsPageData; embedded?: boolean }) {
+/** The stats body (engine table + the selected engine's error/warning
+    tables) without the page chrome -- shared by the standalone page and
+    the preferences about tab. */
+export function StatsContent({ data }: { data: StatsPageData }) {
   const t = useT();
-  const globals = data.globals;
   const { sort, cycleSort } = useSortState<SortKey>();
 
   const engines = useMemo(() => {
@@ -124,42 +136,58 @@ export function StatsPage({ data, embedded = false }: { data: StatsPageData; emb
   const selectedErrors = data.errors.filter((error) => !error.secondary);
   const warnings = data.errors.filter((error) => error.secondary);
 
-  return (
-    <Shell embedded={embedded} globals={globals}>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 sm:px-6">
-        {embedded ? null : (
-          <h1 className="flex items-center gap-2.5 py-5 text-2xl font-semibold tracking-tight text-ink">
-            <ChartColumn aria-hidden="true" className="size-5 shrink-0 text-accent" />
-            {data.selected_engine_name ? (
-              <>
-                <Link className="hover:text-accent" href="/stats">
-                  {t("engine_stats")}
-                </Link>{" "}
-                - {data.selected_engine_name}
-              </>
-            ) : (
-              t("engine_stats")
-            )}
-          </h1>
-        )}
-        {embedded && data.selected_engine_name ? (
-          <div className="pt-5">
-            <Link
-              className="inline-flex items-center gap-1 text-xs text-ink-3 transition-colors hover:text-accent"
-              href="/stats"
-            >
-              <ChevronLeft className="size-3.5" />
-              {t("engine_stats")}
-            </Link>
-            <h2 className="mt-2 text-lg font-semibold tracking-tight text-ink" dir="auto">
-              {data.selected_engine_name}
-            </h2>
-          </div>
-        ) : null}
+  // the overview charts ride the same numbers as the table: the slowest
+  // engines as a bar list (median seconds) and the reliability mix as a
+  // donut (the reliabilityColor thresholds as buckets)
+  const slowest = useMemo(
+    () =>
+      engines
+        .filter((engine): engine is EngineStat & { total: number } => typeof engine.total === "number")
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 6)
+        .map((engine) => ({ label: engine.name, weight: engine.total })),
+    [engines],
+  );
+  const reliabilityMix = useMemo(() => {
+    const buckets = { fail: 0, ok: 0, warn: 0 };
+    for (const engine of engines) {
+      if (engine.reliability === null) continue;
+      if (engine.reliability <= 50) buckets.fail += 1;
+      else if (engine.reliability < 80) buckets.warn += 1;
+      else buckets.ok += 1;
+    }
+    return [
+      { label: t("stats_rel_ok"), value: buckets.ok },
+      { label: t("stats_rel_warn"), value: buckets.warn },
+      { label: t("stats_rel_fail"), value: buckets.fail },
+    ];
+  }, [engines, t]);
 
-        {engines.length === 0 ? (
-          <EmptyState icon={<ChartColumn />} line={t("no_data_available")} title={t("no_results_found")} />
-        ) : (
+  return (
+    <>
+      {engines.length === 0 ? (
+        <EmptyState icon={<ChartColumn />} line={t("no_data_available")} title={t("no_results_found")} />
+      ) : (
+        <>
+          <div className="mb-4 grid gap-4 sm:grid-cols-2">
+            <Card>
+              <div className="px-5 py-4">
+                <p className="mb-3 font-mono text-xs font-medium text-ink-3">{t("stats_time_slowest")}</p>
+                <BarList items={slowest} />
+              </div>
+            </Card>
+            <Card>
+              <div className="px-5 py-4">
+                <p className="mb-3 font-mono text-xs font-medium text-ink-3">{t("stats_rel_label")}</p>
+                <DonutChart
+                  centerLabel={t("engines")}
+                  centerValue={String(engines.length)}
+                  data={reliabilityMix}
+                  label={t("stats_rel_label")}
+                />
+              </div>
+            </Card>
+          </div>
           <Card>
             <SectionLabel label={t("stats_engines_n", { n: String(engines.length) })} />
             <div className="overflow-x-auto">
@@ -234,16 +262,56 @@ export function StatsPage({ data, embedded = false }: { data: StatsPageData; emb
               </table>
             </div>
           </Card>
-        )}
+        </>
+      )}
 
-        {data.selected_engine_name ? (
-          <>
-            {selectedErrors.length > 0 ? (
-              <ErrorTable errors={selectedErrors} title={t("errors_and_exceptions")} />
-            ) : null}
-            {warnings.length > 0 ? <ErrorTable errors={warnings} title={t("warnings")} /> : null}
-          </>
+      {data.selected_engine_name ? (
+        <>
+          {selectedErrors.length > 0 ? <ErrorTable errors={selectedErrors} title={t("errors_and_exceptions")} /> : null}
+          {warnings.length > 0 ? <ErrorTable errors={warnings} title={t("warnings")} /> : null}
+        </>
+      ) : null}
+    </>
+  );
+}
+
+export function StatsPage({ data, embedded = false }: { data: StatsPageData; embedded?: boolean }) {
+  const t = useT();
+  const globals = data.globals;
+
+  return (
+    <Shell embedded={embedded} globals={globals}>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 sm:px-6">
+        {embedded ? null : (
+          <h1 className="flex items-center gap-2.5 py-5 text-2xl font-semibold tracking-tight text-ink">
+            <ChartColumn aria-hidden="true" className="size-5 shrink-0 text-accent" />
+            {data.selected_engine_name ? (
+              <>
+                <Link className="hover:text-accent" href="/stats">
+                  {t("engine_stats")}
+                </Link>{" "}
+                - {data.selected_engine_name}
+              </>
+            ) : (
+              t("engine_stats")
+            )}
+          </h1>
+        )}
+        {embedded && data.selected_engine_name ? (
+          <div className="pt-5">
+            <Link
+              className="inline-flex items-center gap-1 text-xs text-ink-3 transition-colors hover:text-accent"
+              href="/stats"
+            >
+              <ChevronLeft className="size-3.5" />
+              {t("engine_stats")}
+            </Link>
+            <h2 className="mt-2 text-lg font-semibold tracking-tight text-ink" dir="auto">
+              {data.selected_engine_name}
+            </h2>
+          </div>
         ) : null}
+        <StatsContent data={data} />
       </main>
     </Shell>
   );
