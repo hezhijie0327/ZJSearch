@@ -2,7 +2,7 @@
 
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP, MONO_CHIP } from "@/lib/styles.ts";
+import { CHIP_TOUCH, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 import type { AnswerData } from "@/lib/types.ts";
 
 /** Translation engines stamp the language pair into their answer URLs in
@@ -70,7 +70,7 @@ export function TranslationsAnswer({
       <div>
         <div className="flex flex-wrap items-center gap-2">
           {langPair ? (
-            <span className={MONO_CHIP} dir="ltr">
+            <span className={MONO_CHIP_TOUCH} dir="ltr">
               {langPair.from}
               <ArrowRight className="size-3 shrink-0" />
               {langPair.to}
@@ -103,7 +103,7 @@ export function TranslationsAnswer({
           </div>
         ) : null}
         <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
-          <span className={CHIP}>{answer.engine}</span>
+          <span className={CHIP_TOUCH}>{answer.engine}</span>
         </div>
       </div>
     );
@@ -133,7 +133,7 @@ export function TranslationsAnswer({
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
           <span>{t("synonyms")}:</span>
           {first.synonyms.slice(0, 6).map((synonym) => (
-            <span className={CHIP} dir="auto" key={synonym}>
+            <span className={CHIP_TOUCH} dir="auto" key={synonym}>
               {synonym}
             </span>
           ))}
@@ -180,7 +180,7 @@ export function TranslationsAnswer({
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
                 <span>{t("synonyms")}:</span>
                 {first.synonyms.slice(6).map((synonym) => (
-                  <span className={CHIP} dir="auto" key={synonym}>
+                  <span className={CHIP_TOUCH} dir="auto" key={synonym}>
                     {synonym}
                   </span>
                 ))}

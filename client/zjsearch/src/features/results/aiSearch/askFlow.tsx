@@ -7,7 +7,7 @@ import { parseClarifyPairs } from "@/features/results/aiSearch/ledger.ts";
 import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import type { AiAskQuestion, AiSearchRun } from "@/features/results/aiSearch/useAiSearch.ts";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, PAPER_STRIP } from "@/lib/styles.ts";
+import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, ACTION_STRIP } from "@/lib/styles.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the
@@ -146,7 +146,7 @@ function AskCard({
             {t("ai_clarify_skip")}
           </button>
           <button
-            className={`${PAPER_STRIP} -rotate-1 px-4 py-1.5 text-accent-contrast [--strip:var(--accent-strong)] hover:[--strip:var(--accent-strong-hover)]`}
+            className={`${ACTION_STRIP} -rotate-1 px-4 py-1.5 text-accent-contrast [--strip:var(--accent-strong)] hover:[--strip:var(--accent-strong-hover)]`}
             onClick={submit}
             type="button"
           >

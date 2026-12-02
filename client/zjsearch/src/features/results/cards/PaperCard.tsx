@@ -15,7 +15,7 @@ import {
 } from "@/features/results/cardParts.tsx";
 import { formatDate, imageAlt } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP, CHIP_HOVER, META_ROW, MONO_CHIP } from "@/lib/styles.ts";
+import { CHIP_TOUCH, CHIP_HOVER, META_ROW, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
 
 /** Scholarly layout (science intent, arxiv/pubmed/...): authors · venue ·
@@ -123,7 +123,7 @@ export function PaperCard({ result, globals }: CardProps) {
                   ) : null}
                   {result.html_url ? (
                     <a
-                      className={`${CHIP} shrink-0 ${CHIP_HOVER} text-ink-2`}
+                      className={`${CHIP_TOUCH} shrink-0 ${CHIP_HOVER} text-ink-2`}
                       href={result.html_url}
                       rel="noreferrer"
                       target="_blank"
@@ -134,7 +134,7 @@ export function PaperCard({ result, globals }: CardProps) {
                   ) : null}
                   {result.doi ? (
                     <a
-                      className={`${MONO_CHIP} min-w-0 max-w-full shrink-0 ${CHIP_HOVER}`}
+                      className={`${MONO_CHIP_TOUCH} min-w-0 max-w-full shrink-0 ${CHIP_HOVER}`}
                       dir="ltr"
                       href={doiHref}
                       rel="noreferrer"
@@ -147,7 +147,7 @@ export function PaperCard({ result, globals }: CardProps) {
                   ) : null}
                   {result.doi ? (
                     <a
-                      className={`${CHIP} shrink-0 ${CHIP_HOVER} text-ink-2`}
+                      className={`${CHIP_TOUCH} shrink-0 ${CHIP_HOVER} text-ink-2`}
                       href={`https://www.altmetric.com/details/doi/${result.doi}`}
                       rel="noreferrer"
                       target="_blank"
@@ -162,13 +162,13 @@ export function PaperCard({ result, globals }: CardProps) {
               {tags.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-1">
                   {tags.slice(0, tagsExpanded ? tags.length : 2).map((tag) => (
-                    <span className={`${CHIP} text-ink-3`} key={tag} title={tag}>
+                    <span className={`${CHIP_TOUCH} text-ink-3`} key={tag} title={tag}>
                       #{tag}
                     </span>
                   ))}
                   {hiddenTags > 0 ? (
                     <CapChip
-                      className={`${CHIP} text-ink-3 ${CHIP_HOVER}`}
+                      className={`${CHIP_TOUCH} text-ink-3 ${CHIP_HOVER}`}
                       expanded={tagsExpanded}
                       hidden={hiddenTags}
                       onToggle={toggleTags}

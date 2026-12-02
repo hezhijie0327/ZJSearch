@@ -9,7 +9,7 @@ import { CAP_CHIP_CLASS, CapChip } from "@/features/results/CapChip.tsx";
 import { Snippet } from "@/features/results/cardParts.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { inlineMdHtml } from "@/lib/markdownParts.ts";
-import { CHIP } from "@/lib/styles.ts";
+import { CHIP_TOUCH } from "@/lib/styles.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the
@@ -48,13 +48,13 @@ function FactMeta({ fact }: { fact: LedgerFact }) {
       {conflict || fact.tags?.length ? (
         <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-ink-3">
           {conflict ? (
-            <span className={`${CHIP} bg-warning/10 font-medium text-warning`}>
+            <span className={`${CHIP_TOUCH} bg-warning/10 font-medium text-warning`}>
               <Swords aria-hidden="true" className="size-3" />
               {t("ai_finding_conflict")}
             </span>
           ) : null}
           {fact.tags?.map((tag) => (
-            <span className={CHIP} key={tag}>
+            <span className={CHIP_TOUCH} key={tag}>
               {tag}
             </span>
           ))}

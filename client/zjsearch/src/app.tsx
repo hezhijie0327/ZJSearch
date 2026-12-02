@@ -24,7 +24,7 @@ import { I18nContext, LocaleSetterContext, themeLocaleTag, useT } from "@/lib/i1
 import { RouterProvider, useRouter } from "@/lib/router.tsx";
 import type { ClientSettings } from "@/lib/settings.ts";
 import { SettingsContext } from "@/lib/settings.ts";
-import { PAPER_STRIP } from "@/lib/styles.ts";
+import { ACTION_STRIP } from "@/lib/styles.ts";
 import type { AnyPageData } from "@/lib/types.ts";
 import {
   isAiOverviewDebugPageData,
@@ -139,7 +139,7 @@ function Pages() {
                 <h1 className="mt-4 text-2xl font-semibold tracking-tight text-ink">404</h1>
                 <p className="mt-1.5 text-sm text-ink-2">{t("page_not_found")}</p>
                 <Link
-                  className={`${PAPER_STRIP} mt-5 -rotate-1 px-4 py-2 text-accent-contrast [--strip:var(--accent-strong)] hover:[--strip:var(--accent-strong-hover)]`}
+                  className={`${ACTION_STRIP} mt-5 -rotate-1 px-4 py-2 text-accent-contrast [--strip:var(--accent-strong)] hover:[--strip:var(--accent-strong-hover)]`}
                   href="/"
                 >
                   {t("back_to_search")}

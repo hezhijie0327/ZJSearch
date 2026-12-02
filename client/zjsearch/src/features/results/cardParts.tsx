@@ -22,7 +22,7 @@ import { CapChip } from "@/features/results/CapChip.tsx";
 import { formatDate, formatLength, formatScore } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
-import { CHIP, CHIP_HOVER, META_ROW, META_TOGGLE, PILL, TILE_BADGE } from "@/lib/styles.ts";
+import { CHIP_TOUCH, CHIP_HOVER, META_ROW, META_TOGGLE, PILL, TILE_BADGE } from "@/lib/styles.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
 import { useGraceThumb } from "@/lib/useGraceThumb.ts";
@@ -175,7 +175,7 @@ export function EnginesLine({
   const chip =
     tone === "dark"
       ? "inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-xs text-zinc-300"
-      : CHIP;
+      : CHIP_TOUCH;
   const chipHover = tone === "dark" ? "transition-colors hover:text-white" : CHIP_HOVER;
   return (
     <div

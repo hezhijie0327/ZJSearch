@@ -46,7 +46,7 @@ import { applyLocalCiteNumbers, buildCitationMap, citedSourceRows, citeToLinks }
 import { cn } from "@/lib/cn.ts";
 import { useT } from "@/lib/i18n.ts";
 import { holdBackTail } from "@/lib/markdownParts.ts";
-import { CHIP, ICON_BTN, META_ROW } from "@/lib/styles.ts";
+import { CHIP_TOUCH, ICON_BTN, META_ROW } from "@/lib/styles.ts";
 
 interface DeckViewOutline {
   title: string;
@@ -454,7 +454,7 @@ export function DeckView({ outline, sections, meta, onCite, settled, fileTag }: 
             </button>
           ) : null}
           <button
-            className={cn(CHIP, "transition-colors hover:border-accent hover:text-accent")}
+            className={cn(CHIP_TOUCH, "transition-colors hover:border-accent hover:text-accent")}
             onClick={() => setMode(mode === "paged" ? "stacked" : "paged")}
             type="button"
           >

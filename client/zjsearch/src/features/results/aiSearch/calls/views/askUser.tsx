@@ -3,7 +3,7 @@
 import { MessageCircleQuestion } from "lucide-react";
 import { BodyRow } from "@/features/results/aiSearch/calls/bodyParts.tsx";
 import type { ToolView } from "@/features/results/aiSearch/calls/types.ts";
-import { CHIP } from "@/lib/styles.ts";
+import { CHIP_TOUCH } from "@/lib/styles.ts";
 
 /** The ask_user view: the question's intro folds open with the ask spec
     (each question + its options); the settled row shows the bare timing
@@ -40,7 +40,7 @@ export const askUserView: ToolView = {
               </p>
               <span className="mt-1 flex flex-wrap gap-1">
                 {options.map((option) => (
-                  <span className={CHIP} key={option}>
+                  <span className={CHIP_TOUCH} key={option}>
                     {option}
                   </span>
                 ))}

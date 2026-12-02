@@ -6,7 +6,7 @@ import type { ToolRowProps, ToolView } from "@/features/results/aiSearch/calls/t
 import type { AiCalendarLunar, AiCalendarPayload } from "@/features/results/aiSearch/runModel.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import type { Translate } from "@/lib/i18n.ts";
-import { CHIP_HOVER, MONO_CHIP } from "@/lib/styles.ts";
+import { CHIP_HOVER, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 import { weekdayKey } from "@/lib/weekdays.ts";
 
 /**
@@ -147,12 +147,12 @@ function AlmanacBlock({ lunar, t }: { lunar: AiCalendarLunar; t: ToolRowProps["t
           <span className="w-8 shrink-0 text-ink-3">{t("ai_calendar_officer")}</span>
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1" dir="auto">
             {officerBits.map((bit) => (
-              <span className={MONO_CHIP} key={bit}>
+              <span className={MONO_CHIP_TOUCH} key={bit}>
                 {bit}
               </span>
             ))}
             {facts.map((fact) => (
-              <span className={MONO_CHIP} key={fact}>
+              <span className={MONO_CHIP_TOUCH} key={fact}>
                 {fact}
               </span>
             ))}
@@ -191,8 +191,8 @@ function LunarLine({ lunar, t }: { lunar: AiCalendarLunar; t: ToolRowProps["t"] 
       <span className="min-w-0 truncate text-ink-2">
         {t("ai_calendar_lunar_date", { year: lunar.year, zodiac: lunar.zodiac, month: lunar.month, day: lunar.day })}
       </span>
-      {workday ? <span className={MONO_CHIP}>{workday}</span> : null}
-      {lunar.term ? <span className={MONO_CHIP}>{lunar.term}</span> : null}
+      {workday ? <span className={MONO_CHIP_TOUCH}>{workday}</span> : null}
+      {lunar.term ? <span className={MONO_CHIP_TOUCH}>{lunar.term}</span> : null}
       {lunar.festivals.map((festival) => (
         <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent" key={festival}>
           {festival}
@@ -220,16 +220,16 @@ function NowBody({ payload, t }: { payload: AiCalendarPayload; t: ToolRowProps["
       {payload.lunar ? <LunarLine lunar={payload.lunar} t={t} /> : null}
       <div className="mt-1.5 flex flex-wrap items-center gap-1">
         {payload.timezone ? (
-          <span className={MONO_CHIP}>
+          <span className={MONO_CHIP_TOUCH}>
             {payload.timezone}
             {payload.utc_offset ? ` ${payload.utc_offset.slice(3)}` : ""}
           </span>
         ) : (
-          <span className={MONO_CHIP}>{t("ai_calendar_server_local")}</span>
+          <span className={MONO_CHIP_TOUCH}>{t("ai_calendar_server_local")}</span>
         )}
         {payload.utc ? (
           <button
-            className={`${MONO_CHIP} cursor-pointer ${CHIP_HOVER}`}
+            className={`${MONO_CHIP_TOUCH} cursor-pointer ${CHIP_HOVER}`}
             onClick={() => {
               copyToast(payload.utc ?? "");
             }}
@@ -242,7 +242,7 @@ function NowBody({ payload, t }: { payload: AiCalendarPayload; t: ToolRowProps["
         ) : null}
         {typeof payload.unix === "number" ? (
           <button
-            className={`${MONO_CHIP} cursor-pointer ${CHIP_HOVER}`}
+            className={`${MONO_CHIP_TOUCH} cursor-pointer ${CHIP_HOVER}`}
             onClick={() => {
               copyToast(String(payload.unix));
             }}
@@ -292,10 +292,10 @@ function DateBody({ payload, t }: { payload: AiCalendarPayload; t: ToolRowProps[
       </div>
       {payload.lunar ? <LunarLine lunar={payload.lunar} t={t} /> : null}
       <div className="mt-1.5 flex flex-wrap items-center gap-1">
-        <span className={MONO_CHIP}>{days >= 0 ? `+${days}d` : `${days}d`}</span>
-        {typeof payload.iso_week === "number" ? <span className={MONO_CHIP}>W{payload.iso_week}</span> : null}
-        <span className={MONO_CHIP}>{t("ai_calendar_today_label", { date: payload.today })}</span>
-        {payload.timezone ? <span className={MONO_CHIP}>{payload.timezone}</span> : null}
+        <span className={MONO_CHIP_TOUCH}>{days >= 0 ? `+${days}d` : `${days}d`}</span>
+        {typeof payload.iso_week === "number" ? <span className={MONO_CHIP_TOUCH}>W{payload.iso_week}</span> : null}
+        <span className={MONO_CHIP_TOUCH}>{t("ai_calendar_today_label", { date: payload.today })}</span>
+        {payload.timezone ? <span className={MONO_CHIP_TOUCH}>{payload.timezone}</span> : null}
       </div>
       {payload.lunar ? <AlmanacBlock lunar={payload.lunar} t={t} /> : null}
     </div>
@@ -365,7 +365,7 @@ function FindBody({ payload, t }: { payload: AiCalendarPayload; t: ToolRowProps[
                     {festival}
                   </span>
                 ))}
-                {finding.term ? <span className={MONO_CHIP}>{finding.term}</span> : null}
+                {finding.term ? <span className={MONO_CHIP_TOUCH}>{finding.term}</span> : null}
               </span>
             </div>
           );

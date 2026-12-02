@@ -3,7 +3,7 @@
 import { EmptyState } from "@hezhijie0327/zjdesign";
 import { ChevronLeft, Info, RefreshCw, Search, SearchX } from "lucide-react";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP_ACCENT_SOFT, PAPER_STRIP } from "@/lib/styles.ts";
+import { CHIP_ACCENT_SOFT, ACTION_STRIP } from "@/lib/styles.ts";
 import type { SearchPageData } from "@/lib/types.ts";
 
 export function NoResults({
@@ -39,7 +39,7 @@ export function NoResults({
     >
       {firstPage ? (
         <button
-          className={`${PAPER_STRIP} -rotate-1 px-4 py-2 [--strip:var(--surface)]`}
+          className={`${ACTION_STRIP} -rotate-1 px-4 py-2 [--strip:var(--surface)]`}
           onClick={() => window.location.reload()}
           type="button"
         >
@@ -48,7 +48,7 @@ export function NoResults({
         </button>
       ) : onPrev ? (
         <button
-          className={`${PAPER_STRIP} -rotate-1 px-4 py-2 [--strip:var(--surface)]`}
+          className={`${ACTION_STRIP} -rotate-1 px-4 py-2 [--strip:var(--surface)]`}
           onClick={onPrev}
           type="button"
         >

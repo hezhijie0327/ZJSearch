@@ -4,7 +4,7 @@ import { Copy } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import type { Translate } from "@/lib/i18n.ts";
-import { CHIP_HOVER, MONO_CHIP } from "@/lib/styles.ts";
+import { CHIP_HOVER, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 
 /**
  * The tool-row BODY's shared parts (the search_web result-card standard
@@ -32,7 +32,7 @@ export function CopyValue({ value, t }: { value: string; t: Translate }) {
       </span>
       <button
         aria-label={t("copy")}
-        className={`${MONO_CHIP} cursor-pointer ${CHIP_HOVER}`}
+        className={`${MONO_CHIP_TOUCH} cursor-pointer ${CHIP_HOVER}`}
         onClick={() => {
           copyToast(value);
         }}

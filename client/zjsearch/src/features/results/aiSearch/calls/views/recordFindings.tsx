@@ -5,7 +5,7 @@ import { BodyRow } from "@/features/results/aiSearch/calls/bodyParts.tsx";
 import type { ToolView } from "@/features/results/aiSearch/calls/types.ts";
 import { Snippet } from "@/features/results/cardParts.tsx";
 import { inlineMdHtml } from "@/lib/markdownParts.ts";
-import { CHIP } from "@/lib/styles.ts";
+import { CHIP_TOUCH } from "@/lib/styles.ts";
 
 interface LedgerArgFact {
   text?: unknown;
@@ -51,7 +51,7 @@ export const recordFindingsView: ToolView = {
                 {tags.length ? (
                   <span className="mt-1 flex flex-wrap gap-1 text-xs text-ink-3">
                     {tags.map((tag) => (
-                      <span className={CHIP} key={tag}>
+                      <span className={CHIP_TOUCH} key={tag}>
                         {tag}
                       </span>
                     ))}

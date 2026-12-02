@@ -22,7 +22,7 @@ import { useAiSteer } from "@/features/results/aiSearch/useAiSteer.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
-import { PAPER_STRIP } from "@/lib/styles.ts";
+import { ACTION_STRIP } from "@/lib/styles.ts";
 import type { AiThreadPageData } from "@/lib/types.ts";
 
 // the debug stage LAZY-loads behind the `debug` thread id: its fixture catalog is
@@ -410,7 +410,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
         ) : showMissing ? (
           // the empty-state contract: the notice sits on the family paper
           // ground (torn note + two tape corners via PaperEmpty) — the one
-          // gold PAPER_STRIP, same action language as the 404
+          // gold ACTION_STRIP, same action language as the 404
           <EmptyState
             className="mt-24"
             heading="h1"
@@ -419,7 +419,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
             title={t("knowledge_thread_not_found")}
           >
             <button
-              className={`${PAPER_STRIP} -rotate-1 px-4 py-2 text-accent-contrast [--strip:var(--accent-strong)] hover:[--strip:var(--accent-strong-hover)]`}
+              className={`${ACTION_STRIP} -rotate-1 px-4 py-2 text-accent-contrast [--strip:var(--accent-strong)] hover:[--strip:var(--accent-strong-hover)]`}
               onClick={() => {
                 navigate("/");
               }}

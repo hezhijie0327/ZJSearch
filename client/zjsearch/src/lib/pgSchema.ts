@@ -193,7 +193,7 @@ export async function createSchema(db: Pg, dims: number, embedModel: string): Pr
   await db.query(
     "CREATE INDEX IF NOT EXISTS knowledge_hnsw ON knowledge USING hnsw (embedding vector_cosine_ops) WHERE embedding IS NOT NULL",
   );
-  // THE SEGMENT VECTORS (the long-read recall): the two full-text kinds
+  // THE SEGMENT_TOUCH VECTORS (the long-read recall): the two full-text kinds
   // (source = the reader's archived pages, document = the uploaded
   // attachments) embed as ~1200-char line-boundary SEGMENTS instead of a
   // single 4000-char head -- content past the head becomes findable by

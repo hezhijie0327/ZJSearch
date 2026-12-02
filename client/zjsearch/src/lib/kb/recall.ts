@@ -102,7 +102,7 @@ async function hybridRecall(
       : Promise.resolve([] as Record<string, unknown>[]),
     model && (kinds.includes("source") || kinds.includes("document"))
       ? (async () => {
-          // THE SEGMENT LEG: the long full-text rows (crawled sources,
+          // THE SEGMENT_TOUCH LEG: the long full-text rows (crawled sources,
           // attachments) embed as ~1200-char segments -- this query is
           // how their tails become findable.  A row hit through several
           // segments dedupes to its best segment before the RRF.  The
@@ -166,7 +166,7 @@ export async function searchKnowledge(
   return hits.map((hit) => hit.item).filter((item) => (opts.since ? item.updated >= opts.since : true));
 }
 
-// THE SEGMENT RERANK: a long row (the full-text lanes' whole bodies)
+// THE SEGMENT_TOUCH RERANK: a long row (the full-text lanes' whole bodies)
 // reranks as its ~1200-char segments -- the cross-encoder judges the
 // passage that actually matches, not the 400-char head that may not
 // carry the signal (the server's writer-feed trim, mirrored).  The

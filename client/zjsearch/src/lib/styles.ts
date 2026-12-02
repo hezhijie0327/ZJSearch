@@ -36,19 +36,19 @@ export const META_ROW = `flex items-center overflow-x-auto whitespace-nowrap ${S
     own text colour / font / hover on top of the shape.  min-h-6 keeps every
     chip a 24px touch target (Lighthouse target-size / WCAG 2.5.8) without
     changing the 12px type tier. */
-export const CHIP = "inline-flex min-h-6 items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 transition-colors";
+export const CHIP_TOUCH = "inline-flex min-h-6 items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 transition-colors";
 
-/** Mono-token variant of CHIP (IPs, digests, language pairs, algo names):
+/** Mono-token variant of CHIP_TOUCH (IPs, digests, language pairs, algo names):
     same shape, monospace ink-2 text — the 12px meta tier for unbreakable
     payloads, always with break-all/truncate on the content around it. */
-export const MONO_CHIP = `${CHIP} font-mono text-xs text-ink-2`;
+export const MONO_CHIP_TOUCH = `${CHIP_TOUCH} font-mono text-xs text-ink-2`;
 
 /** Hover behaviour for interactive chips — every hoverable chip raises its
-    text colour the same way (transition-colors lives in CHIP itself). */
+    text colour the same way (transition-colors lives in CHIP_TOUCH itself). */
 export const CHIP_HOVER = "hover:text-ink";
 
 /** Square code chip (inline code tokens: algo names, config keys, license
-    tags) — the non-pill sibling of CHIP in the 12px meta tier. */
+    tags) — the non-pill sibling of CHIP_TOUCH in the 12px meta tier. */
 export const CODE_CHIP = "rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-ink-2";
 
 /** Wrapping grid for the preferences category tabs (default-categories and
@@ -60,15 +60,15 @@ export const CATEGORY_GRID = "grid grid-cols-[repeat(auto-fill,minmax(8.25rem,1f
 
 /** Segmented-control language (preference tabs, info tabs, stock range
     picker): one shape, two states — selected fills accent-strong. */
-export const SEGMENT =
+export const SEGMENT_TOUCH =
   "flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-[13px] transition-colors";
-export const SEGMENT_ACTIVE = "bg-accent-strong font-medium text-accent-contrast";
-export const SEGMENT_IDLE = "text-ink-2 hover:bg-surface-2 hover:text-ink";
+export const SEGMENT_TOUCH_ACTIVE = "bg-accent-strong font-medium text-accent-contrast";
+export const SEGMENT_TOUCH_IDLE = "text-ink-2 hover:bg-surface-2 hover:text-ink";
 
 /** Compact segmented control (in-row choice groups: preferences POST/GET,
-    theme-style picker, stock range pills): SEGMENT at the 13px control tier
-    with a tighter pad — pair with SEGMENT_ACTIVE / SEGMENT_IDLE. */
-export const SEGMENT_SM =
+    theme-style picker, stock range pills): SEGMENT_TOUCH at the 13px control tier
+    with a tighter pad — pair with SEGMENT_TOUCH_ACTIVE / SEGMENT_TOUCH_IDLE. */
+export const SEGMENT_TOUCH_SM =
   "flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] transition-colors";
 
 /** Pill chip on the 13px control tier (strip chips, suggestion chips):
@@ -91,7 +91,7 @@ export const DISABLED = "disabled:pointer-events-none disabled:opacity-40";
     `[--strip:…]`).  Micro-tilts are caller-supplied and must be DETERMINISTIC
     (fixed per position, never random — SSR/hydration must agree); hover
     lifts the strip level again. */
-export const PAPER_STRIP =
+export const ACTION_STRIP =
   "paper-strip inline-flex items-center gap-1.5 text-sm font-medium text-ink transition-all hover:-translate-y-0.5 hover:rotate-0 active:translate-y-0";
 
 /** Hover-revealed corner chips over a pane/card (copy, external-open): a

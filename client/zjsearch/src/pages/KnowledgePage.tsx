@@ -40,9 +40,9 @@ import {
   CHIP_OUTLINE,
   CHIP_OUTLINE_ACTIVE,
   CHIP_OUTLINE_IDLE,
-  SEGMENT,
-  SEGMENT_ACTIVE,
-  SEGMENT_IDLE,
+  SEGMENT_TOUCH,
+  SEGMENT_TOUCH_ACTIVE,
+  SEGMENT_TOUCH_IDLE,
 } from "@/lib/styles.ts";
 import { flashToast } from "@/lib/toast.ts";
 import type { KnowledgePageData } from "@/lib/types.ts";
@@ -548,7 +548,7 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
                 <button
                   aria-controls="knowledge-panel"
                   aria-selected={kind === tab.id}
-                  className={`${SEGMENT} flex-1 ${kind === tab.id ? SEGMENT_ACTIVE : SEGMENT_IDLE}`}
+                  className={`${SEGMENT_TOUCH} flex-1 ${kind === tab.id ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
                   id={`knowledge-tab-${tab.id}`}
                   key={tab.id}
                   onClick={() => setKind(tab.id)}

@@ -4,7 +4,7 @@ import { MapPin } from "lucide-react";
 import { CapChip } from "@/features/results/CapChip.tsx";
 import { capitalize } from "@/lib/format.ts";
 import { type StringKey, type Translate, translateFor, useLocale, useT } from "@/lib/i18n.ts";
-import { CHIP, CHIP_HOVER, SCROLLBAR_NONE } from "@/lib/styles.ts";
+import { CHIP_TOUCH, CHIP_HOVER, SCROLLBAR_NONE } from "@/lib/styles.ts";
 import type { AnswerData, WeatherItem } from "@/lib/types.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
 import { weekdayKey } from "@/lib/weekdays.ts";
@@ -241,7 +241,7 @@ export function WeatherAnswer({
           {shownSources.map((source) =>
             source.url ? (
               <a
-                className={`${CHIP} ${CHIP_HOVER} text-ink-2`}
+                className={`${CHIP_TOUCH} ${CHIP_HOVER} text-ink-2`}
                 href={source.url}
                 key={source.service}
                 rel="noreferrer"
@@ -250,13 +250,13 @@ export function WeatherAnswer({
                 {source.service}
               </a>
             ) : (
-              <span className={CHIP} key={source.service}>
+              <span className={CHIP_TOUCH} key={source.service}>
                 {source.service}
               </span>
             ),
           )}
           <CapChip
-            className={`${CHIP} ${CHIP_HOVER}`}
+            className={`${CHIP_TOUCH} ${CHIP_HOVER}`}
             expanded={sourcesExpanded}
             hidden={hiddenSources}
             onToggle={toggleSources}

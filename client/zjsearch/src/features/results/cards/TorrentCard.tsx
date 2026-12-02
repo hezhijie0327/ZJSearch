@@ -11,7 +11,7 @@ import {
 } from "@/features/results/cardParts.tsx";
 import { formatDate, formatFilesize } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP, META_ROW } from "@/lib/styles.ts";
+import { CHIP_TOUCH, META_ROW } from "@/lib/styles.ts";
 
 /** File-share layout: the magnet link doubles as the card's primary action
     tile, health stats read as a colored seeder/leecher strip - the
@@ -79,7 +79,7 @@ export function TorrentCard({ result, globals }: CardProps) {
           {result.content_html ? <Snippet className="mt-1.5 max-w-prose" contentHtml={result.content_html} /> : null}
           {result.torrentfile ? (
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-              <a className={`${CHIP} text-ink-2 transition-colors hover:text-ink`} href={result.torrentfile}>
+              <a className={`${CHIP_TOUCH} text-ink-2 transition-colors hover:text-ink`} href={result.torrentfile}>
                 <Download className="size-3" />
                 {t("torrent_file")}
               </a>

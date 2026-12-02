@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/components/Link.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { useT } from "@/lib/i18n.ts";
-import { SEGMENT, SEGMENT_ACTIVE, SEGMENT_IDLE } from "@/lib/styles.ts";
+import { SEGMENT_TOUCH, SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE } from "@/lib/styles.ts";
 import { flashToast } from "@/lib/toast.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import { CookieTab } from "@/pages/preferences/tabs/CookieTab.tsx";
@@ -77,7 +77,7 @@ export function PreferencesPage({ data, embedded = false }: { data: PreferencesP
             <button
               aria-controls={`prefs-panel-${item.id}`}
               aria-selected={tab === item.id}
-              className={`${SEGMENT} flex-1 ${tab === item.id ? SEGMENT_ACTIVE : SEGMENT_IDLE}`}
+              className={`${SEGMENT_TOUCH} flex-1 ${tab === item.id ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
               id={`prefs-tab-${item.id}`}
               key={item.id}
               onClick={() => {

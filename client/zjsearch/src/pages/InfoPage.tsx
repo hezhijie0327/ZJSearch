@@ -22,7 +22,7 @@ import { Shell } from "@/components/Shell.tsx";
 import { fetchJson, fetchText } from "@/lib/http.ts";
 import { type StringKey, useT } from "@/lib/i18n.ts";
 import { extractPageData } from "@/lib/pageData.ts";
-import { SEGMENT, SEGMENT_ACTIVE, SEGMENT_IDLE } from "@/lib/styles.ts";
+import { SEGMENT_TOUCH, SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE } from "@/lib/styles.ts";
 import { type GlobalData, type InfoPageData, isInfoPageData } from "@/lib/types.ts";
 
 /** Minimal config shape the instance page reads from GET /config. */
@@ -341,7 +341,7 @@ export function InfoPage({
               <button
                 aria-controls={panelId}
                 aria-selected={isActive}
-                className={`${SEGMENT} flex-1 ${isActive ? SEGMENT_ACTIVE : SEGMENT_IDLE}`}
+                className={`${SEGMENT_TOUCH} flex-1 ${isActive ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
                 id={`info-tab-${entry.pagename}`}
                 key={entry.kind === "server" ? `${entry.locale}/${entry.pagename}` : entry.pagename}
                 onClick={() => {

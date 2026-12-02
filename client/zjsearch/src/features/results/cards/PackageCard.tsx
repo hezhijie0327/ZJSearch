@@ -13,7 +13,7 @@ import {
 } from "@/features/results/cardParts.tsx";
 import { formatDate } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP, CHIP_HOVER, META_ROW } from "@/lib/styles.ts";
+import { CHIP_TOUCH, CHIP_HOVER, META_ROW } from "@/lib/styles.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
 
 export function PackageCard({ result, globals }: CardProps) {
@@ -89,13 +89,13 @@ export function PackageCard({ result, globals }: CardProps) {
       {result.tags && result.tags.length > 0 ? (
         <div className="mt-1.5 flex flex-wrap items-center gap-1 text-xs">
           {result.tags.slice(0, tagsExpanded ? result.tags.length : 4).map((tag) => (
-            <span className={CHIP} key={tag} title={tag}>
+            <span className={CHIP_TOUCH} key={tag} title={tag}>
               #{tag}
             </span>
           ))}
           {hiddenTags > 0 ? (
             <CapChip
-              className={`${CHIP} ${CHIP_HOVER}`}
+              className={`${CHIP_TOUCH} ${CHIP_HOVER}`}
               expanded={tagsExpanded}
               hidden={hiddenTags}
               onToggle={toggleTags}
@@ -109,7 +109,7 @@ export function PackageCard({ result, globals }: CardProps) {
           links.length > 0
             ? links.map((link) => (
                 <a
-                  className={`${CHIP} ${CHIP_HOVER} text-ink-2`}
+                  className={`${CHIP_TOUCH} ${CHIP_HOVER} text-ink-2`}
                   href={link.url}
                   key={link.url}
                   rel="noreferrer"

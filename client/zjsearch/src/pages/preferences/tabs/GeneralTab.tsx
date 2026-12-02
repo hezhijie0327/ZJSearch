@@ -15,7 +15,7 @@ import {
 import { Fragment } from "react";
 import { categoryLabel } from "@/lib/categories.ts";
 import { languageOptions, useT } from "@/lib/i18n.ts";
-import { CATEGORY_GRID, SEGMENT_ACTIVE, SEGMENT_IDLE, SEGMENT_SM } from "@/lib/styles.ts";
+import { CATEGORY_GRID, SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE, SEGMENT_TOUCH_SM } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import { Card, CategoryTab, SectionLabel, Select, SettingRow, Switch } from "@/pages/preferences/parts.tsx";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
@@ -182,7 +182,7 @@ export function GeneralTab({
                 {(["POST", "GET"] as const).map((value) => (
                   <button
                     aria-pressed={form.method === value}
-                    className={`${SEGMENT_SM} rounded-lg ${form.method === value ? SEGMENT_ACTIVE : SEGMENT_IDLE}`}
+                    className={`${SEGMENT_TOUCH_SM} rounded-lg ${form.method === value ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
                     key={value}
                     onClick={() => {
                       form.setMethod(value);

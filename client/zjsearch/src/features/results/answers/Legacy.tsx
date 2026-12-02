@@ -7,7 +7,7 @@ import { UnitConverterAnswer } from "@/features/results/answers/UnitConverter.ts
 import { useT } from "@/lib/i18n.ts";
 import { hostnameOf, newTabLinkProps } from "@/lib/link.ts";
 import { useSettings } from "@/lib/settings.ts";
-import { MONO_CHIP } from "@/lib/styles.ts";
+import { MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 import type { AnswerData } from "@/lib/types.ts";
 
 /** Special-query answers (random, statistics, hash, self-info, time zone,
@@ -44,7 +44,7 @@ export function LegacyAnswer({ answer }: { answer: Extract<AnswerData, { templat
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-3">
             <span>{t("tor_external_ip")}:</span>
             <ClickToCopy feedback="toast" toastText={t("copied")} value={data.ip}>
-              <span className={MONO_CHIP} dir="ltr">
+              <span className={MONO_CHIP_TOUCH} dir="ltr">
                 {data.ip}
               </span>
             </ClickToCopy>
@@ -61,7 +61,7 @@ export function LegacyAnswer({ answer }: { answer: Extract<AnswerData, { templat
   if (data?.kind === "hash") {
     return (
       <div>
-        <span className={MONO_CHIP} dir="ltr">
+        <span className={MONO_CHIP_TOUCH} dir="ltr">
           {data.algo}
         </span>
         <ClickToCopy className="mt-2" feedback="toast" toastText={t("copied")} value={data.digest}>
@@ -99,7 +99,7 @@ export function LegacyAnswer({ answer }: { answer: Extract<AnswerData, { templat
             {data.time}
           </p>
         </div>
-        {data.abbr ? <span className={`${MONO_CHIP} shrink-0`}>{data.abbr}</span> : null}
+        {data.abbr ? <span className={`${MONO_CHIP_TOUCH} shrink-0`}>{data.abbr}</span> : null}
       </div>
     );
   }

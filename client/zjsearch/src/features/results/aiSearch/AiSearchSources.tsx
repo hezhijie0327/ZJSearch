@@ -11,7 +11,7 @@ import { Snippet, Thumb } from "@/features/results/cardParts.tsx";
 import { categoryLabel } from "@/lib/categories.ts";
 import { formatScore } from "@/lib/format.ts";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP, CHIP_HOVER } from "@/lib/styles.ts";
+import { CHIP_TOUCH, CHIP_HOVER } from "@/lib/styles.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
 
 /**
@@ -160,20 +160,20 @@ function SourceCard({ cited, source }: { cited: boolean; source: AiSearchSource 
         // self-contained units, nothing bare to orphan
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
           {typeof source.score === "number" ? (
-            <span className={`${CHIP} shrink-0 tabular-nums`} title={t("score")}>
+            <span className={`${CHIP_TOUCH} shrink-0 tabular-nums`} title={t("score")}>
               <Award aria-hidden="true" className="size-3 shrink-0" />
               {formatScore(source.score)}
             </span>
           ) : null}
           {source.engines && source.engines.length > 0 ? (
             <>
-              <span className={`${CHIP} shrink-0`} title={source.engines.join(", ")}>
+              <span className={`${CHIP_TOUCH} shrink-0`} title={source.engines.join(", ")}>
                 <Server aria-hidden="true" className="size-3 shrink-0" />
                 {source.engines[0]}
               </span>
               {expanded
                 ? source.engines.slice(1).map((engine) => (
-                    <span className={`${CHIP} shrink-0`} key={engine}>
+                    <span className={`${CHIP_TOUCH} shrink-0`} key={engine}>
                       <Server aria-hidden="true" className="size-3 shrink-0" />
                       {engine}
                     </span>
@@ -181,7 +181,7 @@ function SourceCard({ cited, source }: { cited: boolean; source: AiSearchSource 
                 : null}
               {hidden > 0 ? (
                 <CapChip
-                  className={`${CHIP} shrink-0 ${CHIP_HOVER}`}
+                  className={`${CHIP_TOUCH} shrink-0 ${CHIP_HOVER}`}
                   expanded={expanded}
                   hidden={hidden}
                   onToggle={toggle}
@@ -258,7 +258,7 @@ export function AiSearchSources({
           <button
             aria-pressed={effective === chip.id}
             // the bordered 12px filter tier (the meta-toggle sanction:
-            // 12px text on a min-h-6 box) -- CHIP's own bg would fight
+            // 12px text on a min-h-6 box) -- CHIP_TOUCH's own bg would fight
             // the border variants, so the box is typed here once
             className={`inline-flex min-h-6 items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors ${
               effective === chip.id

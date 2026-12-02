@@ -18,9 +18,9 @@ import {
   CHIP_OUTLINE,
   CHIP_OUTLINE_ACTIVE,
   CHIP_OUTLINE_IDLE,
-  SEGMENT_ACTIVE,
-  SEGMENT_IDLE,
-  SEGMENT_SM,
+  SEGMENT_TOUCH_ACTIVE,
+  SEGMENT_TOUCH_IDLE,
+  SEGMENT_TOUCH_SM,
 } from "@/lib/styles.ts";
 
 interface EditingTemplate {
@@ -172,7 +172,7 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
                   return (
                     <button
                       aria-checked={active}
-                      className={`flex items-center gap-1.5 ${SEGMENT_SM} ${active ? SEGMENT_ACTIVE : SEGMENT_IDLE}`}
+                      className={`flex items-center gap-1.5 ${SEGMENT_TOUCH_SM} ${active ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
                       key={shape}
                       onClick={() => {
                         setEditing({ ...editing, shape });

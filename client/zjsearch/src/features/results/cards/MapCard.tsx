@@ -12,7 +12,7 @@ import {
 } from "@/features/results/cardParts.tsx";
 import { MapResult } from "@/features/results/MapView.tsx";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP, CHIP_HOVER, META_ROW } from "@/lib/styles.ts";
+import { CHIP_TOUCH, CHIP_HOVER, META_ROW } from "@/lib/styles.ts";
 
 export function MapCard({ result, globals, autoOpenMap }: CardProps) {
   const t = useT();
@@ -60,7 +60,7 @@ export function MapCard({ result, globals, autoOpenMap }: CardProps) {
         <div className="mt-2 flex flex-wrap gap-2 text-xs">
           {result.map_links.map((link) => (
             <a
-              className={`${CHIP} ${CHIP_HOVER} text-ink-2`}
+              className={`${CHIP_TOUCH} ${CHIP_HOVER} text-ink-2`}
               href={link.url}
               key={link.url}
               rel="noreferrer"
