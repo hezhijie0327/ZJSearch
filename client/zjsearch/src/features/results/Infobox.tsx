@@ -3,6 +3,7 @@
 import { ClampReveal } from "@hezhijie0327/zjdesign";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
+import { cn, MEDIA_FAILED } from "@hezhijie0327/zjdesign/styles";
 import { ExternalLink, ImageOff, Search } from "lucide-react";
 import { useT } from "@/lib/i18n.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
@@ -17,7 +18,7 @@ const INFOBOX_PREVIEW_PX = 288;
 function InfoboxImage({ src, title }: { src: string; title: string }) {
   const [failed, markFailed] = useImgFallback(src);
   return failed ? (
-    <span className="grid aspect-square w-32 shrink-0 place-items-center rounded-xl border border-line bg-surface-2 sm:w-36 2xl:w-40">
+    <span className={cn(MEDIA_FAILED, "aspect-square w-32 shrink-0 rounded-xl border border-line sm:w-36 2xl:w-40")}>
       <ImageOff aria-hidden="true" className="size-6 text-ink-3" />
     </span>
   ) : (

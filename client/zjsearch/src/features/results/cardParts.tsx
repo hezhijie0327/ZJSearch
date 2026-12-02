@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Collapse, formatDate, formatLength, formatScore } from "@hezhijie0327/zjdesign";
+import { CARD_FLAT, cn, MEDIA_FAILED } from "@hezhijie0327/zjdesign/styles";
 import {
   Archive,
   Award,
@@ -249,7 +250,7 @@ export function Thumb({
   const { failed, loaded, setFailed, setLoaded } = useGraceThumb(src || undefined);
   if (failed) {
     return (
-      <span className={`flex items-center justify-center rounded-xl bg-surface-2 text-ink-3 ${className ?? ""}`}>
+      <span className={cn(MEDIA_FAILED, "rounded-xl", className)}>
         <ImageOff className="size-4" />
       </span>
     );
@@ -339,13 +340,34 @@ export function EmbedFrame({ src }: { src: string }) {
     stream URLs; when the source is not raw audio fall back to the embed. */
 /** The media element's failed state (an audio/video whose source died):
     one honest chip in the alert family instead of an empty player. */
+export function MediaPane({
+  icon,
+  className = "",
+  tone = "text-ink-3",
+  children,
+}: {
+  icon: ReactNode;
+  className?: string;
+  tone?: string;
+  children: ReactNode;
+}) {
+  // the media row's ONE ground: icon disc + content on a flat card — the
+  // failed chip, the audio player and the file row used to be three
+  // drifting copies of this shell
+  return (
+    <div className={cn(CARD_FLAT, "mt-2 flex max-w-md items-center gap-3 px-4 py-3 text-xs", tone, className)}>
+      {icon}
+      {children}
+    </div>
+  );
+}
+
 export function MediaFailedChip() {
   const t = useT();
   return (
-    <div className="mt-2 flex max-w-md items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-xs text-ink-3">
-      <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+    <MediaPane icon={<CircleAlert aria-hidden="true" className="size-4 shrink-0" />}>
       <span>{t("media_source_unavailable")}</span>
-    </div>
+    </MediaPane>
   );
 }
 
@@ -355,10 +377,15 @@ export function MediaPreview({ src, video = false }: { src: string; video?: bool
     return <EmbedFrame src={src} />;
   }
   return (
-    <div className="flex max-w-3xl items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 @4xl:max-w-4xl @5xl:max-w-5xl">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-        <Music className="size-4.5" />
-      </span>
+    <MediaPane
+      className="@4xl:max-w-4xl @5xl:max-w-5xl max-w-3xl"
+      icon={
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+          <Music className="size-4.5" />
+        </span>
+      }
+      tone="text-ink"
+    >
       <audio
         className="h-9 w-full"
         controls
@@ -368,7 +395,7 @@ export function MediaPreview({ src, video = false }: { src: string; video?: bool
         preload="none"
         src={src}
       />
-    </div>
+    </MediaPane>
   );
 }
 

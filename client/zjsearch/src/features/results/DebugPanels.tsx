@@ -255,7 +255,9 @@ export function DebugPanels({
                         <AlertTriangle aria-hidden="true" className="size-3 shrink-0" />
                         <span className="truncate">{errorMessage}</span>
                       </span>
-                      <span className="h-1.5 flex-1 rounded-full bg-surface-2" />
+                      <span aria-hidden="true" className="h-1.5 flex-1">
+                        <Meter max={1} trackClassName="h-1.5 flex-1" value={0} />
+                      </span>
                     </div>
                   </td>
                 </tr>

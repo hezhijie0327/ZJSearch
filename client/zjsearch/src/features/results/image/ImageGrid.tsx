@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 import { imageAlt } from "@hezhijie0327/zjdesign";
+import { cn, MEDIA_FAILED } from "@hezhijie0327/zjdesign/styles";
 
 /** Image results: borderless masonry grid; the lightbox opens through a portal. */
 
@@ -44,7 +45,7 @@ function ImageTile({
     return (
       <button
         aria-label={imageAlt(result)}
-        className="flex h-44 w-full items-center justify-center rounded-xl bg-surface-2 text-ink-3"
+        className={cn(MEDIA_FAILED, "h-44 w-full rounded-xl")}
         data-ai-url={result.url}
         onClick={() => {
           onOpen(index);

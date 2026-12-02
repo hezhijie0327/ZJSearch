@@ -305,7 +305,7 @@ export function AiSearchSourcesSkeleton() {
         {/* one REAL card's resting height (title 2 lines + snippet slot +
             meta row) -- the swap must not grow the rail */}
         {[0, 1, 2, 3].map((i) => (
-          <div className="h-[188px] animate-pulse rounded-lg bg-surface-2/70" key={i} />
+          <div className="h-[188px] animate-pulse-soft rounded-lg bg-surface-2/70" key={i} />
         ))}
       </div>
     </section>

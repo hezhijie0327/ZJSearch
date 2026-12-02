@@ -13,6 +13,7 @@
 
 export {
   BODY_CELL,
+  CARD,
   CHIP_ACCENT,
   CHIP_ACCENT_SOFT,
   CHIP_ACCENT_SOFT_SM,
@@ -28,7 +29,6 @@ export {
   CHIP_OUTLINE_SM_IDLE,
   CHIP_SOLID,
   CHIP_SOLID_SM,
-  CARD,
   DIVIDE_LIST,
   HOVER_CHIP,
   ICON_BTN,
@@ -88,7 +88,6 @@ export const CATEGORY_GRID = "grid grid-cols-[repeat(auto-fill,minmax(8.25rem,1f
 /** Segmented-control language (preference tabs, info tabs, stock range
     picker): one shape, two states — selected fills accent-strong. */
 
-
 /** Compact segmented control (in-row choice groups: preferences POST/GET,
     theme-style picker, stock range pills): SEGMENT_TOUCH at the 13px control tier
     with a tighter pad — pair with SEGMENT_TOUCH_ACTIVE / SEGMENT_TOUCH_IDLE. */
@@ -122,38 +121,30 @@ export const ACTION_STRIP =
     28px chip that appears on the group's hover AND focus (keyboard users
     tab to it -- without focus-within the control stays invisible). */
 
-
 /** Auxiliary circular ghost button, 28px with 14px icons -- the compact
     action tier for in-card rows (answer actions, row stars/trash, memory
     edit); the 36px ICON_BTN stays the chrome-level tier. */
-
 
 /** Outlined chip on the 13px control tier (choice chips, filter pills):
     one shape, two states -- pair the shape with CHIP_OUTLINE_IDLE or
     CHIP_OUTLINE_ACTIVE (the selected language per the design contract:
     border-accent-strong + bg-accent-soft + font-medium + text-accent). */
 
-
 /** Borderless ghost pill on the same tier: the quiet half of a pill pair
     (cancel/dismiss beside a primary pill). */
-
 
 /** Accent action chip on the 13px control tier (in-flow continue /
     regenerate-style actions): the soft accent fill with a hairline ring. */
 
-
 /** The destructive confirm pill (the delete confirm's one send button):
     the solid-danger sibling of CHIP_SOLID. */
-
 
 /** Soft accent action pill without the ring (empty-state actions, card
     download chips); hover deepens to the accent-strong fill. */
 
-
 /** Corner badge over media (duration / filesize): the 12px meta floor on a
     fixed-dark scrim, readable over any thumbnail in every palette.  Numerals
     are tabular so durations/sizes align across a grid. */
-
 
 /** Reliability column colour: green >=90, ink >=80, amber >=50, red below,
     muted when unknown — shared by the stats page and the engine tables. */

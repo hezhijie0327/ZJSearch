@@ -7,6 +7,7 @@ import {
   EnginesLine,
   MediaCollapse,
   MediaFailedChip,
+  MediaPane,
   PrettyUrl,
   ResultArticle,
   Snippet,
@@ -87,8 +88,7 @@ export function FileCard({ result, globals }: CardProps) {
               ) : (
                 // audio: inline player, no collapse - music results should be
                 // playable in one click (preload="none" keeps it cheap)
-                <div className="mt-2 flex max-w-md items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
-                  <Music className="size-4 shrink-0 text-accent" />
+                <MediaPane icon={<Music className="size-4 shrink-0 text-accent" />} tone="text-ink">
                   {mediaFailed ? (
                     <MediaFailedChip />
                   ) : (
@@ -102,7 +102,7 @@ export function FileCard({ result, globals }: CardProps) {
                       src={result.embedded}
                     />
                   )}
-                </div>
+                </MediaPane>
               )
             ) : (
               <a

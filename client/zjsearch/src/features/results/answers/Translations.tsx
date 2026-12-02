@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Collapse } from "@hezhijie0327/zjdesign";
+import { cn } from "@hezhijie0327/zjdesign/styles";
 import { ArrowRight, ChevronDown } from "lucide-react";
+import { useState } from "react";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP_TOUCH, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
+import { CHIP_TOUCH, META_TOGGLE, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 import type { AnswerData } from "@/lib/types.ts";
 
 /** Translation engines stamp the language pair into their answer URLs in
@@ -41,6 +44,7 @@ export function TranslationsAnswer({
   query?: string;
 }) {
   const t = useT();
+  const [defsOpen, setDefsOpen] = useState(false);
   const first = answer.translations[0];
   if (!first) {
     return null;
@@ -140,11 +144,18 @@ export function TranslationsAnswer({
         </div>
       ) : null}
       {hasMore ? (
-        <details className="group/def mt-2">
-          <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-[13px] text-ink-3 transition-colors hover:text-ink">
+        <Collapse className="mt-2" open={defsOpen}>
+          <button
+            aria-expanded={defsOpen}
+            className={META_TOGGLE + " w-fit text-[13px] text-ink-3 hover:text-ink"}
+            onClick={() => {
+              setDefsOpen((v) => !v);
+            }}
+            type="button"
+          >
             {t("definitions")}
-            <ChevronDown aria-hidden="true" className="size-3.5 transition-transform group-open/def:rotate-180" />
-          </summary>
+            <ChevronDown aria-hidden="true" className={cn("size-3.5 transition-transform", defsOpen && "rotate-180")} />
+          </button>
           <div className="mt-2 space-y-3">
             {first.definitions.length > 4 ? (
               <ol className="space-y-1.5" start={5}>
@@ -187,7 +198,7 @@ export function TranslationsAnswer({
               </div>
             ) : null}
           </div>
-        </details>
+        </Collapse>
       ) : null}
       {answer.engine ? <p className="mt-2 text-xs text-ink-3">{answer.engine}</p> : null}
     </div>

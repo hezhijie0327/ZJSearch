@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { formatLength, imageAlt } from "@hezhijie0327/zjdesign";
+import { TILE_ACTION_DARK } from "@hezhijie0327/zjdesign/styles";
 import { Play } from "lucide-react";
 import { useState } from "react";
 import {
@@ -82,7 +83,9 @@ export function VideoCard({ eager, result, globals }: CardProps) {
                   title={t("play")}
                   type="button"
                 >
-                  <span className="grid size-9 place-items-center rounded-full bg-black/70 shadow-pop">
+                  {/* the family dark disc (was a size-9 local copy without
+                      the hover-scale language) */}
+                  <span className={TILE_ACTION_DARK + " size-9 shadow-pop"}>
                     <Play className="size-4.5 translate-x-px" />
                   </span>
                 </button>

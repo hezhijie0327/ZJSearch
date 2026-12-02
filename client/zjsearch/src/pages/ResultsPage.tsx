@@ -4,6 +4,7 @@ import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { BackToTop } from "@hezhijie0327/zjdesign/layout";
+import { ALERT_DANGER, cn } from "@hezhijie0327/zjdesign/styles";
 import { ChevronDown, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HelpModal } from "@/components/HelpModal.tsx";
@@ -1044,10 +1045,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
             ) : null}
 
             {error ? (
-              <div
-                className="mb-4 rounded-2xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger"
-                role="alert"
-              >
+              <div className={cn(ALERT_DANGER, "mb-4")} role="alert">
                 {t("error_loading_next_page")} ({error})
               </div>
             ) : null}

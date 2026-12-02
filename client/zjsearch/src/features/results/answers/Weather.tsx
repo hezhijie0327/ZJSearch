@@ -156,7 +156,16 @@ function WeatherDaily({ forecasts }: { forecasts: WeatherItem[] }) {
         >
           <p className="text-xs font-medium text-ink">{day.weekday}</p>
           {day.symbol ? (
-            <img alt="" className="mx-auto mt-1.5 size-8" decoding="async" loading="lazy" src={day.symbol} />
+            <img
+              alt=""
+              className="mx-auto mt-1.5 size-8"
+              decoding="async"
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
+              src={day.symbol}
+            />
           ) : null}
           <p className="mt-1.5 whitespace-nowrap text-xs">
             <span className="font-semibold text-ink">{Math.round(day.hi)}°</span>{" "}
@@ -212,7 +221,16 @@ export function WeatherAnswer({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-10 gap-y-3">
         <div className="flex items-center gap-4">
           {current.symbol ? (
-            <img alt="" className="size-16" decoding="async" loading="lazy" src={current.symbol} />
+            <img
+              alt=""
+              className="size-16"
+              decoding="async"
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
+              src={current.symbol}
+            />
           ) : null}
           <div>
             <p className="flex items-start gap-2">
