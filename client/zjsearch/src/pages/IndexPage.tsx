@@ -226,6 +226,7 @@ export function IndexPage({ data }: { data: IndexData }) {
             <SearchBox
               disableAutocomplete={aiMode}
               initialQuery=""
+              markdown={aiMode}
               onQueryChange={setQuery}
               onSubmitQuery={(q) => {
                 submitSearch(q);

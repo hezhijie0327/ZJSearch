@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { AutoGrowTextarea } from "@hezhijie0327/zjdesign";
+import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { LoaderCircle, Search, SendHorizontal, X } from "lucide-react";
 // SubmitEvent is React's own (the DOM global of the same name is shadowed):
@@ -85,6 +86,7 @@ export function SearchBox({
   onSubmitQuery,
   placeholder,
   disableAutocomplete = false,
+  markdown = false,
 }: {
   initialQuery: string;
   /** Optional controlled mode (used on the index page). */
@@ -99,6 +101,11 @@ export function SearchBox({
   /** disable the suggestion dropdown entirely (the AI hero asks questions,
       not keyword queries -- suggestions do not apply there) */
   disableAutocomplete?: boolean;
+  /** bare only: the pane rides the package MarkdownEditor (toolbar + live
+      preview toggle) -- the AI hero ask composes markdown briefs. The ghost
+      mirror does not apply there (a growing multi-line pane has no single
+      line to dress); suggestion navigation itself keeps working. */
+  markdown?: boolean;
 }) {
   const t = useT();
   const { loading } = useRouter();
@@ -313,10 +320,11 @@ export function SearchBox({
       <form
         className={
           variant === "bare"
-            ? // grows with the ask pane (AutoGrowTextarea), one input-line
-              // tall at rest: the clear button appearing on first keystroke
-              // must not grow the row (the ask-card would jump)
-              "flex min-h-9 w-full items-center gap-1"
+            ? // grows with the ask pane, one input-line tall at rest: the
+              // clear button appearing on first keystroke must not grow the
+              // row (the ask-card would jump); the markdown pane floats the
+              // button over the textarea's first line (below the toolbar)
+              `relative flex min-h-9 w-full ${markdown ? "items-start" : "items-center"} gap-1`
             : "flex h-12 w-full items-center gap-1 rounded-full border border-line bg-surface ps-5 pe-2 shadow-card transition-shadow focus-within:border-ink-3/40"
         }
         onSubmit={onSubmit}
@@ -329,7 +337,7 @@ export function SearchBox({
               transparent while the ghost shows; the caret stays visible via
               caret-ink).  whitespace-pre + same font metrics keep the mirror
               aligned with the input's single line. */}
-          {ghost ? (
+          {ghost && !markdown ? (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-base"
@@ -338,10 +346,42 @@ export function SearchBox({
               <span className="text-ink-3">{ghost.completion}</span>
             </div>
           ) : null}
-          {variant === "bare" ? (
-            /* the ask pane: grows with a pasted brief (capped ~8 lines,
-               then internal scroll) — Shift+Enter inserts the newline,
-               plain Enter submits (onKeyDown above) */
+          {variant === "bare" && markdown ? (
+            /* the AI hero ask: the package markdown editor (toolbar wraps
+               the selection, the eye toggle flips to the rendered preview)
+               riding the ask-card's own chrome — the combobox aria and the
+               ref live on the editor's textarea via the passthrough props,
+               and Enter/Shift+Enter/IME semantics come from onKeyDown */
+            <MarkdownEditor
+              autoGrow
+              className="min-w-0 flex-1 rounded-none border-0 focus-within:border-transparent"
+              label={t("search")}
+              onChange={(value) => {
+                setQuery(value);
+                setTyped(value);
+                setActive(-1); // fresh typing clears the suggestion selection
+                setOpen(true);
+              }}
+              onKeyDown={onKeyDown}
+              placeholder={placeholder ?? t("search_placeholder")}
+              preview
+              textareaClassName={`text-base ${activeSuggestion ? "selection:bg-transparent" : "selection:bg-accent/30"}`}
+              textareaProps={{
+                "aria-activedescendant": active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined,
+                "aria-autocomplete": "list",
+                "aria-controls": showDropdown ? listboxId : undefined,
+                autoCapitalize: "none",
+                dir: "auto",
+                name: "q",
+                spellCheck: false,
+              }}
+              textareaRef={setInputRef}
+              value={query}
+            />
+          ) : variant === "bare" ? (
+            /* the plain ask pane: grows with a pasted brief (capped ~8
+               lines, then internal scroll) — Shift+Enter inserts the
+               newline, plain Enter submits (onKeyDown above) */
             <AutoGrowTextarea
               aria-activedescendant={active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined}
               aria-autocomplete="list"
@@ -406,7 +446,7 @@ export function SearchBox({
         {query ? (
           <button
             aria-label={t("clear")}
-            className={ICON_BTN}
+            className={`${ICON_BTN} ${markdown ? "absolute top-10 end-1.5 z-10" : ""}`}
             onClick={() => {
               // full reset: typed is the autocomplete baseline — leaving it
               // set keeps the stale dropdown open over an empty input and

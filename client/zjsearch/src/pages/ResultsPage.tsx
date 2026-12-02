@@ -954,6 +954,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                             sendFollowup(event.shiftKey);
                           }}
                           placeholder={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
+                          preview
                           textareaClassName="text-base"
                           value={followupQuery}
                         />
