@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { createContext, type ReactNode, useContext } from "react";
+// MOVED to the package's results domain — this shim keeps every
+// host import path stable (the single source of truth now lives
+// in @hezhijie0327/zjdesign/results).
 
-/** Instance-wide cache-link prefix (search.cache_url) — provided once around
-    the results area; EnginesLine turns it into a per-result "cached" pill,
-    mirroring upstream simple's result_sub_footer. */
-const CacheUrlContext = createContext<string | undefined>(undefined);
-
-export function CacheUrlProvider({ cacheUrl, children }: { cacheUrl?: string; children: ReactNode }) {
-  return <CacheUrlContext.Provider value={cacheUrl}>{children}</CacheUrlContext.Provider>;
-}
-
-/** EnginesLine's cached-chip prefix (the one consumer). */
-export function useCacheUrl(): string | undefined {
-  return useContext(CacheUrlContext);
-}
+export {
+  CacheUrlProvider,
+  ResultsSettingsProvider,
+  useCacheUrl,
+  useResultsSettings,
+} from "@hezhijie0327/zjdesign/results";

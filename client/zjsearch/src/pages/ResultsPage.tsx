@@ -32,7 +32,7 @@ import {
 } from "@/features/ai/render/aiOverview.ts";
 import { Answers } from "@/features/results/answers/Answers.tsx";
 import { CalculatorAnswer } from "@/features/results/answers/Calculator.tsx";
-import { CacheUrlProvider } from "@/features/results/CacheUrlProvider.tsx";
+import { CacheUrlProvider, ResultsSettingsProvider } from "@/features/results/CacheUrlProvider.tsx";
 import { ResultSkeleton } from "@/features/results/cardParts.tsx";
 import { DebugPanels } from "@/features/results/DebugPanels.tsx";
 import { Corrections, NoResults } from "@/features/results/EmptyStates.tsx";
@@ -1120,14 +1120,16 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                   // the zero-result NoResults hero leads the page above the
                   // meta line — nothing further down for it
                   <CacheUrlProvider cacheUrl={globals.cache_url}>
-                    <ResultsView
-                      collapsedBlocks={collapsedBlocks}
-                      globals={globals}
-                      layout={layout}
-                      onToggleBlock={onToggleBlock}
-                      results={allResults}
-                      selected={hotkeysSelected}
-                    />
+                    <ResultsSettingsProvider settings={{ resultsOnNewTab: settings.results_on_new_tab }}>
+                      <ResultsView
+                        collapsedBlocks={collapsedBlocks}
+                        globals={globals}
+                        layout={layout}
+                        onToggleBlock={onToggleBlock}
+                        results={allResults}
+                        selected={hotkeysSelected}
+                      />
+                    </ResultsSettingsProvider>
                   </CacheUrlProvider>
                 )}
 
@@ -1160,7 +1162,9 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
 
           {showRail ? (
             <div className="hidden w-full shrink-0 pt-4 lg:flex lg:flex-col lg:gap-3 lg:w-80 xl:w-96 lg:pb-6">
-              {showSkeletons ? null : <Sidebar data={data} onSearch={submitQuery} />}
+              {showSkeletons ? null : (
+                <Sidebar data={data} onSearch={submitQuery} shareUrl={shareableSearchUrl(data)} />
+              )}
             </div>
           ) : null}
         </div>
