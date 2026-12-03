@@ -32,6 +32,25 @@ import { CHIP_HOVER, CHIP_TOUCH } from "@/lib/styles.ts";
 const LAYOUT_W = 1200;
 const LAYOUT_H = 700;
 
+/** The label font scale the draw pass renders with (the collision pass and
+    the hit test share it — one formula or the estimates drift apart). */
+function usesScale(uses: number, maxUses: number): number {
+  return 0.72 + (uses / maxUses) * 0.9;
+}
+
+/** Half-width of a rendered label — the node IS its text, so the collision
+    radius must use the same font size the draw pass does (13px · the uses
+    scale; CJK glyphs are full-width, latin ~0.62em).  The old `length·3.4+8`
+    guess under-measured a big CJK hub by ~2x and the labels piled up. */
+function labelRadius(tag: string, uses: number, maxUses: number): number {
+  const fontPx = 13 * usesScale(uses, maxUses);
+  let width = 0;
+  for (const ch of tag) {
+    width += ch.charCodeAt(0) > 0x2e7f ? fontPx : fontPx * 0.62;
+  }
+  return width / 2 + 4;
+}
+
 interface SimNode {
   tag: string;
   uses: number;
@@ -298,7 +317,7 @@ export function TagGraphView({
             dy = rng() - 0.5;
             dist2 = 1;
           }
-          const force = (6800 * alpha) / dist2;
+          const force = (11000 * alpha) / dist2;
           const dist = Math.sqrt(dist2);
           a.vx -= (dx / dist) * force;
           a.vy -= (dy / dist) * force;
@@ -315,7 +334,7 @@ export function TagGraphView({
         const ddx = b.x - a.x;
         const ddy = b.y - a.y;
         const dist = Math.sqrt(ddx * ddx + ddy * ddy) || 1;
-        const target = 150;
+        const target = 165;
         const force = ((dist - target) / dist) * 0.02 * Math.min(edge.w, 6) * alpha;
         a.vx += ddx * force;
         a.vy += ddy * force;
@@ -324,22 +343,22 @@ export function TagGraphView({
       }
       // THE COLLISION PASS: a label is the widest part of a node -- pairs
       // closer than the sum of their label radii are pushed apart until
-      // they clear (two relaxations).  The old params let high-degree
+      // they clear (four relaxations).  The old params let high-degree
       // hubs (the spring pull of a dozen edges) compress labels into an
       // unreadable ball the pairwise repulsion alone could not open.
-      for (let pass = 0; pass < 2; pass++) {
+      for (let pass = 0; pass < 4; pass++) {
         for (let i = 0; i < nodes.length; i++) {
           const a = nodes[i];
           if (!a || a.pinned) {
             continue;
           }
-          const ra = a.tag.length * 3.4 + 8;
+          const ra = labelRadius(a.tag, a.uses, maxUses);
           for (let j = i + 1; j < nodes.length; j++) {
             const b = nodes[j];
             if (!b || b.pinned) {
               continue;
             }
-            const rb = b.tag.length * 3.4 + 8;
+            const rb = labelRadius(b.tag, b.uses, maxUses);
             const dx = b.x - a.x;
             const dy = b.y - a.y;
             const dist = Math.sqrt(dx * dx + dy * dy) || 0.01;
@@ -372,7 +391,7 @@ export function TagGraphView({
         node.x = Math.max(30, Math.min(LAYOUT_W - 30, node.x));
         node.y = Math.max(20, Math.min(LAYOUT_H - 20, node.y));
       }
-      alpha = Math.max(0.12, alpha * 0.995);
+      alpha = Math.max(0.2, alpha * 0.995);
       if (!anyPinned) {
         framesSinceFit += 1;
         if (framesSinceFit > 90) {
@@ -426,7 +445,7 @@ export function TagGraphView({
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       for (const node of nodes) {
-        const scale = 0.72 + (node.uses / maxUses) * 0.9;
+        const scale = usesScale(node.uses, maxUses);
         const isHover = hoverRef.current === node.tag;
         const isSelected = sel === node.tag;
         const isNeighbor =
@@ -534,20 +553,17 @@ export function TagGraphView({
   const tagAt = useCallback(
     (clientX: number, clientY: number): string | null => {
       const point = toLayout(clientX, clientY);
-      const canvas = canvasRef.current;
-      if (!point || !canvas) {
+      if (!point) {
         return null;
       }
-      const ctx = canvas.getContext("2d");
       const maxUses = Math.max(...simRef.current.map((node) => node.uses), 1);
       for (let i = simRef.current.length - 1; i >= 0; i--) {
         const node = simRef.current[i];
         if (!node) {
           continue;
         }
-        const scale = 0.72 + (node.uses / maxUses) * 0.9;
-        const halfWidth =
-          ((ctx?.measureText(node.tag).width ?? node.tag.length * 7) / 2) * scale + 8 / viewRef.current.zoom;
+        const scale = usesScale(node.uses, maxUses);
+        const halfWidth = labelRadius(node.tag, node.uses, maxUses) + 4 / viewRef.current.zoom;
         if (
           Math.abs(point.x - node.x) < halfWidth &&
           Math.abs(point.y - node.y) < 11 * scale + 6 / viewRef.current.zoom
