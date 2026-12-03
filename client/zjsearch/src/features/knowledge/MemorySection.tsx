@@ -7,10 +7,10 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { Card, EmptyState, formatDate } from "@hezhijie0327/zjdesign";
+import { Card, EmptyState, formatDate, InlineEdit } from "@hezhijie0327/zjdesign";
 import { CHIP_BTN, CHIP_SOLID_SM, cn } from "@hezhijie0327/zjdesign/styles";
 import { Check, MemoryStick, Pencil, Plus, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { META_CHIP } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
@@ -117,59 +117,25 @@ function MemoryCard({
 }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState("");
-  const draftRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (editing) {
-      draftRef.current?.focus();
-      draftRef.current?.select();
-    }
-  }, [editing]);
   if (editing) {
+    // the package inline editor: prose-shaped (300-char memories read as
+    // text, not a one-line scroll box), the field only turns accent while
+    // focused, Ctrl/Cmd+Enter saves
     return (
-      <div className="flex w-full items-center gap-1.5">
-        <input
-          className="h-7 min-w-0 flex-1 rounded-lg border border-accent bg-transparent px-2 text-[13px] text-ink outline-none"
-          dir="auto"
+      <div className="px-2 py-2.5">
+        <InlineEdit
+          autoGrow
+          label={t("knowledge_memory_edit")}
           maxLength={300}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            // the row is the editor: Enter saves, Escape cancels (and the
-            // drawer must not read either)
-            event.stopPropagation();
-            if (event.key === "Escape") {
-              setEditing(false);
-            }
-            if (event.key === "Enter" && draft.trim()) {
-              onSave(memory.id, draft);
-              setEditing(false);
-            }
-          }}
-          ref={draftRef}
-          value={draft}
-        />
-        <button
-          aria-label={t("knowledge_memory_save")}
-          className="grid size-7 shrink-0 place-items-center rounded-md text-accent transition-colors hover:bg-surface-2 disabled:opacity-40"
-          disabled={!draft.trim()}
-          onClick={() => {
-            onSave(memory.id, draft);
+          onCancel={() => {
             setEditing(false);
           }}
-          title={t("knowledge_memory_save")}
-          type="button"
-        >
-          <Check aria-hidden="true" className="size-3.5" />
-        </button>
-        <button
-          aria-label={t("ai_delete_cancel")}
-          className="grid size-7 shrink-0 place-items-center rounded-md text-ink-3 transition-colors hover:bg-surface-2"
-          onClick={() => setEditing(false)}
-          title={t("ai_delete_cancel")}
-          type="button"
-        >
-          <X aria-hidden="true" className="size-3.5" />
-        </button>
+          onSave={(next) => {
+            onSave(memory.id, next);
+            setEditing(false);
+          }}
+          value={memory.content}
+        />
       </div>
     );
   }
@@ -223,7 +189,6 @@ function MemoryCard({
           aria-label={t("knowledge_memory_edit")}
           className={CHIP_BTN}
           onClick={() => {
-            setDraft(memory.content);
             setEditing(true);
           }}
           title={t("knowledge_memory_edit")}
