@@ -44,7 +44,7 @@ import type { AiSourceMeta } from "@/features/ai/render/aiOverview.ts";
 import { HOST_CSS } from "@/features/ai/render/deck/deckStyles.ts";
 import { MarkdownAnswer } from "@/features/ai/render/MarkdownAnswer.tsx";
 import { applyLocalCiteNumbers, buildCitationMap, citedSourceRows, citeToLinks } from "@/lib/citations.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { CHIP_TOUCH, META_ROW } from "@/lib/styles.ts";
 
 interface DeckViewOutline {

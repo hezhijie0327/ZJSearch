@@ -4,7 +4,7 @@ import { ClickToCopy } from "@hezhijie0327/zjdesign";
 import { ShieldAlert } from "lucide-react";
 import { TorIcon } from "@/components/TorIcon.tsx";
 import { UnitConverterAnswer } from "@/features/results/answers/UnitConverter.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { hostnameOf, newTabLinkProps } from "@/lib/link.ts";
 import { useSettings } from "@/lib/settings.ts";
 import { MONO_CHIP_TOUCH } from "@/lib/styles.ts";

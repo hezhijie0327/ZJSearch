@@ -9,8 +9,8 @@
 
 import { sweepStaleRuns, type ThreadSummary } from "@/lib/kb/listings.ts";
 import { type MemoryRow, rowToMemory } from "@/lib/kb/memory.ts";
-import { pg } from "@/lib/pg.ts";
-import type { Pg } from "@/lib/pgSchema.ts";
+import { pg } from "@/lib/pglite.ts";
+import type { Pg } from "@/lib/pgliteSchema.ts";
 
 /** A live query's unsubscribe handle. */
 export interface StoreSubscription {

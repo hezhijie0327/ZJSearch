@@ -574,7 +574,7 @@ export interface KnowledgePageData {
     synthetic host -- the real card lives on the results page and has no
     route of its own; the payload is just the page identity (the fixture
     streams live client-side, see OverviewDebugPage / AiDebugStage). */
-export interface AiOverviewDebugPageData {
+export interface AiDebugPageData {
   globals: GlobalData;
 }
 
@@ -584,7 +584,7 @@ export type AnyPageData =
   | StatsPageData
   | InfoPageData
   | AiThreadPageData
-  | AiOverviewDebugPageData
+  | AiDebugPageData
   | KnowledgePageData
   | RedirectPageData
   | ErrorPageData
@@ -622,7 +622,7 @@ export function isAiThreadPageData(data: AnyPageData): data is AiThreadPageData 
   return data.globals.page === "ai_thread";
 }
 
-export function isAiOverviewDebugPageData(data: AnyPageData): data is AiOverviewDebugPageData {
+export function isAiDebugPageData(data: AnyPageData): data is AiDebugPageData {
   return data.globals.page === "ai_overview_debug";
 }
 

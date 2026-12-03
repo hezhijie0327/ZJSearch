@@ -7,7 +7,7 @@ import { ArrowUpRight, Copy, Globe } from "lucide-react";
 import type { ReactNode } from "react";
 import type { AiSearchCall, AiSearchSource } from "@/features/ai/engine/useAiSearch.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /**
  * The shared tool-call row skeleton: every per-tool row in this directory

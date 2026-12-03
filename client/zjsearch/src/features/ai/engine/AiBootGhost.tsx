@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { AiSearchSourcesSkeleton } from "@/features/ai/engine/AiSearchSources.tsx";
-import type { Translate } from "@/lib/i18n.ts";
+import type { Translate } from "@/lib/i18n/instance.ts";
 
 /** The AI takeover's boot ghost (page-private): the shape
     AiSearchRunSection renders at zero events — run title, the research

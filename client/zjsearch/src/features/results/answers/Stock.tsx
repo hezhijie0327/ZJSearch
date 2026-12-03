@@ -11,7 +11,7 @@ import { makeChartScale, RangeLine, SegmentLine } from "@hezhijie0327/zjdesign";
 import { SEGMENT_TOUCH_ACTIVE } from "@hezhijie0327/zjdesign/styles";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { useContext, useState } from "react";
-import { I18nContext, useT } from "@/lib/i18n.ts";
+import { I18nContext, useT } from "@/lib/i18n/instance.ts";
 import { SEGMENT_TOUCH_SM } from "@/lib/styles.ts";
 import type { AnswerData, StockAnswerPayload, StockSeries } from "@/lib/types.ts";
 

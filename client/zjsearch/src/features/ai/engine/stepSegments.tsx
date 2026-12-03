@@ -6,7 +6,7 @@ import { memo, useMemo, useState } from "react";
 import { ToolRow } from "@/features/ai/engine/calls/ToolRow.tsx";
 import type { AiSearchCall, AiSearchRun, AiSearchSource, AiSearchStep } from "@/features/ai/engine/useAiSearch.ts";
 import { ThinkScroll } from "@/features/ai/render/ThinkScroll.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the

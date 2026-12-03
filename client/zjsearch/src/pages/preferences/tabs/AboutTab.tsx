@@ -5,7 +5,7 @@ import { ChartColumn, Info } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "@/components/Link.tsx";
 import { fetchText } from "@/lib/http.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { extractPageData } from "@/lib/pageData.ts";
 import type { InfoPageData, PreferencesPageData, StatsPageData } from "@/lib/types.ts";
 import { isInfoPageData, isStatsPageData } from "@/lib/types.ts";

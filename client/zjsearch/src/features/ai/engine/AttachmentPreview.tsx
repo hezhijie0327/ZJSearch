@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import { MarkdownAnswer } from "@/features/ai/render/MarkdownAnswer.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /**
  * The document attachment's preview: one attached .md/.txt file, its TEXT

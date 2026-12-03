@@ -8,7 +8,7 @@
 import { listMemoryItems } from "@/lib/kb/memory.ts";
 import { CORPUS_COLUMNS, enqueue, ITEM_COLUMNS, type KnowledgeItem, rowToItem, safeParse } from "@/lib/kb/shared.ts";
 import { segmentKeywords } from "@/lib/keywords.ts";
-import { pg, pgQuery } from "@/lib/pg.ts";
+import { pg, pgQuery } from "@/lib/pglite.ts";
 
 /** The tag vocabulary (cached one minute): the client-side tag match
     costs zero LLM calls. */

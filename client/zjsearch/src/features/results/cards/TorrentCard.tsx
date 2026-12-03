@@ -3,7 +3,7 @@
 import { formatDate, formatFilesize, Snippet } from "@hezhijie0327/zjdesign";
 import { ArrowDown, ArrowUp, Calendar, Download, FileText, Magnet, Package } from "lucide-react";
 import { type CardProps, EnginesLine, PrettyUrl, ResultArticle, Title } from "@/features/results/cardParts.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { CHIP_TOUCH, META_ROW } from "@/lib/styles.ts";
 
 /** File-share layout: the magnet link doubles as the card's primary action

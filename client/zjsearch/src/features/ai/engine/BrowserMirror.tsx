@@ -26,7 +26,7 @@ import {
 } from "@/features/ai/engine/mirrorParts.tsx";
 
 import { postBrowserInput } from "@/lib/browserInput.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { hostnameOf } from "@/lib/link.ts";
 
 // The session viewport's LAUNCH dimensions (engine WINDOW) ride the ai

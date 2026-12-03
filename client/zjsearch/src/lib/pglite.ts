@@ -10,7 +10,7 @@
     pgSchema.ts; this module owns the boot, the degradation and the query
     helpers. */
 
-import { createSchema, type Pg } from "@/lib/pgSchema.ts";
+import { createSchema, type Pg } from "@/lib/pgliteSchema.ts";
 
 let pgPromise: Promise<Pg> | null = null;
 let pgDegradedMemory = false;
@@ -104,7 +104,7 @@ async function bootWorker(): Promise<Pg> {
     import("@electric-sql/pglite/worker"),
     import("@electric-sql/pglite/live"),
   ]);
-  const worker = new Worker(new URL("./pg.worker.ts", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./pglite.worker.ts", import.meta.url), { type: "module" });
   // a hang is a REAL outcome in restricted webviews (module workers are a
   // compatibility gap in some of them): race the readiness and fall back
   // rather than wedging the whole store.  A FAILED script (404, CSP) fires

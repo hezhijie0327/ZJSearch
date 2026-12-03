@@ -6,7 +6,7 @@ import { AlertTriangle, Check, Minus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { engineGroupLabel } from "@/lib/categories.ts";
 import { loadEngineDescriptions } from "@/lib/engineDescriptions.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { CODE_CHIP, reliabilityColor } from "@/lib/styles.ts";
 import type { EngineEntry, PreferencesPageData } from "@/lib/types.ts";
 

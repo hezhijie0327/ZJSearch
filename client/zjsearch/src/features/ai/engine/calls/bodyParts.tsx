@@ -4,7 +4,7 @@ import { BODY_CELL, cn } from "@hezhijie0327/zjdesign/styles";
 import { Copy } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCopyToast } from "@/lib/clipboard.ts";
-import type { Translate } from "@/lib/i18n.ts";
+import type { Translate } from "@/lib/i18n/instance.ts";
 import { CHIP_HOVER, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 
 /**

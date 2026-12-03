@@ -9,7 +9,7 @@
 import type { RefObject } from "react";
 import { fetchEventStream, HttpError } from "@/lib/http.ts";
 import { type RunKeepalive, startRunKeepalive } from "@/lib/keepalive.ts";
-import { pg } from "@/lib/pg.ts";
+import { pg } from "@/lib/pglite.ts";
 import type { AiCapability } from "@/lib/types.ts";
 
 export interface RunStreamContext {

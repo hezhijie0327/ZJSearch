@@ -5,7 +5,7 @@ import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { cn, MEDIA_FAILED } from "@hezhijie0327/zjdesign/styles";
 import { ExternalLink, ImageOff, Search } from "lucide-react";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
 import { PILL } from "@/lib/styles.ts";
 import type { GlobalData, InfoboxData } from "@/lib/types.ts";

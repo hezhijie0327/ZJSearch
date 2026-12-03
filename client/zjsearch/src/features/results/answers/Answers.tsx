@@ -5,7 +5,7 @@ import { LegacyAnswer } from "@/features/results/answers/Legacy.tsx";
 import { StockAnswer } from "@/features/results/answers/Stock.tsx";
 import { TranslationsAnswer } from "@/features/results/answers/Translations.tsx";
 import { WeatherAnswer } from "@/features/results/answers/Weather.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import type { AnswerData } from "@/lib/types.ts";
 
 /** Answer tiering (see AGENTS.md): rich widgets (weather, translations) and

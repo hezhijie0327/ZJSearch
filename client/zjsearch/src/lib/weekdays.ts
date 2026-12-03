@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import type { StringKey } from "@/lib/i18n.ts";
+import type { StringKey } from "@/lib/i18n/instance.ts";
 
 /** The weekday label table: the ONE home of the `getDay()` (0 = Sunday)
     -> `weekday_*` catalog key mapping, shared by every weekday label

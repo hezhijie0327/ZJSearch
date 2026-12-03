@@ -29,7 +29,7 @@ import { type ReactNode, useState } from "react";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { downloadResults } from "@/lib/exporters.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { isModifiedClick } from "@/lib/link.ts";
 import { PILL } from "@/lib/styles.ts";
 import type { ResultItem, SearchPageData } from "@/lib/types.ts";

@@ -6,7 +6,7 @@ import { Check, Compass, MessageCircleQuestion } from "lucide-react";
 import { type KeyboardEvent as ReactKeyboardEvent, useState } from "react";
 import { parseClarifyPairs } from "@/features/ai/engine/ledger.ts";
 import type { AiAskQuestion, AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { ACTION_STRIP } from "@/lib/styles.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight

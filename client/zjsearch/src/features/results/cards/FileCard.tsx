@@ -14,7 +14,7 @@ import {
   ResultArticle,
   Title,
 } from "@/features/results/cardParts.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { META_ROW } from "@/lib/styles.ts";
 
 /** General file-download layout, sharing the transfer-card language of the

@@ -4,7 +4,7 @@ import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { FileText, Paperclip, X } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /**
  * The AI composer's paperclip: pick (or paste) images AND documents.

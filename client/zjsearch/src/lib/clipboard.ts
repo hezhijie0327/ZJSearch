@@ -2,7 +2,7 @@
 
 import { toast } from "@hezhijie0327/zjdesign";
 import { copyText } from "@hezhijie0327/zjdesign/hooks";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /** React flavour of the copy idiom: write via ZJDesign's copyText + shared
     green "Copied" toast so copy feedback stays consistent app-wide. */

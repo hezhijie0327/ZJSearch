@@ -6,7 +6,7 @@
    by consumer, not by page: component styling is Tailwind utilities in the
    TSX; these partials hold only what utilities cannot reach (tokens, element
    defaults, the server-rendered faces, third-party chrome).  Import order
-   mirrors the original cascade order — behaviors.css and map.css stay
+   mirrors the original cascade order — behaviors.css and ol.css stay
    unlayered on purpose, so they must come last. */
 @import "tailwindcss";
 
@@ -22,7 +22,7 @@
 @import "./prose.css";
 @import "./behaviors.css";
 @import "./print.css";
-@import "./map.css";
+@import "./ol.css";
 
 /* Fragment classes live in the package's shipped JS — scan its dist too. */
 @source "../../node_modules/@hezhijie0327/zjdesign/dist";

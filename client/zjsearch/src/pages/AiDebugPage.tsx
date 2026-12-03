@@ -2,7 +2,7 @@
 
 import { lazy, Suspense } from "react";
 import { Shell } from "@/components/Shell.tsx";
-import type { AiOverviewDebugPageData } from "@/lib/types.ts";
+import type { AiDebugPageData } from "@/lib/types.ts";
 
 // the stage lazy-loads with its fixture catalog (QA-only data that must
 // not ride any real page's chunk)
@@ -14,7 +14,7 @@ const AiOverviewDebugStage = lazy(() =>
     the card's real habitat is the results column, so the main keeps the
     results page's reading measure while the fixture streams replay
     through the real renderer. */
-export function OverviewDebugPage({ data }: { data: AiOverviewDebugPageData }) {
+export function AiDebugPage({ data }: { data: AiDebugPageData }) {
   return (
     <Shell globals={data.globals}>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 sm:px-6">

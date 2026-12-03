@@ -12,7 +12,7 @@ import {
   templatePresets,
 } from "@/features/ai/engine/reportTemplates.ts";
 import type { AiSearchOutline } from "@/features/ai/engine/runModel.ts";
-import { themeLocaleTag, useLocale, useT } from "@/lib/i18n.ts";
+import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { listTemplates } from "@/lib/kb/templates.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight

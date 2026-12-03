@@ -16,7 +16,7 @@ import {
   Title,
 } from "@/features/results/cardParts.tsx";
 import { TileCloseAction } from "@/features/results/tileParts.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 export function VideoCard({ eager, result, globals }: CardProps) {
   const t = useT();

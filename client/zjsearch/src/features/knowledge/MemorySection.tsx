@@ -13,7 +13,7 @@ import { Check, MemoryStick, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { META_CHIP } from "@/features/knowledge/rowParts.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import type { MemoryRow } from "@/lib/kb/memory.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind

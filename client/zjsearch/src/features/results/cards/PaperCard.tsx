@@ -13,7 +13,7 @@ import {
   Thumb,
   Title,
 } from "@/features/results/cardParts.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { CHIP_HOVER, CHIP_TOUCH, META_ROW, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 
 /** Scholarly layout (science intent, arxiv/pubmed/...): authors · venue ·

@@ -11,7 +11,7 @@
     the same fail-open contract the ranking cascade's rerank leg keeps. */
 
 import { fetchJson } from "@/lib/http.ts";
-import { pgQuery } from "@/lib/pg.ts";
+import { pgQuery } from "@/lib/pglite.ts";
 
 export interface RerankConfig {
   /** the page-data HMAC token of the rerank capability */

@@ -15,7 +15,7 @@ import {
   Thumb,
   Title,
 } from "@/features/results/cardParts.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /** News results share the DefaultCard anatomy (thumbnail on the right, same
     slot rhythm) so with-image and without-image news stay structurally

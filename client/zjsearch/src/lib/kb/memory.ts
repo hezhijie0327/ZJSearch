@@ -17,7 +17,7 @@ import { embeddingsConfigured, embedQuery, embedTexts } from "@/lib/embed.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 import { embedModelName, enqueue } from "@/lib/kb/shared.ts";
 import { segmentKeywords } from "@/lib/keywords.ts";
-import { pg, pgQuery, toVectorLiteral } from "@/lib/pg.ts";
+import { pg, pgQuery, toVectorLiteral } from "@/lib/pglite.ts";
 import { rerankConfigured, rerankDocs } from "@/lib/rerank.ts";
 
 export type MemoryKind = "fact" | "procedure" | "lesson" | "gap";

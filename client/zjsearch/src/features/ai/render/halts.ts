@@ -4,7 +4,7 @@
 // client owns the wording (the theme's i18n doctrine). Unknown values --
 // transport error messages, legacy stored Chinese strings -- render
 // verbatim, so old threads keep reading fine.
-import type { StringKey, Translate } from "@/lib/i18n";
+import type { StringKey, Translate } from "@/lib/i18n/instance.ts";
 
 const HALT_KEYS = {
   stopped_by_user: "ai_halt_stopped_by_user",

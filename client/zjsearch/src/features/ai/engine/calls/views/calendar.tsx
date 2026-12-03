@@ -5,7 +5,7 @@ import { DirectoryGrid } from "@/features/ai/engine/calls/bodyParts.tsx";
 import type { ToolRowProps, ToolView } from "@/features/ai/engine/calls/types.ts";
 import type { AiCalendarLunar, AiCalendarPayload } from "@/features/ai/engine/runModel.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
-import type { Translate } from "@/lib/i18n.ts";
+import type { Translate } from "@/lib/i18n/instance.ts";
 import { CHIP_HOVER, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 import { weekdayKey } from "@/lib/weekdays.ts";
 

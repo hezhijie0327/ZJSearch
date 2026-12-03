@@ -11,7 +11,7 @@
     the row persists, it just drops out of the semantic search. */
 
 import { fetchJson } from "@/lib/http.ts";
-import { pgQuery } from "@/lib/pg.ts";
+import { pgQuery } from "@/lib/pglite.ts";
 
 export interface EmbeddingConfig {
   /** the page-data HMAC token of the embedding capability */

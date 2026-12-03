@@ -12,7 +12,7 @@ import { Link } from "@/components/Link.tsx";
 import { siteConfig } from "@/config/site.ts";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { fetchText } from "@/lib/http.ts";
-import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } from "@/lib/i18n.ts";
+import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
 
 import type { GlobalData } from "@/lib/types.ts";

@@ -22,7 +22,7 @@ import {
 } from "@/lib/kb/shared.ts";
 import { expandByHitTags, graphRecall } from "@/lib/kb/tags.ts";
 import { segmentKeywords } from "@/lib/keywords.ts";
-import { pg, pgQuery, toVectorLiteral } from "@/lib/pg.ts";
+import { pg, pgQuery, toVectorLiteral } from "@/lib/pglite.ts";
 import { rerankConfigured, rerankDocs } from "@/lib/rerank.ts";
 
 // memory lives in its OWN table (lib/kb/memory.ts) -- fuseRecall adds its

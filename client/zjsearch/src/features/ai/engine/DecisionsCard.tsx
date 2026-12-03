@@ -5,7 +5,7 @@ import { ChevronDown, CircleHelp, CornerDownRight, Scale } from "lucide-react";
 import { useState } from "react";
 
 import type { AiDecision } from "@/features/ai/engine/runModel.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 const PURPOSE_LABELS: Record<string, string> = {
   read_gate: "ai_dec_read_gate",

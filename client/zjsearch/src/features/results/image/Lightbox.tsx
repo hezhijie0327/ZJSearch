@@ -13,7 +13,7 @@ import { useDialogFocus, useHashDismiss, useZoomPan } from "@hezhijie0327/zjdesi
 import { ChevronLeft, ChevronRight, Download, ExternalLink, ImageOff, X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { EnginesLine } from "@/features/results/cardParts.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { newTabLinkProps, resultHost } from "@/lib/link.ts";
 import { useSettings } from "@/lib/settings.ts";
 import type { ResultItem } from "@/lib/types.ts";

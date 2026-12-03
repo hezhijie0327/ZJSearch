@@ -10,7 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { configureBrowserInput } from "@/lib/browserInput.ts";
 import { configureDecision } from "@/lib/decision.ts";
 import { configureEmbeddings } from "@/lib/embed.ts";
-import { translateFor } from "@/lib/i18n.ts";
+import { translateFor } from "@/lib/i18n/instance.ts";
 import { configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractBootPageData, extractPageData, parseEmbeddedPageData } from "@/lib/pageData.ts";
 import { configureRerank } from "@/lib/rerank.ts";

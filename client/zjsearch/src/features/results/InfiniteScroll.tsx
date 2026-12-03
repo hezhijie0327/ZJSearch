@@ -2,7 +2,7 @@
 
 import { useInView } from "@hezhijie0327/zjdesign/hooks";
 import { useEffect } from "react";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 export function InfiniteScrollSentinel({
   onNext,

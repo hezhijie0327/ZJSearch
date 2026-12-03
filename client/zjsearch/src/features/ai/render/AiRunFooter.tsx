@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { haltLabelText, haltReasonText } from "@/features/ai/render/halts.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /** The run's consolidated token usage -- the shape every dialect's usage
     capture produces (AI Search's finish wire event and the AI Overview's

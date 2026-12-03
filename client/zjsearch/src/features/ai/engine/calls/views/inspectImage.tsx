@@ -5,7 +5,7 @@ import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
 import { Eye, ImageOff } from "lucide-react";
 import { useState } from "react";
 import type { ToolView } from "@/features/ai/engine/calls/types.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /** The inspect_image body: the fetched image on the machine-voice ground
     (padded, centered, never edge-to-edge); clicking opens the FAMILY

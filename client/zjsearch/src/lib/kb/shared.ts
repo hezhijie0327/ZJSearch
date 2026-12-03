@@ -9,7 +9,7 @@
     subscriptions).  Database failure = the call site degrades (empty
     list / no-op); there is deliberately no fallback storage. */
 
-import { configurePgDimensions } from "@/lib/pg.ts";
+import { configurePgDimensions } from "@/lib/pglite.ts";
 
 // ------------------------------------------------------------- capability
 

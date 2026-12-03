@@ -12,7 +12,7 @@
 
 import { embedPending } from "@/lib/kb/projections.ts";
 import { enqueue, type KnowledgeItem } from "@/lib/kb/shared.ts";
-import { pgQuery } from "@/lib/pg.ts";
+import { pgQuery } from "@/lib/pglite.ts";
 
 /** The recurrence threshold: the cluster's third run mints the primer
     (two prior runs + this one) -- earlier would mint primers for every

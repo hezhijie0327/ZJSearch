@@ -2,7 +2,7 @@
 
 import type { AiSearchAttachment } from "@/lib/aicontracts.ts";
 import { enqueue } from "@/lib/kb/shared.ts";
-import { pgQuery } from "@/lib/pg.ts";
+import { pgQuery } from "@/lib/pglite.ts";
 
 /**
  * The attachment table's read/write paths: the browser-local BYTES of the

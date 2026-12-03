@@ -6,7 +6,7 @@ import { useState } from "react";
 import { DirectoryGrid } from "@/features/ai/engine/calls/bodyParts.tsx";
 import type { ToolView } from "@/features/ai/engine/calls/types.ts";
 import type { AiEngineInventory } from "@/features/ai/engine/runModel.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 const BANG_CELLS_CAP = 8;
 

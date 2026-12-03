@@ -2,7 +2,7 @@
 
 import { PhaseStrip as PackagePhaseStrip, type PhaseStripState } from "@hezhijie0327/zjdesign";
 import type { AiSearchStage } from "@/features/ai/engine/runModel.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 export type { PhaseStripState };
 

@@ -15,7 +15,7 @@ import { ChartColumn, ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "@/components/Link.tsx";
 import { Shell } from "@/components/Shell.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { reliabilityColor } from "@/lib/styles.ts";
 import type { EngineStat, StatsPageData } from "@/lib/types.ts";
 

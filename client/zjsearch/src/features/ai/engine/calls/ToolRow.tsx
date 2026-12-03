@@ -4,7 +4,7 @@ import { memo, useState } from "react";
 import { TOOL_VIEWS } from "@/features/ai/engine/calls/registry.ts";
 import { CallContent, CallResults, CallRowShell, rawArgsOf } from "@/features/ai/engine/calls/rowBase.tsx";
 import type { AiSearchCall, AiSearchSource } from "@/features/ai/engine/useAiSearch.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /**
  * The ONE tool-call row kernel: state machine (chevron fold + debug

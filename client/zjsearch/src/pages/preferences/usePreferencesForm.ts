@@ -12,7 +12,7 @@
 import { toast } from "@hezhijie0327/zjdesign";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchText } from "@/lib/http.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 
 function defaultEnginesMap(data: PreferencesPageData): Record<string, boolean> {

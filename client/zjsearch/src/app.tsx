@@ -18,13 +18,13 @@ import {
 import { Link } from "@/components/Link.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { OverlayProvider } from "@/features/overlay/OverlayProvider.tsx";
-import { I18nContext, LocaleSetterContext, themeLocaleTag, useT } from "@/lib/i18n.ts";
+import { I18nContext, LocaleSetterContext, themeLocaleTag, useT } from "@/lib/i18n/instance.ts";
 import { RouterProvider, useRouter } from "@/lib/router.tsx";
 import type { ClientSettings } from "@/lib/settings.ts";
 import { SettingsContext } from "@/lib/settings.ts";
 import type { AnyPageData } from "@/lib/types.ts";
 import {
-  isAiOverviewDebugPageData,
+  isAiDebugPageData,
   isAiThreadPageData,
   isInfoPageData,
   isKnowledgePageData,
@@ -34,7 +34,7 @@ import {
 } from "@/lib/types.ts";
 import { IndexPage } from "@/pages/IndexPage.tsx";
 import {
-  AiOverviewDebugPage,
+  AiDebugPage,
   AiThreadPage,
   InfoPage,
   KnowledgePage,
@@ -99,10 +99,10 @@ function Pages() {
       </Suspense>
     );
   }
-  if (isAiOverviewDebugPageData(data)) {
+  if (isAiDebugPageData(data)) {
     return (
       <Suspense fallback={<PageFallback brand={globals.instance_name} shape="doc" />}>
-        <AiOverviewDebugPage data={data} />
+        <AiDebugPage data={data} />
       </Suspense>
     );
   }

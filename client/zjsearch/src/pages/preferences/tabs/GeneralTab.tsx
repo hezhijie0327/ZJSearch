@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Fragment } from "react";
 import { categoryLabel } from "@/lib/categories.ts";
-import { languageOptions, useT } from "@/lib/i18n.ts";
+import { languageOptions, useT } from "@/lib/i18n/instance.ts";
 import { CATEGORY_GRID, SEGMENT_TOUCH_SM } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";

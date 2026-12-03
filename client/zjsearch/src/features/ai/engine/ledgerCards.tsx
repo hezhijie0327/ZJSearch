@@ -5,7 +5,7 @@ import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { Check, CircleAlert, CircleHelp, NotebookPen, Swords } from "lucide-react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { LedgerFact, LedgerGap } from "@/features/ai/engine/ledger.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { CHIP_TOUCH, CITE_CHIP, CITE_CHIP_HOVER } from "@/lib/styles.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight

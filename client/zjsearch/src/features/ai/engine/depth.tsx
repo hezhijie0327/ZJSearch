@@ -3,8 +3,8 @@
 import { Dropdown } from "@hezhijie0327/zjdesign";
 import { Gauge, Telescope, Zap } from "lucide-react";
 import type { AiSearchMode } from "@/features/ai/engine/runModel.ts";
-import type { Translate } from "@/lib/i18n.ts";
-import { useT } from "@/lib/i18n.ts";
+import type { Translate } from "@/lib/i18n/instance.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /** The valid research depths, in wire order -- the single source of
     truth for parsing the `mode` URL param.  THREE user-facing tiers

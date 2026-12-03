@@ -18,7 +18,7 @@ import {
   TileMetaDate,
   TileTitle,
 } from "@/features/results/tileParts.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
 
 function detectExtension(title: string): string | null {

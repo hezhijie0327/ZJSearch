@@ -8,7 +8,7 @@
     rows through the same fold that rendered it live). */
 
 import { enqueue, safeParse } from "@/lib/kb/shared.ts";
-import { pgQuery, type QueryClient } from "@/lib/pg.ts";
+import { pgQuery, type QueryClient } from "@/lib/pglite.ts";
 
 /** Per-run wire-sequence counters and the unflushed event buffer. */
 const seqCounters = new Map<string, number>();

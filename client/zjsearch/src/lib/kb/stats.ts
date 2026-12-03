@@ -7,7 +7,7 @@
     here touches a full text or scans the projections table, and the
     result caches for 30s (the panel re-renders on every focus). */
 
-import { pg, pgQuery } from "@/lib/pg.ts";
+import { pg, pgQuery } from "@/lib/pglite.ts";
 
 export interface KnowledgeStats {
   threads: number;

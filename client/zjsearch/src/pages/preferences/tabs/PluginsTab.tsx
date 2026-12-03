@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { TorIcon } from "@/components/TorIcon.tsx";
-import { type StringKey, useT } from "@/lib/i18n.ts";
+import { type StringKey, useT } from "@/lib/i18n/instance.ts";
 import { CODE_CHIP } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";

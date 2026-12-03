@@ -4,7 +4,7 @@ import { CapList } from "@hezhijie0327/zjdesign";
 import { Plug } from "lucide-react";
 import type { ToolView } from "@/features/ai/engine/calls/types.ts";
 import type { AiToolMatch } from "@/features/ai/engine/runModel.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /** The MCP view: the server-scoped tool name (the discovery call shows
     the keyword it searched the inventory for -- the inventory covers the

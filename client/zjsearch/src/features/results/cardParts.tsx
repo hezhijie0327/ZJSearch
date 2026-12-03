@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useCacheUrl } from "@/features/results/CacheUrlProvider.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
 import { CHIP_HOVER, CHIP_TOUCH, META_ROW, PILL } from "@/lib/styles.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";

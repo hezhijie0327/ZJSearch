@@ -12,7 +12,7 @@ import type { LucideIcon } from "lucide-react";
 import { ArrowDown, ArrowUp, Brain, Database, DatabaseZap, FileDown, FileUp, Gauge, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type EmbedUsageTotals, readEmbedUsage } from "@/lib/embed.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import type { KnowledgeStats } from "@/lib/kb/stats.ts";
 import { type RerankUsageTotals, readRerankUsage } from "@/lib/rerank.ts";
 

@@ -9,7 +9,7 @@
 // "report" (the only shape the manager shipped with).
 
 import type { ReportTemplate, ReportTemplateSection, TemplateShape } from "@/lib/aicontracts.ts";
-import { pgQuery } from "@/lib/pg.ts";
+import { pgQuery } from "@/lib/pglite.ts";
 
 interface TemplateRow {
   id: string;

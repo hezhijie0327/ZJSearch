@@ -18,7 +18,7 @@ import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { Link } from "@/components/Link.tsx";
 import { KNOWLEDGE_KIND_ICONS, META_CHIP, RowActions } from "@/features/knowledge/rowParts.tsx";
 import { useHostFavicon } from "@/lib/favicons.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import type { ThreadSummary } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 import { newTabLinkProps } from "@/lib/link.ts";

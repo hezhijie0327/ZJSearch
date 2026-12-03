@@ -4,7 +4,7 @@ import { BookUser } from "lucide-react";
 import type { ReactNode } from "react";
 import { BodyRow } from "@/features/ai/engine/calls/bodyParts.tsx";
 import type { ToolView } from "@/features/ai/engine/calls/types.ts";
-import type { Translate } from "@/lib/i18n.ts";
+import type { Translate } from "@/lib/i18n/instance.ts";
 
 /** The memory view -- one row per v2 action, the CRUD the store executes:
     search (query + its hits as the accent-dot list), save (fact or

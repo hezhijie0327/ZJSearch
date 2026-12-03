@@ -6,7 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import type { AiSourceMeta } from "@/features/ai/render/aiOverview.ts";
 import { useHostFavicon } from "@/lib/favicons.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { hostnameOf } from "@/lib/link.ts";
 
 /** The hover panel's favicon cell: the source's wire favicon first, then

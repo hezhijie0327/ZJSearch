@@ -75,7 +75,7 @@ import {
 } from "@/lib/citations.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { buildAnswerMarkdown, buildReportMarkdown } from "@/lib/exporters.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 const RUN_TITLE_PREVIEW_PX = 113;
 

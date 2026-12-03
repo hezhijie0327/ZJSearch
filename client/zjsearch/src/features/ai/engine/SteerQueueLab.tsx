@@ -5,7 +5,7 @@ import { type FormEvent, useMemo, useRef, useState } from "react";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import type { AiSearchState } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /** The steer queue's zero-token QA surface (the thread debug stage's
     bottom card): the REAL `useAiSteer` + REAL `SteerChips` over a SIMULATED

@@ -21,7 +21,7 @@
     one transaction: a rejected snapshot leaves the store untouched. */
 
 import { enqueue, safeParse } from "@/lib/kb/shared.ts";
-import { pg, pgTransaction, type QueryClient } from "@/lib/pg.ts";
+import { pg, pgTransaction, type QueryClient } from "@/lib/pglite.ts";
 
 export const SNAPSHOT_VERSION = 1;
 /** The snapshot schema version -- a file whose version differs is

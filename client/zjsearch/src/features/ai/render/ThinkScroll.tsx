@@ -10,7 +10,7 @@ import { HOVER_CHIP, READ_PANE } from "@hezhijie0327/zjdesign/styles";
 import { Copy } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCopyToast } from "@/lib/clipboard.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /** The streaming ANSWER's bounded pane: the growth lives INSIDE the
     scroll box (tail-follow like the think pane; scrolling back unpins,

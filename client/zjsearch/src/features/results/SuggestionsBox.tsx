@@ -4,7 +4,7 @@ import { animateScroll } from "@hezhijie0327/zjdesign/hooks";
 import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { DISABLED, PILL } from "@/lib/styles.ts";
 import type { SearchPageData } from "@/lib/types.ts";
 

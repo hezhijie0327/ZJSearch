@@ -8,7 +8,7 @@ import { Children, isValidElement, type ReactNode, useRef } from "react";
 import type { AiSourceMeta } from "@/features/ai/render/aiOverview.ts";
 import { CitationChip, CitationGroupChip } from "@/features/ai/render/citationChips.tsx";
 import { useCopyToast } from "@/lib/clipboard.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { CITE_CHIP_PHANTOM } from "@/lib/styles.ts";
 
 /** The props react-markdown hands to component overrides (hast props, whose

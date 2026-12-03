@@ -11,7 +11,7 @@ import { InspectorMarkdown } from "@/features/knowledge/InspectorMarkdown.tsx";
 import { RowActions } from "@/features/knowledge/rowParts.tsx";
 import { buildCitationMap, citedSourceRows } from "@/lib/citations.ts";
 import { buildAnswerMarkdown, buildDeckMarkdown, buildReportMarkdown } from "@/lib/exporters.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import type { OverviewUsage } from "@/lib/kb/projections.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 

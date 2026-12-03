@@ -3,7 +3,7 @@
 import { GripVertical, X } from "lucide-react";
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
 import type { AiSteerChip } from "@/features/ai/engine/useAiSteer.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /** The pending-steer chips under the AI composer (drained chips retire
     from `useAiSteer` on their own; what renders here is what is still

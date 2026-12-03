@@ -9,7 +9,7 @@
     in the write paths needs them. */
 
 import type { OverviewUsage } from "@/lib/kb/projections.ts";
-import { pg, pgQuery } from "@/lib/pg.ts";
+import { pg, pgQuery } from "@/lib/pglite.ts";
 
 export interface ThreadAnswer {
   answer: string;

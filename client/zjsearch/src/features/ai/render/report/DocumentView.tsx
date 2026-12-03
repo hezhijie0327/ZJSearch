@@ -11,7 +11,7 @@ import type { AiSearchGallery, AiSourceMeta } from "@/features/ai/render/aiOverv
 import { MarkdownAnswer } from "@/features/ai/render/MarkdownAnswer.tsx";
 import { ThinkScroll } from "@/features/ai/render/ThinkScroll.tsx";
 import { citedSourceRows, citeToLinks } from "@/lib/citations.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /**
  * The REPORT document renderer: the run's outline becomes the document

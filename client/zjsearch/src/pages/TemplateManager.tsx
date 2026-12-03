@@ -18,7 +18,7 @@ import {
   validateTemplate,
 } from "@/features/ai/engine/reportTemplates.ts";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { deleteTemplate, listTemplates, saveTemplate } from "@/lib/kb/templates.ts";
 import { SEGMENT_TOUCH_SM } from "@/lib/styles.ts";
 

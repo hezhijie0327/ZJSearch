@@ -26,7 +26,7 @@ import {
 } from "@/features/ai/engine/mirrorParts.tsx";
 import type { AiSearchRun } from "@/features/ai/engine/runModel.ts";
 import { postBrowserInput } from "@/lib/browserInput.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 type MirrorView = NonNullable<AiSearchRun["browser"]>;
 

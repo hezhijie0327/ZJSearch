@@ -8,7 +8,7 @@
 
 import { listMemoryItems } from "@/lib/kb/memory.ts";
 import { enqueue, ITEM_COLUMNS, type KnowledgeItem, rowToItem, safeParse } from "@/lib/kb/shared.ts";
-import { pg, pgQuery } from "@/lib/pg.ts";
+import { pg, pgQuery } from "@/lib/pglite.ts";
 import { rerankConfigured, rerankDocs } from "@/lib/rerank.ts";
 
 export interface ThreadSummary {

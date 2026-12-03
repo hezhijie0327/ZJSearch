@@ -5,7 +5,7 @@ import { CATEGORY_ICONS } from "@/components/CategoryIcon.tsx";
 
 import { Check, Key, LayoutGrid, RotateCcw, X } from "lucide-react";
 import { categoryLabel } from "@/lib/categories.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { CATEGORY_GRID, OUTLINE_PILL } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import { EngineTable } from "@/pages/preferences/tabs/EngineTable.tsx";

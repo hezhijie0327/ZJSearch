@@ -3,7 +3,7 @@
 import { EmptyState } from "@hezhijie0327/zjdesign";
 import { CHIP_ACCENT_SOFT } from "@hezhijie0327/zjdesign/styles";
 import { ChevronLeft, Info, RefreshCw, Search, SearchX } from "lucide-react";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { ACTION_STRIP } from "@/lib/styles.ts";
 import type { SearchPageData } from "@/lib/types.ts";
 

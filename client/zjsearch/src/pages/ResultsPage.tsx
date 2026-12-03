@@ -21,9 +21,9 @@ import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, type AiSearchRun, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
-import { OverviewCard, OverviewTrigger, useOverview } from "@/features/ai/render/AIOverview.tsx";
+import { OverviewCard, OverviewTrigger, useOverview } from "@/features/ai/render/AiOverview.tsx";
 import { type AiSourceMeta, aiSourceMeta, buildAiContext, collectAiImages } from "@/features/ai/render/aiOverview.ts";
-import { focusSearchInput, useHotkeys } from "@/features/hotkeys.ts";
+import { focusSearchInput, useHotkeys } from "@/lib/hotkeys.ts";
 import { Answers } from "@/features/results/answers/Answers.tsx";
 import { CalculatorAnswer } from "@/features/results/answers/Calculator.tsx";
 import { CacheUrlProvider } from "@/features/results/CacheUrlProvider.tsx";
@@ -39,14 +39,14 @@ import { SuggestionsBox } from "@/features/results/SuggestionsBox.tsx";
 import { tryEvaluateExpression } from "@/lib/calculator.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { readCookie } from "@/lib/cookies.ts";
-import { themeLocaleTag, useLocale, useT } from "@/lib/i18n.ts";
+import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { recallPages } from "@/lib/kb/recall.ts";
 import { threadUrl } from "@/lib/kb/shared.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { fetchSearchPage, parseSearchUrl, shareableSearchUrl } from "@/lib/searchParams.ts";
 import { useHasPlugin, useSettings } from "@/lib/settings.ts";
 import type { ResultItem, SearchPageData } from "@/lib/types.ts";
-import { AiBootGhost } from "@/pages/results/AiBootGhost.tsx";
+import { AiBootGhost } from "@/features/ai/engine/AiBootGhost.tsx";
 
 /** stable empty set: the derived aiCited must not churn the apply effect
     when the marks are invalidated (a fresh identity per render would) */

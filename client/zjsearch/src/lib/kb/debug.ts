@@ -15,7 +15,7 @@ import { settleRun } from "@/lib/kb/projections.ts";
 import { recallCorpus } from "@/lib/kb/recall.ts";
 import { knowledgeStats } from "@/lib/kb/stats.ts";
 import { graphSnapshot } from "@/lib/kb/tags.ts";
-import { pgIsDegraded, pgQuery } from "@/lib/pg.ts";
+import { pgIsDegraded, pgQuery } from "@/lib/pglite.ts";
 
 if (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") {
   (window as unknown as Record<string, unknown>).__zjsKnowledge = {

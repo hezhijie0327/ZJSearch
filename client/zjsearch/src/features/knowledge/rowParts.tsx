@@ -19,7 +19,7 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
     directory's empty note and each view's own empty state wear the same

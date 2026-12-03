@@ -10,7 +10,7 @@ import { ClickToCopy } from "@hezhijie0327/zjdesign";
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { Infobox } from "@/features/results/Infobox.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { shareableSearchUrl } from "@/lib/searchParams.ts";
 import type { SearchPageData } from "@/lib/types.ts";
 

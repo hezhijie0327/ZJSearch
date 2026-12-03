@@ -4,7 +4,7 @@ import { Select } from "@/pages/preferences/parts.tsx";
 import { Card, capitalize, SectionLabel, SettingRow, Switch } from "@hezhijie0327/zjdesign";
 import { AlignCenterVertical, Globe, Link as LinkIcon, Monitor, Tag } from "lucide-react";
 import { Fragment } from "react";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { applyCenterAlignment } from "@/lib/theme.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";

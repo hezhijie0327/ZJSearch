@@ -7,7 +7,7 @@
  */
 
 import { capitalize } from "@hezhijie0327/zjdesign";
-import type { StringKey, Translate } from "@/lib/i18n.ts";
+import type { StringKey, Translate } from "@/lib/i18n/instance.ts";
 
 /** Pseudo category of engine-bang searches (`!imdb bat`): the results carry
     their real category and the page inherits its presentation from them. */

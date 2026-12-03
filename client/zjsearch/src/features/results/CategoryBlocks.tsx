@@ -22,7 +22,7 @@ import { PosterGrid } from "@/features/results/PosterGrid.tsx";
 import { ProductGrid } from "@/features/results/ProductGrid.tsx";
 import { VideoGrid } from "@/features/results/VideoGrid.tsx";
 import { categoryLabel } from "@/lib/categories.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
 
 /** The grid views for the categories that have one; everything else falls

@@ -5,7 +5,7 @@ import { AlertTriangle, ExternalLink, Sparkle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "@/components/Link.tsx";
 import { loadEngineDescriptions } from "@/lib/engineDescriptions.ts";
-import { type StringKey, type Translate, useT } from "@/lib/i18n.ts";
+import { type StringKey, type Translate, useT } from "@/lib/i18n/instance.ts";
 import { CODE_CHIP } from "@/lib/styles.ts";
 import type { EngineEntry } from "@/lib/types.ts";
 

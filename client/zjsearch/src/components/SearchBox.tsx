@@ -9,7 +9,7 @@ import { LoaderCircle, Search, SendHorizontal, X } from "lucide-react";
 // FormEvent is the deprecated React-19 placeholder
 import { type KeyboardEvent, type SubmitEvent, useEffect, useId, useRef, useState } from "react";
 import { fetchJson } from "@/lib/http.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
 import { DISABLED } from "@/lib/styles.ts";

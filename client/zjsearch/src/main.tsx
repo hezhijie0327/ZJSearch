@@ -8,7 +8,7 @@ import { configureBrowserInput } from "@/lib/browserInput.ts";
 import { configureDecision } from "@/lib/decision.ts";
 import { configureEmbeddingDimensions, configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractPageData, parseBootData, parseClientSettings, parseEmbeddedPageData } from "@/lib/pageData.ts";
-import { configurePgEmbedModel } from "@/lib/pg.ts";
+import { configurePgEmbedModel } from "@/lib/pglite.ts";
 import { configureRerank } from "@/lib/rerank.ts";
 import { watchSystemTheme } from "@/lib/theme.ts";
 import { type AnyPageData, isErrorPageData, isPendingSearchData, isRedirectPageData } from "@/lib/types.ts";

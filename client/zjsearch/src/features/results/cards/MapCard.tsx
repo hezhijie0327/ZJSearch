@@ -11,7 +11,7 @@ import {
   Title,
 } from "@/features/results/cardParts.tsx";
 import { MapResult } from "@/features/results/MapView.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { CHIP_HOVER, CHIP_TOUCH, META_ROW } from "@/lib/styles.ts";
 
 export function MapCard({ result, globals, autoOpenMap }: CardProps) {

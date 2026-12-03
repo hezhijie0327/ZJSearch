@@ -21,7 +21,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { BootDocTitle, BootProse } from "@/components/BootGhosts.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { fetchJson, fetchText } from "@/lib/http.ts";
-import { type StringKey, useT } from "@/lib/i18n.ts";
+import { type StringKey, useT } from "@/lib/i18n/instance.ts";
 import { extractPageData } from "@/lib/pageData.ts";
 
 import { type GlobalData, type InfoPageData, isInfoPageData } from "@/lib/types.ts";

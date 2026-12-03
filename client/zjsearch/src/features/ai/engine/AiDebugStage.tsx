@@ -10,9 +10,9 @@ import type { AiOverviewDebugScenario, DebugScenario } from "@/features/ai/engin
 import type { Core } from "@/features/ai/engine/runModel.ts";
 import { SteerQueueLab } from "@/features/ai/engine/SteerQueueLab.tsx";
 import { applyEvent, emptyRun } from "@/features/ai/engine/timeline.ts";
-import { OverviewCard } from "@/features/ai/render/AIOverview.tsx";
+import { OverviewCard } from "@/features/ai/render/AiOverview.tsx";
 import type { AiSourceMeta } from "@/features/ai/render/aiOverview.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 /**
  * The AI debug stage (`/zjsearch/debug/thread`) -- the AI

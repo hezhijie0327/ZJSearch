@@ -2,7 +2,7 @@
 
 import { Snippet } from "@hezhijie0327/zjdesign";
 import { type CardProps, EnginesLine, PrettyUrl, ResultArticle, Title } from "@/features/results/cardParts.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 
 export function CodeCard({ result, globals }: CardProps) {
   const t = useT();

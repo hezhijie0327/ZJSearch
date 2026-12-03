@@ -12,7 +12,7 @@ import { Bot, MousePointer2, VideoOff } from "lucide-react";
 import { useState } from "react";
 import type { AiSearchRun } from "@/features/ai/engine/runModel.ts";
 import { sessionViewport } from "@/lib/browserInput.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { hostnameOf } from "@/lib/link.ts";
 
 export type MirrorView = NonNullable<AiSearchRun["browser"]>;

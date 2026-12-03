@@ -8,7 +8,7 @@ import { Archive, Award, BookMarked, BookOpen, Bot as BotGlyph, Globe, Server } 
 import { useState } from "react";
 import type { AiSearchSource } from "@/features/ai/engine/useAiSearch.ts";
 import { categoryLabel } from "@/lib/categories.ts";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { CHIP_HOVER, CHIP_TOUCH } from "@/lib/styles.ts";
 
 /**

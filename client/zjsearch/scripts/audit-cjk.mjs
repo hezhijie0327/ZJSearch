@@ -18,7 +18,7 @@
 // Allowlist (deliberate, keep in sync with the rule):
 //   - src/lib/i18n/**  — the catalogs and the per-locale template preset
 //     table are the one sanctioned home of Chinese.
-//   - src/features/results/aiSearch/debug/** -- the AI debug stage's
+//   - src/features/ai/engine/debug/** -- the AI debug stage's
 //     scenarios simulate zh runs; their query/answer/title content is
 //     fictional demo data, not UI strings.
 //   - stock_quote.py `in market_label` lines — functional detection of the
@@ -57,7 +57,7 @@ function isAllowlisted(relPath, line) {
   if (relPath.startsWith(`src${sep}lib${sep}i18n${sep}`) || relPath.startsWith("src/lib/i18n/")) {
     return true;
   }
-  if (relPath.replaceAll(sep, "/").includes("/features/results/aiSearch/debug/")) {
+  if (relPath.replaceAll(sep, "/").includes("/features/ai/engine/debug/")) {
     return true;
   }
   if (relPath.replaceAll(sep, "/").endsWith("stock_quote.py") && line.includes("in market_label")) {

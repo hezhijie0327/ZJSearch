@@ -5,7 +5,7 @@ import { useCapExpand } from "@hezhijie0327/zjdesign/hooks";
 import { Calendar, Code, ExternalLink, Scale, Star, User } from "lucide-react";
 import type { ReactNode } from "react";
 import { type CardProps, EnginesLine, PrettyUrl, ResultArticle, Title } from "@/features/results/cardParts.tsx";
-import { useT } from "@/lib/i18n.ts";
+import { useT } from "@/lib/i18n/instance.ts";
 import { CHIP_HOVER, CHIP_TOUCH, META_ROW } from "@/lib/styles.ts";
 
 export function PackageCard({ result, globals }: CardProps) {

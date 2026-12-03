@@ -2,7 +2,7 @@
 
 import type { ComponentType, ReactNode } from "react";
 import type { AiSearchCall, AiSearchSource } from "@/features/ai/engine/useAiSearch.ts";
-import type { Translate } from "@/lib/i18n.ts";
+import type { Translate } from "@/lib/i18n/instance.ts";
 
 /**
  * The settlement-view contract: ONE declaration per tool kind, consumed
