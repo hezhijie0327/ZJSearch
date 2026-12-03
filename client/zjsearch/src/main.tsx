@@ -14,6 +14,20 @@ import { watchSystemTheme } from "@/lib/theme.ts";
 import { type AnyPageData, isErrorPageData, isPendingSearchData, isRedirectPageData } from "@/lib/types.ts";
 import "./styles/global.css";
 
+// The preferences hash is a ONE-SHOT apply: the server consumed it on THIS
+// request (the share / restore semantics), but `GET /preferences?preferences=`
+// writes the decoded engine set straight into the cookies -- a URL left in
+// the address bar, a restored tab or a bookmarked share link would replay a
+// stale engine table back into the cookies on every reload.  Strip the
+// parameter from the address bar the moment the app owns the document; the
+// request semantics are untouched, only the replay dies.
+if (new URLSearchParams(window.location.search).has("preferences")) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("preferences");
+  url.searchParams.delete("preferences_preview_only");
+  window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+}
+
 /**
  * Prod: parse the payload embedded by the server shell — #page-data for
  * finished documents, #boot-data for streamed search pages (engines still

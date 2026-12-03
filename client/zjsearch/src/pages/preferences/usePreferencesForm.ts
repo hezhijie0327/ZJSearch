@@ -66,11 +66,17 @@ export function usePreferencesForm(data: PreferencesPageData) {
     }
     return map;
   });
-  const [pastedHash, setPastedHash] = useState("");
+  // a fresh payload (the drawer refetches on every open) must refresh the
+  // table-wide map: the reversed engine_* form semantics would otherwise
+  // post LAST session's state over today's server truth
+  useEffect(() => {
+    setEngines(defaultEngines);
+  }, [defaultEngines]);
 
   const toggleEngine = (key: string, value: boolean) => {
     setEngines((prev) => ({ ...prev, [key]: value }));
   };
+  const [pastedHash, setPastedHash] = useState("");
   const setPluginEnabled = (id: string, enabled: boolean) => {
     setPlugins((prev) => ({ ...prev, [id]: enabled }));
   };
@@ -129,6 +135,12 @@ export function usePreferencesForm(data: PreferencesPageData) {
       return;
     }
     const timer = window.setTimeout(() => {
+      // the engine/plugin keys are TABLE-WIDE (an absent key re-enables the
+      // engine into the cookie): a save while the table never loaded would
+      // permanently re-enable EVERY engine — refuse to post instead
+      if (Object.keys(engines).length === 0 || Object.keys(plugins).length === 0) {
+        return;
+      }
       const fd = new FormData();
       fd.set("language", language);
       fd.set("autocomplete", autocomplete);
