@@ -9,16 +9,16 @@ import { BootRunBody } from "@/components/BootGhosts.tsx";
 import { HelpModal } from "@/components/HelpModal.tsx";
 import { SubmitCircle } from "@/components/SearchBox.tsx";
 import { Shell } from "@/components/Shell.tsx";
-import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
+import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx";
+import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
+import { DepthControls } from "@/features/ai/engine/depth.tsx";
+import { composeGapsFollowup } from "@/features/ai/engine/ledger.ts";
+import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
+import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
+import { type AiSearchMode, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
+import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
+import type { AiSourceMeta } from "@/features/ai/render/aiOverview.ts";
 import { focusSearchInput, type HotkeyTarget, useHotkeys } from "@/features/hotkeys.ts";
-import { AiSearchRunSection } from "@/features/results/aiSearch/AiSearchRunSection.tsx";
-import { AttachmentPicker } from "@/features/results/aiSearch/AttachmentPicker.tsx";
-import { DepthControls } from "@/features/results/aiSearch/depth.tsx";
-import { composeGapsFollowup } from "@/features/results/aiSearch/ledger.ts";
-import type { AiSearchAttachment } from "@/features/results/aiSearch/runModel.ts";
-import { SteerChips } from "@/features/results/aiSearch/SteerChips.tsx";
-import { type AiSearchMode, useAiSearch } from "@/features/results/aiSearch/useAiSearch.ts";
-import { useAiSteer } from "@/features/results/aiSearch/useAiSteer.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
@@ -29,7 +29,7 @@ import type { AiThreadPageData } from "@/lib/types.ts";
 // visit in the page chunk (the stage itself is a QA surface, never a
 // user path)
 const AiDebugStage = lazy(() =>
-  import("@/features/results/aiSearch/AiDebugStage.tsx").then((m) => ({ default: m.AiDebugStage })),
+  import("@/features/ai/engine/AiDebugStage.tsx").then((m) => ({ default: m.AiDebugStage })),
 );
 
 /** The standalone AI conversation page (`/zjsearch/ask/thread/<uuid>`):

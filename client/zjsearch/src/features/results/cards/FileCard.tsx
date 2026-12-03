@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Snippet } from "@hezhijie0327/zjdesign";
 import { CHIP_ACCENT_SOFT } from "@hezhijie0327/zjdesign/styles";
 import { Download, FileText, Film, Music } from "lucide-react";
 import { useState } from "react";
@@ -11,7 +12,6 @@ import {
   MediaPane,
   PrettyUrl,
   ResultArticle,
-  Snippet,
   Title,
 } from "@/features/results/cardParts.tsx";
 import { useT } from "@/lib/i18n.ts";

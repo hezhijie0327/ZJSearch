@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { imageAlt } from "@hezhijie0327/zjdesign";
+import { imageAlt, Snippet } from "@hezhijie0327/zjdesign";
 import { Globe, Tag, Truck } from "lucide-react";
 import {
   type CardProps,
@@ -9,7 +9,6 @@ import {
   PrettyUrl,
   ResultArticle,
   ResultLink,
-  Snippet,
   Thumb,
   Title,
 } from "@/features/results/cardParts.tsx";

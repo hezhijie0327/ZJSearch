@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { CapChip, formatDate, imageAlt } from "@hezhijie0327/zjdesign";
+import { CapChip, formatDate, imageAlt, Snippet } from "@hezhijie0327/zjdesign";
 import { useCapExpand } from "@hezhijie0327/zjdesign/hooks";
 import { Activity, BookOpen, Calendar, ExternalLink, FileText, Fingerprint, Quote, User } from "lucide-react";
 import type { ReactNode } from "react";
@@ -10,7 +10,6 @@ import {
   PrettyUrl,
   ResultArticle,
   ResultLink,
-  Snippet,
   Thumb,
   Title,
 } from "@/features/results/cardParts.tsx";

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { useMemo } from "react";
-import type { AiSourceMeta } from "@/features/aiAnswer/aiOverview.ts";
-import { MarkdownAnswer } from "@/features/aiAnswer/MarkdownAnswer.tsx";
+import type { AiSourceMeta } from "@/features/ai/render/aiOverview.ts";
+import { MarkdownAnswer } from "@/features/ai/render/MarkdownAnswer.tsx";
 import { type CitationMap, citedOrder, citedSourceRows, citeToLinks } from "@/lib/citations.ts";
 
 /**

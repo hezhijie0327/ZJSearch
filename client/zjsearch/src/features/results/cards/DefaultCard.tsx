@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { formatLength, imageAlt } from "@hezhijie0327/zjdesign";
+import { formatLength, imageAlt, Snippet } from "@hezhijie0327/zjdesign";
 import { useState } from "react";
 import {
   type CardProps,
@@ -12,7 +12,6 @@ import {
   PrettyUrl,
   ResultArticle,
   ResultLink,
-  Snippet,
   Thumb,
   Title,
 } from "@/features/results/cardParts.tsx";

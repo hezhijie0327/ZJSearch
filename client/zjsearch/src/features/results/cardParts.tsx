@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import {
-  CapChip,
-  Collapse,
-  formatDate,
-  formatLength,
-  formatScore,
-  Snippet as PackageSnippet,
-  Skeleton,
-} from "@hezhijie0327/zjdesign";
+import { CapChip, Collapse, formatDate, formatLength, formatScore, Skeleton } from "@hezhijie0327/zjdesign";
 import { useCapExpand, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { CARD_FLAT, cn, MEDIA_FAILED, TILE_BADGE } from "@hezhijie0327/zjdesign/styles";
 import {
@@ -412,21 +404,6 @@ export interface CardProps {
   /** first results load their thumbnail eagerly (LCP) */
   eager?: boolean;
 }
-/** Collapsed snippet preview: the package Snippet (the line-clamp preview
-    + the pixel-ease expansion + the overflow-only toggle now live family
-    wide); the 46px preview and the type tier stay this app's vocabulary. */
-export function Snippet({
-  className = "",
-  contentHtml,
-  textClass = "text-sm leading-relaxed text-ink-2",
-}: {
-  className?: string;
-  contentHtml: string;
-  textClass?: string;
-}) {
-  return <PackageSnippet className={className} contentHtml={contentHtml} textClass={textClass} />;
-}
-
 /** Placeholder of a text card, in the loaded card's exact slot rhythm
     (url / mt-1 title / mt-1.5 snippet ×2 / mt-2 engines pill) so the swap to
     the real cards does not shift heights.  The streamed server skeleton

@@ -11,13 +11,13 @@ import {
 import { Check, FileText, Pencil, Plus, Presentation, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
-import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
 import {
   type ReportTemplate,
   TEMPLATE_SHAPE_ICONS,
   type TemplateShape,
   validateTemplate,
-} from "@/features/results/aiSearch/reportTemplates.ts";
+} from "@/features/ai/engine/reportTemplates.ts";
+import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { deleteTemplate, listTemplates, saveTemplate } from "@/lib/kb/templates.ts";
 import { SEGMENT_TOUCH_SM } from "@/lib/styles.ts";

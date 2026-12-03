@@ -4,7 +4,7 @@
 // tag (the same registry shape as the string catalogs beside it): this is
 // the ONLY home of preset wording, so the picker labels and the run
 // request's structural contract follow the UI locale.  The shape/ids and
-// validation live in features/results/aiSearch/reportTemplates.ts; the
+// validation live in features/ai/engine/reportTemplates.ts; the
 // SELECTED template rides the run request body as plain JSON and the
 // server adapts it to the question (runs/report/outline.py's
 // build_outline_from_template) -- the server stays stateless and knows

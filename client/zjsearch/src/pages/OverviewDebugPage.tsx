@@ -7,7 +7,7 @@ import type { AiOverviewDebugPageData } from "@/lib/types.ts";
 // the stage lazy-loads with its fixture catalog (QA-only data that must
 // not ride any real page's chunk)
 const AiOverviewDebugStage = lazy(() =>
-  import("@/features/results/aiSearch/AiDebugStage.tsx").then((m) => ({ default: m.AiOverviewDebugStage })),
+  import("@/features/ai/engine/AiDebugStage.tsx").then((m) => ({ default: m.AiOverviewDebugStage })),
 );
 
 /** The AI Overview debug stage's host (`/zjsearch/debug/overview`):

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Snippet } from "@hezhijie0327/zjdesign";
 import { ExternalLink, MapPin } from "lucide-react";
 import {
   type CardProps,
@@ -7,7 +8,6 @@ import {
   MetaLine,
   PrettyUrl,
   ResultArticle,
-  Snippet,
   Title,
 } from "@/features/results/cardParts.tsx";
 import { MapResult } from "@/features/results/MapView.tsx";

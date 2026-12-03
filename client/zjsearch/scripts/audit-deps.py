@@ -21,7 +21,7 @@ Client (client/zjsearch/src/), ranks:
     current dir) violate the @/ alias doctrine.
     Sanctioned shared surfaces: the overlay context (features/overlay,
     consumed via hooks from components/ and features/) and the aiAnswer
-    presentation domain (features/aiAnswer, consumed downward by results
+    presentation domain (features/ai/render, consumed downward by results
     and knowledge alike).  Other features->features lateral edges are
     WARN-level (review, do not accumulate); pages->pages lateral is the
     documented page-private composition pattern.
@@ -236,7 +236,7 @@ def audit_client() -> None:
                 tgt_dom = "features/" + resolved.split("/")[1] if resolved.startswith("features/") else resolved.split("/")[0]
                 # sanctioned shared domains: the overlay context and the
                 # aiAnswer presentation surface both serve every feature
-                shared = resolved.startswith("features/overlay") or resolved.startswith("features/aiAnswer")
+                shared = resolved.startswith("features/overlay") or resolved.startswith("features/ai/render")
                 if my_dom != tgt_dom and not shared:
                     kind = "type-only " if is_type_edge else ""
                     warn.append(f"[cli] lateral {kind}features {my_dom} -> {tgt_dom}: {rel_key}:{line} -> '{spec}'")

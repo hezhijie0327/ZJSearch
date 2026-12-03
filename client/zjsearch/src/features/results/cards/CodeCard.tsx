@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import {
-  type CardProps,
-  EnginesLine,
-  PrettyUrl,
-  ResultArticle,
-  Snippet,
-  Title,
-} from "@/features/results/cardParts.tsx";
+import { Snippet } from "@hezhijie0327/zjdesign";
+import { type CardProps, EnginesLine, PrettyUrl, ResultArticle, Title } from "@/features/results/cardParts.tsx";
 import { useT } from "@/lib/i18n.ts";
 
 export function CodeCard({ result, globals }: CardProps) {
