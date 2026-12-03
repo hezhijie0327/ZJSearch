@@ -144,6 +144,7 @@ export function CategoryTabs({ globals, selected, onSelectionChange, onSearch, w
             triggerLabel={moreLabel}
             underline={foldedSelected.length > 0}
             value={foldedSelected[0] ?? ""}
+            variant="bare"
           />
         ) : null}
       </div>
@@ -171,7 +172,7 @@ function SelectField({
   options: DropdownOption[];
   onChange: (value: string) => void;
 }) {
-  return <Dropdown ariaLabel={label} icon={icon} onChange={onChange} options={options} value={value} />;
+  return <Dropdown ariaLabel={label} icon={icon} onChange={onChange} options={options} value={value} variant="bare" />;
 }
 
 export function SearchFilters({
