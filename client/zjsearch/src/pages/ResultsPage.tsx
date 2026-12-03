@@ -6,7 +6,7 @@ import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { BackToTop } from "@hezhijie0327/zjdesign/layout";
 import { ALERT_DANGER, cn } from "@hezhijie0327/zjdesign/styles";
-import { ChevronDown, Zap } from "lucide-react";
+import { ChevronDown, FastForward } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HelpModal } from "@/components/HelpModal.tsx";
 import { Link } from "@/components/Link.tsx";
@@ -23,7 +23,13 @@ import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, type AiSearchRun, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
 import { OverviewCard, OverviewTrigger, useOverview } from "@/features/ai/render/AiOverview.tsx";
-import { type AiSourceMeta, aiSourceMeta, buildAiContext, collectAiImages } from "@/features/ai/render/aiOverview.ts";
+import {
+  type AiSourceMeta,
+  aiSourceMeta,
+  buildAiContext,
+  collectAiImages,
+  splitAnswerStream,
+} from "@/features/ai/render/aiOverview.ts";
 import { Answers } from "@/features/results/answers/Answers.tsx";
 import { CalculatorAnswer } from "@/features/results/answers/Calculator.tsx";
 import { CacheUrlProvider } from "@/features/results/CacheUrlProvider.tsx";
@@ -37,6 +43,7 @@ import { ResultsView } from "@/features/results/ResultsView.tsx";
 import { Sidebar } from "@/features/results/Sidebar.tsx";
 import { SuggestionsBox } from "@/features/results/SuggestionsBox.tsx";
 import { tryEvaluateExpression } from "@/lib/calculator.ts";
+import { citedSourceNumbers } from "@/lib/citations.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { readCookie } from "@/lib/cookies.ts";
 import { focusSearchInput, useHotkeys } from "@/lib/hotkeys.ts";
@@ -719,8 +726,27 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     }
   }, [overview.phase]);
 
-  // as soon as the answer settles, mark every result the overview actually cites —
-  // idempotent, so it doubles as the re-marker for cards whose DOM was recreated while folded
+  // as soon as the answer settles, parse the citations straight out of the
+  // answer text and frame every result the overview cites — no click
+  // needed (a click still adds its own card on top).  Merged into the
+  // existing href-keyed set so chips clicked while streaming survive, and
+  // idempotent, so it doubles as the re-marker for cards whose DOM was
+  // recreated while folded.
+  useEffect(() => {
+    if (overview.phase !== "done") {
+      return;
+    }
+    const { answer } = splitAnswerStream(overview.text);
+    const limit = aiMeta.length;
+    const cited = citedSourceNumbers(answer).filter((n) => n <= limit);
+    setAiMarks((prev) => ({
+      href: hrefRef.current,
+      indices: new Set([...(prev && prev.href === hrefRef.current ? prev.indices : []), ...cited.map((n) => n - 1)]),
+    }));
+  }, [overview.phase, overview.text, aiMeta]);
+
+  // (re-)apply the dashed frames to the result cards — idempotent, so it
+  // doubles as the re-marker for cards whose DOM was recreated while folded
   useEffect(() => {
     const list = listRef.current;
     if (!list) {
@@ -989,7 +1015,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                                   title={t("ai_steer_send")}
                                   type="button"
                                 >
-                                  <Zap aria-hidden="true" className="size-4" />
+                                  <FastForward aria-hidden="true" className="size-4" />
                                 </button>
                               ) : null}
                               <SubmitCircle
