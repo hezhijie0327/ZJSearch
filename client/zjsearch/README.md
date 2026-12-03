@@ -94,7 +94,7 @@ flowchart TB
 - `lib/` never imports from `components/` / `features/` / `pages/`.
 - `features/<domain>/` owns a cohesive domain: `results/` (layout
   detection, cards/grids, answers, **aiSearch/** — the AI run surfaces),
-  `aiAnswer/` (the ONE shared AI answer/document surface — the sanctioned
+  `ai/render/` (the ONE shared AI answer/document surface — the sanctioned
   cross-cutting domain beside the overlay context), `knowledge/` (the
   browser-local research memory UI), `overlay/` (slide-in panels,
   injected by `app.tsx`), `hotkeys`.  Pure logic belongs in `lib/`
@@ -192,25 +192,24 @@ client/zjsearch/
 └── src/
     ├── main.tsx           # boot: parse page-data + client_settings, mount
     ├── app.tsx            # providers + page switch + overlay panel registry
-    ├── styles/            # global.css (@hezhijie0327/zjdesign/tokens) · base · noscript · boot · prose · behaviors · print · map
+    ├── styles/            # global.css (@hezhijie0327/zjdesign/tokens) · base · noscript · boot · prose · behaviors · print · ol
     ├── lib/               # app-domain foundations (no UI): types (server contract),
     │                      # pageData, searchParams, router, i18n/, categories,
     │                      # cookies, settings, theme, link, http, clipboard,
-    │                      # styles (touch-tier fragments), pg (PGlite store), kb/, exporters
+    │                      # styles (results-area fragments), pglite (PGlite store), hotkeys, kb/, exporters
     │                      # (format*, cn, markdownParts, compileDeck, printDocument ship from @hezhijie0327/zjdesign)
     ├── components/        # app UI: Shell (HeaderActions: Theme / Language / InstallApp / Knowledge / Preferences),
-    │                      # SearchBox, SearchControls, HelpModal, BootGhosts, CategoryIcon, CategoryTab, Link, TorIcon
+    │                      # SearchBox, SearchControls, HelpModal, BootGhosts, CategoryIcon, Link, TorIcon
     │                      # (Modal, Dropdown, Collapse, ClampReveal, Meter, Tape, NotFound, SettingParts, Table, Footer,
     │                      #  Wordmark, BackToTop, MarkdownEditor, LightboxViewer ship from @hezhijie0327/zjdesign)
     ├── features/          # one dir per cohesive domain:
-    │   ├── results/       #   layout detection, cards/grids, answers,
-    │   │                  #   aiSearch/ (the AI run surfaces)
-    │   ├── aiAnswer/      #   the shared AI answer/document surface
-    │   │                  #   (MarkdownAnswer, deck/report views, chips)
+    │   ├── results/       #   layout detection, cards/grids, answers
+    │   ├── ai/            #   the AI feature: render/ (the shared answer surface — the
+    │   │                  #   sanctioned shared domain) + engine/ (the run: timeline,
+    │   │                  #   calls/, debug scenarios, steer)
     │   ├── knowledge/     #   the research memory (directory, inspector,
     │   │                  #   tag graph, admin, templates)
-    │   ├── overlay/       #   slide-in panels (injected by app.tsx)
-    │   └── hotkeys.ts
+    │   └── overlay/        #   slide-in panels (injected by app.tsx)
     └── pages/             # route composition roots (thin); page-private
                            # pieces sit next to the page (preferences/tabs/)
 ```
@@ -257,7 +256,7 @@ Weights: `font-extrabold` brand only, `font-semibold` headings,
   `behavior: "smooth"` is silently dropped by some webviews.
 - JS-toggled collapse goes through `@hezhijie0327/zjdesign` `Collapse`;
   modal dialogs mount through `Modal` / `useDialogFocus`; one-shot
-  confirmations go through `flashToast()` (`Toaster` from the package) —
+  confirmations go through the package `toast()` (`Toaster` from the package) —
   never render feedback in flow.
 - Long content clamps through `@hezhijie0327/zjdesign` `ClampReveal`
   (measured preview + gradient scrim + expand pill); the AI run title uses

@@ -819,7 +819,7 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   Ndjson writer, the settle-tail replay gate, the clarify drain) lives
   beside it in `search_stream.py`.
 
-- The client mirror is `features/results/aiSearch/useAiSearch.ts`: a
+- The client mirror is `features/ai/engine/useAiSearch.ts`: a
   dumb renderer over the timeline ops — steps mirror entries one-to-one
   (a research entry = its think segment + intent line + call rows), the
   answer buffer is its own field, and `settle` IS the terminal state
@@ -970,7 +970,7 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   `components/` (Shell header actions, footer) and other features
   (DebugPanels) — a context provider consumed via hooks is the accepted
   decoupling (do not thread `openOverlay` callbacks through props) — and the
-  `features/aiAnswer/` presentation domain (the ONE AI answer/document
+  `features/ai/render/` presentation domain (the ONE AI answer/document
   surface: overview card, `MarkdownAnswer`, `ThinkScroll`, run footer,
   galleries, attachment lightbox, halt labels, the deck/report document
   views), consumed downward by `features/results` and `features/knowledge`
@@ -993,11 +993,11 @@ alias (`tsconfig.paths` + vite `resolve.alias`), never deep relative paths:
   ClampReveal, Collapse, CapList, SettingParts, Tape, …).
 - `src/features/<domain>/` — cohesive feature modules with colocated views,
   pure logic and hooks: `overlay/` (drawer, panels injected by app.tsx),
-  `aiAnswer/` (the ONE shared AI answer/document surface — the sanctioned
+  `ai/render/` (the ONE shared AI answer/document surface — the sanctioned
   cross-cutting domain noted above), `results/` (layout.ts detection,
   ResultsView, CategoryBlocks, CardList, ResultRow, cards/, answers/, image/,
   grids, infobox/debug/suggestions; the AI Overview contract lives in
-  `aiAnswer/aiOverview.ts`), `hotkeys.ts`.  Pure logic modules belong in
+  `ai/render/aiOverview.ts`).  Pure logic modules belong in
   `lib/` (`calculator.ts`), not under features/.
   PLACEMENT DOCTRINE (ZJBlog DESIGN.md §12): `components/` is cross-page
   ONLY — a component with a single page consumer folds into that page's
@@ -1055,7 +1055,7 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   live run's 1.5s evt flush then runs WASM Postgres + the IndexedDB fsync
   on the main thread and the research page locks up (~1s freezes — the
   「页面没有响应」 (page unresponsive) jam; LoAF names it `IDBRequest.onsuccess`; the failed
-  script case now rejects fast via the Worker's error event, `lib/pg.ts`).
+  script case now rejects fast via the Worker's error event, `lib/pglite.ts`).
   Vite emits extra root-level CSS chunks (zjsearch2/3.min.css) whose
   preload helpers resolve them as SIBLINGS of the JS bundles — a missing
   one 404s and main.tsx's `await import(ResultsPage)` never settles, so
@@ -1235,7 +1235,7 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   Recurring Tailwind mega-strings live as constants in `lib/styles.ts`
   (`SCROLLBAR_NONE`, `META_ROW`, `CHIP`, `ICON_BTN`) — import,
   don't re-type. One-shot floating feedback (copy/save confirmations) goes
-  through `flashToast()` in `lib/toast.ts` (tone: accent/ok/danger) — never
+  through the package `toast()` (tone: accent/ok/danger) — never
   render such confirmations in flow (layout shift); from React use
   `useCopyToast()` (`lib/clipboard.ts`) which pairs the clipboard write with
   the green 「已复制」 (Copied) toast.
@@ -1715,14 +1715,14 @@ Shared style & logic tokens (import, never re-type):
   `CompactPager`) ships from `@hezhijie0327/zjdesign` — shared by every
   slide-in panel (preferences, knowledge, stats); tune panel styling in
   ZJDesign, never per page.
-- `components/CapList.tsx` is the CAP-AND-EXPAND LIST: head items + the
+- `CapList` (the package) is the CAP-AND-EXPAND LIST: head items + the
   older tail inside a Collapse (the +N reveal is a height animation) +
   the CapChip -- eight views hand-wired the slice+Collapse+CapChip trio
   before this.  The cap STATE stays the caller's where a citation click
   must force the list open (pass `expanded`+`onToggle`), `reverse`
   renders newest-first without the caller slicing, and `renderItem`
   receives the item's ORIGINAL index (a keyed/open-state identity).
-- `features/results/aiSearch/calls/bodyParts.tsx` is the TOOL-ROW BODY
+- `features/ai/engine/calls/bodyParts.tsx` is the TOOL-ROW BODY
   furniture (the search_web result-card standard at body scale) --
   REUSE-FIRST: a new list-shaped tool body composes these instead of
   re-typing grounds (six views had hand-rolled the same structures
@@ -1815,7 +1815,7 @@ Shared style & logic tokens (import, never re-type):
   measured height then lifts the cap so late growth never sits under a
   stale one; collapse re-applies the cap before easing down), the gradient
   scrim and the toggle. Pass `active={false}` while content streams.
-- Thumbnail load state is `useGraceThumb` (tileParts.tsx): 12s hung-request
+- Thumbnail load state is the package `useImgFallback` (12s grace, tileParts.tsx): 12s hung-request
   grace, shared by grid tiles and the image masonry; the first four cells
   of a page are `eager` + fetchPriority high (page-global index via
   `indexOffset`).
@@ -1850,8 +1850,7 @@ Controls:
 - Category selection uses the tab language (icon + label, selected =
   accent text + amber underline) everywhere — results-page tabs, hero
   grid, preferences default-categories and engine tabs all render the
-  shared `components/CategoryTab.tsx` (results rows wrap it in
-  `CategoryTabs`).  Other choices (options, toggles) keep the bordered
+  the package `TabButton` atom (results rows wrap it in `CategoryTabs`).  Other choices (options, toggles) keep the bordered
   chip language.
 - Icon size tiers: 18px `size-4.5` round-button icons, 14px `size-3.5`
   tab/pill leading icons and disclosure chevrons, 12px `size-3` meta-row
@@ -2725,7 +2724,7 @@ The PGlite store IS the theme's research memory; schema v5 (v4's
 split plus `run_summary`/`stats`/`attachment` + the bytes/head triggers,
 marked by the `run_summary` table) splits the
 wire log into its OWN table (`run_event`, PK (run_id, n), DDL in
-`src/lib/pg.ts`) and keeps the queryable surfaces as PROJECTIONS in ONE
+`src/lib/pglite.ts`) and keeps the queryable surfaces as PROJECTIONS in ONE
 `knowledge` table -- every scan, aggregate and work queue costs
 O(projections), never O(projections + events).  Projections written at
 settle: `run` (its meta carries a 600-char answer head --
@@ -3064,7 +3063,7 @@ redundant, both fused into ONE post-run extractor:
   markdown images, PlantUML, Shiki.
 - **SETTLE HALTS ARE MACHINE KEYS**: the server emits
   `stopped_by_user` / `wrap_grace_ended` (loop `_STOP_HALT`/`_WRAP_HALT`)
-  and the client's `aiAnswer/halts.ts` renders them through i18n
+  and the client's `ai/render/halts.ts` renders them through i18n
   (unknown halt strings stay verbatim -- legacy stored threads keep
   reading).  The GUARD-caused early ends ride `halt_reason` instead
   (closed set `stalled | time_budget | round_budget | loop_detected` --
@@ -3268,7 +3267,7 @@ redundant, both fused into ONE post-run extractor:
 TWO addresses, no query flags: `/zjsearch/debug/thread` (the literal
 `debug` thread id -- the route special-cases it before the UUID regex
 and the client diverts on `data.thread === "debug"`) replays wire-event
-SCRIPTS (`src/features/results/aiSearch/debug/` -- ONE module per
+SCRIPTS (`src/features/ai/engine/debug/` -- ONE module per
 scenario; the catalog and its COVERAGE MAP live in `debug/scenarios.ts`)
 through the REAL fold and the REAL run
 section, and `/zjsearch/debug/overview` (a SYNTHETIC host -- the real
