@@ -7,6 +7,7 @@ import {
   formatLength,
   formatScore,
   Snippet as PackageSnippet,
+  Skeleton,
 } from "@hezhijie0327/zjdesign";
 import { useCapExpand, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { CARD_FLAT, cn, MEDIA_FAILED, TILE_BADGE } from "@hezhijie0327/zjdesign/styles";
@@ -433,12 +434,12 @@ export function Snippet({
 export function ResultSkeleton() {
   return (
     <div className="rounded-2xl p-4">
-      <div className="zjs-skeleton h-4 w-40" />
-      <div className="zjs-skeleton mt-1 h-6 w-3/4" />
-      <div className="zjs-skeleton mt-1.5 h-5.5 w-full" />
-      <div className="zjs-skeleton mt-1.5 h-5.5 w-5/6" />
+      <Skeleton className="h-4 w-40" />
+      <Skeleton className="mt-1 h-6 w-3/4" />
+      <Skeleton className="mt-1.5 h-5.5 w-full" />
+      <Skeleton className="mt-1.5 h-5.5 w-5/6" />
       {/* engines-row slot so the skeleton matches the loaded card height */}
-      <div className="zjs-skeleton mt-2 h-5.5 w-28 rounded-full" />
+      <Skeleton className="mt-2 h-5.5 w-28 rounded-full" />
     </div>
   );
 }

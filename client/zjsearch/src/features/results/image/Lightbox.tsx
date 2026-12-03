@@ -8,10 +8,10 @@ import { imageAlt } from "@hezhijie0327/zjdesign";
  * the back button dismisses it.
  */
 
-import { formatFilesize } from "@hezhijie0327/zjdesign";
-import { useDialogFocus, useZoomPan } from "@hezhijie0327/zjdesign/hooks";
+import { formatFilesize, ProgressiveImage } from "@hezhijie0327/zjdesign";
+import { useDialogFocus, useHashDismiss, useZoomPan } from "@hezhijie0327/zjdesign/hooks";
 import { ChevronLeft, ChevronRight, Download, ExternalLink, ImageOff, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { EnginesLine } from "@/features/results/cardParts.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { newTabLinkProps, resultHost } from "@/lib/link.ts";
@@ -23,55 +23,6 @@ import type { ResultItem } from "@/lib/types.ts";
     AA contrast instead of the theme tokens. */
 
 const IMAGE_VIEWER_HASH = "#image-viewer";
-
-function ProgressiveImage({ thumbnail, full, alt }: { thumbnail: string; full: string; alt: string }) {
-  const [src, setSrc] = useState(thumbnail);
-  const [failed, setFailed] = useState(!thumbnail);
-  useEffect(() => {
-    setSrc(thumbnail);
-    // the failed state is PER-IMAGE: without this reset one broken source
-    // would render the placeholder for every image navigated to afterwards
-    // (the component instance survives the navigation)
-    setFailed(!thumbnail);
-    if (!full || full === thumbnail) {
-      return;
-    }
-    const image = new Image();
-    const timer = window.setTimeout(() => {
-      image.onload = () => {
-        setSrc(full);
-      };
-      image.onerror = () => {
-        setSrc(thumbnail);
-      };
-      image.src = full;
-    }, 600);
-    return () => {
-      window.clearTimeout(timer);
-      image.onload = null;
-      image.onerror = null;
-    };
-  }, [thumbnail, full]);
-  if (failed) {
-    return (
-      <div className="flex h-[60vh] w-full items-center justify-center text-zinc-400">
-        <ImageOff className="size-10" />
-      </div>
-    );
-  }
-  return (
-    <img
-      alt={alt}
-      className="max-h-[76vh] max-w-full rounded-md object-contain select-none"
-      draggable={false}
-      onError={() => {
-        setFailed(true);
-      }}
-      src={src}
-    />
-  );
-}
-
 export function Lightbox({
   results,
   index,
@@ -102,16 +53,14 @@ export function Lightbox({
     resetZoom();
   }, [index, resetZoom]);
 
-  const close = useCallback(
-    (viaUser: boolean) => {
-      if (viaUser && window.location.hash === IMAGE_VIEWER_HASH) {
-        history.back(); // hashchange listener calls onClose
-      } else {
-        onClose();
-      }
-    },
-    [onClose],
-  );
+  // the mobile back-gesture contract rides the package hook: opening sets
+  // #image-viewer, a history unwind closes, a user close unwinds back —
+  // `closing` (the exit fade) detaches the listener so a repeated Escape
+  // cannot walk history twice
+  const dismiss = useHashDismiss(IMAGE_VIEWER_HASH.slice(1), onClose, !closing);
+  const close = useCallback(() => {
+    dismiss();
+  }, [dismiss]);
 
   const nav = useCallback(
     (delta: number) => {
@@ -121,24 +70,6 @@ export function Lightbox({
     },
     [index, results.length, onNavigate, resetZoom],
   );
-
-  useEffect(() => {
-    if (closing) {
-      return;
-    }
-    if (window.location.hash !== IMAGE_VIEWER_HASH) {
-      window.location.hash = "image-viewer";
-    }
-    const onHashChange = () => {
-      if (window.location.hash !== IMAGE_VIEWER_HASH) {
-        onClose();
-      }
-    };
-    window.addEventListener("hashchange", onHashChange);
-    return () => {
-      window.removeEventListener("hashchange", onHashChange);
-    };
-  }, [onClose, closing]);
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -161,7 +92,7 @@ export function Lightbox({
       // also fire while the viewer is open
       event.stopPropagation();
       if (event.key === "Escape") {
-        close(true);
+        close();
       } else if (event.key === "ArrowLeft") {
         nav(-1);
       } else if (event.key === "ArrowRight") {
@@ -250,9 +181,7 @@ export function Lightbox({
           aria-label={t("close")}
           className="grid size-9 shrink-0 place-items-center rounded-full text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
           data-dialog-close=""
-          onClick={() => {
-            close(true);
-          }}
+          onClick={close}
           type="button"
         >
           <X className="size-4.5" />
@@ -270,7 +199,15 @@ export function Lightbox({
           role="img"
           {...contentProps}
         >
-          <ProgressiveImage alt={imageAlt(result)} full={result.img_src ?? ""} thumbnail={thumbSrc} />
+          <ProgressiveImage
+            alt={imageAlt(result)}
+            className="max-h-[76vh] max-w-full rounded-md"
+            fallbackClassName="flex h-[60vh] w-full items-center justify-center bg-transparent text-zinc-400"
+            full={result.img_src ?? ""}
+            thumbnail={thumbSrc}
+          >
+            <ImageOff className="size-10" />
+          </ProgressiveImage>
         </div>
         <div className="absolute bottom-2 right-5 flex gap-2">
           <button

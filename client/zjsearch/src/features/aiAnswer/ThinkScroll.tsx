@@ -4,15 +4,14 @@
 // enough to ride the results stylesheet; the woff2 fonts load on demand)
 import "katex/dist/katex.min.css";
 
+import { useTailFollow } from "@hezhijie0327/zjdesign/hooks";
 import { HOVER_CHIP, READ_PANE } from "@hezhijie0327/zjdesign/styles";
 
 import { Copy } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { useT } from "@/lib/i18n.ts";
 
-/** The capped reasoning scroll area: while the stream runs it keeps the
-    newest line in view (no-op once settled or folded). */
 /** The streaming ANSWER's bounded pane: the growth lives INSIDE the
     scroll box (tail-follow like the think pane; scrolling back unpins,
     the bottom re-pins) -- an uncapped streaming card sits ABOVE the
@@ -20,27 +19,9 @@ import { useT } from "@/lib/i18n.ts";
     finding).  The cap matches the settled preview (OVERVIEW_PREVIEW_PX),
     so the settle hands over to ClampReveal without a jump. */
 export function AnswerStreamPane({ active, children }: { active: boolean; children: ReactNode }) {
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const pinnedRef = useRef(true);
-  // re-follow after every render (no dependency array on purpose — the
-  // pane is controlled, its content grows every streamed delta)
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (active && el && pinnedRef.current) {
-      el.scrollTop = el.scrollHeight;
-    }
-  });
+  const { onScroll, ref } = useTailFollow<HTMLDivElement>(active);
   return (
-    <div
-      className="max-h-56 overflow-y-auto overscroll-contain"
-      onScroll={() => {
-        const el = scrollRef.current;
-        if (el) {
-          pinnedRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-        }
-      }}
-      ref={scrollRef}
-    >
+    <div className="max-h-56 overflow-y-auto overscroll-contain" onScroll={onScroll} ref={ref}>
       {children}
     </div>
   );
@@ -49,18 +30,11 @@ export function AnswerStreamPane({ active, children }: { active: boolean; childr
 export function ThinkScroll({ active, text }: { active: boolean; text: string }) {
   const t = useT();
   const copyToast = useCopyToast();
-  const scrollRef = useRef<HTMLDivElement | null>(null);
   // tail-follow must not fight the reader: while streaming the tail is
   // followed ONLY until the user scrolls away from it; scrolling back to
-  // the bottom re-pins (the classic live-log pattern)
-  const pinnedRef = useRef(true);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: follow the live stream tail
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (active && el && pinnedRef.current) {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [active, text]);
+  // the bottom re-pins (the classic live-log pattern) — the package
+  // useTailFollow owns the pin/unpin state machine
+  const { onScroll, ref } = useTailFollow<HTMLDivElement>(active);
   return (
     <div className="group relative">
       <div
@@ -70,13 +44,8 @@ export function ThinkScroll({ active, text }: { active: boolean; text: string })
         // ground) distinguishes at a glance
         className={`${READ_PANE} max-h-40 overflow-y-auto overscroll-contain px-3 text-ink-3`}
         dir="auto"
-        onScroll={() => {
-          const el = scrollRef.current;
-          if (el) {
-            pinnedRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-          }
-        }}
-        ref={scrollRef}
+        onScroll={onScroll}
+        ref={ref}
       >
         {text.trim()}
       </div>
