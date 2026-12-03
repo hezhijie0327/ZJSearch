@@ -79,7 +79,7 @@ export function PreferencesPage({ data, embedded = false }: { data: PreferencesP
             <button
               aria-controls={`prefs-panel-${item.id}`}
               aria-selected={tab === item.id}
-              className={`${SEGMENT_TOUCH} flex-1 ${tab === item.id ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
+              className={`${SEGMENT_TOUCH} flex-1 whitespace-nowrap ${tab === item.id ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
               id={`prefs-tab-${item.id}`}
               key={item.id}
               onClick={() => {

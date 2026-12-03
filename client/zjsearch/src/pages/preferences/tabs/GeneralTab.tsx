@@ -73,6 +73,7 @@ export function GeneralTab({
                       );
                     }}
                     selected={form.categories.includes(category)}
+                    title={categoryLabel(category, t)}
                   />
                 ))}
               </div>
