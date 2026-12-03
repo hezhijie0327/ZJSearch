@@ -9,7 +9,6 @@ import { LibraryBig, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Link } from "@/components/Link.tsx";
-import { siteConfig } from "@/config/site.ts";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { fetchText } from "@/lib/http.ts";
 import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } from "@/lib/i18n/instance.ts";
@@ -124,14 +123,7 @@ function TopNav({ globals }: { globals: GlobalData }) {
 }
 
 function Footer() {
-  const year = new Date().getFullYear();
-  return (
-    <PackageFooter>
-      <p className="leading-5">
-        © {year} {siteConfig.copyright}
-      </p>
-    </PackageFooter>
-  );
+  return <PackageFooter />;
 }
 
 export function Shell({
