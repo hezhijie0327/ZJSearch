@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { RunHeader, toast } from "@hezhijie0327/zjdesign";
-import { CHIP_GHOST } from "@hezhijie0327/zjdesign/styles";
+import { CHIP_BTN, CHIP_DANGER, CHIP_GHOST, cn } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import { AlignLeft, Check, ChevronDown, CircleAlert, ListTree, LoaderCircle, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -52,7 +52,7 @@ export function RunDeleteButton({ onConfirm }: { onConfirm: () => void }) {
     return (
       <span className="flex shrink-0 items-center gap-1">
         <button
-          className="inline-flex items-center gap-1 rounded-full bg-danger px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-danger/85"
+          className={CHIP_DANGER}
           onClick={() => {
             setArming(false);
             onConfirm();
@@ -64,7 +64,7 @@ export function RunDeleteButton({ onConfirm }: { onConfirm: () => void }) {
         </button>
         <button
           aria-label={t("ai_delete_cancel")}
-          className="grid size-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
+          className={cn(CHIP_BTN, "text-ink-3")}
           onClick={() => {
             setArming(false);
           }}

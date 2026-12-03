@@ -1,5 +1,6 @@
-import { Card, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
-import { CategoryTab } from "@/components/CategoryTab.tsx";
+import { Card, SectionLabel, SettingRow, TabButton } from "@hezhijie0327/zjdesign";
+import { Globe } from "lucide-react";
+import { CATEGORY_ICONS } from "@/components/CategoryIcon.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Check, Key, LayoutGrid, RotateCcw, X } from "lucide-react";
@@ -92,8 +93,8 @@ export function EnginesPane({
       <div className="px-5 py-3 sm:px-6">
         <div className={CATEGORY_GRID}>
           {data.engine_tabs.map((tabInfo, index) => (
-            <CategoryTab
-              category={tabInfo.category}
+            <TabButton
+              icon={CATEGORY_ICONS[tabInfo.category] ?? Globe}
               key={tabInfo.category}
               label={categoryLabel(tabInfo.category, t)}
               onClick={() => {

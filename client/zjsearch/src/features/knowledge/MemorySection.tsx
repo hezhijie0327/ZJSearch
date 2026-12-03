@@ -8,7 +8,7 @@
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
 import { Card, EmptyState, formatDate } from "@hezhijie0327/zjdesign";
-import { CHIP_BTN } from "@hezhijie0327/zjdesign/styles";
+import { CHIP_BTN, CHIP_SOLID_SM, cn } from "@hezhijie0327/zjdesign/styles";
 import { Check, MemoryStick, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
@@ -72,11 +72,7 @@ export function MemorySection({
           value={draft}
         />
         {draft.trim() ? (
-          <button
-            className="shrink-0 rounded-full bg-accent-strong px-3 py-1 text-xs font-medium text-accent-contrast transition-colors hover:bg-accent-strong-hover"
-            onClick={submit}
-            type="button"
-          >
+          <button className={cn(CHIP_SOLID_SM, "shrink-0")} onClick={submit} type="button">
             {t("knowledge_memory_save")}
           </button>
         ) : null}

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { NumberPager } from "@hezhijie0327/zjdesign";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
-import { NumberPager } from "@hezhijie0327/zjdesign";
 import { BackToTop } from "@hezhijie0327/zjdesign/layout";
 import { ALERT_DANGER, cn } from "@hezhijie0327/zjdesign/styles";
 import { ChevronDown, Zap } from "lucide-react";

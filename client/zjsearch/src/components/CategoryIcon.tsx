@@ -44,7 +44,7 @@ import {
   Users,
 } from "lucide-react";
 
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
+export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   apps: LayoutGrid,
   blogs: Rss,
   books: Library,

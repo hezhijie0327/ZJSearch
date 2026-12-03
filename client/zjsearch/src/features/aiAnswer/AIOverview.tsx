@@ -7,7 +7,7 @@ import "katex/dist/katex.min.css";
 import { ClampReveal, Collapse } from "@hezhijie0327/zjdesign";
 import { holdBackTail } from "@hezhijie0327/zjdesign/markdown";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
-import { CHIP_ACCENT, META_TOGGLE } from "@hezhijie0327/zjdesign/styles";
+import { CHIP_ACCENT, CHIP_BTN, cn, META_TOGGLE } from "@hezhijie0327/zjdesign/styles";
 import { ArrowUp, Brain, ChevronDown, Copy, FileText, RefreshCw, Search, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AiRunFooter } from "@/features/aiAnswer/AiRunFooter.tsx";
@@ -347,7 +347,7 @@ function CopyChip({ value }: { value: string }) {
   return (
     <button
       aria-label={t("copy")}
-      className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 text-ink-2 transition-colors hover:text-ink"
+      className={cn(CHIP_BTN, "shrink-0 bg-surface-2")}
       onClick={() => {
         copyToast(value);
       }}
@@ -431,7 +431,7 @@ export function OverviewCard({
             <div className="ms-auto flex shrink-0 items-center gap-1.5">
               <button
                 aria-label={t("regenerate")}
-                className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 text-ink-2 transition-colors hover:text-ink"
+                className={cn(CHIP_BTN, "shrink-0 bg-surface-2")}
                 onClick={() => {
                   state.regenerate();
                 }}
@@ -455,7 +455,7 @@ export function OverviewCard({
               {state.phase === "done" && hasAnswer && q ? (
                 <button
                   aria-label={t("ai_deep_report")}
-                  className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 text-ink-2 transition-colors hover:text-ink"
+                  className={cn(CHIP_BTN, "shrink-0 bg-surface-2")}
                   onClick={() => {
                     void search({ q, ai: true, mode: "report" });
                   }}

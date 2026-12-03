@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import type { DropdownOption } from "@hezhijie0327/zjdesign";
-import { Dropdown } from "@hezhijie0327/zjdesign";
+import { Dropdown, TabButton } from "@hezhijie0327/zjdesign";
 import { animateScroll } from "@hezhijie0327/zjdesign/hooks";
 import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
-import { Clock, Ellipsis, Languages, Shield } from "lucide-react";
+import { Clock, Ellipsis, Globe, Languages, Shield } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
-import { CategoryIcon } from "@/components/CategoryIcon.tsx";
-import { CategoryTab } from "@/components/CategoryTab.tsx";
+import { CATEGORY_ICONS, CategoryIcon } from "@/components/CategoryIcon.tsx";
 import { categoryLabel } from "@/lib/categories.ts";
 import { languageOptions, useT } from "@/lib/i18n.ts";
 import { useSettings } from "@/lib/settings.ts";
@@ -107,18 +106,21 @@ export function CategoryTabs({ globals, selected, onSelectionChange, onSearch, w
         className={`min-w-0 flex flex-wrap items-center gap-x-1 gap-y-0.5 ${wrap ? "ps-2" : "-ms-4"} sm:flex-nowrap sm:gap-y-0 sm:overflow-x-auto sm:pb-0.5 ${SCROLLBAR_NONE_SM} sm:[&>*]:shrink-0`}
         ref={scrollerRef}
       >
-        {visibleTabs.map((category) => (
-          <CategoryTab
-            category={category}
-            key={category}
-            label={label(category)}
-            onClick={(event) => {
-              onClick(category, event);
-            }}
-            selected={selected.includes(category)}
-            title={settings.search_on_category_select ? undefined : t("search")}
-          />
-        ))}
+        {visibleTabs.map((category) => {
+          const Icon = CATEGORY_ICONS[category] ?? Globe;
+          return (
+            <TabButton
+              icon={Icon}
+              key={category}
+              label={label(category)}
+              onClick={(event) => {
+                onClick(category, event);
+              }}
+              selected={selected.includes(category)}
+              title={settings.search_on_category_select ? undefined : t("search")}
+            />
+          );
+        })}
         {overflowTabs.length > 0 ? (
           <Dropdown
             align="start"

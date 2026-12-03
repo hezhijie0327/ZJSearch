@@ -7,6 +7,7 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
+import { CHIP_BTN, cn } from "@hezhijie0327/zjdesign/styles";
 import {
   Database,
   FileText,
@@ -65,7 +66,7 @@ export function RowActions({
       {onRename ? (
         <button
           aria-label={t("knowledge_rename")}
-          className="grid size-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
+          className={cn(CHIP_BTN, "text-ink-3")}
           onClick={onRename}
           title={t("knowledge_rename")}
           type="button"
@@ -75,7 +76,7 @@ export function RowActions({
       ) : null}
       <button
         aria-label={t("knowledge_menu_delete")}
-        className="grid size-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-danger"
+        className={cn(CHIP_BTN, "text-ink-3 hover:text-danger")}
         onClick={(event) => {
           event.stopPropagation();
           onRemove();

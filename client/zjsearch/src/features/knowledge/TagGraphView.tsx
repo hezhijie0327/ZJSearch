@@ -674,7 +674,6 @@ export function TagGraphView({
       <SearchBox
         label={t("knowledge_graph_search")}
         onChange={(value) => setSearch(value)}
-        variant="panel"
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.stopPropagation();
@@ -694,6 +693,7 @@ export function TagGraphView({
         }}
         placeholder={t("knowledge_graph_search")}
         value={search}
+        variant="panel"
       />
       {search.trim() ? (
         <div className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop">

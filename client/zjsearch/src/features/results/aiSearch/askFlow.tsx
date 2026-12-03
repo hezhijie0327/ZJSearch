@@ -1,10 +1,9 @@
-import { RunHeader } from "@hezhijie0327/zjdesign";
+import { Modal, RunHeader } from "@hezhijie0327/zjdesign";
 import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE } from "@hezhijie0327/zjdesign/styles";
 import { Check, Compass, MessageCircleQuestion } from "lucide-react";
 import { type KeyboardEvent as ReactKeyboardEvent, useState } from "react";
-import { createPortal } from "react-dom";
 import { parseClarifyPairs } from "@/features/results/aiSearch/ledger.ts";
 import type { AiAskQuestion, AiSearchRun } from "@/features/results/aiSearch/useAiSearch.ts";
 import { useT } from "@/lib/i18n.ts";
@@ -76,18 +75,16 @@ function AskCard({
     // torn slip (no ruled lines — the question rows scroll, fixed lines
     // would drift under moving text) pinned by two tape corners, with the
     // deterministic micro-tilt of the PaperEmpty family.  The tapes are
-    // SIBLINGS of the clipped note (§7 physics) and the dialog semantics
-    // (role/ref/focus trap) stay on the note itself.
+    // SIBLINGS of the clipped note (§7 physics); the modal semantics
+    // (dialog role / scrim / portal / exit fade) belong to the package
+    // Modal — the focus trap and the Escape-skip stay on the note.
     <div className="relative w-full -rotate-[0.35deg]">
       <Tape className="w-24 bg-accent-soft/80" corner="start" seed="clarify-gate-a" />
       <Tape className="w-20 bg-accent-soft/60" corner="end" seed="clarify-gate-b" />
       <div
-        aria-label={t("ai_clarify_title")}
-        aria-modal="true"
         className="paper-note--blank flex max-h-full min-h-0 w-full flex-col overflow-hidden p-4"
         onKeyDown={onCardKeyDown}
         ref={dialogRef}
-        role="dialog"
         tabIndex={-1}
       >
         <div className="flex shrink-0 items-center gap-2">
@@ -172,24 +169,19 @@ export function ClarifyGate({
   onSubmit?: (text: string | null) => void;
   open: boolean;
 }) {
+  const t = useT();
+  // the dismiss doctrine — a gate that fades in must not vanish in a pop:
+  // the app-level exit presence keeps the slip mounted through the fade
+  // (and `closing` short-circuits the submit + inerting), while the
+  // package Modal owns the scrim, the portal and the fade itself
   const { render, closing } = useExitPresence(open);
   if (!render || !ask) {
     return null;
   }
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        aria-hidden="true"
-        className={`absolute inset-0 ${closing ? "animate-fade-out" : "animate-fade-in"} bg-ink/30 backdrop-blur-[2px]`}
-      />
-      <div
-        className={`relative z-10 flex max-h-full w-full max-w-lg ${closing ? "animate-fade-out" : "animate-fade-up"}`}
-        inert={closing}
-      >
-        <AskCard ask={ask} onSubmit={closing ? () => {} : (onSubmit ?? (() => {}))} />
-      </div>
-    </div>,
-    document.body,
+  return (
+    <Modal className="overflow-visible border-0 bg-transparent shadow-none" label={t("ai_clarify_title")} open={open}>
+      <AskCard ask={ask} onSubmit={closing ? () => {} : (onSubmit ?? (() => {}))} />
+    </Modal>
   );
 }
 

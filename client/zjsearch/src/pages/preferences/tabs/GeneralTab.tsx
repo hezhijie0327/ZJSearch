@@ -1,5 +1,6 @@
-import { Card, SectionLabel, SettingRow, Switch } from "@hezhijie0327/zjdesign";
-import { CategoryTab } from "@/components/CategoryTab.tsx";
+import { Card, SectionLabel, SettingRow, Switch, TabButton } from "@hezhijie0327/zjdesign";
+import { Globe } from "lucide-react";
+import { CATEGORY_ICONS } from "@/components/CategoryIcon.tsx";
 import { Select } from "@/pages/preferences/parts.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
@@ -62,8 +63,8 @@ export function GeneralTab({
                 {/* globals.categories = tabs filtered to categories with enabled
                     engines — mirrors upstream simple preferences behaviour */}
                 {globals.categories.map((category) => (
-                  <CategoryTab
-                    category={category}
+                  <TabButton
+                    icon={CATEGORY_ICONS[category] ?? Globe}
                     key={category}
                     label={categoryLabel(category, t)}
                     onClick={() => {
