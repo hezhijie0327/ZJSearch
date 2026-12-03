@@ -5,6 +5,7 @@
 import "katex/dist/katex.min.css";
 
 import { ClampReveal, Collapse } from "@hezhijie0327/zjdesign";
+import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { holdBackTail } from "@hezhijie0327/zjdesign/markdown";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { CHIP_ACCENT, CHIP_BTN, cn, META_TOGGLE } from "@hezhijie0327/zjdesign/styles";
@@ -571,7 +572,7 @@ export function OverviewCard({
                     run builds on what's established */}
                 {state.phase === "done" && q ? (
                   <form
-                    className="zjs-print-hide mt-3 flex items-center gap-2 border-t border-line pt-3"
+                    className="zjs-print-hide mt-3 border-t border-line pt-3"
                     onSubmit={(event) => {
                       event.preventDefault();
                       const question = followup.trim();
@@ -586,28 +587,46 @@ export function OverviewCard({
                       navigate(threadUrl(state.threadId));
                     }}
                   >
-                    <input
-                      aria-label={t("ai_followup_placeholder")}
-                      className="h-9 min-w-0 flex-1 rounded-full border border-line bg-surface px-3.5 text-[13px] text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-accent"
-                      onChange={(event) => {
-                        setFollowup(event.target.value);
-                      }}
+                    {/* the follow-up rides the package markdown editor (the
+                        ask composer shape): live-rendered draft, Enter sends
+                        (IME composition owns Enter), Shift+Enter a newline */}
+                    <MarkdownEditor
+                      autoGrow
+                      className="border-0 focus-within:border-transparent"
+                      label={t("ai_followup_placeholder")}
+                      onChange={setFollowup}
                       onKeyDown={(event) => {
-                        if (event.nativeEvent.isComposing) {
-                          event.preventDefault();
+                        if (event.nativeEvent.isComposing || event.key !== "Enter" || event.shiftKey) {
+                          return;
                         }
+                        event.preventDefault();
+                        const question = followup.trim();
+                        if (!question) {
+                          return;
+                        }
+                        window.sessionStorage.setItem(
+                          "zjs-overview-thread",
+                          JSON.stringify({ q: question, thread: state.threadId }),
+                        );
+                        setFollowup("");
+                        navigate(threadUrl(state.threadId));
                       }}
                       placeholder={t("ai_followup_placeholder")}
+                      preview
+                      textareaClassName="p-2 text-[13px]"
                       value={followup}
                     />
-                    <button
-                      aria-label={t("ai_followup_action")}
-                      className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-strong text-accent-contrast transition-colors hover:bg-accent-strong-hover"
-                      title={t("ai_followup_action")}
-                      type="submit"
-                    >
-                      <ArrowUp aria-hidden="true" className="size-4" />
-                    </button>
+                    <div className="mt-1 flex justify-end">
+                      <button
+                        aria-label={t("ai_followup_action")}
+                        className="grid size-8 place-items-center rounded-full bg-accent-strong text-accent-contrast transition-colors hover:bg-accent-strong-hover disabled:pointer-events-none disabled:opacity-40"
+                        disabled={!followup.trim()}
+                        title={t("ai_followup_action")}
+                        type="submit"
+                      >
+                        <ArrowUp aria-hidden="true" className="size-4" />
+                      </button>
+                    </div>
                   </form>
                 ) : null}
               </ClampReveal>
