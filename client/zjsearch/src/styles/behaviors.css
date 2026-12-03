@@ -26,18 +26,14 @@
   }
 }
 
+/* The global reduced-motion guard (the 0.01ms `*` sweep) and the palette
+   cross-fade with its stand-down window ship from the package tokens
+   (tokens/behaviors.css); this file keeps only the details-content rule
+   the generic sweep cannot reach (::details-content is not a ::before /
+   ::after pseudo) and the app-only behaviors. */
 @media (prefers-reduced-motion: reduce) {
   details::details-content {
     transition-duration: 0.01ms !important;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }
 
@@ -49,46 +45,6 @@
 .zjs-results-header-row {
   max-width: var(--results-max, 90rem);
   transition: max-width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* palette cross-fade: the tokens registered above are <color> custom
-   properties, so flipping .dark / .black animates the variables on <html>
-   and the entire page follows with exactly one transition.  (An earlier
-   attempt put a transition window on every element — the per-frame
-   full-document recalc stuttered in patches on heavy pages.)  Browsers
-   without @property snap instantly; the global reduced-motion guard
-   (0.01ms !important on *) collapses the fade. */
-html {
-  transition:
-    --bg 0.3s ease,
-    --surface 0.3s ease,
-    --surface-2 0.3s ease,
-    --line 0.3s ease,
-    --ink 0.3s ease,
-    --ink-2 0.3s ease,
-    --ink-3 0.3s ease,
-    --accent 0.3s ease,
-    --accent-hover 0.3s ease,
-    --accent-strong 0.3s ease,
-    --accent-strong-hover 0.3s ease,
-    --accent-soft 0.3s ease,
-    --accent-contrast 0.3s ease,
-    --highlight-bg 0.3s ease,
-    --danger 0.3s ease,
-    --warning 0.3s ease,
-    --ok 0.3s ease;
-}
-
-/* stand-down window while the flip runs (applyThemeStyle adds the class for
-   ~350ms around a real palette change): elements with their own
-   transition-colors — chips, pills, switches — would chase the interpolating
-   tokens on their private 150ms timer and visibly lag the page (the
-   score/engine pills read out of sync).  With their transitions stood down
-   they track the variables directly, like everything else. */
-html.zjs-palette-anim *:not(html),
-html.zjs-palette-anim :not(html)::before,
-html.zjs-palette-anim :not(html)::after {
-  transition: none !important;
 }
 
 html.centered {

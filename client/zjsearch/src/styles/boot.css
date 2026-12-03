@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0 */
 
-/* Skeleton family: the .zjs-skeleton shimmer primitive (shared by the
-   server-streamed shell and React's ResultSkeleton in cardParts.tsx), the
-   .zjs-boot streamed boot skeletons (skeleton.html — one geometry family
-   per page surface) with their error screen.
+/* Skeleton family: the .zjs-skeleton shimmer primitive rides the package
+   tokens (server-streamed shell and React's ResultSkeleton share the
+   class), and the .zjs-boot streamed boot skeletons (skeleton.html — one
+   geometry family per page surface) carry their error screen.
 
    The per-shape geometry (.zjs-boot-ai*, .zjs-boot-k*, …) is written as
    STANDALONE class selectors on purpose: React's pending ghosts
@@ -11,22 +11,11 @@
    sections.tsx) build from the same classes without a .zjs-boot root, so
    the server shell and the client ghost share one source of truth. */
 
+/* The .zjs-skeleton shimmer primitive ships from the package tokens
+   (tokens/skeleton.css) — the class name stays the server shell's
+   streamed contract; only the per-shape geometry lives here. */
+
 @layer components {
-  .zjs-skeleton {
-    position: relative;
-    overflow: hidden;
-    background: var(--surface-2);
-    border-radius: 8px;
-  }
-
-  .zjs-skeleton::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--surface) 65%, transparent), transparent);
-    animation: var(--animate-shimmer);
-  }
-
   /* boot skeleton root: only the wipe marker (React replaces the whole
      node) and the no-JS hide; all geometry lives on the shell / shape
      blocks below */
