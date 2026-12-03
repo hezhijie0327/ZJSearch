@@ -20,8 +20,8 @@
 
 import { FileText, Presentation } from "lucide-react";
 import type { ReportTemplate, ReportTemplateSection, TemplateShape } from "@/lib/aicontracts.ts";
-import { TEMPLATE_PRESETS_BY_TAG } from "@/lib/i18n/templatePresets.ts";
 import type { CatalogTag } from "@/lib/i18n/instance.ts";
+import { TEMPLATE_PRESETS_BY_TAG } from "@/lib/i18n/templatePresets.ts";
 
 export type { ReportTemplate, ReportTemplateSection, TemplateShape };
 

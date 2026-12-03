@@ -3,7 +3,7 @@ import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE } from "@hezhijie0327/zjdesign/styles";
 import { Check, Compass, MessageCircleQuestion } from "lucide-react";
-import { type KeyboardEvent as ReactKeyboardEvent, useState } from "react";
+import { useEffect, useState } from "react";
 import { parseClarifyPairs } from "@/features/ai/engine/ledger.ts";
 import type { AiAskQuestion, AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
 import { useT } from "@/lib/i18n/instance.ts";
@@ -30,11 +30,17 @@ function AskCard({
   // page on answer; Escape is handled by the portal wrapper (skip)
   const dialogRef = useDialogFocus<HTMLDivElement>();
   // Escape means skip: the run proceeds on the user's best interpretation
-  const onCardKeyDown = (event: ReactKeyboardEvent) => {
-    if (event.key === "Escape") {
-      onSubmit(null);
-    }
-  };
+  // (a document-level capture listener — same pattern as the package
+  // Modal — so the skip works wherever focus sits inside the gate)
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onSubmit(null);
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [onSubmit]);
   const toggle = (qi: number, option: string, type: "single" | "multi") => {
     setPicked((prev) => {
       const current = prev[qi] ?? [];
@@ -83,7 +89,6 @@ function AskCard({
       <Tape className="w-20 bg-accent-soft/60" corner="end" seed="clarify-gate-b" />
       <div
         className="paper-note--blank flex max-h-full min-h-0 w-full flex-col overflow-hidden p-4"
-        onKeyDown={onCardKeyDown}
         ref={dialogRef}
         tabIndex={-1}
       >

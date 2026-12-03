@@ -13,6 +13,7 @@ import { Link } from "@/components/Link.tsx";
 import { SearchBox, SubmitCircle } from "@/components/SearchBox.tsx";
 import { CategoryTabs, type FilterValues, SearchFilters } from "@/components/SearchControls.tsx";
 import { HeaderActions, Shell } from "@/components/Shell.tsx";
+import { AiBootGhost } from "@/features/ai/engine/AiBootGhost.tsx";
 import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx";
 import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
 import { DepthControls, parseDepthMode } from "@/features/ai/engine/depth.tsx";
@@ -23,7 +24,6 @@ import { type AiSearchMode, type AiSearchRun, useAiSearch } from "@/features/ai/
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
 import { OverviewCard, OverviewTrigger, useOverview } from "@/features/ai/render/AiOverview.tsx";
 import { type AiSourceMeta, aiSourceMeta, buildAiContext, collectAiImages } from "@/features/ai/render/aiOverview.ts";
-import { focusSearchInput, useHotkeys } from "@/lib/hotkeys.ts";
 import { Answers } from "@/features/results/answers/Answers.tsx";
 import { CalculatorAnswer } from "@/features/results/answers/Calculator.tsx";
 import { CacheUrlProvider } from "@/features/results/CacheUrlProvider.tsx";
@@ -39,6 +39,7 @@ import { SuggestionsBox } from "@/features/results/SuggestionsBox.tsx";
 import { tryEvaluateExpression } from "@/lib/calculator.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { readCookie } from "@/lib/cookies.ts";
+import { focusSearchInput, useHotkeys } from "@/lib/hotkeys.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { recallPages } from "@/lib/kb/recall.ts";
 import { threadUrl } from "@/lib/kb/shared.ts";
@@ -46,7 +47,6 @@ import { useRouter } from "@/lib/router.tsx";
 import { fetchSearchPage, parseSearchUrl, shareableSearchUrl } from "@/lib/searchParams.ts";
 import { useHasPlugin, useSettings } from "@/lib/settings.ts";
 import type { ResultItem, SearchPageData } from "@/lib/types.ts";
-import { AiBootGhost } from "@/features/ai/engine/AiBootGhost.tsx";
 
 /** stable empty set: the derived aiCited must not churn the apply effect
     when the marks are invalidated (a fresh identity per render would) */
