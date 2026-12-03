@@ -311,7 +311,7 @@ export const EN = {
   ai_engine_info_paid: "API-billed",
   ai_search_row_approval: "Awaiting your approval",
   ai_task_card: "Research plan",
-  ai_task_sources: "{n} sources in research",
+  ai_task_sources: "{n} sources",
   ai_task_source_one: "1 source in research",
   ai_task_missed: "not covered",
   ai_task_status_done: "Done",

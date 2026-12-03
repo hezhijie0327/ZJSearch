@@ -37,6 +37,25 @@ export const listEnginesView: ToolView = {
 
 const CELL = "min-w-0 rounded-md bg-surface-2/60 px-2 py-1";
 
+/** One held-back engine's cell: name over its bang + categories, the paid
+    engines wearing the accent API-billed glyph.  The shown and the
+    collapsed-tail grids render the SAME cell -- one component or they
+    drift. */
+function BangCell({ engine, paidLabel }: { engine: AiEngineInventory["disabled"][number]; paidLabel: string }) {
+  return (
+    <div className={`${CELL} py-1.5`} title={engine.cats.join(", ") + (engine.paid ? ` · ${paidLabel}` : "")}>
+      <div className="truncate text-xs text-ink-2">{engine.name}</div>
+      <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5">
+        <span className="shrink-0 font-mono text-xs text-ink-2">!{engine.bang}</span>
+        {engine.cats.length > 0 ? <span className="truncate text-xs text-ink-3">{engine.cats.join(", ")}</span> : null}
+        {engine.paid ? (
+          <CircleDollarSign aria-label={paidLabel} className="size-3 shrink-0 self-center text-accent" role="img" />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function InventoryBody({ inv }: { inv: AiEngineInventory }) {
   const t = useT();
   const [bangsOpen, setBangsOpen] = useState(false);
@@ -63,26 +82,7 @@ function InventoryBody({ inv }: { inv: AiEngineInventory }) {
           <p className="mt-2.5 text-xs text-ink-3">{t("ai_engine_info_bang", { n: String(inv.disabled.length) })}</p>
           <div className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-1">
             {shown.map((engine) => (
-              <div
-                className={`${CELL} py-1.5`}
-                key={engine.name}
-                title={engine.cats.join(", ") + (engine.paid ? ` · ${t("ai_engine_info_paid")}` : "")}
-              >
-                <div className="truncate text-xs text-ink-2">{engine.name}</div>
-                <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5">
-                  <span className="shrink-0 font-mono text-xs text-ink-2">!{engine.bang}</span>
-                  {engine.cats.length > 0 ? (
-                    <span className="truncate text-xs text-ink-3">{engine.cats.join(", ")}</span>
-                  ) : null}
-                  {engine.paid ? (
-                    <CircleDollarSign
-                      aria-label={t("ai_engine_info_paid")}
-                      className="size-3 shrink-0 self-center text-accent"
-                      role="img"
-                    />
-                  ) : null}
-                </div>
-              </div>
+              <BangCell engine={engine} key={engine.name} paidLabel={t("ai_engine_info_paid")} />
             ))}
           </div>
           {/* the +N reveal is a HEIGHT animation (the rail's cap-and-expand
@@ -91,26 +91,7 @@ function InventoryBody({ inv }: { inv: AiEngineInventory }) {
           <Collapse className={bangs.expanded && tail.length > 0 ? "mt-1" : ""} open={bangs.expanded}>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-1">
               {tail.map((engine) => (
-                <div
-                  className={`${CELL} py-1.5`}
-                  key={engine.name}
-                  title={engine.cats.join(", ") + (engine.paid ? ` · ${t("ai_engine_info_paid")}` : "")}
-                >
-                  <div className="truncate text-xs text-ink-2">{engine.name}</div>
-                  <div className="mt-0.5 flex min-w-0 items-baseline gap-1.5">
-                    <span className="shrink-0 font-mono text-xs text-ink-2">!{engine.bang}</span>
-                    {engine.cats.length > 0 ? (
-                      <span className="truncate text-xs text-ink-3">{engine.cats.join(", ")}</span>
-                    ) : null}
-                    {engine.paid ? (
-                      <CircleDollarSign
-                        aria-label={t("ai_engine_info_paid")}
-                        className="size-3 shrink-0 self-center text-accent"
-                        role="img"
-                      />
-                    ) : null}
-                  </div>
-                </div>
+                <BangCell engine={engine} key={engine.name} paidLabel={t("ai_engine_info_paid")} />
               ))}
             </div>
           </Collapse>

@@ -38,11 +38,14 @@ function labelKey(call: { name?: string; label?: string }, t: Translate) {
 /** The boxed two-line block (the search list's ground): update renders
     the superseded wording dimmed above the corrected one, forget shows
     what left. */
-function OldNewBlock({ old, children }: { old: string; children?: ReactNode }) {
+function OldNewBlock({ danger = false, old, children }: { danger?: boolean; old: string; children?: ReactNode }) {
   return (
     <div className="space-y-1 rounded-lg bg-surface-2/50 px-2.5 py-2">
       <p className="flex items-start gap-2 text-[13px] text-ink-3" dir="auto">
-        <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-ink-3/50" />
+        <span
+          aria-hidden="true"
+          className={`mt-2 size-1.5 shrink-0 rounded-full ${danger ? "bg-danger/60" : "bg-ink-3/50"}`}
+        />
         <span className="min-w-0 flex-1 break-words line-through decoration-ink-3/50">{old}</span>
       </p>
       {children}
@@ -83,7 +86,7 @@ export const memoryView: ToolView = {
         return null;
       }
       return (
-        <OldNewBlock old={old}>
+        <OldNewBlock danger={action === "forget"} old={old}>
           {action === "update" ? (
             <p className="flex items-start gap-2 text-[13px]" dir="auto">
               <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-accent/70" />

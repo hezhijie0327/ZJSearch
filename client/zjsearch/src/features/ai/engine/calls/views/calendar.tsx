@@ -340,7 +340,11 @@ function FindBody({ payload, t }: { payload: AiCalendarPayload; t: ToolRowProps[
       <p className="text-xs font-medium text-ink-2" dir="auto">
         {t("ai_calendar_find_title", { activity: payload.activity, n: String(payload.scanned_days ?? 0) })}
       </p>
-      <div className="mt-1.5 space-y-1">
+      {/* one DAY block per row: the date stacks over its weekday (the scan's
+          whole point, column-aligned for scanning), the matched terms and
+          festivals ride beside it as chips, hairline dividers give the
+          seven rows a rhythm instead of one mono wall */}
+      <div className="mt-1 divide-y divide-line/70">
         {findings.map((finding) => {
           const weekday = weekdayLabel(finding.date, t) || finding.weekday;
           // the matched terms that merely ECHO the scanned activity are
@@ -348,9 +352,11 @@ function FindBody({ payload, t }: { payload: AiCalendarPayload; t: ToolRowProps[
           // ADDITIONAL terms deserve chips
           const extraSuited = finding.suited.filter((term) => term !== payload.activity);
           return (
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs" key={finding.date}>
-              <span className="font-mono tabular-nums text-ink">{finding.date}</span>
-              <span className="text-ink-3">{weekday}</span>
+            <div className="flex min-w-0 items-center gap-3 py-1.5 first:pt-1 last:pb-0" key={finding.date}>
+              <span className="flex shrink-0 flex-col leading-tight">
+                <span className="font-mono text-[13px] font-medium tabular-nums text-ink">{finding.date}</span>
+                <span className="mt-0.5 text-[11px] text-ink-3">{weekday}</span>
+              </span>
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
                 {extraSuited.map((term) => (
                   <span className="rounded bg-ok/10 px-1.5 py-0.5 text-xs leading-4 text-ok" key={term}>
