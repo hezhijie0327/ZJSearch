@@ -180,7 +180,7 @@ importers:
         specifier: ^0.0.17
         version: 0.0.17(@electric-sql/pglite@0.5.16)
       '@hezhijie0327/zjdesign':
-        specifier: 0.2.0-309fd63
+        specifier: latest
         version: 0.2.0-309fd63(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       katex:
         specifier: ^0.19.1
