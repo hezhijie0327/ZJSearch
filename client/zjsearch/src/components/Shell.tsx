@@ -85,15 +85,8 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
   const { openOverlay } = useOverlay();
   return (
     <div className="zjs-print-hide flex items-center gap-0.5 sm:gap-1">
-      <ThemeToggle order={["auto", "light", "dark", "black"]} storage={COOKIE_STORAGE} variant="dynamic" />
-      <LanguageButton onLocale={onLocale} />
-      <InstallAppButton
-        onOutcome={(outcome) => {
-          if (outcome === "accepted") {
-            toast(t("install_app_done"), "ok");
-          }
-        }}
-      />
+      {/* project-specific items ride left of the shared family group
+          (install -> theme -> language always anchors the right edge) */}
       <KnowledgeButton globals={globals} />
       <button
         aria-label={t("preferences")}
@@ -106,6 +99,15 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
       >
         <SlidersHorizontal className="size-4.5" />
       </button>
+      <InstallAppButton
+        onOutcome={(outcome) => {
+          if (outcome === "accepted") {
+            toast(t("install_app_done"), "ok");
+          }
+        }}
+      />
+      <ThemeToggle order={["auto", "light", "dark", "black"]} storage={COOKIE_STORAGE} variant="dynamic" />
+      <LanguageButton onLocale={onLocale} />
     </div>
   );
 }
@@ -115,7 +117,7 @@ function TopNav({ globals }: { globals: GlobalData }) {
   return (
     <nav className="zjs-appbar sticky top-0 z-50 flex h-14 items-center justify-between gap-3 border-b border-line/80 bg-bg/80 px-4 backdrop-blur-md sm:px-6">
       <Link ariaLabel={globals.instance_name} className="shrink-0 select-none" href="/" title={globals.instance_name}>
-        <Wordmark className="text-xl sm:text-2xl">{globals.instance_name}</Wordmark>
+        <Wordmark>{globals.instance_name}</Wordmark>
       </Link>
       <HeaderActions globals={globals} />
     </nav>
