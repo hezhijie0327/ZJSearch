@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { openWireStream, WireStreamError } from "@hezhijie0327/zjdesign/hooks";
 import { useEffect, useRef, useState } from "react";
 import { parseDepthMode } from "@/features/ai/engine/depth.tsx";
 import { continueBrief } from "@/features/ai/engine/ledger.ts";
@@ -15,7 +16,7 @@ import {
   type MemoryWireEvent,
   settle,
 } from "@/features/ai/engine/timeline.ts";
-import { fetchEventStream, fetchJson, HttpError } from "@/lib/http.ts";
+import { fetchJson, HttpError } from "@/lib/http.ts";
 import { loadThreadAttachments, saveAttachments } from "@/lib/kb/attachments.ts";
 import {
   appendRunEvents,
@@ -670,7 +671,9 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
           // attach ladder exhausted) settles locally -- no run hangs
           // pending forever; an HttpError's own message is the honest text
           const message =
-            outcome.error instanceof HttpError ? outcome.error.message : "the AI stream ended without settling";
+            outcome.error instanceof HttpError || outcome.error instanceof WireStreamError
+              ? outcome.error.message
+              : "the AI stream ended without settling";
           setCore((prev) =>
             prev.phase === "streaming" ? settle({ ...prev, runs: [...prev.runs] }, { error: message }, false) : prev,
           );
@@ -948,7 +951,9 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
           return;
         }
         const probeError = (outcome.attachError ?? outcome.error) as unknown;
-        const handleGone = probeError instanceof HttpError && probeError.status === 404;
+        const handleGone =
+          (probeError instanceof HttpError && probeError.status === 404) ||
+          (probeError instanceof WireStreamError && probeError.status === 404);
         if (!handleGone) {
           // the probe failed on the network (or its ladder ran out): the
           // handle may still be alive -- stop it BEFORE the resumed run
@@ -1196,12 +1201,11 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         apply(raw);
       }
     };
-    await fetchEventStream(
-      "/zjsearch/ask/run/journal",
-      { tk: capability.tk, thread: threadId, after_seq: 0 },
-      wrapped,
-      controller.signal,
-    ).catch(() => {});
+    await openWireStream("/zjsearch/ask/run/journal", {
+      body: { tk: capability.tk, thread: threadId, after_seq: 0 },
+      signal: controller.signal,
+      onEvent: wrapped as (event: Record<string, unknown>) => void,
+    }).catch(() => {});
     return seeded;
   };
 

@@ -665,12 +665,18 @@ rules and the shared-token inventory from AGENTS.md, covering:
   PLANNED per-run refactor, not a mechanical swap: `useAiSearch` drives
   concurrent runs through a Map of seq watermarks and its own
   keepalive/beat wiring, and `useWireStream` is single-run per instance.
-  When the run lifecycle moves to a per-run hook, reattach/watchdog/
-  kick options come from the package and only the fold + persistence
-  stay host-side. Do not "finish" this by swapping
-  `fetchEventStream` for `openWireStream` alone — that moves the
-  parser, not the machinery, and is untestable without the live
-  backend.
+  2026-12 update: the TRANSPORT PARSER is now unified — all three
+  `fetchEventStream` call sites (primary open, kick attach, journal
+  replay) read the package's `openWireStream`, with error mapping at
+  the `HttpError`/`WireStreamError` boundary (`httpStatus` helper) and
+  bad-line skipping as a robustness upgrade. Verified LIVE against the
+  real backend (prod-settings.yml, real LLM): the AI overview run
+  streams think -> answer -> settle end to end on the package parser.
+  What remains is the per-run LIFECYCLE adoption: `useAiSearch` still
+  drives concurrent runs through its watermark Map; when that moves to
+  per-run hook instances, the watchdog/ladder/kick come from
+  `useWireStream`'s options and only the fold + persistence stay
+  host-side.
 - **The latest gate locks the SPEC, not the snapshot.** `client/zjsearch` is
   its own pnpm workspace with its own lockfile; `audit-zjdesign.mjs` only
   forces `"@hezhijie0327/zjdesign": "latest"` in package.json — a stale

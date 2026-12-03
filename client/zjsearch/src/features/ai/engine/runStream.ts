@@ -6,8 +6,9 @@
     factory the run hook holds.  See useAiSearch.ts for the state
     side. */
 
+import { openWireStream, WireStreamError } from "@hezhijie0327/zjdesign/hooks";
 import type { RefObject } from "react";
-import { fetchEventStream, HttpError } from "@/lib/http.ts";
+import { HttpError } from "@/lib/http.ts";
 import { type RunKeepalive, startRunKeepalive } from "@/lib/keepalive.ts";
 import { pg } from "@/lib/pglite.ts";
 import type { AiCapability } from "@/lib/types.ts";
@@ -29,6 +30,12 @@ export interface RunStreamContext {
     refCounts: Map<string, number>,
   ) => (event: Record<string, unknown>) => void;
 }
+
+/** The failed request's HTTP status across the two error families (the
+    package transport raises WireStreamError, the host's JSON calls raise
+    HttpError -- both carry `.status`). */
+const httpStatus = (error: unknown): number | null =>
+  error instanceof HttpError || error instanceof WireStreamError ? error.status : null;
 
 export const STREAM_IDLE_MS = 170_000;
 /** The stream watchdog's silence ceiling -- ABOVE every server-side
@@ -131,10 +138,15 @@ export function createRunStreamConsumer(ctx: RunStreamContext) {
       outer?.signal.addEventListener("abort", onAbort);
       // the idle clock re-arms at HEADER time: everything before it is
       // the server's gate phase, not a dead stream
-      return fetchEventStream(url, body, apply, controller.signal, (response) => {
-        ctx.awaitingHeadersRef.current = false;
-        ctx.lastEventAtRef.current = Date.now();
-        onResponse?.(response);
+      return openWireStream(url, {
+        body,
+        signal: controller.signal,
+        onEvent: apply as (event: Record<string, unknown>) => void,
+        onResponse: (response) => {
+          ctx.awaitingHeadersRef.current = false;
+          ctx.lastEventAtRef.current = Date.now();
+          onResponse?.(response);
+        },
       }).finally(() => {
         ctx.awaitingHeadersRef.current = false;
         outer?.signal.removeEventListener("abort", onAbort);
@@ -166,12 +178,11 @@ export function createRunStreamConsumer(ctx: RunStreamContext) {
         const controller = new AbortController();
         const onAbort = () => controller.abort();
         outer?.signal.addEventListener("abort", onAbort);
-        fetchEventStream(
-          "/zjsearch/ask/run/attach",
-          { tk: capability.tk, run_key: ctx.runKeyRef.current, after_seq: seenSeq() },
-          apply,
-          controller.signal,
-        )
+        openWireStream("/zjsearch/ask/run/attach", {
+          body: { tk: capability.tk, run_key: ctx.runKeyRef.current, after_seq: seenSeq() },
+          signal: controller.signal,
+          onEvent: apply as (event: Record<string, unknown>) => void,
+        })
           .catch(() => {})
           .finally(() => outer?.signal.removeEventListener("abort", onAbort));
       }, KICK_DELAY_MS);
@@ -235,7 +246,7 @@ export function createRunStreamConsumer(ctx: RunStreamContext) {
       // The window is the CLIENT's recovery budget (runs outlives the
       // connection since linger; a blip longer than the old 5-attempt
       // ladder still recovers in place).
-      const firstGone = firstError instanceof HttpError && firstError.status === 404;
+      const firstGone = httpStatus(firstError) === 404;
       if (!ctx.settledRef.current && ctx.runKeyRef.current && !firstGone && !outer?.signal.aborted) {
         const deadline = Date.now() + reattachWindowMs;
         let attempt = 0;
@@ -251,7 +262,7 @@ export function createRunStreamConsumer(ctx: RunStreamContext) {
             });
           } catch (error) {
             attachError = error;
-            if (error instanceof HttpError && error.status === 404) {
+            if (httpStatus(error) === 404) {
               // the handle is GONE (server restart, swept TTL): no amount
               // of backoff revives it -- settle locally now instead of
               // making the user wait out the full backoff ladder
