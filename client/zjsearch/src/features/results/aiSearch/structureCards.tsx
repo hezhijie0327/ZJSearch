@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { RunHeader, toast } from "@hezhijie0327/zjdesign";
 import { CHIP_GHOST } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import { AlignLeft, Check, ChevronDown, CircleAlert, ListTree, LoaderCircle, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import {
   type ReportTemplate,
   TEMPLATE_SHAPE_ICONS,
@@ -14,8 +14,6 @@ import {
 import type { AiSearchOutline } from "@/features/results/aiSearch/runModel.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n.ts";
 import { listTemplates } from "@/lib/kb/templates.ts";
-
-import { flashToast } from "@/lib/toast.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the
@@ -244,7 +242,7 @@ export function OutputStructureCard({
           if (!ok) {
             setCurrent(prevId);
             setFlipped(prevFlipped);
-            flashToast(t("ai_steer_failed"), { tone: "danger" });
+            toast(t("ai_steer_failed"), "danger");
           }
         });
       }
@@ -277,7 +275,7 @@ export function OutputStructureCard({
   };
   return (
     <section aria-label={t("ai_output_structure")} className="mb-5">
-      <RailHeader icon={ListTree} title={t("ai_output_structure")} />
+      <RunHeader icon={ListTree} title={t("ai_output_structure")} />
       <div className="relative mt-3">
         <button
           aria-expanded={open}
@@ -459,7 +457,7 @@ export function ActiveStructureCard({ deck, outline }: { deck: boolean; outline:
   }
   return (
     <section aria-label={t("ai_output_structure")} className="mb-5">
-      <RailHeader count={outline.sections.length} icon={ListTree} title={t("ai_output_structure")} />
+      <RunHeader count={outline.sections.length} icon={ListTree} title={t("ai_output_structure")} />
       <div className="mt-3">
         <StructureFace deck={deck} templateName={outline.template} />
       </div>
@@ -503,7 +501,7 @@ export function StructureIdentityCard({ deck, direct }: { deck: boolean; direct?
   const t = useT();
   return (
     <section aria-label={t("ai_output_structure")} className="mb-5">
-      <RailHeader icon={ListTree} title={t("ai_output_structure")} />
+      <RunHeader icon={ListTree} title={t("ai_output_structure")} />
       <div className="mt-3">
         <StructureFace deck={deck} direct={direct} />
       </div>

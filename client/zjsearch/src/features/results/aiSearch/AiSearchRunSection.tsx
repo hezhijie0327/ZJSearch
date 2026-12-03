@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { ClampReveal, Collapse, formatDuration } from "@hezhijie0327/zjdesign";
+import { ClampReveal, Collapse, formatDuration, RunHeader } from "@hezhijie0327/zjdesign";
 import { animateScroll, scrollIntoViewAnimated, useExitPresence, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { holdBackTail, inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
@@ -56,7 +56,7 @@ import { BrowserMirrorSection } from "@/features/results/aiSearch/BrowserMirror.
 import { DecisionsCard } from "@/features/results/aiSearch/DecisionsCard.tsx";
 import { FindingsCard, GapsCard } from "@/features/results/aiSearch/ledgerCards.tsx";
 import { PhaseStrip } from "@/features/results/aiSearch/PhaseStrip.tsx";
-import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
+
 import type { ReportTemplate, TemplateShape } from "@/features/results/aiSearch/reportTemplates.ts";
 import { StepSegment } from "@/features/results/aiSearch/stepSegments.tsx";
 import {
@@ -975,7 +975,7 @@ function AiSearchRunSectionImpl({
             })()}
             {run.attachments?.length ? (
               <section aria-label={t("ai_attach_section")} className="mb-5">
-                <RailHeader count={run.attachments.length} icon={Paperclip} title={t("ai_attach_section")} />
+                <RunHeader count={run.attachments.length} icon={Paperclip} title={t("ai_attach_section")} />
                 <div className="mt-3 flex flex-wrap gap-2">
                   {run.attachments.map((attachment, index) =>
                     attachment.kind === "file" ? (

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { InstallAppButton, LanguageToggle, ProgressBar, ThemeToggle } from "@hezhijie0327/zjdesign";
+import { InstallAppButton, LanguageToggle, ProgressBar, ThemeToggle, toast } from "@hezhijie0327/zjdesign";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { cookieThemeStorage } from "@hezhijie0327/zjdesign/hooks";
 import { Footer as PackageFooter } from "@hezhijie0327/zjdesign/layout";
@@ -15,7 +15,6 @@ import { fetchText } from "@/lib/http.ts";
 import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } from "@/lib/i18n.ts";
 import { useRouter } from "@/lib/router.tsx";
 
-import { flashToast } from "@/lib/toast.ts";
 import type { GlobalData } from "@/lib/types.ts";
 
 /** The toggle writes the simple_style cookie (the server renders the first
@@ -46,7 +45,7 @@ function LanguageButton({ onLocale }: { onLocale: (tag: string) => void }) {
         const fd = new FormData();
         fd.set("locale", SERVER_LOCALE[next]);
         void fetchText("/preferences", { body: fd, method: "POST", redirect: "follow" }).catch(() => {
-          flashToast(t("save_failed"), { tone: "danger" });
+          toast(t("save_failed"), "danger");
         });
       }}
     />
@@ -92,7 +91,7 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
       <InstallAppButton
         onOutcome={(outcome) => {
           if (outcome === "accepted") {
-            flashToast(t("install_app_done"), { tone: "ok" });
+            toast(t("install_app_done"), "ok");
           }
         }}
       />

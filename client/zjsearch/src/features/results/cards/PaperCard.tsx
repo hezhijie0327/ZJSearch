@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { formatDate, imageAlt } from "@hezhijie0327/zjdesign";
+import { CapChip, formatDate, imageAlt } from "@hezhijie0327/zjdesign";
+import { useCapExpand } from "@hezhijie0327/zjdesign/hooks";
 import { Activity, BookOpen, Calendar, ExternalLink, FileText, Fingerprint, Quote, User } from "lucide-react";
 import type { ReactNode } from "react";
-import { CapChip } from "@/features/results/CapChip.tsx";
 import {
   type CardProps,
   EnginesLine,
@@ -16,7 +16,6 @@ import {
 } from "@/features/results/cardParts.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { CHIP_HOVER, CHIP_TOUCH, META_ROW, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
-import { useCapExpand } from "@/lib/useCapExpand.ts";
 
 /** Scholarly layout (science intent, arxiv/pubmed/...): authors · venue ·
     date meta line, clamped abstract, PDF/HTML actions and a compact DOI

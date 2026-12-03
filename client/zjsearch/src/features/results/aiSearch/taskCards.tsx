@@ -1,8 +1,8 @@
-import { Collapse, PingDot } from "@hezhijie0327/zjdesign";
+import { Collapse, PingDot, RunHeader } from "@hezhijie0327/zjdesign";
 import { escapeHtml } from "@hezhijie0327/zjdesign/print";
 import { Check, ChevronDown, CircleAlert, ListTodo } from "lucide-react";
 import { useState } from "react";
-import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
+
 import type { AiSearchRun } from "@/features/results/aiSearch/useAiSearch.ts";
 import { Snippet } from "@/features/results/cardParts.tsx";
 import { useT } from "@/lib/i18n.ts";
@@ -31,7 +31,7 @@ export function TaskCard({
   const done = plan.filter((task) => task.status === "done").length;
   return (
     <div className="mb-5">
-      <RailHeader count={`${done}/${plan.length}`} icon={ListTodo} title={t("ai_task_card")} />
+      <RunHeader count={`${done}/${plan.length}`} icon={ListTodo} title={t("ai_task_card")} />
       <ul className="mt-3 space-y-1.5">
         {plan.map((task, index) => (
           <TaskItem key={`${index}-${task.title}`} live={live} onCiteN={onCiteN} task={task} />

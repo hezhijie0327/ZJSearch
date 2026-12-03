@@ -1,3 +1,5 @@
+import { Card, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
+import { PluginRow } from "@/pages/preferences/parts.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import {
@@ -24,7 +26,6 @@ import { TorIcon } from "@/components/TorIcon.tsx";
 import { type StringKey, useT } from "@/lib/i18n.ts";
 import { CODE_CHIP } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
-import { Card, PluginRow, SectionLabel, SettingRow } from "@/pages/preferences/parts.tsx";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
 
 /** One dedicated icon per plugin — the old rows all shared Sparkle and read

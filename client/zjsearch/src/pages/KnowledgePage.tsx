@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { CompactPager, Dropdown } from "@hezhijie0327/zjdesign";
+import { CompactPager, Dropdown, toast } from "@hezhijie0327/zjdesign";
 import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import {
   CHIP_DANGER,
@@ -44,7 +44,6 @@ import { exportSnapshot, importSnapshot, SNAPSHOT_VERSION, totalImported } from 
 import { type KnowledgeStats, knowledgeStats } from "@/lib/kb/stats.ts";
 import { useRouter } from "@/lib/router.tsx";
 
-import { flashToast } from "@/lib/toast.ts";
 import type { KnowledgePageData } from "@/lib/types.ts";
 import { TemplateManagerPanel } from "@/pages/TemplateManager.tsx";
 
@@ -348,7 +347,7 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
           // have no url, and a url-hash delete would silently no-op
           deleteItem(item.id);
         }
-        flashToast(t("knowledge_deleted"), { tone: "accent" });
+        toast(t("knowledge_deleted"), "accent");
         after?.();
       },
     });
@@ -365,10 +364,10 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
       anchor.download = `zjsearch-knowledge-${new Date().toISOString().slice(0, 10)}.json`;
       anchor.click();
       URL.revokeObjectURL(url);
-      flashToast(t("knowledge_admin_export_done", { n: totalImported(meta) }), { tone: "ok" });
+      toast(t("knowledge_admin_export_done", { n: totalImported(meta) }), "ok");
     } catch (err) {
       console.warn("zjsearch knowledge: the export failed", err);
-      flashToast(t("knowledge_admin_snapshot_failed"), { tone: "danger" });
+      toast(t("knowledge_admin_snapshot_failed"), "danger");
     }
   };
   const runImport = (file: File): Promise<void> =>
@@ -383,7 +382,7 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
             throw new Error("version");
           }
         } catch {
-          flashToast(t("knowledge_admin_snapshot_invalid"), { tone: "danger" });
+          toast(t("knowledge_admin_snapshot_invalid"), "danger");
           importReleaseRef.current = null;
           resolve();
           return;
@@ -395,12 +394,12 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
             importReleaseRef.current = null;
             void importSnapshot(text)
               .then((imported) => {
-                flashToast(t("knowledge_admin_import_done", { n: imported }), { tone: "ok" });
+                toast(t("knowledge_admin_import_done", { n: imported }), "ok");
                 setListingBump((b) => b + 1);
               })
               .catch((err: unknown) => {
                 console.warn("zjsearch knowledge: the import failed", err);
-                flashToast(t("knowledge_admin_snapshot_failed"), { tone: "danger" });
+                toast(t("knowledge_admin_snapshot_failed"), "danger");
               });
             resolve();
           },
@@ -649,23 +648,23 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
                   memories={memoryList}
                   onAdd={(content) => {
                     saveMemory(content, { kind: "fact", origin: "user" });
-                    flashToast(t("saved"), { tone: "ok" });
+                    toast(t("saved"), "ok");
                   }}
                   onConfirm={(id) => {
                     confirmProcedure(id);
-                    flashToast(t("saved"), { tone: "ok" });
+                    toast(t("saved"), "ok");
                   }}
                   onDismiss={(id) => {
                     dismissProcedure(id);
-                    flashToast(t("knowledge_memory_forgot"), { tone: "accent" });
+                    toast(t("knowledge_memory_forgot"), "accent");
                   }}
                   onForget={(id) => {
                     forgetMemory(id);
-                    flashToast(t("knowledge_memory_forgot"), { tone: "accent" });
+                    toast(t("knowledge_memory_forgot"), "accent");
                   }}
                   onSave={(id, content) => {
                     updateMemory(id, content);
-                    flashToast(t("saved"), { tone: "ok" });
+                    toast(t("saved"), "ok");
                   }}
                 />
               ) : graphOpen ? (
@@ -722,7 +721,7 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
                       label: thread.title || t("ai_search"),
                       run: () => {
                         deleteThread(thread.id);
-                        flashToast(t("knowledge_deleted"), { tone: "accent" });
+                        toast(t("knowledge_deleted"), "accent");
                       },
                     })
                   }
@@ -757,7 +756,7 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
         onConfirm={() => {
           if (confirming === "reset") {
             resetAll();
-            flashToast(t("knowledge_admin_reset_done"), { tone: "accent" });
+            toast(t("knowledge_admin_reset_done"), "accent");
             setKind("graph");
             refreshStats();
           } else if (confirming) {

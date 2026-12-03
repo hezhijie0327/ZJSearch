@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Collapse } from "@hezhijie0327/zjdesign";
+import { CAP_CHIP_CLASS, CapChip, Collapse, RunHeader } from "@hezhijie0327/zjdesign";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { Check, CircleAlert, CircleHelp, NotebookPen, Swords } from "lucide-react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { LedgerFact, LedgerGap } from "@/features/results/aiSearch/ledger.ts";
-import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
-import { CAP_CHIP_CLASS, CapChip } from "@/features/results/CapChip.tsx";
+
 import { Snippet } from "@/features/results/cardParts.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { CHIP_TOUCH, CITE_CHIP, CITE_CHIP_HOVER } from "@/lib/styles.ts";
@@ -120,7 +119,7 @@ export function FindingsCard({
   const factExtra = [...findings.slice(0, Math.max(0, findings.length - 4))].reverse();
   return (
     <div className="mb-5">
-      <RailHeader count={active.length} icon={NotebookPen} title={t("ai_findings_card")} />
+      <RunHeader count={active.length} icon={NotebookPen} title={t("ai_findings_card")} />
       <ul className="mt-3 space-y-1.5">
         {factView.map((fact) => (
           <li className="flex items-start gap-2" key={fact.id}>
@@ -216,7 +215,7 @@ export function GapsCard({
     <div className="mb-5">
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <RailHeader count={gaps.length} icon={CircleHelp} title={t("ai_findings_gaps")} />
+          <RunHeader count={gaps.length} icon={CircleHelp} title={t("ai_findings_gaps")} />
         </div>
         {onFollowup && openGaps.length > 0 ? (
           <button

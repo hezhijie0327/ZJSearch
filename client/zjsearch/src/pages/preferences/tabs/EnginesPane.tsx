@@ -1,3 +1,5 @@
+import { Card, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
+import { CategoryTab } from "@/components/CategoryTab.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Check, Key, LayoutGrid, RotateCcw, X } from "lucide-react";
@@ -5,7 +7,6 @@ import { categoryLabel } from "@/lib/categories.ts";
 import { useT } from "@/lib/i18n.ts";
 import { CATEGORY_GRID, OUTLINE_PILL } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
-import { Card, CategoryTab, SectionLabel, SettingRow } from "@/pages/preferences/parts.tsx";
 import { EngineTable } from "@/pages/preferences/tabs/EngineTable.tsx";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
 

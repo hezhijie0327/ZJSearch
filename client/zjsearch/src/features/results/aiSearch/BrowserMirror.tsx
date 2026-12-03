@@ -1,3 +1,4 @@
+import { RunHeader } from "@hezhijie0327/zjdesign";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 /** The interactive browser session's mirror: the rail's live card (the
@@ -23,7 +24,7 @@ import {
   type MirrorView,
   SessionTabs,
 } from "@/features/results/aiSearch/mirrorParts.tsx";
-import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
+
 import { postBrowserInput } from "@/lib/browserInput.ts";
 import { useT } from "@/lib/i18n.ts";
 import { hostnameOf } from "@/lib/link.ts";
@@ -90,7 +91,7 @@ export function BrowserMirrorSection({ view, sessions }: { view: MirrorView; ses
   };
   return (
     <section aria-label={t("ai_browser_live")} className="mb-5">
-      <RailHeader
+      <RunHeader
         icon={LivePulse}
         title={t("ai_browser_live")}
         trailing={

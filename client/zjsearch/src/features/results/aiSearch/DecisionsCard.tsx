@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Collapse, formatMs, formatScore, Meter } from "@hezhijie0327/zjdesign";
+import { CapList, Collapse, formatMs, formatScore, Meter, RunHeader } from "@hezhijie0327/zjdesign";
 import { ChevronDown, CircleHelp, CornerDownRight, Scale } from "lucide-react";
 import { useState } from "react";
-import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
+
 import type { AiDecision } from "@/features/results/aiSearch/runModel.ts";
-import { CapList } from "@/features/results/CapList.tsx";
 import { useT } from "@/lib/i18n.ts";
 
 const PURPOSE_LABELS: Record<string, string> = {
@@ -295,7 +294,7 @@ export function DecisionsCard({ decisions }: { decisions: AiDecision[] }) {
   }
   return (
     <div className="mb-5">
-      <RailHeader count={decisions.length} icon={Scale} title={t("ai_decisions_card")} />
+      <RunHeader count={decisions.length} icon={Scale} title={t("ai_decisions_card")} />
       {/* the cap-and-expand is CapList's (newest-first): openIdx keys on
           the ORIGINAL index, so an open row keeps its identity while the
           list streams (the reversed VIEW only changes order) */}

@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Collapse, formatDate, formatLength, formatScore, Snippet as PackageSnippet } from "@hezhijie0327/zjdesign";
-import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
+import {
+  CapChip,
+  Collapse,
+  formatDate,
+  formatLength,
+  formatScore,
+  Snippet as PackageSnippet,
+} from "@hezhijie0327/zjdesign";
+import { useCapExpand, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { CARD_FLAT, cn, MEDIA_FAILED, TILE_BADGE } from "@hezhijie0327/zjdesign/styles";
 import {
   Archive,
@@ -19,12 +26,10 @@ import {
 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useCacheUrl } from "@/features/results/CacheUrlProvider.tsx";
-import { CapChip } from "@/features/results/CapChip.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
 import { CHIP_HOVER, CHIP_TOUCH, META_ROW, PILL } from "@/lib/styles.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
-import { useCapExpand } from "@/lib/useCapExpand.ts";
 
 // ------------------------------------------------------------- shared parts
 

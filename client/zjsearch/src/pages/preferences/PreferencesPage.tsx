@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { toast } from "@hezhijie0327/zjdesign";
 import { SEGMENT_TOUCH, SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE } from "@hezhijie0327/zjdesign/styles";
 import { AlertTriangle, Cookie, Info, LayoutGrid, Palette, Puzzle, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/components/Link.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { useT } from "@/lib/i18n.ts";
-
-import { flashToast } from "@/lib/toast.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import { AboutTab } from "@/pages/preferences/tabs/AboutTab.tsx";
 import { CookieTab } from "@/pages/preferences/tabs/CookieTab.tsx";
@@ -33,7 +32,7 @@ export function PreferencesPage({ data, embedded = false }: { data: PreferencesP
   const savedAt = form.savedAt;
   useEffect(() => {
     if (savedAt > 0) {
-      flashToast(t("saved"), { tone: "ok", timeoutMs: 2000 });
+      toast(t("saved"), "ok");
     }
   }, [savedAt, t]);
 

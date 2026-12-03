@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { formatScore } from "@hezhijie0327/zjdesign";
+import { CapChip, CapList, formatScore, RunHeader } from "@hezhijie0327/zjdesign";
+import { useCapExpand } from "@hezhijie0327/zjdesign/hooks";
 import { escapeHtml } from "@hezhijie0327/zjdesign/print";
 import { TILE_BADGE } from "@hezhijie0327/zjdesign/styles";
 import { Archive, Award, BookMarked, BookOpen, Bot as BotGlyph, Globe, Server } from "lucide-react";
 import { useState } from "react";
-import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import type { AiSearchSource } from "@/features/results/aiSearch/useAiSearch.ts";
-import { CapChip } from "@/features/results/CapChip.tsx";
-import { CapList } from "@/features/results/CapList.tsx";
 import { Snippet, Thumb } from "@/features/results/cardParts.tsx";
 import { categoryLabel } from "@/lib/categories.ts";
 import { useT } from "@/lib/i18n.ts";
 import { CHIP_HOVER, CHIP_TOUCH } from "@/lib/styles.ts";
-import { useCapExpand } from "@/lib/useCapExpand.ts";
 
 /**
  * The AI Search sources section (Vane's MessageSources): a compact set of
@@ -251,7 +248,7 @@ export function AiSearchSources({
     // the rail is viewport-capped and scrolls INSIDE (the aside owns the
     // scroll); this section pins its heading and lists the cards
     <section aria-label={t("ai_search_sources")} className="mb-5">
-      <RailHeader count={list.length} icon={BookOpen} title={t("ai_search_sources")} />
+      <RunHeader count={list.length} icon={BookOpen} title={t("ai_search_sources")} />
       <div className="mt-2 flex items-center gap-1.5 px-1">
         {chips.map((chip) => (
           <button
@@ -300,7 +297,7 @@ export function AiSearchSourcesSkeleton() {
   const t = useT();
   return (
     <section aria-busy="true" aria-label={t("ai_search_sources")}>
-      <RailHeader icon={BookOpen} title={t("ai_search_sources")} />
+      <RunHeader icon={BookOpen} title={t("ai_search_sources")} />
       <div className="mt-3 flex flex-col gap-2">
         {/* one REAL card's resting height (title 2 lines + snippet slot +
             meta row) -- the swap must not grow the rail */}

@@ -1,12 +1,12 @@
+import { Select } from "@/pages/preferences/parts.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { capitalize } from "@hezhijie0327/zjdesign";
+import { Card, capitalize, SectionLabel, SettingRow, Switch } from "@hezhijie0327/zjdesign";
 import { AlignCenterVertical, Globe, Link as LinkIcon, Monitor, Tag } from "lucide-react";
 import { Fragment } from "react";
 import { useT } from "@/lib/i18n.ts";
 import { applyCenterAlignment } from "@/lib/theme.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
-import { Card, SectionLabel, Select, SettingRow, Switch } from "@/pages/preferences/parts.tsx";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
 
 export function UiTab({

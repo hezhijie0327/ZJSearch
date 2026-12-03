@@ -1,3 +1,4 @@
+import { RunHeader } from "@hezhijie0327/zjdesign";
 import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE } from "@hezhijie0327/zjdesign/styles";
@@ -5,7 +6,6 @@ import { Check, Compass, MessageCircleQuestion } from "lucide-react";
 import { type KeyboardEvent as ReactKeyboardEvent, useState } from "react";
 import { createPortal } from "react-dom";
 import { parseClarifyPairs } from "@/features/results/aiSearch/ledger.ts";
-import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import type { AiAskQuestion, AiSearchRun } from "@/features/results/aiSearch/useAiSearch.ts";
 import { useT } from "@/lib/i18n.ts";
 import { ACTION_STRIP } from "@/lib/styles.ts";
@@ -217,7 +217,7 @@ export function AskArchiveCard({ clarify }: { clarify: string }) {
   const view = [...items].reverse().slice(0, 4);
   return (
     <section aria-label={t("ai_clarify_summary")} className="mb-5">
-      <RailHeader count={items.length} icon={MessageCircleQuestion} title={t("ai_clarify_summary")} />
+      <RunHeader count={items.length} icon={MessageCircleQuestion} title={t("ai_clarify_summary")} />
       {/* the confirmed direction pinned as a torn note (DESIGN.md §7): two
           tape corners as SIBLINGS of the clipped note (a child would be cut
           by the torn edge), the micro-tilt is fixed, never random */}

@@ -9,10 +9,10 @@
  * are re-enabled by the server).
  */
 
+import { toast } from "@hezhijie0327/zjdesign";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchText } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n.ts";
-import { flashToast } from "@/lib/toast.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 
 function defaultEnginesMap(data: PreferencesPageData): Record<string, boolean> {
@@ -181,7 +181,7 @@ export function usePreferencesForm(data: PreferencesPageData) {
           setSavedAt(Date.now());
         })
         .catch(() => {
-          flashToast(t("save_failed"), { tone: "danger" });
+          toast(t("save_failed"), "danger");
         });
     }, 600);
     return () => {

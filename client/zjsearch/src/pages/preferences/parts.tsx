@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import type { DropdownOption } from "@hezhijie0327/zjdesign";
-// the panel furniture (Card / SectionLabel / SettingRow / IconTile) is
-// shared with the knowledge panel -- re-exported so the tabs keep one
-// import source
-import { Dropdown, SettingRow, Switch } from "@hezhijie0327/zjdesign";
+import { Dropdown, type DropdownOption, SettingRow, Switch } from "@hezhijie0327/zjdesign";
 import { AlertTriangle, ExternalLink, Sparkle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "@/components/Link.tsx";
@@ -13,12 +9,6 @@ import { type StringKey, type Translate, useT } from "@/lib/i18n.ts";
 import { CODE_CHIP } from "@/lib/styles.ts";
 import type { EngineEntry } from "@/lib/types.ts";
 
-export { Card, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
-export { CategoryTab } from "@/components/CategoryTab.tsx";
-
-// ------------------------------------------------------------ layout blocks
-
-export { Switch };
 export function Select({
   value,
   options,

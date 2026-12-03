@@ -1,6 +1,7 @@
+import { EngineTooltip } from "@/pages/preferences/parts.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Meter, SortHeader, type SortState, useSortState } from "@hezhijie0327/zjdesign";
+import { Meter, SortHeader, type SortState, Switch, useSortState } from "@hezhijie0327/zjdesign";
 import { AlertTriangle, Check, Minus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { engineGroupLabel } from "@/lib/categories.ts";
@@ -8,7 +9,6 @@ import { loadEngineDescriptions } from "@/lib/engineDescriptions.ts";
 import { useT } from "@/lib/i18n.ts";
 import { CODE_CHIP, reliabilityColor } from "@/lib/styles.ts";
 import type { EngineEntry, PreferencesPageData } from "@/lib/types.ts";
-import { EngineTooltip, Switch } from "@/pages/preferences/parts.tsx";
 
 type EngineSortKey = "allow" | "name" | "safesearch" | "time_range" | "weight" | "time" | "timeout" | "reliability";
 

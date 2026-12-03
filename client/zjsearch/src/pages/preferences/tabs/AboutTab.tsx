@@ -1,3 +1,4 @@
+import { Card } from "@hezhijie0327/zjdesign";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { ChartColumn, Info } from "lucide-react";
@@ -8,7 +9,6 @@ import { useT } from "@/lib/i18n.ts";
 import { extractPageData } from "@/lib/pageData.ts";
 import type { InfoPageData, PreferencesPageData, StatsPageData } from "@/lib/types.ts";
 import { isInfoPageData, isStatsPageData } from "@/lib/types.ts";
-import { Card } from "@/pages/preferences/parts.tsx";
 
 // the stats body rides the stats page's chunk (the tab only mounts it on
 // first visit, so the preferences entry bundle never carries it)

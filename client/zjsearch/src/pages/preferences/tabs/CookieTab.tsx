@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { ClickToCopy, Table } from "@hezhijie0327/zjdesign";
+import { Card, ClickToCopy, SectionLabel, SettingRow, Table } from "@hezhijie0327/zjdesign";
 import { Cookie, ExternalLink, Key, Link as LinkIcon, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "@/components/Link.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { OUTLINE_PILL } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
-import { Card, SectionLabel, SettingRow } from "@/pages/preferences/parts.tsx";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
 
 /** Cookie transparency: what this instance stores in the visitor's browser,

@@ -8,7 +8,7 @@
  * errors.
  */
 
-import { Collapse, Meter, round1 } from "@hezhijie0327/zjdesign";
+import { Collapse, Meter, round1, toast } from "@hezhijie0327/zjdesign";
 import { META_TOGGLE, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import {
   AlertTriangle,
@@ -32,7 +32,6 @@ import { downloadResults } from "@/lib/exporters.ts";
 import { useT } from "@/lib/i18n.ts";
 import { isModifiedClick } from "@/lib/link.ts";
 import { PILL } from "@/lib/styles.ts";
-import { flashToast } from "@/lib/toast.ts";
 import type { ResultItem, SearchPageData } from "@/lib/types.ts";
 
 /** per-format icons for the download strip; unknown configured formats fall
@@ -140,7 +139,7 @@ export function DebugPanels({
                 </p>
               ) : null}
             </div>
-            {/* confirmation comes from the shared green flashToast */}
+            {/* confirmation comes from the shared green toast */}
             <button
               className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[13px] font-medium text-ink-2 transition-colors hover:border-accent hover:text-accent"
               onClick={() => {
@@ -177,7 +176,7 @@ export function DebugPanels({
                           }
                           event.preventDefault();
                           if (downloadResults(format, data, results, window.location.origin)) {
-                            flashToast(`${t("exported")} ${results.length} ${t("meta_results")}`, { tone: "ok" });
+                            toast(`${t("exported")} ${results.length} ${t("meta_results")}`, "ok");
                           }
                         }}
                         rel="noreferrer"
@@ -199,7 +198,7 @@ export function DebugPanels({
                     }
                     event.preventDefault();
                     if (downloadResults("md", data, results, window.location.origin)) {
-                      flashToast(`${t("exported")} ${results.length} ${t("meta_results")}`, { tone: "ok" });
+                      toast(`${t("exported")} ${results.length} ${t("meta_results")}`, "ok");
                     }
                   }}
                   rel="noreferrer"
