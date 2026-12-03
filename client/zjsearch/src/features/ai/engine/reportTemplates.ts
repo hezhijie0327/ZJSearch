@@ -18,17 +18,14 @@
 // sub-page content is the model's).  User templates carry the same
 // field (set in the manager); legacy rows read as "report".
 
-import { FileText, Presentation } from "lucide-react";
+import { TEMPLATE_SHAPE_ICONS } from "@hezhijie0327/zjdesign/ai";
 import type { ReportTemplate, ReportTemplateSection, TemplateShape } from "@/lib/aicontracts.ts";
 import type { CatalogTag } from "@/lib/i18n/instance.ts";
 import { TEMPLATE_PRESETS_BY_TAG } from "@/lib/i18n/templatePresets.ts";
 
 export type { ReportTemplate, ReportTemplateSection, TemplateShape };
 
-/** The locked report/deck ICON split -- every template surface (the
-    run rail's picker, the manager's rows and editor) draws the shape
-    from HERE so a template never changes icon between surfaces. */
-export const TEMPLATE_SHAPE_ICONS = { report: FileText, deck: Presentation } as const;
+export { TEMPLATE_SHAPE_ICONS };
 
 /** The picker's preset library in the UI locale: the content table lives
     in lib/i18n/templatePresets.ts (one row per shipped catalog tag);

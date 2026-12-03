@@ -655,3 +655,27 @@ rules and the shared-token inventory from AGENTS.md, covering:
 4. Commit in the house style — Conventional Commits (`feat(zjsearch): …`
    not the upstream bracket style); docs separate from code; never
    commit build output; batch and push ONCE per unit of work.
+
+- **Transport convergence status (2026-12)**: the package's
+  `useWireStream` now owns the full recovery machinery the host
+  `engine/runStream.ts` reimplemented (watchdog with beat-verdict
+  acceleration, exponential-backoff re-attach ladder, break-on-status
+  for the gone-handle 404, background kick, `hold()` for wait_user
+  windows) — contract-tested on the package side. The host adoption is a
+  PLANNED per-run refactor, not a mechanical swap: `useAiSearch` drives
+  concurrent runs through a Map of seq watermarks and its own
+  keepalive/beat wiring, and `useWireStream` is single-run per instance.
+  When the run lifecycle moves to a per-run hook, reattach/watchdog/
+  kick options come from the package and only the fold + persistence
+  stay host-side. Do not "finish" this by swapping
+  `fetchEventStream` for `openWireStream` alone — that moves the
+  parser, not the machinery, and is untestable without the live
+  backend.
+- **The latest gate locks the SPEC, not the snapshot.** `client/zjsearch` is
+  its own pnpm workspace with its own lockfile; `audit-zjdesign.mjs` only
+  forces `"@hezhijie0327/zjdesign": "latest"` in package.json — a stale
+  `pnpm-lock.yaml` keeps the INSTALL at the old resolved version until an
+  explicit `pnpm update @hezhijie0327/zjdesign` runs in `client/zjsearch`.
+  After a package release that a client fix depends on, refresh the client
+  lockfile in the same round (the store-overlay trick in ZJDesign AUDIT.md
+  §1 is the un-pushed-work workaround).
