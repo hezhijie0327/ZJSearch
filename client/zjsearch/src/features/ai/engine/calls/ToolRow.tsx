@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import type { AiTranslate } from "@hezhijie0327/zjdesign/ai";
 import { memo, useState } from "react";
 import { TOOL_VIEWS } from "@/features/ai/engine/calls/registry.ts";
 import { CallContent, CallResults, CallRowShell, rawArgsOf } from "@/features/ai/engine/calls/rowBase.tsx";
 import type { AiSearchCall, AiSearchSource } from "@/features/ai/engine/useAiSearch.ts";
-import { useT } from "@/lib/i18n/instance.ts";
+
+/** The host translator wears the package's wide shape at this boundary. */
+function asAiT(t: Translate): AiTranslate {
+  return t as unknown as AiTranslate;
+}
+
+import { type Translate, useT } from "@/lib/i18n/instance.ts";
 
 /**
  * The ONE tool-call row kernel: state machine (chevron fold + debug
@@ -15,7 +22,7 @@ import { useT } from "@/lib/i18n/instance.ts";
  */
 
 /** Memoized: during the write turn every answer delta replaces the run
-    object, and the timeline folds re-map the steps array -- the settled
+    object: asAiT(t), and the timeline folds re-map the steps array -- the settled
     rows' `call` and `results` identities hold, so a memo row skips the
     per-token re-render (the audit round's hot-tree finding, 2026-11). */
 export const ToolRow = memo(function ToolRow({ call, results }: { call: AiSearchCall; results: AiSearchSource[] }) {
@@ -26,7 +33,7 @@ export const ToolRow = memo(function ToolRow({ call, results }: { call: AiSearch
   const [open, setOpen] = useState(false);
   const [debug, setDebug] = useState(false);
   const view = TOOL_VIEWS[call.tool] ?? TOOL_VIEWS.search_web;
-  const props = { call, results, t };
+  const props = { call, results, t: asAiT(t) };
   const rawArgs = rawArgsOf(call);
   // DEBUG IS UNIVERSAL: every row exposes the raw arguments + the model's
   // receipt (a feed-bearing call of ANY kind renders its receipt -- the

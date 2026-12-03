@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { ClampReveal, Collapse, formatDuration, RunHeader } from "@hezhijie0327/zjdesign";
+import type { AiTranslate } from "@hezhijie0327/zjdesign/ai";
 import { animateScroll, scrollIntoViewAnimated, useExitPresence, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { holdBackTail, inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
@@ -882,7 +883,7 @@ function AiSearchRunSectionImpl({
                 <p className="font-medium">{t("ai_search_failed")}</p>
                 {run.error ? (
                   <p className="mt-1 break-words text-danger/80" dir="auto">
-                    {haltText(run.error, t)}
+                    {haltText(run.error, t as unknown as AiTranslate)}
                   </p>
                 ) : null}
                 <div className="mt-2 flex flex-wrap items-center gap-2">

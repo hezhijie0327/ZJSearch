@@ -6,6 +6,7 @@
  *  mapping only. */
 
 import { formatTokens, UsageFooter } from "@hezhijie0327/zjdesign";
+import type { AiTranslate } from "@hezhijie0327/zjdesign/ai";
 import {
   AlertTriangle,
   ArrowDown,
@@ -191,8 +192,8 @@ export function AiRunFooter({
     : [];
   const halt = haltReason
     ? (() => {
-        const label = haltLabelText(haltReason, t);
-        const detail = haltReasonText(haltReason, t);
+        const label = haltLabelText(haltReason, t as unknown as AiTranslate);
+        const detail = haltReasonText(haltReason, t as unknown as AiTranslate);
         return { label, detail, icon: icon(<Flag aria-hidden="true" className="size-3" />) };
       })()
     : null;
