@@ -2,6 +2,16 @@
 
 import { CompactPager, Dropdown } from "@hezhijie0327/zjdesign";
 import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import {
+  CHIP_DANGER,
+  CHIP_GHOST,
+  CHIP_OUTLINE,
+  CHIP_OUTLINE_ACTIVE,
+  CHIP_OUTLINE_IDLE,
+  SEGMENT_TOUCH,
+  SEGMENT_TOUCH_ACTIVE,
+  SEGMENT_TOUCH_IDLE,
+} from "@hezhijie0327/zjdesign/styles";
 import { LibraryBig } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -33,16 +43,7 @@ import { type KnowledgeItem, threadUrl } from "@/lib/kb/shared.ts";
 import { exportSnapshot, importSnapshot, SNAPSHOT_VERSION, totalImported } from "@/lib/kb/snapshot.ts";
 import { type KnowledgeStats, knowledgeStats } from "@/lib/kb/stats.ts";
 import { useRouter } from "@/lib/router.tsx";
-import {
-  CHIP_DANGER,
-  CHIP_GHOST,
-  CHIP_OUTLINE,
-  CHIP_OUTLINE_ACTIVE,
-  CHIP_OUTLINE_IDLE,
-  SEGMENT_TOUCH,
-  SEGMENT_TOUCH_ACTIVE,
-  SEGMENT_TOUCH_IDLE,
-} from "@/lib/styles.ts";
+
 import { flashToast } from "@/lib/toast.ts";
 import type { KnowledgePageData } from "@/lib/types.ts";
 import { TemplateManagerPanel } from "@/pages/TemplateManager.tsx";
@@ -805,6 +806,7 @@ function ConfirmDialog({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [cancel, open]);
+
   if (!render) {
     return null;
   }

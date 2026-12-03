@@ -1,5 +1,6 @@
 import { Collapse } from "@hezhijie0327/zjdesign";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
+import { META_TOGGLE } from "@hezhijie0327/zjdesign/styles";
 import { Brain, Check, ChevronDown, Compass, FoldVertical, Lightbulb, LoaderCircle } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { ThinkScroll } from "@/features/aiAnswer/ThinkScroll.tsx";
@@ -11,7 +12,6 @@ import type {
   AiSearchStep,
 } from "@/features/results/aiSearch/useAiSearch.ts";
 import { useT } from "@/lib/i18n.ts";
-import { META_TOGGLE } from "@/lib/styles.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the

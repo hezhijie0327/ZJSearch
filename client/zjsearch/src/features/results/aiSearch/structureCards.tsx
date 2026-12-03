@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { CHIP_GHOST } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import { AlignLeft, Check, ChevronDown, CircleAlert, ListTree, LoaderCircle, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -13,7 +14,7 @@ import {
 import type { AiSearchOutline } from "@/features/results/aiSearch/runModel.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n.ts";
 import { listTemplates } from "@/lib/kb/templates.ts";
-import { CHIP_GHOST } from "@/lib/styles.ts";
+
 import { flashToast } from "@/lib/toast.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight

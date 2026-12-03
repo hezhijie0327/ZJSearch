@@ -2,7 +2,7 @@
 
 import { Collapse, formatDate, formatLength, formatScore, Snippet as PackageSnippet } from "@hezhijie0327/zjdesign";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
-import { CARD_FLAT, cn, MEDIA_FAILED } from "@hezhijie0327/zjdesign/styles";
+import { CARD_FLAT, cn, MEDIA_FAILED, TILE_BADGE } from "@hezhijie0327/zjdesign/styles";
 import {
   Archive,
   Award,
@@ -22,7 +22,7 @@ import { useCacheUrl } from "@/features/results/CacheUrlProvider.tsx";
 import { CapChip } from "@/features/results/CapChip.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
-import { CHIP_HOVER, CHIP_TOUCH, META_ROW, PILL, TILE_BADGE } from "@/lib/styles.ts";
+import { CHIP_HOVER, CHIP_TOUCH, META_ROW, PILL } from "@/lib/styles.ts";
 import type { GlobalData, ResultItem } from "@/lib/types.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
 

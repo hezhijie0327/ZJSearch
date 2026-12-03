@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { CHIP_ACCENT_SOFT } from "@hezhijie0327/zjdesign/styles";
 import { Download, FileText, Film, Music } from "lucide-react";
 import { useState } from "react";
 import {
@@ -14,7 +15,7 @@ import {
   Title,
 } from "@/features/results/cardParts.tsx";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP_ACCENT_SOFT, META_ROW } from "@/lib/styles.ts";
+import { META_ROW } from "@/lib/styles.ts";
 
 /** General file-download layout, sharing the transfer-card language of the
     torrent card: type icon tile, compact stat strip, primary action. */

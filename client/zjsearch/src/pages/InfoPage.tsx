@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { SEGMENT_TOUCH, SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
@@ -22,7 +23,7 @@ import { Shell } from "@/components/Shell.tsx";
 import { fetchJson, fetchText } from "@/lib/http.ts";
 import { type StringKey, useT } from "@/lib/i18n.ts";
 import { extractPageData } from "@/lib/pageData.ts";
-import { SEGMENT_TOUCH, SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE } from "@/lib/styles.ts";
+
 import { type GlobalData, type InfoPageData, isInfoPageData } from "@/lib/types.ts";
 
 /** Minimal config shape the instance page reads from GET /config. */

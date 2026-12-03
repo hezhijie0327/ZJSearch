@@ -4,13 +4,12 @@
 // enough to ride the results stylesheet; the woff2 fonts load on demand)
 import "katex/dist/katex.min.css";
 
-import { READ_PANE } from "@hezhijie0327/zjdesign/styles";
+import { HOVER_CHIP, READ_PANE } from "@hezhijie0327/zjdesign/styles";
 
 import { Copy } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { useT } from "@/lib/i18n.ts";
-import { HOVER_CHIP } from "@/lib/styles.ts";
 
 /** The capped reasoning scroll area: while the stream runs it keeps the
     newest line in view (no-op once settled or folded). */

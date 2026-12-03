@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { PingDot } from "@hezhijie0327/zjdesign";
+
 /** The browser mirror's shared anatomy (the rail card AND the Lightbox
     takeover): the wire-frame view type, the viewport-space helpers, the
     address form, the action mark overlay, the live pulse and the session
     tab strip.  One home so the card and the takeover cannot drift. */
 
+import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { Bot, MousePointer2, VideoOff } from "lucide-react";
 import { useState } from "react";
 import type { AiSearchRun } from "@/features/results/aiSearch/runModel.ts";
 import { sessionViewport } from "@/lib/browserInput.ts";
 import { useT } from "@/lib/i18n.ts";
 import { hostnameOf } from "@/lib/link.ts";
-import { SCROLLBAR_NONE } from "@/lib/styles.ts";
 
 export type MirrorView = NonNullable<AiSearchRun["browser"]>;
 

@@ -2,13 +2,12 @@
 
 import { type CallRowStatus, CallRow as PackageCallRow, DebugPane as PackageDebugPane } from "@hezhijie0327/zjdesign";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
-import { BODY_CELL } from "@hezhijie0327/zjdesign/styles";
+import { BODY_CELL, HOVER_CHIP, READ_PANE, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { ArrowUpRight, Copy, Globe } from "lucide-react";
 import type { ReactNode } from "react";
 import type { AiSearchCall, AiSearchSource } from "@/features/results/aiSearch/useAiSearch.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { useT } from "@/lib/i18n.ts";
-import { HOVER_CHIP, READ_PANE, SCROLLBAR_NONE } from "@/lib/styles.ts";
 
 /**
  * The shared tool-call row skeleton: every per-tool row in this directory

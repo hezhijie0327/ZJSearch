@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { capitalize } from "@hezhijie0327/zjdesign";
+import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { MapPin } from "lucide-react";
 import { CapChip } from "@/features/results/CapChip.tsx";
 import { type StringKey, type Translate, translateFor, useLocale, useT } from "@/lib/i18n.ts";
-import { CHIP_HOVER, CHIP_TOUCH, SCROLLBAR_NONE } from "@/lib/styles.ts";
+import { CHIP_HOVER, CHIP_TOUCH } from "@/lib/styles.ts";
 import type { AnswerData, WeatherItem } from "@/lib/types.ts";
 import { useCapExpand } from "@/lib/useCapExpand.ts";
 import { weekdayKey } from "@/lib/weekdays.ts";

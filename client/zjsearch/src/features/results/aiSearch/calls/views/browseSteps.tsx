@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Collapse } from "@hezhijie0327/zjdesign";
+import { HOVER_CHIP, READ_PANE } from "@hezhijie0327/zjdesign/styles";
 import {
   AppWindow,
   ArrowUpRight,
@@ -17,7 +18,6 @@ import { BodyRow } from "@/features/results/aiSearch/calls/bodyParts.tsx";
 import type { ToolRowProps } from "@/features/results/aiSearch/calls/types.ts";
 import { ACTION_ICONS, pageLabel } from "@/features/results/aiSearch/calls/views/browseParts.tsx";
 import { useCopyToast } from "@/lib/clipboard.ts";
-import { HOVER_CHIP, READ_PANE } from "@/lib/styles.ts";
 
 function stepDocs(d: NonNullable<ToolRowProps["call"]["steps"]>[number]): Array<{
   url: string;

@@ -9,6 +9,7 @@
  */
 
 import { Collapse, Meter, round1 } from "@hezhijie0327/zjdesign";
+import { META_TOGGLE, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import {
   AlertTriangle,
   ChevronDown,
@@ -30,7 +31,7 @@ import { useCopyToast } from "@/lib/clipboard.ts";
 import { downloadResults } from "@/lib/exporters.ts";
 import { useT } from "@/lib/i18n.ts";
 import { isModifiedClick } from "@/lib/link.ts";
-import { META_TOGGLE, PILL, SCROLLBAR_NONE } from "@/lib/styles.ts";
+import { PILL } from "@/lib/styles.ts";
 import { flashToast } from "@/lib/toast.ts";
 import type { ResultItem, SearchPageData } from "@/lib/types.ts";
 

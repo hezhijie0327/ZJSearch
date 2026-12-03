@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Card, EmptyState, SectionLabel } from "@hezhijie0327/zjdesign";
+import {
+  CHIP_OUTLINE,
+  CHIP_OUTLINE_ACTIVE,
+  CHIP_OUTLINE_IDLE,
+  SEGMENT_TOUCH_ACTIVE,
+  SEGMENT_TOUCH_IDLE,
+} from "@hezhijie0327/zjdesign/styles";
 import { Check, FileText, Pencil, Plus, Presentation, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
@@ -13,14 +20,7 @@ import {
 } from "@/features/results/aiSearch/reportTemplates.ts";
 import { useT } from "@/lib/i18n.ts";
 import { deleteTemplate, listTemplates, saveTemplate } from "@/lib/kb/templates.ts";
-import {
-  CHIP_OUTLINE,
-  CHIP_OUTLINE_ACTIVE,
-  CHIP_OUTLINE_IDLE,
-  SEGMENT_TOUCH_ACTIVE,
-  SEGMENT_TOUCH_IDLE,
-  SEGMENT_TOUCH_SM,
-} from "@/lib/styles.ts";
+import { SEGMENT_TOUCH_SM } from "@/lib/styles.ts";
 
 interface EditingTemplate {
   id: string | null;

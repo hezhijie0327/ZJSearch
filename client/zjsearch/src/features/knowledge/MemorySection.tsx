@@ -8,13 +8,13 @@
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
 import { Card, EmptyState, formatDate } from "@hezhijie0327/zjdesign";
+import { CHIP_BTN } from "@hezhijie0327/zjdesign/styles";
 import { Check, MemoryStick, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { META_CHIP } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n.ts";
 import type { MemoryRow } from "@/lib/kb/memory.ts";
-import { CHIP_BTN } from "@/lib/styles.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
     directory's empty note and each view's own empty state wear the same

@@ -7,6 +7,7 @@ import "katex/dist/katex.min.css";
 import { ClampReveal, Collapse } from "@hezhijie0327/zjdesign";
 import { holdBackTail } from "@hezhijie0327/zjdesign/markdown";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
+import { CHIP_ACCENT, META_TOGGLE } from "@hezhijie0327/zjdesign/styles";
 import { ArrowUp, Brain, ChevronDown, Copy, FileText, RefreshCw, Search, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AiRunFooter } from "@/features/aiAnswer/AiRunFooter.tsx";
@@ -22,7 +23,7 @@ import { appendRunEvents } from "@/lib/kb/events.ts";
 import { settleRun, startRun } from "@/lib/kb/projections.ts";
 import { newThreadId, threadUrl } from "@/lib/kb/shared.ts";
 import { useRouter } from "@/lib/router.tsx";
-import { CHIP_ACCENT, META_TOGGLE } from "@/lib/styles.ts";
+
 import type { AiCapability } from "@/lib/types.ts";
 
 /**

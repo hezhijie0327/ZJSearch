@@ -8,10 +8,11 @@
     implemented here, the server can't ship them as factors. */
 
 import { Dropdown, type DropdownOption } from "@hezhijie0327/zjdesign";
+import { ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { ArrowLeftRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n.ts";
-import { ICON_BTN } from "@/lib/styles.ts";
+
 import type { LegacyAnswerData, UnitEntry } from "@/lib/types.ts";
 
 type UnitConversionData = Extract<LegacyAnswerData, { kind: "unit_conversion" }>;

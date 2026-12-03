@@ -3,9 +3,9 @@
 /** Keyboard shortcuts help dialog (opened with "?"). */
 
 import { Kbd, Modal } from "@hezhijie0327/zjdesign";
+import { ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { Lightbulb, X } from "lucide-react";
 import { type Translate, useT } from "@/lib/i18n.ts";
-import { ICON_BTN } from "@/lib/styles.ts";
 import { useHotkeyHint } from "@/lib/useHotkeyHint.ts";
 
 // the fullwidth question mark a CJK IME emits (hotkeys.ts accepts both

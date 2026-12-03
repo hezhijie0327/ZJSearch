@@ -1,5 +1,6 @@
 import { Card, SectionLabel } from "@hezhijie0327/zjdesign";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
+import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, READ_PANE } from "@hezhijie0327/zjdesign/styles";
 import { Check, ChevronLeft, Copy, ExternalLink, MessageCircleQuestion, Printer } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AiRunFooter, type AiUsage } from "@/features/aiAnswer/AiRunFooter.tsx";
@@ -13,7 +14,6 @@ import { buildAnswerMarkdown, buildDeckMarkdown, buildReportMarkdown } from "@/l
 import { useT } from "@/lib/i18n.ts";
 import type { OverviewUsage } from "@/lib/kb/projections.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
-import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, READ_PANE } from "@/lib/styles.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
     directory's empty note and each view's own empty state wear the same

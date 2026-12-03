@@ -36,7 +36,7 @@
 import { useDeckPlayer } from "@hezhijie0327/zjdesign/deck";
 import { holdBackTail } from "@hezhijie0327/zjdesign/markdown";
 import { type PrintSource, printDocument } from "@hezhijie0327/zjdesign/print";
-import { cn } from "@hezhijie0327/zjdesign/styles";
+import { cn, ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Printer, StickyNote } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -46,7 +46,7 @@ import { MarkdownAnswer } from "@/features/aiAnswer/MarkdownAnswer.tsx";
 import { MermaidBlock } from "@/features/aiAnswer/markdownComponents.tsx";
 import { applyLocalCiteNumbers, buildCitationMap, citedSourceRows, citeToLinks } from "@/lib/citations.ts";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP_TOUCH, ICON_BTN, META_ROW } from "@/lib/styles.ts";
+import { CHIP_TOUCH, META_ROW } from "@/lib/styles.ts";
 
 interface DeckViewOutline {
   title: string;

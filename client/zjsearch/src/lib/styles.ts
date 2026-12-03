@@ -1,62 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 /**
- * Shared utility-class fragments for the result area's recurring visual
- * patterns.  Keeping the long Tailwind strings here means a tweak to the
- * swipe/scroll language updates every row at once.
- *
- * Family-identical fragments (ICON_BTN / META_TOGGLE / TAPE / READ_PANE)
- * ship from @hezhijie0327/zjdesign and are re-exported here; everything
- * else is zjsearch-specific (the 24px touch chip tier, the 13px control
- * tier, the results-area vocabulary).
+ * ZJSearch-specific utility-class fragments. The family-identical
+ * fragments (ICON_BTN / READ_PANE / the CHIP_* tiers / TILE_BADGE / …)
+ * ship from @hezhijie0327/zjdesign/styles — import them from the package,
+ * never from here. Everything in this file is the results-area vocabulary
+ * the package does not carry (the 24px touch chip tier, the 13px control
+ * tier, the swipe/scroll rows, the cite chips).
  */
 
-export {
-  BODY_CELL,
-  CARD,
-  CHIP_ACCENT,
-  CHIP_ACCENT_SOFT,
-  CHIP_ACCENT_SOFT_SM,
-  CHIP_BTN,
-  CHIP_DANGER,
-  CHIP_DANGER_SM,
-  CHIP_GHOST,
-  CHIP_OUTLINE,
-  CHIP_OUTLINE_ACTIVE,
-  CHIP_OUTLINE_IDLE,
-  CHIP_OUTLINE_SM,
-  CHIP_OUTLINE_SM_ACTIVE,
-  CHIP_OUTLINE_SM_IDLE,
-  CHIP_SOLID,
-  CHIP_SOLID_SM,
-  DIVIDE_LIST,
-  HOVER_CHIP,
-  ICON_BTN,
-  LIST_ROW,
-  META_TOGGLE,
-  MODAL_PANEL,
-  MODAL_SCRIM,
-  READ_PANE,
-  SEGMENT_TOUCH,
-  SEGMENT_TOUCH_ACTIVE,
-  SEGMENT_TOUCH_IDLE,
-  TAPE,
-  TILE_BADGE,
-} from "@hezhijie0327/zjdesign/styles";
-
-/** Hidden-scrollbar tail for horizontally swipeable rows (mobile-style). */
-import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
-
-export { SCROLLBAR_NONE };
-
-/** Responsive variant: the hidden-scrollbar swipe behaviour kicks in from
-    `sm:` up (below it the row wraps) — category/filter tab rows. */
+/** Responsive variant of the package SCROLLBAR_NONE: the hidden-scrollbar
+    swipe behaviour kicks in from `sm:` up (below it the row wraps) —
+    category/filter tab rows. */
 export const SCROLLBAR_NONE_SM = "sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden";
 
 /** Multi-part meta row that swipes horizontally on overflow (same hidden
     scrollbar, children never shrink).  Callers add their own gap and text
     size (e.g. gap-x-3 text-xs text-ink-3). */
-export const META_ROW = `flex items-center overflow-x-auto whitespace-nowrap ${SCROLLBAR_NONE} [&>*]:shrink-0`;
+export const META_ROW = `flex items-center overflow-x-auto whitespace-nowrap [&>*]:shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`;
 
 /** Tiny meta chip (engine pills, mono tokens, tag pills): callers add their
     own text colour / font / hover on top of the shape.  min-h-6 keeps every
@@ -85,12 +46,9 @@ export const CODE_CHIP = "rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs t
     width — no container queries needed. */
 export const CATEGORY_GRID = "grid grid-cols-[repeat(auto-fill,minmax(8.25rem,1fr))] gap-x-2 gap-y-1";
 
-/** Segmented-control language (preference tabs, info tabs, stock range
-    picker): one shape, two states — selected fills accent-strong. */
-
 /** Compact segmented control (in-row choice groups: preferences POST/GET,
-    theme-style picker, stock range pills): SEGMENT_TOUCH at the 13px control tier
-    with a tighter pad — pair with SEGMENT_TOUCH_ACTIVE / SEGMENT_TOUCH_IDLE. */
+    theme-style picker, stock range pills): SEGMENT_TOUCH at the 13px control
+    tier with a tighter pad — pair with SEGMENT_TOUCH_ACTIVE / SEGMENT_TOUCH_IDLE. */
 export const SEGMENT_TOUCH_SM =
   "flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] transition-colors";
 
@@ -116,35 +74,6 @@ export const DISABLED = "disabled:pointer-events-none disabled:opacity-40";
     lifts the strip level again. */
 export const ACTION_STRIP =
   "paper-strip inline-flex items-center gap-1.5 text-sm font-medium text-ink transition-all hover:-translate-y-0.5 hover:rotate-0 active:translate-y-0";
-
-/** Hover-revealed corner chips over a pane/card (copy, external-open): a
-    28px chip that appears on the group's hover AND focus (keyboard users
-    tab to it -- without focus-within the control stays invisible). */
-
-/** Auxiliary circular ghost button, 28px with 14px icons -- the compact
-    action tier for in-card rows (answer actions, row stars/trash, memory
-    edit); the 36px ICON_BTN stays the chrome-level tier. */
-
-/** Outlined chip on the 13px control tier (choice chips, filter pills):
-    one shape, two states -- pair the shape with CHIP_OUTLINE_IDLE or
-    CHIP_OUTLINE_ACTIVE (the selected language per the design contract:
-    border-accent-strong + bg-accent-soft + font-medium + text-accent). */
-
-/** Borderless ghost pill on the same tier: the quiet half of a pill pair
-    (cancel/dismiss beside a primary pill). */
-
-/** Accent action chip on the 13px control tier (in-flow continue /
-    regenerate-style actions): the soft accent fill with a hairline ring. */
-
-/** The destructive confirm pill (the delete confirm's one send button):
-    the solid-danger sibling of CHIP_SOLID. */
-
-/** Soft accent action pill without the ring (empty-state actions, card
-    download chips); hover deepens to the accent-strong fill. */
-
-/** Corner badge over media (duration / filesize): the 12px meta floor on a
-    fixed-dark scrim, readable over any thumbnail in every palette.  Numerals
-    are tabular so durations/sizes align across a grid. */
 
 /** Reliability column colour: green >=90, ink >=80, amber >=50, red below,
     muted when unknown — shared by the stats page and the engine tables. */

@@ -8,10 +8,11 @@
     down, international markets read the opposite. */
 
 import { makeChartScale, RangeLine, SegmentLine } from "@hezhijie0327/zjdesign";
+import { SEGMENT_TOUCH_ACTIVE } from "@hezhijie0327/zjdesign/styles";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { useContext, useState } from "react";
 import { I18nContext, useT } from "@/lib/i18n.ts";
-import { SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_SM } from "@/lib/styles.ts";
+import { SEGMENT_TOUCH_SM } from "@/lib/styles.ts";
 import type { AnswerData, StockAnswerPayload, StockSeries } from "@/lib/types.ts";
 
 type RangeKey = "1D" | "5D" | "1M" | "YTD" | "1Y" | "5Y" | "MAX";

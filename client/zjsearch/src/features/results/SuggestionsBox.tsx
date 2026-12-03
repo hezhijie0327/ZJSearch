@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { animateScroll } from "@hezhijie0327/zjdesign/hooks";
+import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n.ts";
-import { DISABLED, PILL, SCROLLBAR_NONE } from "@/lib/styles.ts";
+import { DISABLED, PILL } from "@/lib/styles.ts";
 import type { SearchPageData } from "@/lib/types.ts";
 
 export function SuggestionsBox({ data, onSearch }: { data: SearchPageData; onSearch: (q: string) => void }) {

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { EmptyState } from "@hezhijie0327/zjdesign";
+import { CHIP_ACCENT_SOFT } from "@hezhijie0327/zjdesign/styles";
 import { ChevronLeft, Info, RefreshCw, Search, SearchX } from "lucide-react";
 import { useT } from "@/lib/i18n.ts";
-import { ACTION_STRIP, CHIP_ACCENT_SOFT } from "@/lib/styles.ts";
+import { ACTION_STRIP } from "@/lib/styles.ts";
 import type { SearchPageData } from "@/lib/types.ts";
 
 export function NoResults({

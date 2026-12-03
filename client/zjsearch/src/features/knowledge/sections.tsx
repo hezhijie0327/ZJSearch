@@ -10,6 +10,7 @@
 import { Card, EmptyState, formatDate, SectionLabel } from "@hezhijie0327/zjdesign";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
+import { CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, CHIP_SOLID } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import { Check, FileDown, FileText, Globe, Search, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -21,11 +22,11 @@ import { useT } from "@/lib/i18n.ts";
 import type { ThreadSummary } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 import { newTabLinkProps } from "@/lib/link.ts";
+
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
     directory's empty note and each view's own empty state wear the same
     icon -- one map, so they cannot drift apart again (the Layers-era
     empties once disagreed with every tab they lived under). */
-import { CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, CHIP_SOLID } from "@/lib/styles.ts";
 
 function RenameForm({
   initial,

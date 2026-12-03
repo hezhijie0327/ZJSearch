@@ -11,6 +11,7 @@
     the run's ``browser`` wire events; the bytes never persist. */
 
 import { useDialogFocus } from "@hezhijie0327/zjdesign/hooks";
+import { ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { ArrowLeft, ArrowRight, Check, ExternalLink, Keyboard, Minimize2, RotateCcw } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -26,7 +27,6 @@ import {
 import type { AiSearchRun } from "@/features/results/aiSearch/runModel.ts";
 import { postBrowserInput } from "@/lib/browserInput.ts";
 import { useT } from "@/lib/i18n.ts";
-import { ICON_BTN } from "@/lib/styles.ts";
 
 type MirrorView = NonNullable<AiSearchRun["browser"]>;
 

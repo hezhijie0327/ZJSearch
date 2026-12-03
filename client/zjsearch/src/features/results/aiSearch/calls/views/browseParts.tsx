@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { HOVER_CHIP, READ_PANE } from "@hezhijie0327/zjdesign/styles";
 import {
   ArrowUpDown,
   ArrowUpRight,
@@ -27,7 +28,6 @@ import {
 } from "lucide-react";
 import type { ToolRowProps } from "@/features/results/aiSearch/calls/types.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
-import { HOVER_CHIP, READ_PANE } from "@/lib/styles.ts";
 
 /** Compact label for a read row: host + trimmed path -- the url is
     what identifies the read (two pages on one site must look different);

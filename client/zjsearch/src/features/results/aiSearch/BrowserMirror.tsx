@@ -10,6 +10,7 @@
     behind a rail card would stall the run silently.  The frames ride
     the run's ``browser`` wire events; the bytes never persist. */
 
+import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { Check, Maximize2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -26,7 +27,6 @@ import { RailHeader } from "@/features/results/aiSearch/rail/RailSection.tsx";
 import { postBrowserInput } from "@/lib/browserInput.ts";
 import { useT } from "@/lib/i18n.ts";
 import { hostnameOf } from "@/lib/link.ts";
-import { SCROLLBAR_NONE } from "@/lib/styles.ts";
 
 // The session viewport's LAUNCH dimensions (engine WINDOW) ride the ai
 // capability at boot (browserInput.sessionViewport) -- the fallback for

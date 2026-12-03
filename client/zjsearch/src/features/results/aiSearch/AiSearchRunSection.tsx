@@ -7,6 +7,14 @@ import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
 import {
+  CHIP_ACCENT,
+  CHIP_BTN,
+  CHIP_OUTLINE,
+  CHIP_OUTLINE_ACTIVE,
+  CHIP_OUTLINE_IDLE,
+  META_TOGGLE,
+} from "@hezhijie0327/zjdesign/styles";
+import {
   Brain,
   ChevronDown,
   CircleStop,
@@ -69,14 +77,6 @@ import {
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { buildAnswerMarkdown, buildReportMarkdown } from "@/lib/exporters.ts";
 import { useT } from "@/lib/i18n.ts";
-import {
-  CHIP_ACCENT,
-  CHIP_BTN,
-  CHIP_OUTLINE,
-  CHIP_OUTLINE_ACTIVE,
-  CHIP_OUTLINE_IDLE,
-  META_TOGGLE,
-} from "@/lib/styles.ts";
 
 const RUN_TITLE_PREVIEW_PX = 113;
 

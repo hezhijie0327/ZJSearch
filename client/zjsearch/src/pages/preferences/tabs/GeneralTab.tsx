@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE } from "@hezhijie0327/zjdesign/styles";
 import {
   ArrowLeftRight,
   Book,
@@ -15,7 +16,7 @@ import {
 import { Fragment } from "react";
 import { categoryLabel } from "@/lib/categories.ts";
 import { languageOptions, useT } from "@/lib/i18n.ts";
-import { CATEGORY_GRID, SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE, SEGMENT_TOUCH_SM } from "@/lib/styles.ts";
+import { CATEGORY_GRID, SEGMENT_TOUCH_SM } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import { Card, CategoryTab, SectionLabel, Select, SettingRow, Switch } from "@/pages/preferences/parts.tsx";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";

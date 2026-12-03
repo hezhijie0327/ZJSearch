@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Collapse } from "@hezhijie0327/zjdesign";
-import { cn } from "@hezhijie0327/zjdesign/styles";
+import { cn, META_TOGGLE } from "@hezhijie0327/zjdesign/styles";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/lib/i18n.ts";
-import { CHIP_TOUCH, META_TOGGLE, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
+import { CHIP_TOUCH, MONO_CHIP_TOUCH } from "@/lib/styles.ts";
 import type { AnswerData } from "@/lib/types.ts";
 
 /** Translation engines stamp the language pair into their answer URLs in

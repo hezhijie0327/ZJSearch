@@ -4,6 +4,7 @@ import { InstallAppButton, LanguageToggle, ProgressBar, ThemeToggle } from "@hez
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { cookieThemeStorage } from "@hezhijie0327/zjdesign/hooks";
 import { Footer as PackageFooter } from "@hezhijie0327/zjdesign/layout";
+import { ICON_BTN, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { LibraryBig, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
@@ -13,7 +14,7 @@ import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { fetchText } from "@/lib/http.ts";
 import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } from "@/lib/i18n.ts";
 import { useRouter } from "@/lib/router.tsx";
-import { ICON_BTN, SCROLLBAR_NONE } from "@/lib/styles.ts";
+
 import { flashToast } from "@/lib/toast.ts";
 import type { GlobalData } from "@/lib/types.ts";
 
