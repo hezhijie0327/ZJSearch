@@ -3,7 +3,7 @@
 import { NotFound } from "@hezhijie0327/zjdesign";
 import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
-import { MessageCircleQuestion, Zap } from "lucide-react";
+import { FastForward, MessageCircleQuestion } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { BootRunBody } from "@/components/BootGhosts.tsx";
 import { HelpModal } from "@/components/HelpModal.tsx";
@@ -392,7 +392,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
                             title={t("ai_steer_send")}
                             type="button"
                           >
-                            <Zap aria-hidden="true" className="size-4" />
+                            <FastForward aria-hidden="true" className="size-4" />
                           </button>
                         ) : null}
                         <SubmitCircle
