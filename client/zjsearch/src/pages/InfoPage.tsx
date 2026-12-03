@@ -110,26 +110,34 @@ function LicenseText({ url }: { url: string }) {
   );
 }
 
-/** The theme's and the engine's licenses, full text side by side. */
+/** The theme's and the engine's licenses, full text side by side.  The
+    standalone info tab wears its own h1; the preferences About tab embeds
+    the bare content under its section heading. */
+export function LicenseContent() {
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="text-[13px] font-medium text-ink-2">
+          ZJSearch <span className="font-normal text-ink-3">· Apache-2.0 with Commons Clause v1.0</span>
+        </p>
+        <LicenseText url="/static/themes/zjsearch/LICENSE.txt" />
+      </div>
+      <div>
+        <p className="text-[13px] font-medium text-ink-2">
+          SearXNG <span className="font-normal text-ink-3">· AGPL-3.0-or-later</span>
+        </p>
+        <LicenseText url="/static/themes/zjsearch/LICENSE-SearXNG.txt" />
+      </div>
+    </div>
+  );
+}
+
 function LicensePage() {
   const t = useT();
   return (
     <article className="prose-basic animate-fade-up" dir="auto">
       <h1>{t("license")}</h1>
-      <div className="space-y-4">
-        <div>
-          <p className="text-[13px] font-medium text-ink-2">
-            ZJSearch <span className="font-normal text-ink-3">· Apache-2.0 with Commons Clause v1.0</span>
-          </p>
-          <LicenseText url="/static/themes/zjsearch/LICENSE.txt" />
-        </div>
-        <div>
-          <p className="text-[13px] font-medium text-ink-2">
-            SearXNG <span className="font-normal text-ink-3">· AGPL-3.0-or-later</span>
-          </p>
-          <LicenseText url="/static/themes/zjsearch/LICENSE-SearXNG.txt" />
-        </div>
-      </div>
+      <LicenseContent />
     </article>
   );
 }
@@ -342,7 +350,7 @@ export function InfoPage({
               <button
                 aria-controls={panelId}
                 aria-selected={isActive}
-                className={`${SEGMENT_TOUCH} flex-1 ${isActive ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
+                className={`${SEGMENT_TOUCH} flex-1 whitespace-nowrap ${isActive ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
                 id={`info-tab-${entry.pagename}`}
                 key={entry.kind === "server" ? `${entry.locale}/${entry.pagename}` : entry.pagename}
                 onClick={() => {
