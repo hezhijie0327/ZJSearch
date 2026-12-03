@@ -4,9 +4,13 @@ import { createRoot } from "react-dom/client";
 import { App } from "@/app.tsx";
 import { configureEmbeddings } from "@/lib/embed.ts";
 import "@/lib/kb/debug.ts";
+import { configureAiHost, configureFaviconToken } from "@hezhijie0327/zjdesign/ai";
 import { configureBrowserInput } from "@/lib/browserInput.ts";
 import { configureDecision } from "@/lib/decision.ts";
-import { configureEmbeddingDimensions, configureKnowledge } from "@/lib/kb/shared.ts";
+import { appendRunEvents } from "@/lib/kb/events.ts";
+import type { RunSnapshot } from "@/lib/kb/projections.ts";
+import { settleRun, startRun } from "@/lib/kb/projections.ts";
+import { aiTokenValue, configureEmbeddingDimensions, configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractPageData, parseBootData, parseClientSettings, parseEmbeddedPageData } from "@/lib/pageData.ts";
 import { configurePgEmbedModel } from "@/lib/pglite.ts";
 import { configureRerank } from "@/lib/rerank.ts";
@@ -125,6 +129,17 @@ async function bootstrap(): Promise<void> {
   const settings = parseClientSettings();
   createRoot(container).render(<App initialData={initialData} settings={settings} />);
 }
+
+// The AI overview's persistence rides the host seam: the kb store is the
+// app's, the container is the package's.
+configureAiHost({
+  appendRunEvents,
+  startRun,
+  settleRun: (threadId, run) => {
+    settleRun(threadId, run as unknown as RunSnapshot);
+  },
+});
+configureFaviconToken(aiTokenValue);
 
 void bootstrap();
 

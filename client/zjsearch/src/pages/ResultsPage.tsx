@@ -66,7 +66,7 @@ const EMPTY_META: AiSourceMeta[] = [];
 export function ResultsPage({ data }: { data: SearchPageData }) {
   const t = useT();
   const copyToast = useCopyToast();
-  const { search, loading, error, href } = useRouter();
+  const { navigate, search, loading, error, href } = useRouter();
   const hasPlugin = useHasPlugin();
   const infiniteScroll = hasPlugin("infiniteScroll");
 
@@ -1093,7 +1093,13 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                 <Corrections data={data} onSearch={submitQuery} />
                 <div className={`mt-3 space-y-3 ${overview.open ? "pt-3" : ""}`}>
                   {overview.open ? (
-                    <OverviewCard onCite={jumpToAiSource} q={data.q} sourceMeta={aiMeta} state={overview} />
+                    <OverviewCard
+                      host={{ navigate, search }}
+                      onCite={jumpToAiSource}
+                      q={data.q}
+                      sourceMeta={aiMeta}
+                      state={overview}
+                    />
                   ) : null}
                   {calc ? <CalculatorAnswer calc={calc} /> : null}
                   <Answers answers={data.answers} query={data.q} />
