@@ -119,7 +119,7 @@ export function BrowserMirrorSection({ view, sessions }: { view: MirrorView; ses
           ) : null
         }
       />
-      <div className="mt-3 overflow-hidden rounded-xl border border-line bg-ink/5">
+      <div className="mt-3 overflow-hidden rounded-xl border border-line bg-surface-2/40 shadow-card">
         {entries.length > 0 ? (
           // the session tabs: ALWAYS at least the lead's own tab (a browser
           // never hides its only tab -- and the page title lives on the

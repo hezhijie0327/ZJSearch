@@ -365,7 +365,7 @@ export function BrowserLightbox({
         </div>
         {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the takeover stage -- clicks forward as viewport coordinates (LEAD ONLY); keyboard users type via the bar or direct typing */}
         <div
-          className={`flex min-h-0 items-start justify-center overflow-hidden rounded-xl border border-line bg-ink/5 landscape:flex-1 landscape:items-center ${isLead ? "cursor-crosshair" : ""}`}
+          className={`flex min-h-0 items-start justify-center overflow-hidden rounded-xl border border-line bg-surface-2/60 landscape:flex-1 landscape:items-center ${isLead ? "cursor-crosshair" : ""}`}
           onClick={(event) => {
             if (!isLead) {
               return;
