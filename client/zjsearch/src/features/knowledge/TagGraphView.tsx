@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { EmptyState, formatDate } from "@hezhijie0327/zjdesign";
+import { EmptyState, formatDate, SearchBox } from "@hezhijie0327/zjdesign";
 import { CHIP_BTN } from "@hezhijie0327/zjdesign/styles";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PanelSearch } from "@/features/knowledge/PanelSearch.tsx";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n.ts";
 import { itemsByTag } from "@/lib/kb/listings.ts";
@@ -672,9 +671,10 @@ export function TagGraphView({
 
   return (
     <div className="relative">
-      <PanelSearch
-        ariaLabel={t("knowledge_graph_search")}
+      <SearchBox
+        label={t("knowledge_graph_search")}
         onChange={(value) => setSearch(value)}
+        variant="panel"
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.stopPropagation();

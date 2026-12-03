@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { CompactPager, Dropdown, toast } from "@hezhijie0327/zjdesign";
+import { CompactPager, Dropdown, SearchBox, toast } from "@hezhijie0327/zjdesign";
 import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import {
   CHIP_DANGER,
@@ -20,7 +20,6 @@ import { Shell } from "@/components/Shell.tsx";
 import { AdminView } from "@/features/knowledge/AdminView.tsx";
 import { InspectorView } from "@/features/knowledge/InspectorView.tsx";
 import { MemorySection } from "@/features/knowledge/MemorySection.tsx";
-import { PanelSearch } from "@/features/knowledge/PanelSearch.tsx";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
 import { KindItemRows, SearchResults, ThreadRows } from "@/features/knowledge/sections.tsx";
 import { TagGraphView } from "@/features/knowledge/TagGraphView.tsx";
@@ -583,14 +582,15 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
 
             {/* ── search ── */}
             {contentTab ? (
-              <PanelSearch
-                ariaLabel={t("knowledge_search_placeholder")}
+              <SearchBox
                 className="mt-3"
                 clearLabel={t("clear")}
+                label={t("knowledge_search_placeholder")}
                 onChange={(value) => setQuery(value)}
                 onClear={() => setQuery("")}
                 placeholder={kind === "templates" ? t("knowledge_search_templates") : t("knowledge_search_placeholder")}
                 value={query}
+                variant="panel"
               />
             ) : null}
 

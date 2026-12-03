@@ -3,6 +3,7 @@
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
+import { NumberPager } from "@hezhijie0327/zjdesign";
 import { BackToTop } from "@hezhijie0327/zjdesign/layout";
 import { ALERT_DANGER, cn } from "@hezhijie0327/zjdesign/styles";
 import { ChevronDown, Zap } from "lucide-react";
@@ -32,7 +33,6 @@ import { Corrections, NoResults } from "@/features/results/EmptyStates.tsx";
 import { InfiniteScrollSentinel } from "@/features/results/InfiniteScroll.tsx";
 import { Infobox } from "@/features/results/Infobox.tsx";
 import { detectResultsLayout } from "@/features/results/layout.ts";
-import { Pagination } from "@/features/results/Pagination.tsx";
 import { ResultsView } from "@/features/results/ResultsView.tsx";
 import { Sidebar } from "@/features/results/Sidebar.tsx";
 import { SuggestionsBox } from "@/features/results/SuggestionsBox.tsx";
@@ -1114,7 +1114,13 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                 ) : allResults.length > 0 ? (
                   // a zero-result page is final — the NoResults state above
                   // owns it (its later-page variant carries the prev action)
-                  <Pagination onPage={onPage} pageno={data.pageno} paging={data.paging} />
+                  <NumberPager
+                    className="mt-6 pb-4"
+                    hasNext={data.paging}
+                    labels={{ nav: t("pagination"), next: t("next_page"), prev: t("previous_page") }}
+                    onPage={onPage}
+                    page={data.pageno}
+                  />
                 ) : null}
               </>
             )}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { useEffect, useRef } from "react";
+import { useInView } from "@hezhijie0327/zjdesign/hooks";
+import { useEffect } from "react";
 import { useT } from "@/lib/i18n.ts";
 
 export function InfiniteScrollSentinel({
@@ -12,26 +13,13 @@ export function InfiniteScrollSentinel({
   error: boolean;
   loading: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const { inView, ref } = useInView<HTMLDivElement>({ rootMargin: "320px" });
   const t = useT();
   useEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
+    if (inView) {
+      onNext();
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          onNext();
-        }
-      },
-      { rootMargin: "320px" },
-    );
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-    };
-  }, [onNext]);
+  }, [inView, onNext]);
 
   if (error) {
     return <p className="py-4 text-center text-sm text-danger">{t("error_loading_next_page")}</p>;
