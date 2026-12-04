@@ -314,10 +314,23 @@ class AnthropicSdk:
         output = {"format": {"type": "json_schema", "schema": schema}}
         if isinstance(user_output, dict):
             output = {**user_output, **output}
+        # the SAME cache anchors the pump uses (system + tail) -- the gate
+        # prompts are byte-stable per gate+schema, so the recurring ones
+        # (the judge systems, the extractor's fat schemas) re-read at
+        # 0.1x; below the model's minimum cacheable length the markers
+        # are simply inert
+        system_text = system_of(messages)
+        system: t.Any = system_text or None
+        gate_msgs = _messages(messages, False)
+        ttl = caching.anthropic_cache_ttl(self.cfg)
+        if caching.anthropic_cache_on(self.cfg):
+            if system_text:
+                system = caching.anthropic_cache_system(system_text, ttl)
+            caching.anthropic_cache_tail(gate_msgs, ttl)
         response = await client.messages.create(
             model=str(self.cfg.get("model")),
-            system=system_of(messages) or None,
-            messages=_messages(messages, False),
+            system=system,
+            messages=gate_msgs,
             output_config=output,
             timeout=clients.sdk_timeout(),
             extra_headers=extra_headers(self.cfg),

@@ -554,7 +554,10 @@ class OpenaiSdk:
                 text={"format": text_format},
                 timeout=clients.sdk_timeout(),
                 extra_headers=extra_headers(cfg),
-                extra_body=extra_body(cfg),
+                # the gates ride the SAME cache body as the pumps (the
+                # routing key) -- the gate prompts are byte-stable per
+                # gate+schema, the prefix cache applies to them too
+                extra_body=caching.cache_body(cfg),
                 **caching.model_kwargs(params(cfg), RESPONSES_KIND),
             )
             if getattr(response, "usage", None) is not None:
@@ -579,7 +582,7 @@ class OpenaiSdk:
             response_format=response_format,
             timeout=clients.sdk_timeout(),
             extra_headers=extra_headers(cfg),
-            extra_body=extra_body(cfg),
+            extra_body=caching.cache_body(cfg),
             **gate_kwargs,
         )
         if getattr(response, "usage", None) is not None:
@@ -693,8 +696,14 @@ class OpenaiSdk:
                 usage_meta[key] = int(_decisions_field(usage_raw, key) or 0)
         if self.account is not None:
             # the family records its own spend (the account is the run's
-            # ledger): one successful forward pass, input-only
-            self.account.record("decision", tokens=usage_meta.get("input_tokens") or 0)
+            # ledger): one successful forward pass, input AND output (the
+            # answers are generated tokens too -- the cost review reads
+            # both)
+            self.account.record(
+                "decision",
+                tokens=usage_meta.get("input_tokens") or 0,
+                output=usage_meta.get("output_tokens") or 0,
+            )
         return {
             "answers": answers,
             "usage": usage_meta,

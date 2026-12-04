@@ -4,7 +4,14 @@
 The ``params`` block passes through under its SDK names (no translation),
 and the prompt-cache design rides here -- OpenAI's ``prompt_cache_key``
 routing bucket and the Anthropic ``cache_control`` breakpoints.  The
-dialect modules apply these before issuing their requests.
+doctrine is UNIFORM across every completion surface: the chat pumps AND
+the structured-output gates (``jsongate``'s ``json_completion``) apply
+the same markers -- the gate prompts are byte-stable per gate+schema, so
+the prefix cache applies to them exactly like the loop turns (below the
+provider's minimum cacheable length a marker is simply inert).  The
+implicit-cache families need no wire marker: Gemini (2.5+) and DashScope
+qwen cache prefixes automatically and report hits through their usage
+objects -- the ONLY lever their APIs expose.
 """
 
 import typing as t
