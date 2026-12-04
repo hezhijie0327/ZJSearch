@@ -11,7 +11,11 @@ the prefix cache applies to them exactly like the loop turns (below the
 provider's minimum cacheable length a marker is simply inert).  The
 implicit-cache families need no wire marker: Gemini (2.5+) and DashScope
 qwen cache prefixes automatically and report hits through their usage
-objects -- the ONLY lever their APIs expose.
+objects.  Gemini's explicit path (the ``caches`` API plus
+``config.cached_content``) is DELIBERATELY UNUSED (the owner's call,
+2026-12: only the newest model generations support it and it bills
+hourly storage) -- implicit caching covers the byte-stable prefixes at
+no extra cost.
 """
 
 import typing as t
