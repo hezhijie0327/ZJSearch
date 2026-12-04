@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0 */
 
-/* Element defaults plus .highlight — the query-highlight span the server-side
-   highlighter injects into result markup, global because any text renderer
-   can receive it. */
+/* Element defaults plus the text-emphasis marks: .highlight — the query
+   span the server-side highlighter injects into result markup — and the
+   markdown <mark> fallback, global because any text renderer can receive
+   them. */
 
 @layer base {
   html {
@@ -65,33 +66,41 @@
 }
 
 @layer components {
-  /* query highlight spans inserted by the server side highlighter */
-  .highlight {
-    background: var(--highlight-bg);
+  /* The text-emphasis marks: the server-side query highlighter's spans AND
+      the ==mark== fallback below carry the family marker-strip emphasis
+      (DESIGN.md §5.1/§7) — the torn strip sweeps the lower half, ink text.
+      Geometry mirrors @utility mark-highlight (zjdesign paper.css) — a
+      selector cannot apply a utility — sharing its --torn-strip-clip var.
+      The inline-block box wraps as a unit (a mark never splits across
+      lines); isolation keeps the z-index:-1 strip inside the element's own
+      stacking context, above the card ground. */
+  .highlight,
+  mark {
+    position: relative;
+    display: inline-block;
+    isolation: isolate;
     color: var(--ink);
-    border-radius: 3px;
-    padding: 0 1px;
-    box-decoration-break: clone;
+    padding: 0 0.1em;
+  }
+
+  .highlight::before,
+  mark::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0.45em -0.25em 0.08em;
+    background: var(--accent-soft);
+    clip-path: var(--torn-strip-clip);
+    transform: rotate(-0.5deg);
   }
 
   /* "selected by the AI" marks around result rows reached through Quick
       Answer citations: the dashed accent frame PERSISTS (an accumulating
       set of the results the AI cited); the locate tint flashes once per
-      jump.  nothing else in the app emits <mark> -- the themed restyle is
-      global on purpose (DESIGN.md §5.1 shared vocabulary). */
+      jump. */
   [data-ai-cited] {
     outline: 2px dashed var(--accent);
     outline-offset: -2px;
-  }
-
-  /* ==highlight== in AI-generated markdown (the Pandoc/Typora mark, the
-      browser default's yellow reads as a browser bug on every palette) */
-  mark {
-    background: color-mix(in oklab, var(--accent) 22%, transparent);
-    color: var(--ink);
-    border-radius: 3px;
-    padding: 0 1px;
-    box-decoration-break: clone;
   }
 
   /* Obsidian-style callouts in AI-generated markdown (remarkCallouts,
