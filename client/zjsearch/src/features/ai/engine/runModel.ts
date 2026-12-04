@@ -593,6 +593,10 @@ export interface AiDecision {
   target?: string;
   answer?: unknown;
   ms?: number;
+  /** the judgment's visual evidence (the evaluate tool's image URLs --
+      shared + per-question): the decisions card renders the thumbnails so
+      a visual verdict shows what was judged */
+  images?: string[];
   /** the wire entry verbatim (structured renderers read purpose-specific
       fields off it -- verdicts/citations/counts) */
   record?: Record<string, unknown>;

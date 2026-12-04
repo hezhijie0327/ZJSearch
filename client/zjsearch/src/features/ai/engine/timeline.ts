@@ -773,6 +773,14 @@ export function applyEvent(
             ? { record_questions: record.record_questions as AiDecision["record_questions"] }
             : {}),
           ms: typeof record.ms === "number" ? record.ms : undefined,
+          ...(Array.isArray(record.images)
+            ? {
+                images: record.images
+                  .map((url) => String(url))
+                  .filter(Boolean)
+                  .slice(0, 8),
+              }
+            : {}),
           record,
         };
       });
