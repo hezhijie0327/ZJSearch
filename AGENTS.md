@@ -1495,6 +1495,22 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   attribute 'get'`: `SEARXNG_SETTINGS_PATH=$PWD/client/zjsearch/
   prod-settings.yml SEARXNG_SECRET=... local/py3-win/Scripts/granian
   --interface wsgi --host 127.0.0.1 --port 8888 searx.webapp:app`.
+  (3b) THE STALE-WORKER TRAP (2026-12, the cache-rate debugging
+  session's costliest hour): killing the granian MAIN process does NOT
+  kill its worker -- the worker is a SEPARATE `Python314\python.exe -c
+  "from multiprocessing.spawn import spawn_main..."` process that
+  KEEPS LISTENING on the port and keeps serving the code it loaded at
+  its own start.  Every `taskkill` of the visible PID, every code
+  change + restart, every "the fix didn't work" conclusion was the OLD
+  worker answering.  Verify code freshness via process COMMAND LINES
+  (`Get-CimInstance Win32_Process -Filter "Name='python.exe'"` -- kill
+  BOTH the `py3-win\Scripts\python.exe` parent AND every
+  `spawn_main` child), or netstat's LISTENING PID before trusting any
+  before/after measurement.  A bare python script driving `searx
+  .webapp` in-process (test_client, waitress) silently exits when
+  SEARXNG_SETTINGS_PATH is missing -- `webapp.init()` sees the default
+  settings' `ultrasecretkey` and `sys.exit(1)`s, the traceback drowned
+  in a piped tail.
   (4) THE SILENT 403 RECIPE: a POST to the AI routes that 403s with
   no app log is almost always the HMAC token gate seeing NO tk --
   `curl -d` with inline Chinese from Git Bash sends mojibake,
