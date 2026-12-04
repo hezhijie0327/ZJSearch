@@ -720,11 +720,13 @@ def _act_multi(args: dict[str, t.Any], session_id: str) -> ActionResult:
                 # too ({index, url, error}): the model already reads them
                 # in the feed, the timeline row must show them as well
                 summary["errors"] = [dict(entry) for entry in result.failed]
-        elif summary["action"] == "read":
+        elif summary["action"] in ("read", "fetch"):
             # the WIRE-ONLY document text (title + body, the standalone
             # read settlement's archive shape) -- the timeline's step row
             # opens the same reading pane a standalone read does; the
-            # model's feed carries the text inline regardless
+            # model's feed carries the text inline regardless.  A fetch
+            # step rides the SAME shape: its document pane opens exactly
+            # like a read step's.
             summary["chars"] = len(str(result.feed))
             if not first.startswith("error:"):
                 summary["text"] = str(result.feed)

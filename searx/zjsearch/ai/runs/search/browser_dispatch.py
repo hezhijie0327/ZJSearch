@@ -210,18 +210,22 @@ class BrowserDispatchMixin:
             if cite:
                 feed += f"\n\n(this page is {cite})"
                 extra["url"] = result.page["url"]
-        elif action == "read" and result.page and result.page["url"]:
+        elif action in ("read", "fetch") and result.page and result.page["url"]:
             # the multi-index read's last section rides last_read (its
             # clean text) -- splitting the multi-section feed at the first
             # blank line archived every PREVIOUS tab's body under this
-            # tab's identity; the plain single read keeps the split
+            # tab's identity; the plain single read keeps the split.  A
+            # fetch rides the SAME channel: the document joins the [n]
+            # registry (source card) + the corpus (the knowledge base's
+            # reading tab) and its clean text rides the settlement's
+            # reading pane -- a fetched pdf is as citable as a read page.
             text = str((result.last_read or {}).get("text") or "") or feed.split("\n\n", 1)[-1]
             cite = yield from self._browser_source(rnd, wire_id, result.page["url"], result.page["title"], True, text)
             gathered = bool(cite)
             if cite:
                 feed = feed.replace("\n\n", f"\n\n({cite})\n\n", 1)
                 extra["url"] = result.page["url"]
-        if cite and action == "read":
+        if cite and action in ("read", "fetch"):
             # the reading pane + the client's document archive ride the
             # settlement only when the page actually JOINED the registry --
             # an error feed as `text` would archive junk under an empty
@@ -230,10 +234,10 @@ class BrowserDispatchMixin:
             clean = f"{result.page['title']}\n\n{text}"
             extra["text"] = clean
             extra["chars"] = len(clean)
-        elif action == "read":
-            # a CAPTURED download's read: the text has no page url (the
-            # origin page is the citable source) -- the reading pane still
-            # renders it, nothing is archived
+        elif action in ("read", "fetch"):
+            # a CAPTURED download's read/fetch: the text has no page url
+            # (the origin page is the citable source) -- the reading pane
+            # still renders it, nothing is archived
             body = feed.split("\n\n", 1)[-1]
             extra["text"] = body
             extra["chars"] = len(body)
