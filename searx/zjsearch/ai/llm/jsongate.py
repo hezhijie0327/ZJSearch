@@ -18,7 +18,6 @@ import typing as t
 
 from searx.network.client import get_loop
 
-from . import accounts
 from .sdk import resolve
 from .streaming import LlmStream
 
@@ -82,12 +81,16 @@ def reason_of(payload: str | None) -> str:
     return text[:240] or "upstream returned an empty stream"
 
 
-def _stream_plain_text(cfg: dict[str, t.Any], messages: list[dict[str, t.Any]]) -> tuple[str, dict[str, t.Any] | None]:
+def _stream_plain_text(
+    cfg: dict[str, t.Any], messages: list[dict[str, t.Any]], ledger: t.Any = None
+) -> tuple[str, dict[str, t.Any] | None]:
     """The plain streaming fallback every dialect already speaks (the
     reasoning-aware shape: the relay keeps the queue alive through a
-    think phase; only content deltas are collected).  The stream's finish
-    meta is the usage account."""
-    stream = LlmStream(cfg, messages, relay_reasoning=True)
+    think phase; only content deltas are collected).  ``ledger`` binds
+    the stream's usage capture -- the finish meta folds into the gates
+    bucket as it passes through :py:class:`llm.streaming.LlmStream`, the
+    same doctrine as the wrapper's completion capture."""
+    stream = LlmStream(cfg, messages, relay_reasoning=True, ledger=ledger)
     text = ""
     usage: dict[str, t.Any] | None = None
     deadline = time.monotonic() + 60.0
@@ -122,12 +125,11 @@ def json_completion(
     """Returns ``(parsed object, usage)`` -- the value is ``None`` when
     every tier missed (callers fail open); the usage is whatever the
     successful attempt (or the fallback) reported.  ``account`` (the
-    run's spend ledger) rides to :py:func:`sdk.resolve` -- the SDK
-    surface folds EVERY resolved completion into the gates bucket at the
-    capture point (a tier whose payload failed the parse already spent
-    its tokens and is recorded too); the plain-streaming fallback below
-    rides the pumps, whose usage bypasses that capture, so THIS module
-    folds it here -- the one recording left at the service level.
+    run's spend ledger) rides INTO THE SURFACES, never a service-side
+    fold: :py:func:`sdk.resolve` binds the wrapper's completion capture
+    (a tier whose payload failed the parse already spent its tokens and
+    is recorded too) and the plain-streaming fallback binds the same
+    ledger onto its stream (``llm.streaming``'s finish fold).
 
     One small structured-object completion (the gates -- clarify, related
     questions, follow-up rewrite): NATIVE structured output per dialect
@@ -171,17 +173,8 @@ def json_completion(
         if value is not None:
             _json_tier_cache[cache_key] = offset
             return value, usage
-    text, usage = _stream_plain_text(cfg, messages)
-    parsed = _parsed(text, schema)
-    if usage:
-        # the fallback rides the pumps, whose usage bypasses the SDK
-        # wrapper's capture -- the one recording left at the service
-        # level; record_spend folds into the run's ledger, the
-        # process-wide SERVER_LEDGER otherwise
-        accounts.record_spend(
-            account, "gates", input=int(usage.get("input") or 0), output=int(usage.get("output") or 0)
-        )
-    return parsed, usage
+    text, usage = _stream_plain_text(cfg, messages, account)
+    return _parsed(text, schema), usage
 
 
 def _parsed(text: str, schema: dict[str, t.Any]) -> dict[str, t.Any] | None:

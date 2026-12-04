@@ -18,12 +18,14 @@ the flask request context.
 THE CAPTURE LIVES AT THE SDK SURFACES (the source, one funnel per
 shape): the :class:`llm.sdk.Sdk` wrapper folds every ``json_completion``
 into ``gates`` and every ``embed`` into ``embedding`` -- all families,
-failed-parse attempts included; the ``decide`` surfaces record
-``decision`` inside themselves (the ledger binds at THEIR factories);
-``rerank`` records at its service dispatch (the one place that covers
-both legs -- the openai leg rides a raw ``client.post`` no surface
-wraps); the chat pumps stay OUT (their usage rides the finish meta into
-the loop's Tally -- a surface-side record would double-count).
+failed-parse attempts included; :class:`llm.streaming.LlmStream` folds a
+bound stream's finish meta the same way (the gates' plain-streaming
+fallback); the ``decide`` surfaces record ``decision`` inside
+themselves (the ledger binds at THEIR factories); ``rerank`` records at
+its service dispatch (the one place that covers both legs -- the openai
+leg rides a raw ``client.post`` no surface wraps); the loop's own
+streams stay OUT (their usage rides the finish meta into the Tally -- a
+surface-side record would double-count).
 
 THE CAPTURE IS ABSOLUTE: every recording site goes through
 :py:func:`record_spend`, which folds into the run's account when the
@@ -38,10 +40,11 @@ import threading
 import typing as t
 
 BUCKETS = ("rerank", "decision", "embedding", "gates")
-"""The model classes one account tracks.  A new class appends here, folds
-in its service (the service parses its wire usage and calls
-:py:meth:`ModelAccount.record`), and shows up in the settle's generic
-bucket merge -- the client's footer tiles read whatever arrives."""
+"""The model classes one account tracks.  A new class appends here and
+folds in at ITS SDK SURFACE (:py:func:`record_spend` -- the capture
+layout is the module docstring's map), then shows up in the settle's
+generic bucket merge -- the client's footer tiles read whatever
+arrives."""
 
 
 class ModelAccount:

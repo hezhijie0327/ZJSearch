@@ -93,8 +93,8 @@ class SettleTail:
         self.lang = lang
         # the run's model-spend ledger (a LIVE object -- the settle reads
         # its buckets after the run's searches have mutated them); the
-        # gates' spend rides INSIDE it (jsongate records at its choke
-        # point), so gates_sum is gone with the list it summed
+        # gates' spend rides INSIDE it (the SDK surfaces fold at their
+        # capture points), so gates_sum is gone with the list it summed
         self.account = account
         # the judgment ledger (the executor's structured verdicts) -- the
         # settle carries it verbatim so the knowledge base's run meta is
@@ -249,9 +249,10 @@ class SettleTail:
         except Exception as exc:  # pylint: disable=broad-except
             logger.warning("zjsearch_ask_search: memory extraction failed: %r", exc)
         # the trailing completions' spend is already in the ledger (the
-        # gates bucket -- jsongate records at its ONE choke point); the
-        # late usage event re-publishes the absolute totals (idempotent --
-        # the client sets it), so the WHOLE flow stays accounted
+        # gates bucket -- the SDK surfaces fold it at the capture
+        # points); the late usage event re-publishes the absolute totals
+        # (idempotent -- the client sets it), so the WHOLE flow stays
+        # accounted
         gates = self.account.spend("gates") if self.account is not None else {}
         if gates.get("calls"):
             yield {"e": "usage", "gates": gates}
