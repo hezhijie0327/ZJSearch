@@ -204,30 +204,34 @@ body {
    itself — speaks one scroll language: a hairline thumb on a transparent
    track.  The raw Windows scrollbar (grey track + arrow buttons) read as
    foreign chrome against the paper ground in the autocomplete list, the
-   AI overview card and the machine-voice panes alike.  Components that
-   opt out keep winning: the explicit [scrollbar-width:none] attribute
-   selector and a ::-webkit-scrollbar { display: none } both beat these
-   element-level rules, so SCROLLBAR_NONE stays absolute. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-}
+   AI overview card and the machine-voice panes alike.  THE BLOCK IS
+   LAYERED base on purpose: Tailwind v4 cascade layers order the sheet
+   (layered < unlayered no matter the specificity), so unlayered here
+   would silently defeat the SCROLLBAR_NONE utilities — the strip opt-out
+   must sit in a later layer to win.  Unlayered display:none rules (a
+   component's own ::-webkit-scrollbar) still beat this block. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
 
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
 
-::-webkit-scrollbar-thumb {
-  background: var(--line);
-  border-radius: 999px;
-}
+  ::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 999px;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--ink-3);
-}
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--ink-3);
+  }
 
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
-  background: transparent;
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }
