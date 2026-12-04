@@ -182,13 +182,21 @@ def config_of(cfg: dict[str, t.Any] | None) -> dict[str, t.Any] | None:
     settings block (read directly -- ``cfg`` here is the ``llm`` block),
     with the DSH-style refinements: ratio-based thresholds
     (``threshold_ratio`` of the window), a verbatim-tail budget
-    (``retain_ratio`` / ``retain_tokens`` refine ``keep_rounds``), an
-    explicit headroom (``output_reserve``), a bounded overflow-retry
-    budget (``overflow_retries``), a smaller summarizer
-    (``summary_max_tokens``), and per-model
-    overrides (``model_policies``: exact model match first, then the
-    longest name-prefix match -- a 1M-window gemini and a 128k local
-    model get their own windows/ratios).  ``None`` when disabled."""
+    (``retain_ratio`` / ``retain_tokens`` refine ``keep_rounds``), a
+    bounded overflow-retry budget (``overflow_retries``), the summary
+    output cap (``summary_max_tokens``), and per-model overrides
+    (``model_policies``: exact model match first, then the longest
+    name-prefix match -- a 1M-window gemini and a 128k local model get
+    their own windows/ratios).  ``None`` when disabled.
+
+    THE THRESHOLD AND THE TAIL ARE DERIVED when the deployment does not
+    hand-tune them: the physical invariant ``threshold + max_tokens <=
+    context_window`` (``max_tokens`` rides in from ``llm.params`` -- the
+    cap every request actually sends) gives the pressure point, and the
+    tail defaults to the window's 16% capped at half the threshold.  An
+    explicit ``threshold_ratio`` / ``retain_ratio`` / ``retain_tokens``
+    simply wins over the derivation.
+    """
     raw = zj_block("compact")
 
     def _int(source: dict[str, t.Any], key: str, default: int) -> int:
@@ -246,18 +254,74 @@ def config_of(cfg: dict[str, t.Any] | None) -> dict[str, t.Any] | None:
             base[key] = coerced
         else:
             base[key] = _int({key: value}, key, base[key])
-    # the threshold: the ratio path wins when configured (it already
-    # encodes the reserve), else the legacy absolute margin
+    # THE OUTPUT CAP: the deployment's own completion cap first (the
+    # ``params.max_tokens`` the transport actually sends -- YAML may
+    # carry the underscored form "393_216"), then the explicit
+    # ``output_reserve`` knob, then the historical default
+    max_output = _max_tokens_of(cfg)
+    if not max_output:
+        max_output = _int(raw, "output_reserve", 0) or OUTPUT_RESERVE_TOKENS
+    base["max_output"] = max_output
+    # the threshold, three tiers: an explicit ``threshold_ratio`` wins
+    # (it already encodes the reserve), else the PHYSICAL derivation
+    # window - max_output - buffer (the invariant: at compaction time a
+    # FULL max_tokens completion must still fit beside the prompt), and
+    # a degenerate reserve (max_output swallows the window) falls back
+    # to half the window with a warning
     if base["threshold_ratio"]:
         base["threshold"] = int(base["context_window"] * base["threshold_ratio"])
     else:
-        base["threshold"] = (
-            base["context_window"] - min(base["output_reserve"], base["context_window"]) - base["buffer_tokens"]
+        threshold = base["context_window"] - min(max_output, base["context_window"]) - base["buffer_tokens"]
+        if threshold < base["context_window"] // 4:
+            logger.warning(
+                "zjsearch compact: max_tokens %d leaves <%d%% of the %d window -- threshold floored to %d",
+                max_output,
+                int(100 * threshold / max(1, base["context_window"])),
+                base["context_window"],
+                base["context_window"] // 2,
+            )
+            threshold = base["context_window"] // 2
+        base["threshold"] = max(0, threshold)
+    # the verbatim-tail budget: retain_tokens (absolute) or an EXPLICIT
+    # retain_ratio (top-level or per-model override) -- AUTO-DERIVED when
+    # neither is configured, and capped at half the threshold so a small
+    # window's tail can never swallow the summarizable span
+    has_retain_ratio = "retain_ratio" in raw or "retain_ratio" in override
+    if base["retain_tokens"]:
+        base["retain_target"] = base["retain_tokens"]
+    elif has_retain_ratio:
+        base["retain_target"] = int(base["context_window"] * base["retain_ratio"])
+    else:
+        base["retain_target"] = min(
+            int(base["context_window"] * DEFAULT_RETAIN_RATIO),
+            max(1, base["threshold"] // 2),
         )
-    # the verbatim-tail budget: retain_tokens (absolute) or the window's
-    # retain_ratio share; 0 keeps the plain keep_rounds behavior
-    base["retain_target"] = base["retain_tokens"] or int(base["context_window"] * base["retain_ratio"])
     return base
+
+
+def _max_tokens_of(cfg: dict[str, t.Any] | None) -> int:
+    """The transport's completion cap out of ``llm.params`` (the number
+    every request actually sends) -- 0 when unset.  The params block is
+    VERBATIM per dialect, and every SDK names the cap differently
+    (audited against the installed SDKs): ``max_tokens`` on anthropic /
+    dashscope (and openai chat's deprecated key), ``max_completion_tokens``
+    on openai chat, ``max_output_tokens`` on openai responses AND
+    google-genai -- all four shapes read, first present wins.  The
+    underscored YAML form ("393_216") resolves like the plain one."""
+    params = (cfg or {}).get("params")
+    if not isinstance(params, dict):
+        return 0
+    for key in ("max_tokens", "max_completion_tokens", "max_output_tokens"):
+        raw = params.get(key)
+        if raw is None:
+            continue
+        try:
+            value = int(str(raw).replace("_", ""))
+        except (TypeError, ValueError):
+            continue
+        if value > 0:
+            return value
+    return 0
 
 
 def estimate_tokens(text: str) -> int:
