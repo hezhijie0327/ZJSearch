@@ -151,6 +151,7 @@ class AnthropicSdk:
             isinstance(wire_kwargs.get("thinking"), dict) and str(wire_kwargs["thinking"].get("type")) == "enabled"
         )
         msgs = _messages(messages, thinking_on)
+        ttl = caching.anthropic_cache_ttl(cfg)
         if caching.anthropic_cache_on(cfg):
             # explicit prompt caching, LobeChat's THREE anchors (system, last
             # tool, last message -- 3 of Anthropic's 4 breakpoints, no
@@ -159,10 +160,10 @@ class AnthropicSdk:
             # block; the tail breakpoint makes every researcher turn a
             # prefix-hit plus a small tail write
             if system_text:
-                system = caching.anthropic_cache_system(system_text)
+                system = caching.anthropic_cache_system(system_text, ttl)
             if tool_specs:
-                tool_specs[-1] = {**tool_specs[-1], "cache_control": {"type": "ephemeral"}}
-            caching.anthropic_cache_tail(msgs)
+                tool_specs[-1] = {**tool_specs[-1], "cache_control": ttl}
+            caching.anthropic_cache_tail(msgs, ttl)
         extra: dict[str, t.Any] = {"tools": tool_specs} if tool_specs else {}
         kwargs: dict[str, t.Any] = {
             "model": str(cfg.get("model")),
@@ -190,7 +191,7 @@ class AnthropicSdk:
                 # the rebuild from the RAW list dropped the tail breakpoint
                 # the first pass applied -- without re-stamping it this
                 # turn re-writes the whole history at full price
-                caching.anthropic_cache_tail(kwargs["messages"])
+                caching.anthropic_cache_tail(kwargs["messages"], ttl)
             stream = await client.messages.create(**kwargs)
         calls: dict[int, dict[str, str]] = {}
         finish: str | None = None
@@ -217,8 +218,26 @@ class AnthropicSdk:
                     continue
                 if event.type == "message_delta":
                     usage_meta = getattr(event, "usage", None)
-                    if usage_meta is not None and getattr(usage_meta, "output_tokens", None):
-                        output_tokens = int(usage_meta.output_tokens or 0)
+                    if usage_meta is not None:
+                        if getattr(usage_meta, "output_tokens", None):
+                            output_tokens = int(usage_meta.output_tokens or 0)
+                        # the CACHE counters ride message_delta on compatible
+                        # gateways (the token-plan anthropic surface puts
+                        # cache_read/creation here and leaves message_start
+                        # with bare input/output -- the live wire test
+                        # 2026-12: the real run's 700k-token research billed
+                        # at full price WHILE its prefixes were hitting the
+                        # cache, invisible because the counters were read
+                        # from message_start only).  A non-None delta value
+                        # wins; the official API reports them on
+                        # message_start and keeps delta's None -- both
+                        # shapes land.
+                        cache_read = getattr(usage_meta, "cache_read_input_tokens", None)
+                        if cache_read is not None:
+                            cached_tokens = int(cache_read or 0)
+                        cache_created = getattr(usage_meta, "cache_creation_input_tokens", None)
+                        if cache_created is not None:
+                            cache_write_tokens = int(cache_created or 0)
                     stop_reason = getattr(event.delta, "stop_reason", None)
                     if stop_reason:
                         finish = usage.ANTHROPIC_STOP_REASONS.get(str(stop_reason), str(stop_reason))
