@@ -182,7 +182,7 @@ importers:
         version: 0.0.17(@electric-sql/pglite@0.5.16)
       '@hezhijie0327/zjdesign':
         specifier: latest
-        version: 0.2.0-8b387ba(@types/react@19.3.3)(lucide-react@1.73.0(@types/react@19.3.3)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        version: 0.2.0-148d003(@types/react@19.3.3)(lucide-react@1.73.0(@types/react@19.3.3)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       katex:
         specifier: ^0.19.1
         version: 0.19.1
@@ -392,8 +392,8 @@ packages:
   '@formatjs/intl-localematcher@0.6.2':
     resolution: {integrity: sha512-XOMO2Hupl0wdd172Y06h6kLpBz6Dv+J4okPLl4LPtzbr8f66WbIoy4ev98EBuZ6ZK4h5ydTN6XneT4QVpD7cdA==}
 
-  '@hezhijie0327/zjdesign@0.2.0-8b387ba':
-    resolution: {integrity: sha512-QO0EQRU3bgpyTRkykWa3xD+4oaD+m5QksWAHWpPEKgL7TXXC1+bYImiQnDOzjt/KB9EAx83fAG0f95SttL5ipQ==}
+  '@hezhijie0327/zjdesign@0.2.0-148d003':
+    resolution: {integrity: sha512-h01C1lltTBAeLCeucCSZVdWTGOA9jEmR3Dm7XMA+ug5abHYiyWorYpt1tWfL4u/SmYmYiNEkT4P5Bzj2jzeHzg==}
     peerDependencies:
       '@giscus/react': '>=3'
       lucide-react: ^1.60.0
@@ -2968,7 +2968,7 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@hezhijie0327/zjdesign@0.2.0-8b387ba(@types/react@19.3.3)(lucide-react@1.73.0(@types/react@19.3.3)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@hezhijie0327/zjdesign@0.2.0-148d003(@types/react@19.3.3)(lucide-react@1.73.0(@types/react@19.3.3)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@icons-pack/react-simple-icons': 13.16.0(react@19.3.1)
       '@marp-team/marp-core': 4.4.0
