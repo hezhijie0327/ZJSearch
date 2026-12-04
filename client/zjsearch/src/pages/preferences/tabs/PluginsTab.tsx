@@ -1,7 +1,10 @@
 import { Card, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
+import { TorIcon } from "@hezhijie0327/zjdesign/results";
 import { PluginRow } from "@/pages/preferences/parts.tsx";
+
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import {
   ArrowDownToLine,
   Banknote,
@@ -22,9 +25,7 @@ import {
   Sigma,
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
-import { TorIcon } from "@/components/TorIcon.tsx";
 import { type StringKey, useT } from "@/lib/i18n/instance.ts";
-import { CODE_CHIP } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
 

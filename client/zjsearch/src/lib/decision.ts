@@ -28,10 +28,6 @@ export function configureDecision(cfg: DecisionConfig | null): void {
   config = cfg;
 }
 
-export function decisionConfigured(): boolean {
-  return config !== null;
-}
-
 /** One decision-model judgment: a compact state (text or JSON) plus 1..12
     named questions -- ``{"type": "choice"|"score"|"noul", ...}`` per the
     route's vocabulary -- answers back as ``{name: {choice|score|noul}}``

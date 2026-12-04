@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import type { AiTranslate } from "@hezhijie0327/zjdesign/ai";
+import { CallContent, CallResults, CallRowShell, rawArgsOf, TOOL_VIEWS } from "@hezhijie0327/zjdesign/ai";
 import { memo, useState } from "react";
-import { TOOL_VIEWS } from "@/features/ai/engine/calls/registry.ts";
-import { CallContent, CallResults, CallRowShell, rawArgsOf } from "@/features/ai/engine/calls/rowBase.tsx";
 import type { AiSearchCall, AiSearchSource } from "@/features/ai/engine/useAiSearch.ts";
 
 /** The host translator wears the package's wide shape at this boundary. */

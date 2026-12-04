@@ -1,10 +1,36 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { NumberPager } from "@hezhijie0327/zjdesign";
+import {
+  type AiSourceMeta,
+  aiSourceMeta,
+  buildAiContext,
+  collectAiImages,
+  OverviewCard,
+  OverviewTrigger,
+  splitAnswerStream,
+  useOverview,
+} from "@hezhijie0327/zjdesign/ai";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { BackToTop } from "@hezhijie0327/zjdesign/layout";
+import {
+  Answers,
+  CacheUrlProvider,
+  CalculatorAnswer,
+  Corrections,
+  DebugPanels,
+  detectResultsLayout,
+  InfiniteScrollSentinel,
+  Infobox,
+  NoResults,
+  ResultSkeleton,
+  ResultsSettingsProvider,
+  ResultsView,
+  Sidebar,
+  SuggestionsBox,
+} from "@hezhijie0327/zjdesign/results";
 import { ALERT_DANGER, cn } from "@hezhijie0327/zjdesign/styles";
 import { ChevronDown, FastForward } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -22,26 +48,6 @@ import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, type AiSearchRun, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
-import { OverviewCard, OverviewTrigger, useOverview } from "@/features/ai/render/AiOverview.tsx";
-import {
-  type AiSourceMeta,
-  aiSourceMeta,
-  buildAiContext,
-  collectAiImages,
-  splitAnswerStream,
-} from "@/features/ai/render/aiOverview.ts";
-import { Answers } from "@/features/results/answers/Answers.tsx";
-import { CalculatorAnswer } from "@/features/results/answers/Calculator.tsx";
-import { CacheUrlProvider, ResultsSettingsProvider } from "@/features/results/CacheUrlProvider.tsx";
-import { ResultSkeleton } from "@/features/results/cardParts.tsx";
-import { DebugPanels } from "@/features/results/DebugPanels.tsx";
-import { Corrections, NoResults } from "@/features/results/EmptyStates.tsx";
-import { InfiniteScrollSentinel } from "@/features/results/InfiniteScroll.tsx";
-import { Infobox } from "@/features/results/Infobox.tsx";
-import { detectResultsLayout } from "@/features/results/layout.ts";
-import { ResultsView } from "@/features/results/ResultsView.tsx";
-import { Sidebar } from "@/features/results/Sidebar.tsx";
-import { SuggestionsBox } from "@/features/results/SuggestionsBox.tsx";
 import { tryEvaluateExpression } from "@/lib/calculator.ts";
 import { citedSourceNumbers } from "@/lib/citations.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";

@@ -776,8 +776,8 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   payload plus the lunar block — ganzhi/zodiac, solar terms,
   festivals, the statutory workday verdict with its `coverage_until`,
   the almanac riding for the model — the row renders the value card,
-  the weekday re-localized through the theme's catalog table
-  `lib/weekdays.ts`, the ISO dates left bare).  The
+  the weekday localized through the theme's `weekday_*` catalog keys,
+  the ISO dates left bare).  The
   session's pages JOIN the [n] registry (open mints the identity,
   read/wait_user register the full text — the writer cites what the
   model drove; coverage + entries ride along; about:blank mints
@@ -983,10 +983,9 @@ alias (`tsconfig.paths` + vite `resolve.alias`), never deep relative paths:
 
 - `src/lib/` — foundations: `types.ts` (server contract), `pageData.ts`,
   `searchParams.ts`, `router.tsx`, `i18n/`, `categories.ts`, `cookies.ts`,
-  `settings.ts`, `theme.ts`, `format.ts`, `weekdays.ts` (the one
-  `getDay()` → `weekday_*` catalog-key table behind every weekday
-  label — calendar row, weather strip; the theme owns the language, not
-  Intl), `link.ts`, `motion.ts`.
+  `settings.ts`, `theme.ts`, `format.ts`, `link.ts`, `motion.ts`
+  (the old `weekdays.ts` getDay→`weekday_*` table retired 2026-12: its
+  last consumers moved on and the catalogs keep the language).
   Never imports from `components/` / `features/` / `pages/`.
 - `src/components/` — UI shared across pages (Shell, Link, SearchBox,
   SearchControls, Dropdown, CopyButton, HelpModal, Brand, CategoryIcon,

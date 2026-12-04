@@ -34,20 +34,6 @@ export function embeddingsConfigured(): boolean {
   return config !== null;
 }
 
-/** The configured vector width (the pg columns must be created at THIS
-    dimension -- the pg module reads it lazily at boot so the width comes
-    from the same capability that feeds the embed calls, wherever the
-    boot-data payload carried it).  null = unconfigured. */
-export function embeddingDimensions(): number | null {
-  return config?.dimensions ?? null;
-}
-
-/** The configured model label (the query cache's namespace + the debug
-    reads).  null = unconfigured. */
-export function embeddingModel(): string | null {
-  return config?.model ?? null;
-}
-
 // ── the QUERY-vector cache: the recall's semantic leg embeds the query
 // on every search -- a resubmitted/reloaded query re-embeds verbatim
 // (the server's own run_batch keeps a 256-entry LRU for the same

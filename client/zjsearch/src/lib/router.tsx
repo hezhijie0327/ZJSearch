@@ -6,8 +6,8 @@
  * via pushState.  On network failures we fall back to a full page load.
  */
 
+import { configureBrowserInput } from "@hezhijie0327/zjdesign/ai";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { configureBrowserInput } from "@/lib/browserInput.ts";
 import { configureDecision } from "@/lib/decision.ts";
 import { configureEmbeddings } from "@/lib/embed.ts";
 import { translateFor } from "@/lib/i18n/instance.ts";

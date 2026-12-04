@@ -3,7 +3,7 @@
 import { AutoGrowTextarea } from "@hezhijie0327/zjdesign";
 import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
-import { ICON_BTN } from "@hezhijie0327/zjdesign/styles";
+import { DISABLED, ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { LoaderCircle, Search, SendHorizontal, X } from "lucide-react";
 // SubmitEvent is React's own (the DOM global of the same name is shadowed):
 // FormEvent is the deprecated React-19 placeholder
@@ -12,7 +12,6 @@ import { fetchJson } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
-import { DISABLED } from "@/lib/styles.ts";
 
 interface Suggestion {
   text: string;

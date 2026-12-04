@@ -1,11 +1,11 @@
 import { Collapse } from "@hezhijie0327/zjdesign";
+import { ThinkScroll } from "@hezhijie0327/zjdesign/ai";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { META_TOGGLE } from "@hezhijie0327/zjdesign/styles";
 import { Brain, Check, ChevronDown, Compass, FoldVertical, Lightbulb, LoaderCircle } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { ToolRow } from "@/features/ai/engine/calls/ToolRow.tsx";
 import type { AiSearchCall, AiSearchRun, AiSearchSource, AiSearchStep } from "@/features/ai/engine/useAiSearch.ts";
-import { ThinkScroll } from "@/features/ai/render/ThinkScroll.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight

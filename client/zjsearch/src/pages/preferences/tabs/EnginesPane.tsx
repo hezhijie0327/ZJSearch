@@ -1,12 +1,14 @@
 import { Card, SectionLabel, SettingRow, TabButton } from "@hezhijie0327/zjdesign";
 import { Globe } from "lucide-react";
 import { CATEGORY_ICONS } from "@/components/CategoryIcon.tsx";
+
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { OUTLINE_PILL } from "@hezhijie0327/zjdesign/styles";
 import { Check, Key, LayoutGrid, X } from "lucide-react";
 import { categoryLabel } from "@/lib/categories.ts";
 import { useT } from "@/lib/i18n/instance.ts";
-import { CATEGORY_GRID, OUTLINE_PILL } from "@/lib/styles.ts";
+import { CATEGORY_GRID } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import { EngineTable } from "@/pages/preferences/tabs/EngineTable.tsx";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";

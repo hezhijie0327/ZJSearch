@@ -3,14 +3,13 @@
 import type { DropdownOption } from "@hezhijie0327/zjdesign";
 import { Dropdown, TabButton } from "@hezhijie0327/zjdesign";
 import { animateScroll } from "@hezhijie0327/zjdesign/hooks";
-import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
+import { SCROLLBAR_NONE, SCROLLBAR_NONE_SM } from "@hezhijie0327/zjdesign/styles";
 import { Clock, Ellipsis, Globe, Languages, Shield } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { CATEGORY_ICONS, CategoryIcon } from "@/components/CategoryIcon.tsx";
 import { categoryLabel } from "@/lib/categories.ts";
 import { languageOptions, useT } from "@/lib/i18n/instance.ts";
 import { useSettings } from "@/lib/settings.ts";
-import { SCROLLBAR_NONE_SM } from "@/lib/styles.ts";
 import type { GlobalData } from "@/lib/types.ts";
 
 interface CategoryTabsProps {

@@ -1,13 +1,12 @@
 import { Modal, RunHeader } from "@hezhijie0327/zjdesign";
 import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
-import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE } from "@hezhijie0327/zjdesign/styles";
+import { ACTION_STRIP, CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE } from "@hezhijie0327/zjdesign/styles";
 import { Check, Compass, MessageCircleQuestion } from "lucide-react";
 import { useEffect, useState } from "react";
 import { parseClarifyPairs } from "@/features/ai/engine/ledger.ts";
 import type { AiAskQuestion, AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
 import { useT } from "@/lib/i18n/instance.ts";
-import { ACTION_STRIP } from "@/lib/styles.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the

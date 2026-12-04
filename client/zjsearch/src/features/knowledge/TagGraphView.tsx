@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { EmptyState, formatDate, SearchBox } from "@hezhijie0327/zjdesign";
-import { CHIP_BTN } from "@hezhijie0327/zjdesign/styles";
+import { CHIP_BTN, CHIP_HOVER, CHIP_TOUCH } from "@hezhijie0327/zjdesign/styles";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
@@ -10,7 +10,6 @@ import { itemsByTag } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 import type { TagGraph } from "@/lib/kb/tags.ts";
 import { graphSnapshot } from "@/lib/kb/tags.ts";
-import { CHIP_HOVER, CHIP_TOUCH } from "@/lib/styles.ts";
 
 /**
  * The knowledge page's TAG GRAPH (the GraphRAG view): nodes are concept

@@ -9,7 +9,6 @@ import { cookieThemeStorage, createThemeController } from "@hezhijie0327/zjdesig
 
 const controller = /* @__PURE__ */ createThemeController(cookieThemeStorage());
 
-export type { ThemeStyle } from "@hezhijie0327/zjdesign/hooks";
 export const applyThemeStyle = controller.applyThemeStyle;
 
 export function applyCenterAlignment(on: boolean) {

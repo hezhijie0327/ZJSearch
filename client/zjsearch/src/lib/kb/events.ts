@@ -144,15 +144,6 @@ function decodeEventRow(row: { n: number; data: unknown; occurred_at: number }):
   return { n: Number(row.n) || 0, event, at: Number(row.occurred_at) || 0 };
 }
 
-/** Every run id of a thread, in run order. */
-export async function loadThreadRunIds(threadId: string): Promise<string[]> {
-  const rows = await pgQuery<{ run_id: string }>(
-    "SELECT run_id FROM knowledge WHERE thread_id = $1 AND kind = 'run' ORDER BY n",
-    [threadId],
-  );
-  return (rows ?? []).map((row) => row.run_id);
-}
-
 // --- the resume checkpoints (the wire's storage-only `ctx` events) -------
 //
 // The loop emits the researcher's EXACT message list at every round

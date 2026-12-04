@@ -7,6 +7,7 @@ import {
   CHIP_OUTLINE_IDLE,
   SEGMENT_TOUCH_ACTIVE,
   SEGMENT_TOUCH_IDLE,
+  SEGMENT_TOUCH_SM,
 } from "@hezhijie0327/zjdesign/styles";
 import { Check, FileText, Pencil, Plus, Presentation, Search, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -20,7 +21,6 @@ import {
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import { deleteTemplate, listTemplates, saveTemplate } from "@/lib/kb/templates.ts";
-import { SEGMENT_TOUCH_SM } from "@/lib/styles.ts";
 
 interface EditingTemplate {
   id: string | null;

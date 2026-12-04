@@ -168,12 +168,6 @@ export function dismissProcedure(id: string): void {
   forgetMemory(id);
 }
 
-export function toggleMemoryPin(id: string): void {
-  void enqueue(async () => {
-    await pgQuery("UPDATE memory SET pinned = 1 - pinned, updated = $1 WHERE id = $2", [Date.now(), id]);
-  });
-}
-
 /** The prompt-injection snapshot AND the panel's listing.  Without a
     query: every row in the soft-decay order (pinned > last_seen >
     strength).  With one (the run's pre-send): a store past the cap is

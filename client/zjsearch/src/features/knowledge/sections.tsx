@@ -8,6 +8,7 @@
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
 import { Card, EmptyState, formatDate, SectionLabel } from "@hezhijie0327/zjdesign";
+import { useHostFavicon } from "@hezhijie0327/zjdesign/ai";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, CHIP_SOLID } from "@hezhijie0327/zjdesign/styles";
@@ -17,7 +18,6 @@ import { useEffect, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { Link } from "@/components/Link.tsx";
 import { KNOWLEDGE_KIND_ICONS, META_CHIP, RowActions } from "@/features/knowledge/rowParts.tsx";
-import { useHostFavicon } from "@/lib/favicons.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { ThreadSummary } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";

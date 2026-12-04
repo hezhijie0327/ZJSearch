@@ -11,7 +11,7 @@
     failure = console warn. */
 
 import { embedPending } from "@/lib/kb/projections.ts";
-import { enqueue, type KnowledgeItem } from "@/lib/kb/shared.ts";
+import { enqueue } from "@/lib/kb/shared.ts";
 import { pgQuery } from "@/lib/pglite.ts";
 
 /** The recurrence threshold: the cluster's third run mints the primer
@@ -86,10 +86,4 @@ export function consolidatePrimer(run: { tags?: string[]; title?: string; answer
     );
     void embedPending();
   });
-}
-
-/** The panel's primer listing aid (kept near the write path): primers
-    are plain documents to every reader. */
-export function isPrimer(item: KnowledgeItem): boolean {
-  return item.meta?.primer === "1";
 }

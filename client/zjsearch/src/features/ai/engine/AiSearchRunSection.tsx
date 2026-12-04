@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { ClampReveal, Collapse, formatDuration, RunHeader } from "@hezhijie0327/zjdesign";
-import type { AiTranslate } from "@hezhijie0327/zjdesign/ai";
+import type { AiSourceMeta, AiTranslate } from "@hezhijie0327/zjdesign/ai";
+import {
+  AiRunFooter,
+  AiSearchSources,
+  AiSearchSourcesSkeleton,
+  BrowserMirrorSection,
+  buildAnswerMarkdown,
+  buildReportMarkdown,
+  DecisionsCard,
+  DeckView,
+  DocumentView,
+  FindingsCard,
+  GapsCard,
+  haltText,
+  MarkdownAnswer,
+  PhaseStrip,
+  TaskCard,
+  ThinkScroll,
+} from "@hezhijie0327/zjdesign/ai";
 import { animateScroll, scrollIntoViewAnimated, useExitPresence, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { holdBackTail, inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
@@ -38,7 +56,6 @@ import {
 } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AiSearchSources, AiSearchSourcesSkeleton } from "@/features/ai/engine/AiSearchSources.tsx";
 import { AttachmentPreview } from "@/features/ai/engine/AttachmentPreview.tsx";
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the
@@ -46,10 +63,6 @@ import { AttachmentPreview } from "@/features/ai/engine/AttachmentPreview.tsx";
     shifts; deep-research briefs pasted as prompts read as a preview +
     expand chip instead of wall-to-wall 30px text. */
 import { AskArchiveCard, ClarifyGate } from "@/features/ai/engine/askFlow.tsx";
-import { BrowserMirrorSection } from "@/features/ai/engine/BrowserMirror.tsx";
-import { DecisionsCard } from "@/features/ai/engine/DecisionsCard.tsx";
-import { FindingsCard, GapsCard } from "@/features/ai/engine/ledgerCards.tsx";
-import { PhaseStrip } from "@/features/ai/engine/PhaseStrip.tsx";
 import type { ReportTemplate, TemplateShape } from "@/features/ai/engine/reportTemplates.ts";
 import { StepSegment } from "@/features/ai/engine/stepSegments.tsx";
 import {
@@ -58,15 +71,7 @@ import {
   RunDeleteButton,
   StructureIdentityCard,
 } from "@/features/ai/engine/structureCards.tsx";
-import { TaskCard } from "@/features/ai/engine/taskCards.tsx";
 import type { AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
-import { AiRunFooter } from "@/features/ai/render/AiRunFooter.tsx";
-import type { AiSourceMeta } from "@/features/ai/render/aiOverview.ts";
-import { DeckView } from "@/features/ai/render/deck/DeckView.tsx";
-import { haltText } from "@/features/ai/render/halts.ts";
-import { MarkdownAnswer } from "@/features/ai/render/MarkdownAnswer.tsx";
-import { DocumentView } from "@/features/ai/render/report/DocumentView.tsx";
-import { ThinkScroll } from "@/features/ai/render/ThinkScroll.tsx";
 import {
   applyLocalCiteNumbers,
   buildCitationMap,
@@ -75,7 +80,6 @@ import {
   citeToLinks,
 } from "@/lib/citations.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
-import { buildAnswerMarkdown, buildReportMarkdown } from "@/lib/exporters.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 
 const RUN_TITLE_PREVIEW_PX = 113;

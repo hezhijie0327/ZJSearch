@@ -192,64 +192,6 @@ export function citeToLinks(text: string, map?: CitationMap): string {
     })
     .join("\n");
 }
-
-/** The plain-text renumbering for exports whose body must read the same
-    numbers as its tail (the markdown copy keeps the raw [n] shape, no
-    links).  With ``linkAnchor`` the renumbered tokens become links to
-    that anchor (the tail heading's slug) -- a body cite jumps to the
-    source list in any markdown renderer that generates heading anchors
-    (GitHub, VS Code, Typora); renderers without anchors still render
-    the plain [n] label.  Unmapped numbers pass through. */
-export function renumberCitations(text: string, map: CitationMap, linkAnchor?: string): string {
-  let inFence = false;
-  return text
-    .split("\n")
-    .map((line) => {
-      if (/^\s*(?:```|~~~)/.test(line)) {
-        inFence = !inFence;
-        return line;
-      }
-      if (inFence) {
-        return line;
-      }
-      return line
-        .split(/(`[^`]*`)/)
-        .map((part, index) =>
-          index % 2 === 1
-            ? part
-            : part.replace(CITATION_RE, (match, group: string | undefined) => {
-                if (!group) {
-                  return match;
-                }
-                return group
-                  .split(/\s*[,，]\s*/)
-                  .map((n: string) => {
-                    const local = map.get(Number.parseInt(n, 10));
-                    if (!local) {
-                      return `[${n}]`;
-                    }
-                    return linkAnchor ? `[${local}](#${linkAnchor})` : `[${local}]`;
-                  })
-                  .join("");
-              }),
-        )
-        .join("");
-    })
-    .join("\n");
-}
-
-/** Rewrite a CLONE's citation chips into their document-local labels: the
-    paper is a self-contained document (the reader has no rail to match
-    against), so its body reads [1..N] in first-citation order exactly
-    like the tail underneath it -- the screen's global chips map back
-    through the document-local map (global -> local).  A chip whose
-    global n has no local slot (a phantom) stays untouched.  Run on the
-    PRINT CLONE only -- the live screen keeps its global chips.  The live
-    chip shapes are matched by their TEXT ([n] and nothing else): the
-    thread's chips are `[${n}]`-labeled BUTTONS (AIOverview, aria-label
-    "open_source {n}"), the run section's locator chips carry
-    `data-cite-n`, the deck's marpit slides render `a[href^="#ref-"]`
-    anchors. */
 export function applyLocalCiteNumbers(root: HTMLElement, map: CitationMap): void {
   const GROUP_LABEL = /^\[(\d+(?:\s*[,，]\s*\d+)*)\]$/;
   for (const chip of root.querySelectorAll<HTMLElement>("button, a")) {

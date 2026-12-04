@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import type { AiSearchGallery } from "@hezhijie0327/zjdesign/ai";
+import { sessionViewport } from "@hezhijie0327/zjdesign/ai";
 import {
   completeTasks,
   learningFacts,
@@ -22,8 +24,6 @@ import type {
   Core,
 } from "@/features/ai/engine/runModel.ts";
 import { normalizeCalendar, normalizeCall } from "@/features/ai/engine/wireNormalizers.ts";
-import type { AiSearchGallery } from "@/features/ai/render/aiOverview.ts";
-import { sessionViewport } from "@/lib/browserInput.ts";
 
 /**
  * The AI Search timeline fold (the client half of the wire protocol v2):

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { NotFound } from "@hezhijie0327/zjdesign";
+import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { FastForward, MessageCircleQuestion } from "lucide-react";
@@ -17,7 +18,6 @@ import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
-import type { AiSourceMeta } from "@/features/ai/render/aiOverview.ts";
 import { focusSearchInput, type HotkeyTarget, useHotkeys } from "@/lib/hotkeys.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";

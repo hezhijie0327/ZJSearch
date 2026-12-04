@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import type { AiSearchGallery } from "@hezhijie0327/zjdesign/ai";
 import type { LedgerFact, LedgerGap, LedgerPlanRow } from "@/features/ai/engine/ledger.ts";
-import type { AiSearchGallery } from "@/features/ai/render/aiOverview.ts";
 
 export type AiSearchMode = "speed" | "balanced" | "overview" | "deep" | "report" | "deck";
 /** "report" is a UI-level depth: it POSTs `mode: "deep"` + `report: true`

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Dropdown, type DropdownOption, SettingRow, Switch } from "@hezhijie0327/zjdesign";
+import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import { AlertTriangle, ExternalLink, Sparkle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "@/components/Link.tsx";
 import { loadEngineDescriptions } from "@/lib/engineDescriptions.ts";
 import { type StringKey, type Translate, useT } from "@/lib/i18n/instance.ts";
-import { CODE_CHIP } from "@/lib/styles.ts";
 import type { EngineEntry } from "@/lib/types.ts";
 
 export function Select({

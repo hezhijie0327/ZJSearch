@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Dropdown } from "@hezhijie0327/zjdesign";
+import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
+import { OverviewCard } from "@hezhijie0327/zjdesign/ai";
 import { ChevronLeft, ChevronRight, FlaskConical, Pause, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx";
@@ -10,8 +12,6 @@ import type { AiOverviewDebugScenario, DebugScenario } from "@/features/ai/engin
 import type { Core } from "@/features/ai/engine/runModel.ts";
 import { SteerQueueLab } from "@/features/ai/engine/SteerQueueLab.tsx";
 import { applyEvent, emptyRun } from "@/features/ai/engine/timeline.ts";
-import { OverviewCard } from "@/features/ai/render/AiOverview.tsx";
-import type { AiSourceMeta } from "@/features/ai/render/aiOverview.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 
 /**

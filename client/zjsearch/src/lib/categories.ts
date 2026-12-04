@@ -9,13 +9,6 @@
 import { capitalize } from "@hezhijie0327/zjdesign";
 import type { StringKey, Translate } from "@/lib/i18n/instance.ts";
 
-/** Pseudo category of engine-bang searches (`!imdb bat`): the results carry
-    their real category and the page inherits its presentation from them. */
-export const NO_CATEGORY = "none";
-
-/** In mixed searches the packages results are presented inside the it block. */
-export const PACKAGES_BLOCK_CATEGORY = "it";
-
 /** Server group id for engines that fit none of the tab's sub-categories. */
 const NO_SUBGROUPING = "without further subgrouping";
 
