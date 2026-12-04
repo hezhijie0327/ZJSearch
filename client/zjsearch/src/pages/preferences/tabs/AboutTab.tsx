@@ -1,7 +1,7 @@
 import { Card } from "@hezhijie0327/zjdesign";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { ChartColumn, Info, Scale, Search } from "lucide-react";
+import { ChartColumn, Info, Scale, Search, Server } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "@/components/Link.tsx";
 import { fetchText } from "@/lib/http.ts";
@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n/instance.ts";
 import { extractPageData } from "@/lib/pageData.ts";
 import type { InfoPageData, PreferencesPageData, StatsPageData } from "@/lib/types.ts";
 import { isInfoPageData, isStatsPageData } from "@/lib/types.ts";
-import { LicenseContent } from "@/pages/InfoPage.tsx";
+import { InstancePage, LicenseContent } from "@/pages/InfoPage.tsx";
 
 // the stats body rides the stats page's chunk (the tab only mounts it on
 // first visit, so the preferences entry bundle never carries it)
@@ -100,6 +100,17 @@ export function AboutTab({ data }: { data: PreferencesPageData }) {
 
   return (
     <>
+      <section className="mb-8">
+        <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
+          <Server aria-hidden="true" className="size-4.5 shrink-0 text-accent" />
+          {t("about_instance")}
+        </h2>
+        <Card>
+          <div className="p-5">
+            <InstancePage globals={globals} />
+          </div>
+        </Card>
+      </section>
       {wantsStats ? (
         <section className="mb-8">
           <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">

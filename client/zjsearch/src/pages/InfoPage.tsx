@@ -164,8 +164,10 @@ function StatSkeleton() {
 
 /** Live instance page: version, engines / categories / plugins counts and
     the configurable instance URLs (privacy policy, contact, public
-    instances, settings.yml custom links). */
-function InstancePage({ globals }: { globals: GlobalData }) {
+    instances, settings.yml custom links).  Also the preferences About
+    tab's instance block (the tab folds this page's bodies -- one source
+    of truth per view). */
+export function InstancePage({ globals }: { globals: GlobalData }) {
   const t = useT();
   const { config, failed: configFailed } = useInstanceConfig();
   const links: Array<{ label: string; url: string; icon: LucideIcon }> = [];
