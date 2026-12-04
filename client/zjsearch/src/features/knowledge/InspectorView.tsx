@@ -1,6 +1,7 @@
 import { Card, SectionLabel } from "@hezhijie0327/zjdesign";
+import { ReadMarkdown } from "@hezhijie0327/zjdesign/ai";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
-import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, READ_PANE } from "@hezhijie0327/zjdesign/styles";
+import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE } from "@hezhijie0327/zjdesign/styles";
 import { Check, ChevronLeft, Copy, ExternalLink, MessageCircleQuestion, Printer } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AiRunFooter, type AiUsage } from "@/features/ai/render/AiRunFooter.tsx";
@@ -44,16 +45,6 @@ function BackRow({ onClick }: { onClick: () => void }) {
 /** The inline rename form (one thread at a time): the input focuses on
     mount through the imperative pattern (no autoFocus attribute), Enter
     saves, Escape cancels. */
-
-function paneText(md: string): string {
-  return md
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
-    .replace(/(^|[\s(])[*_`~]+([^*_`\n]*)[*_`~]+/g, "$1$2")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
 
 /** The url line's text: host + path + query, protocol and any trailing
     slash dropped -- the same shape the classic results' pretty url wears. */
@@ -433,12 +424,7 @@ export function InspectorView({
                     <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-3">
                       {t("knowledge_full_text")}
                     </p>
-                    <div
-                      className={`relative ${READ_PANE} max-h-[32rem] overflow-y-auto overscroll-contain`}
-                      dir="auto"
-                    >
-                      {paneText(body)}
-                    </div>
+                    <ReadMarkdown className="relative max-h-[32rem] overflow-y-auto overscroll-contain" text={body} />
                   </>
                 )}
               </>
