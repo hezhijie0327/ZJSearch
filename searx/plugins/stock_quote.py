@@ -135,6 +135,41 @@ def _eastmoney_series(klines: list[str]) -> dict[str, t.Any]:
     }
 
 
+SERIES_POINTS = 240  # the client chart is ~200px wide; more points are wire waste
+
+
+def _downsample_series(series: dict[str, t.Any], target: int = SERIES_POINTS) -> dict[str, t.Any]:
+    """Bucket the candles into at most ``target`` OHLCV-aggregated points
+    (first open / max high / min low / last close / summed volume, the
+    bucket's last date as its label).  A payload carrying every bar of a
+    30-year MAX range shipped ~400 candles for a chart that draws the same
+    shape from 240 -- the long ranges ride their shape, the hover tooltip
+    keeps reading a real (aggregated) candle."""
+    labels = series["labels"]
+    candles = series["candles"]
+    n = len(candles)
+    if n <= target:
+        return series
+    step = n / target
+    out_labels: list[str] = []
+    out_candles: list[list[float]] = []
+    for i in range(target):
+        a = int(i * step)
+        b = max(a + 1, min(n, int((i + 1) * step)))
+        bucket = candles[a:b]
+        out_labels.append(labels[b - 1])
+        out_candles.append(
+            [
+                bucket[0][0],
+                max(c[1] for c in bucket),
+                min(c[2] for c in bucket),
+                bucket[-1][3],
+                sum(c[4] for c in bucket),
+            ]
+        )
+    return {"labels": out_labels, "candles": out_candles}
+
+
 def _eastmoney_fetch(symbol: str) -> dict[str, t.Any] | None:  # pylint: disable=too-many-locals
     suggestion = _eastmoney_resolve(symbol)
     if not suggestion:
@@ -200,14 +235,16 @@ def _eastmoney_fetch(symbol: str) -> dict[str, t.Any] | None:  # pylint: disable
     if not as_of_date and daily_klines:
         as_of_date = daily_klines[-1].split(",")[0]
 
+    # the short ranges sit under SERIES_POINTS natively; the long ones ride
+    # the downsampler (their shape survives the OHLCV buckets)
     ranges = {
         "1D": _eastmoney_series(intraday),
         "5D": _eastmoney_series(((k5d or {}).get("data") or {}).get("klines") or []),
         "1M": _eastmoney_series(daily_klines[-23:]),
-        "YTD": _eastmoney_series(ytd_klines),
-        "1Y": _eastmoney_series(daily_klines),
-        "5Y": _eastmoney_series(((k5y_j or {}).get("data") or {}).get("klines") or []),
-        "MAX": _eastmoney_series(((kmax_j or {}).get("data") or {}).get("klines") or []),
+        "YTD": _downsample_series(_eastmoney_series(ytd_klines)),
+        "1Y": _downsample_series(_eastmoney_series(daily_klines)),
+        "5Y": _downsample_series(_eastmoney_series(((k5y_j or {}).get("data") or {}).get("klines") or [])),
+        "MAX": _downsample_series(_eastmoney_series(((kmax_j or {}).get("data") or {}).get("klines") or [])),
     }
     range_bounds = {
         "1D": bounds(intraday),
@@ -460,10 +497,12 @@ def _tencent_fetch(symbol: str) -> dict[str, t.Any] | None:  # pylint: disable=t
         "1D": rows_series(m5_rows) if m5_rows else None,
         "5D": rows_series(m15_rows) if m15_rows else None,
         "1M": rows_series(day_rows[-23:]) if len(day_rows) >= 10 else None,
-        "YTD": rows_series([r for r in day_rows if str(r[0]) >= year_start]) if len(day_rows) >= 10 else None,
-        "1Y": rows_series(day_rows[-250:]) if len(day_rows) >= 100 else None,
-        "5Y": rows_series(week_rows[-260:]) if len(week_rows) >= 100 else None,
-        "MAX": rows_series(week_rows) if len(week_rows) >= 30 else None,
+        "YTD": _downsample_series(rows_series([r for r in day_rows if str(r[0]) >= year_start]))
+        if len(day_rows) >= 10
+        else None,
+        "1Y": _downsample_series(rows_series(day_rows[-250:])) if len(day_rows) >= 100 else None,
+        "5Y": _downsample_series(rows_series(week_rows[-260:])) if len(week_rows) >= 100 else None,
+        "MAX": _downsample_series(rows_series(week_rows)) if len(week_rows) >= 30 else None,
     }
     ranges = {key: value for key, value in ranges.items() if value and value["candles"]}
     range_bounds = {
