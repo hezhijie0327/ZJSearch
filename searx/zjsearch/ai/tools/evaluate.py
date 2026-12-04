@@ -97,6 +97,19 @@ about the material (noul) -- each with probabilities.""",
                                     ' {"true": ..., "false": ...}.'
                                 )
                             },
+                            "images": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "description": (
+                                    "Optional image URLs judged by THIS question"
+                                    " alone (a per-question candidate the shared"
+                                    " images compare against) -- http/https or"
+                                    " data URLs, max 4.  Refs continue the"
+                                    " global numbering: the shared list rides"
+                                    " image-1..N, this question's own pictures"
+                                    " continue at image-N+1."
+                                ),
+                            },
                         },
                         "required": ["name", "type"],
                     },
@@ -143,6 +156,14 @@ def parse_evaluate_call(
         instructions = str(raw.get("instructions") or "").strip()[:400]
         if instructions:
             question["instructions"] = instructions
+        # the per-question pictures (the raw URLs -- the service resolves
+        # them into the request's asset pool and re-stamps each question
+        # with the resolved refs)
+        raw_images = raw.get("images")
+        if isinstance(raw_images, (list, tuple)) and raw_images:
+            question["images"] = [str(url or "").strip() for url in raw_images if str(url or "").strip()][
+                : decision.MAX_IMAGES
+            ]
         criteria = raw.get("criteria")
         if isinstance(criteria, (dict, list)) and criteria:
             # score criteria must be the ordered legend ARRAY (the vendor's

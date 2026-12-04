@@ -670,6 +670,17 @@ section, do not re-type the numbers."""
                                 }
                                 for name, q in questions.items()
                             ],
+                            # the judgment's visual evidence (the raw URLs the
+                            # call named -- shared + per-question, one list):
+                            # the decisions card renders the thumbnails so a
+                            # visual verdict shows what was judged
+                            "images": [url for url in images if url][:8]
+                            + [
+                                url
+                                for q in questions.values()
+                                for url in (q.get("images") or [])
+                                if url
+                            ][:8],
                             "ms": ms,
                         }
                     )

@@ -51,12 +51,26 @@ MAX_STATE_CHARS = 24_000
 state in one forward pass; a novel is not what it is for)."""
 
 MAX_IMAGES = 4
-"""Images per judgment call -- a decision model looks at a handful of
-pictures, not a gallery."""
+"""Images per judgment call (the shared list, and each question's own
+list rides the same per-list cap) -- a decision model looks at a handful
+of pictures, not a gallery."""
+
+MAX_REQUEST_IMAGES = 10
+"""The request-level asset pool cap (shared + every question's own):
+the token-plan gateway takes 16 a request; ten keeps the base64 body
+clear of the typesafe wire's 32 MiB ceiling at the six-MiB per-image
+worst case."""
+
+MAX_REQUEST_IMAGE_CHARS = 24 * 1024 * 1024
+"""The pool's base64 BUDGET (the typesafe wire counts every reference
+against a 32 MiB expanded request; base64 chars are 4/3 of the bytes, so
+24 MiB of chars leaves the state and questions ample room).  Assets past
+the budget are dropped in submission order -- a caller handing twenty
+pictures loses the tail, never the whole call."""
 
 MAX_IMAGE_BYTES = 6 * 1024 * 1024
 """One image's decoded size cap (the typesafe wire takes 16 MiB a file
-and 32 MiB a request; six MiB an image keeps four of them clear of the
+and 32 MiB a request; six MiB an image keeps a full pool clear of the
 request ceiling with the base64 headroom to spare)."""
 
 IMAGE_FETCH_TIMEOUT = 8.0
@@ -307,15 +321,17 @@ def _resolve_one(url: str, client: t.Any) -> dict[str, str] | None:
     return None if normalized is None else _image_entry(*normalized)
 
 
-def resolve_images(images: t.Any) -> list[dict[str, str]]:
+def resolve_images(images: t.Any, start: int = 1) -> list[dict[str, str]]:
     """The caller's image URLs (http/https or ``data:`` URLs) resolved
     into the wire assets: the SSRF gate first (the model names URLs, the
     server fetches -- the reader's doctrine), then a size-capped fetch
-    and the geometry normalization.  A ref rides ``image-1..N`` in the
-    order given; a dropped image KEEPS its ordinal gap (the state's
-    ``image-2`` mention degrades to plain text -- every wire reads
-    unmatched reference text as text, and renumbering would silently
-    move the evidence under the caller's words)."""
+    and the geometry normalization.  A ref rides ``image-<start>..N`` in
+    the order given (the shared list starts at 1, a question's own list
+    continues the numbering -- one global ref space per request); a
+    dropped image KEEPS its ordinal gap (the state's ``image-2`` mention
+    degrades to plain text -- every wire reads unmatched reference text
+    as text, and renumbering would silently move the evidence under the
+    caller's words)."""
     resolved: list[dict[str, str]] = []
     if not isinstance(images, (list, tuple)):
         return resolved
@@ -331,7 +347,7 @@ def resolve_images(images: t.Any) -> list[dict[str, str]]:
             logger.debug("zjsearch_decision: image %r dropped: %r", url[:120], exc)
             return None
 
-    pairs = [(index, url) for index, url in enumerate(candidates, 1) if url]
+    pairs = [(index, url) for index, url in enumerate(candidates, start) if url]
     with httpx2.Client(timeout=IMAGE_FETCH_TIMEOUT, follow_redirects=True) as client:
         # the fetches run CONCURRENTLY (bounded by MAX_IMAGES): four
         # serial worst-case fetches held the calling thread -- the
@@ -411,7 +427,27 @@ def evaluate(  # pylint: disable=too-many-return-statements
     }
     if not trimmed:
         return None
+    # THE ASSET POOL: the shared images first (refs image-1..N), then each
+    # question's own (the numbering continues -- one global ref space per
+    # request).  The pool rides the request-level cap AND the base64
+    # budget: a caller past either loses the tail assets, never the call.
+    # The raw URLs never ride the wire -- each question's list pops off
+    # and what remains is the resolved `image_refs` (the families'
+    # per-question wiring: the openai decisions wire pins the question's
+    # pictures onto its instructions array; the typesafe family ignores
+    # it -- its assets are one shared pool the state references).
     assets = resolve_images(images) if images else []
+    spent = sum(len(asset["data_base64"]) for asset in assets)
+    for question in trimmed.values():
+        refs: list[str] = []
+        for asset in resolve_images(question.pop("images", None), start=len(assets) + 1):
+            if len(assets) >= MAX_REQUEST_IMAGES or spent + len(asset["data_base64"]) > MAX_REQUEST_IMAGE_CHARS:
+                break
+            spent += len(asset["data_base64"])
+            assets.append(asset)
+            refs.append(asset["ref"])
+        if refs:
+            question["image_refs"] = refs
 
     try:
         return _surface(block, account).decide(

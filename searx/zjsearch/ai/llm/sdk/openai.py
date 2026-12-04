@@ -370,17 +370,37 @@ def _decisions_instructions(question: dict[str, t.Any]) -> str:
     return "Judge the provided input."
 
 
-def _decisions_question(name: str, question: dict[str, t.Any]) -> dict[str, t.Any] | None:
+def _decisions_question(
+    name: str, question: dict[str, t.Any], assets_by_ref: dict[str, dict[str, str]] | None = None
+) -> dict[str, t.Any] | None:
     """One wire question in Decisions shape, or ``None`` when the question
     cannot be expressed there (a choice without >= 2 options, a score
     without >= 2 levels -- the API would 400 the WHOLE request for one
     malformed question, so the unusable one drops instead; its answer
-    simply stays absent, the consumers' fail-open)."""
+    simply stays absent, the consumers' fail-open).  ``assets_by_ref``
+    carries the resolved pool: a question holding ``image_refs`` gets its
+    OWN pictures pinned onto an instructions ARRAY (the Decisions wire's
+    per-question images -- text part first, the referenced pictures
+    after), comparing candidates against the shared input images."""
     kind = str(question.get("type") or "")
+    instructions: t.Any = _decisions_instructions(question)
+    refs = question.get("image_refs")
+    if assets_by_ref and isinstance(refs, list) and refs:
+        parts: list[dict[str, t.Any]] = [{"type": "input_text", "text": instructions}]
+        for ref in refs:
+            asset = assets_by_ref.get(str(ref))
+            if asset:
+                parts.append(
+                    {
+                        "type": "input_image",
+                        "image_url": f"data:image/{asset['format']};base64,{asset['data_base64']}",
+                    }
+                )
+        instructions = parts
     wire: dict[str, t.Any] = {
         "type": "predicate" if kind == "noul" else kind,
         "name": name,
-        "instructions": _decisions_instructions(question),
+        "instructions": instructions,
     }
     criteria = question.get("criteria")
     if kind == "choice":
@@ -607,9 +627,10 @@ class OpenaiSdk:
         A sync one-shot on the calling thread (no loop bridging) on the
         SDK's own HTTP stack.  Raised errors propagate (the service owns
         the fail-open)."""
+        assets_by_ref = {asset["ref"]: asset for asset in images or []}
         wire_questions = []
         for name, question in questions.items():
-            wire = _decisions_question(name, question)
+            wire = _decisions_question(name, question, assets_by_ref or None)
             if wire is None:
                 logger.debug(
                     "zjsearch decision openai: question %r not expressible, dropped",
@@ -619,10 +640,18 @@ class OpenaiSdk:
             wire_questions.append(wire)
         if not wire_questions:
             return None
-        state_text = state if isinstance(state, str) else json.dumps(state, ensure_ascii=False)
-        if images:
-            content: list[dict[str, t.Any]] = [{"type": "input_text", "text": state_text}]
-            for asset in images:
+        if images or not isinstance(state, str):
+            # a message-array input whenever pictures ride OR the state is
+            # structured: the Decisions wire's input_json item carries the
+            # state AS JSON (no dumped-string round trip), the resolved
+            # assets ride inline data-URL parts after it (the service
+            # fetches -- this wire takes no hosted URLs from us)
+            content: list[dict[str, t.Any]] = (
+                [{"type": "input_text", "text": state}]
+                if isinstance(state, str)
+                else [{"type": "input_json", "data": state}]
+            )
+            for asset in images or []:
                 content.append(
                     {
                         "type": "input_image",
@@ -631,7 +660,7 @@ class OpenaiSdk:
                 )
             wire_input: t.Any = [{"role": "user", "content": content}]
         else:
-            wire_input = state_text
+            wire_input = state
         client = _decisions_client(self.cfg, self.base, str(self.cfg.get("api_key") or ""))
         started = time.monotonic()
         response = client.decisions.create(
