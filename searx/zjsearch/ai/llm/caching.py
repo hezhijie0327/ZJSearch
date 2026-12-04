@@ -73,23 +73,43 @@ def anthropic_cache_on(cfg: dict[str, t.Any]) -> bool:
     return True
 
 
-def anthropic_cache_system(system_text: str) -> list[dict[str, t.Any]]:
+def anthropic_cache_ttl(cfg: dict[str, t.Any]) -> dict[str, t.Any]:
+    """The breakpoint TTL fragment: the official default is the 5-minute
+    ephemeral (write at 1.25x base, refreshed on every hit); a deep
+    research run's turns routinely sit MINUTES apart (tool execution,
+    browser work), and a fixed-window implementation that does NOT
+    refresh on hit expires the prefix between turns -- the whole
+    conversation then re-reads at full price.  ``zjsearch.llm.cache_ttl:
+    "1h"`` marks every breakpoint with the 1-hour retention instead
+    (write at 2x base, the same 0.1x read): one saved mid-run miss pays
+    for the write premium many times over.  The default stays the
+    wire-native 5m marker -- a gateway that validates the ttl field
+    strictly would 400 the WHOLE request, so the longer retention is
+    strictly opt-in per deployment."""
+    ttl = str(cfg.get("cache_ttl") or "").strip().lower()
+    if ttl in ("1h", "3600"):
+        return {"type": "ephemeral", "ttl": "1h"}
+    return {"type": "ephemeral"}
+
+
+def anthropic_cache_system(system_text: str, ttl: dict[str, t.Any] | None = None) -> list[dict[str, t.Any]]:
     """The system prompt as one cache-marked block: the breakpoint pins the
     byte-stable contract (role/identity/citations/markdown/voice -- the
     writer's ~3k tokens) plus the tools spec as the cached prefix."""
-    return [{"type": "text", "text": system_text, "cache_control": {"type": "ephemeral"}}]
+    return [{"type": "text", "text": system_text, "cache_control": ttl or {"type": "ephemeral"}}]
 
 
-def anthropic_cache_tail(messages: list[dict[str, t.Any]]) -> None:
+def anthropic_cache_tail(messages: list[dict[str, t.Any]], ttl: dict[str, t.Any] | None = None) -> None:
     """Mark the LAST content block of the final message as a cache
     breakpoint (Anthropic's incremental agent-loop pattern): the request
     before it is a prefix-cache hit, the new tail is written.  Anthropic
     allows 4 breakpoints; this design uses 2 (system + tail).  Mutates
     the pump's throwaway message list in place."""
+    marker = ttl or {"type": "ephemeral"}
     if not messages:
         return
     content = messages[-1].get("content")
     if isinstance(content, str):
-        messages[-1]["content"] = [{"type": "text", "text": content, "cache_control": {"type": "ephemeral"}}]
+        messages[-1]["content"] = [{"type": "text", "text": content, "cache_control": marker}]
     elif isinstance(content, list) and content:
-        content[-1] = {**content[-1], "cache_control": {"type": "ephemeral"}}
+        content[-1] = {**content[-1], "cache_control": marker}
