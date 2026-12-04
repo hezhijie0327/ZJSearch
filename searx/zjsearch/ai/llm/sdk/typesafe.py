@@ -75,16 +75,38 @@ class TypesafeSdk:  # pylint: disable=too-few-public-methods
         plain-text ``ref`` (the vendor matches the strings verbatim; an
         unreferenced asset 400s the request, and the service's docs-conform
         geometry keeps one bad picture from killing the call), and the
-        experimental-images gate header rides per-call.  The caller's lens
-        degrades on ``None`` (raised errors propagate -- the service owns
-        the fail-open)."""
+        experimental-images gate header rides per-call.  Each asset also
+        lands ONE FULL-STRING reference on the state object (a
+        ``{ref: ref}`` entry): the model's own in-prose mentions stay
+        where it wrote them, but the SystemOne wire demands every asset
+        be referenced and the compatible implementations disagree on what
+        counts -- the reference vendor accepts in-prose matches, the
+        token-plan gateway requires the WHOLE string value to be the ref
+        (live wire test 2026-12: in-prose only answers 400
+        ASSET_UNREFERENCED).  A full-string entry satisfies both
+        (it is the docs' own "as a complete value" form) at the cost of
+        one extra image token per asset.  The caller's lens degrades on
+        ``None`` (raised errors propagate -- the service owns the
+        fail-open)."""
         from typesafe_sdk import (
             TypeSafeClient,
         )  # pylint: disable=import-outside-toplevel
 
         call_body = extra_body(self.cfg) or None
         call_headers = extra_headers(self.cfg) or None
+        # the service's per-question wiring key (the openai family's
+        # instructions arrays) is internal -- this family's assets are one
+        # shared pool the state references, the typed models would reject
+        # the unknown key
+        questions = {
+            name: {k: v for k, v in question.items() if k != "image_refs"} for name, question in questions.items()
+        }
         if images:
+            refs = {asset["ref"]: asset["ref"] for asset in images}
+            if isinstance(state, dict):
+                state = {**state, **refs}
+            else:
+                state = {"judgment_text": state, **refs}
             call_body = {
                 **(call_body or {}),
                 "assets": {
