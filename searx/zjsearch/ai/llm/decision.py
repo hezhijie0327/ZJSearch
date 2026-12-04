@@ -236,14 +236,20 @@ def _image_entry(data: bytes, fmt: str) -> dict[str, str]:
     }
 
 
-def _normalize_image(data: bytes, declared: str) -> tuple[bytes, str] | None:
-    """Sniff, validate and fit one image into the wires' geometry window:
-    in-window PNG/JPEG bytes ride VERBATIM; anything else (webp, gif,
-    bmp) transcodes to PNG when PIL is importable; the oversized
-    downscale and the EXIF rotation re-encode (a downscaled picture
-    still answers the question -- a 400 on the WHOLE typesafe request
-    does not).  ``(data, format)`` out, ``None`` when the image is
-    unusable (too small, undecodable)."""
+def _normalize_image(data: bytes, declared: str, profile: str = "typesafe") -> tuple[bytes, str] | None:
+    """Sniff, validate and fit one image into the target wire's geometry
+    window.  ``typesafe`` (the strict profile): in-window PNG/JPEG bytes
+    ride VERBATIM; anything else (webp, gif, bmp) transcodes to PNG when
+    PIL is importable; the oversized downscale and the EXIF rotation
+    re-encode (a downscaled picture still answers the question -- a 400
+    on the WHOLE typesafe request does not); below the minimum
+    side/pixel window the image DROPS (the wire rejects the whole
+    request).  ``gemini`` (the permissive profile): the Decisions wire
+    has no minimum geometry -- inline base64 up to 100 MB per request,
+    the media ``resolution`` field trades tokens -- so only the byte
+    cap, the EXIF rotation and the PNG/JPEG transcode apply; a small
+    image survives.  ``(data, format)`` out, ``None`` when the image is
+    unusable (undecodable, oversized past every fallback)."""
     try:
         from PIL import Image, ImageOps  # pylint: disable=import-outside-toplevel
     except ImportError:
@@ -254,13 +260,15 @@ def _normalize_image(data: bytes, declared: str) -> tuple[bytes, str] | None:
             src = (probe.format or "").upper()
             fmt = "png" if src == "PNG" else ("jpeg" if src in ("JPEG", "MPO") else "png")
             width, height = probe.size
-            if width * height < _IMAGE_MIN_PIXELS or min(width, height) < _IMAGE_MIN_SIDE:
+            if profile == "typesafe" and (width * height < _IMAGE_MIN_PIXELS or min(width, height) < _IMAGE_MIN_SIDE):
                 return None
-            scale = min(
-                1.0,
-                _IMAGE_MAX_SIDE / max(width, height),
-                (_IMAGE_MAX_PIXELS / (width * height)) ** 0.5,
-            )
+            scale = 1.0
+            if profile == "typesafe":
+                scale = min(
+                    1.0,
+                    _IMAGE_MAX_SIDE / max(width, height),
+                    (_IMAGE_MAX_PIXELS / (width * height)) ** 0.5,
+                )
             if (
                 scale >= 1.0
                 and fmt == declared
@@ -293,9 +301,10 @@ def _encode(image: t.Any, fmt: str) -> bytes:
     return buffer.getvalue()
 
 
-def _resolve_one(url: str, client: t.Any) -> dict[str, str] | None:
+def _resolve_one(url: str, client: t.Any, profile: str = "typesafe") -> dict[str, str] | None:
     """One URL (``data:`` or public http(s)) as ``{data_base64,
-    format}`` -- ``None`` when unusable."""
+    format}`` -- ``None`` when unusable.  ``profile`` picks the target
+    wire's geometry window (see :py:func:`_normalize_image`)."""
     if url.startswith("data:"):
         header, _, payload = url.partition(",")
         if not payload or not header.endswith(";base64"):
@@ -307,7 +316,7 @@ def _resolve_one(url: str, client: t.Any) -> dict[str, str] | None:
         data = base64.b64decode(payload, validate=True)
         if len(data) > MAX_IMAGE_BYTES:
             return None
-        normalized = _normalize_image(data, declared)
+        normalized = _normalize_image(data, declared, profile)
         return None if normalized is None else _image_entry(*normalized)
     rejection = guard.public_url_rejection(url)
     if rejection is not None:
@@ -327,11 +336,13 @@ def _resolve_one(url: str, client: t.Any) -> dict[str, str] | None:
     return None if normalized is None else _image_entry(*normalized)
 
 
-def resolve_images(images: t.Any, start: int = 1) -> list[dict[str, str]]:
+def resolve_images(images: t.Any, start: int = 1, profile: str = "typesafe") -> list[dict[str, str]]:
     """The caller's image URLs (http/https or ``data:`` URLs) resolved
     into the wire assets: the SSRF gate first (the model names URLs, the
     server fetches -- the reader's doctrine), then a size-capped fetch
-    and the geometry normalization.  A ref rides ``image-<start>..N`` in
+    the geometry normalization (``profile`` picks the target wire's
+    window -- ``gemini`` keeps small pictures the typesafe window would
+    drop).  A ref rides ``image-<start>..N`` in
     the order given (the shared list starts at 1, a question's own list
     continues the numbering -- one global ref space per request); a
     dropped image KEEPS its ordinal gap (the state's ``image-2`` mention
@@ -348,7 +359,7 @@ def resolve_images(images: t.Any, start: int = 1) -> list[dict[str, str]]:
 
     def _fetch(url: str) -> dict[str, str] | None:
         try:
-            return _resolve_one(url, client)
+            return _resolve_one(url, client, profile)
         except Exception as exc:  # pylint: disable=broad-except
             logger.debug("zjsearch_decision: image %r dropped: %r", url[:120], exc)
             return None
@@ -445,11 +456,13 @@ def evaluate(  # pylint: disable=too-many-return-statements
     # per-question wiring: the openai decisions wire pins the question's
     # pictures onto its instructions array; the typesafe family ignores
     # it -- its assets are one shared pool the state references).
-    assets = resolve_images(images) if images else []
+    # the geometry profile rides the TARGET wire: the gemini family
+    # keeps small pictures the typesafe window would drop
+    assets = resolve_images(images, profile=family) if images else []
     spent = sum(len(asset["data_base64"]) for asset in assets)
     for question in trimmed.values():
         refs: list[str] = []
-        for asset in resolve_images(question.pop("images", None), start=len(assets) + 1):
+        for asset in resolve_images(question.pop("images", None), start=len(assets) + 1, profile=family):
             if len(assets) >= MAX_REQUEST_IMAGES or spent + len(asset["data_base64"]) > MAX_REQUEST_IMAGE_CHARS:
                 break
             spent += len(asset["data_base64"])
