@@ -12,5 +12,8 @@ minimumReleaseAge: 0
 #   14.0.2+（其自带 minimatch ^11.0.2 连带消除 GHSA-g3hv-75wg-m249 globparts
 #   放大 DoS；只限定这一条钉死范围，不碰其它 glob 消费方）
 overrides:
+  # dompurify：地板 3.5.1（CVE-2026-144292 SAFE_FOR_TEMPLATES 绕过；
+  # mermaid ^3.4.17 放行，override 保证地板不随重解析回退）
+  dompurify: ^3.5.1
   katex: ^0.19.1
   glob@^13.0.6: ^14.0.2

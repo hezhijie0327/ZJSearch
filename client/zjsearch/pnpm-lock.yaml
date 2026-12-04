@@ -163,6 +163,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  dompurify: ^3.5.1
   katex: ^0.19.1
   glob@^13.0.6: ^14.0.2
 
@@ -181,7 +182,7 @@ importers:
         version: 0.0.17(@electric-sql/pglite@0.5.16)
       '@hezhijie0327/zjdesign':
         specifier: latest
-        version: 0.2.0-537dc8d(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        version: 0.2.0-24c4550(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       katex:
         specifier: ^0.19.1
         version: 0.19.1
@@ -391,8 +392,8 @@ packages:
   '@formatjs/intl-localematcher@0.6.2':
     resolution: {integrity: sha512-XOMO2Hupl0wdd172Y06h6kLpBz6Dv+J4okPLl4LPtzbr8f66WbIoy4ev98EBuZ6ZK4h5ydTN6XneT4QVpD7cdA==}
 
-  '@hezhijie0327/zjdesign@0.2.0-537dc8d':
-    resolution: {integrity: sha512-h33q7962DvIrniGV7lDNM/AYVw/NCBiwZr1vgrs3K22aNhOPbezdGRmlcyxyZ9wXh85RAP7Alwi8j9kfS+nSMw==}
+  '@hezhijie0327/zjdesign@0.2.0-24c4550':
+    resolution: {integrity: sha512-o+K1ec18tQb0MSAp2D25zCTZjPfPYJi0nyH6XlxEvXDFfgbuIdQXBRKM4PvFMHr736/rEcAfVvYDhfg7x1Mn5g==}
     peerDependencies:
       '@giscus/react': '>=3'
       lucide-react: ^1.60.0
@@ -1568,8 +1569,8 @@ packages:
     resolution: {integrity: sha512-vtcDfH3TOjP8UekytvnHH1o1P4FcUdt4eQ1Y+Abap1tk/OB2MWQvcwS2ClCd1zuIhc3JKOx6p3kod8Vfys3E+A==}
     engines: {node: '>=0.3.1'}
 
-  dompurify@3.4.18:
-    resolution: {integrity: sha512-ofe3wI/uNm68HInABYFJYqQxRw1EaKAjNdrFVKqjUY+UZurvNd2L/HuQe097s/4RivWiZyP6tT7aoT8atjfhwg==}
+  dompurify@3.5.1:
+    resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
 
   dot-prop@10.2.0:
     resolution: {integrity: sha512-BTJ9aZYL3vCfZlZOBLy9v8TUqWGQ0pzFnygKwFZt5udj6viBoFIBviKPUoZLDCPn1FoXffv6McQFDenrm5Krfw==}
@@ -2967,7 +2968,7 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@hezhijie0327/zjdesign@0.2.0-537dc8d(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@hezhijie0327/zjdesign@0.2.0-24c4550(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@icons-pack/react-simple-icons': 13.16.0(react@19.3.1)
       '@marp-team/marp-core': 4.4.0
@@ -3976,7 +3977,7 @@ snapshots:
 
   diff@5.2.2: {}
 
-  dompurify@3.4.18:
+  dompurify@3.5.1:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -4677,7 +4678,7 @@ snapshots:
       d3-sankey: 0.12.3
       dagre-d3-es: 7.0.14
       dayjs: 1.11.23
-      dompurify: 3.4.18
+      dompurify: 3.5.1
       elkjs: 0.12.1
       es-toolkit: 1.53.2
       katex: 0.19.1
