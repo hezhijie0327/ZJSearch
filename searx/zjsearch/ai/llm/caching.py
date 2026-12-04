@@ -9,13 +9,18 @@ the structured-output gates (``jsongate``'s ``json_completion``) apply
 the same markers -- the gate prompts are byte-stable per gate+schema, so
 the prefix cache applies to them exactly like the loop turns (below the
 provider's minimum cacheable length a marker is simply inert).  The
-implicit-cache families need no wire marker: Gemini (2.5+) and DashScope
-qwen cache prefixes automatically and report hits through their usage
-objects.  Gemini's explicit path (the ``caches`` API plus
-``config.cached_content``) is DELIBERATELY UNUSED (the owner's call,
-2026-12: only the newest model generations support it and it bills
-hourly storage) -- implicit caching covers the byte-stable prefixes at
-no extra cost.
+implicit-cache families need no wire marker: DashScope qwen caches
+prefixes automatically.  Gemini pairs implicit caching (the default,
+hits ride ``cached_content_token_count``) with an EXPLICIT pool for the
+supported generations (2.5 through 3.x -- Gemini 4 gains cache control
+only from 2027-01 and rides implicit meanwhile): ``sdk/gemini`` pools
+one CachedContent per byte-stable system+tools prefix across runs
+(1h TTL re-armed on use, refusals remembered, a stale reference dropped
+and retried plain), so the fat prefixes re-read at the cached rate even
+where the implicit cache would have evicted them; below the minimum
+cacheable length the pool stays out.  Gemini's implicit caching also
+bills nothing for storage -- only the explicit pool does (bounded by
+the TTL).
 """
 
 import typing as t
@@ -124,3 +129,20 @@ def anthropic_cache_tail(messages: list[dict[str, t.Any]], ttl: dict[str, t.Any]
         messages[-1]["content"] = [{"type": "text", "text": content, "cache_control": marker}]
     elif isinstance(content, list) and content:
         content[-1] = {**content[-1], "cache_control": marker}
+
+
+def gemini_cache_on(cfg: dict[str, t.Any]) -> bool:
+    """Whether the gemini family may pool explicit CachedContent resources
+    across runs (``sdk/gemini``'s pool): ON by DEFAULT for the supported
+    generations -- 2.5 through 3.x per the context-caching docs' model
+    list -- where the 90% read discount and the guaranteed residency
+    outweigh the hourly storage bill (bounded by the 1h TTL with
+    refresh-on-use); ``zjsearch.llm.gemini_cache: false`` turns the pool
+    off entirely (implicit caching always applies regardless).  Gemini 4
+    is not on the supported list yet (its cache control with TTL
+    configuration lands 2027-01) and is served by implicit caching with
+    the highest discount meanwhile."""
+    flag = cfg.get("gemini_cache")
+    if isinstance(flag, bool):
+        return flag
+    return True

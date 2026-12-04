@@ -10,13 +10,18 @@ review, agent routing, result verification).
 
 ``zjsearch.decision.sdk``: ``typesafe`` (the typesafe-sdk vendor surface
 -- that vendor's own API is their "SystemOne" endpoint,
-``/v1/systemone``) or ``openai`` (OpenAI's ``/v1/decisions`` endpoint
+``/v1/systemone``), ``openai`` (OpenAI's ``/v1/decisions`` endpoint
 through the SDK's typed ``client.decisions.create`` -- ``base_url`` per
-the openai SDK convention, the ``.../v1`` root); the registry dict +
+the openai SDK convention, the ``.../v1`` root) or ``gemini`` (Google's
+Decisions wire, ``POST /v1beta/decisions`` -- ``gemini-decision-1``:
+calibrated probabilities over a shared input, multimodal, ``base_url``
+per the google-genai convention, the origin or a gateway prefix that
+already includes the API name); the registry dict +
 package gate are the pre-embedded SDK-selection seam -- future decision
 families slot in beside them.  The call is a single synchronous HTTP
-round trip (tens of milliseconds) -- it runs on the calling thread by
-design, no loop bridging.
+round trip (tens to hundreds of milliseconds) -- it runs on the calling
+thread by design, the gemini family bridging onto the shared loop
+inside its own surface.
 """
 
 import base64
@@ -32,14 +37,15 @@ from searx.zjsearch.ai.core import guard, security
 
 logger = logging.getLogger(__name__)
 
-SDKS = ("typesafe", "openai")
+SDKS = ("typesafe", "openai", "gemini")
 """The ``zjsearch.decision.sdk`` values -- one SDK per decision API
 family.  ``typesafe`` is the first (the default); ``openai`` the second
-(the Decisions wire, ``sdk/openai.py``'s ``decide``); the registry is
-the seam for the next (the selection pre-embeds the shape, not just the
-name)."""
+(the Decisions wire, ``sdk/openai.py``'s ``decide``); ``gemini`` the
+third (Google's Decisions wire, ``sdk/gemini.py``'s ``decide``); the
+registry is the seam for the next (the selection pre-embeds the shape,
+not just the name)."""
 
-SDK_PACKAGES = {"typesafe": "typesafe_sdk", "openai": "openai"}
+SDK_PACKAGES = {"typesafe": "typesafe_sdk", "openai": "openai", "gemini": "google.genai"}
 """The import name of the SDK package each decision sdk needs."""
 
 MAX_QUESTIONS = 12
@@ -381,11 +387,14 @@ def _surface(block: dict[str, t.Any], account: t.Any = None) -> t.Any:
     already checked this one)."""
     bound = {**block, "api_key": decision_key(block)}
     base = str(block.get("base_url") or "")
-    if sdk(block) == "typesafe":
+    family = sdk(block)
+    if family == "typesafe":
         from .sdk.typesafe import factory  # pylint: disable=import-outside-toplevel
+    elif family == "gemini":
+        from .sdk.gemini import factory  # pylint: disable=import-outside-toplevel
     else:
         from .sdk.openai import factory  # pylint: disable=import-outside-toplevel
-    return factory(bound, base, sdk(block), "decision", account=account)
+    return factory(bound, base, family, "decision", account=account)
 
 
 def evaluate(  # pylint: disable=too-many-return-statements
