@@ -62,23 +62,43 @@ there is nothing worth a summary call)."""
 DEFAULT_CONTEXT_WINDOW = 200_000
 """The compaction window when the deployment does not name one."""
 
+DEFAULT_THRESHOLD_RATIO = 0.8
+"""The DSH-style pressure point as a fraction of the window: compaction
+prepares once the estimate crosses this share.  Takes effect when
+``zjsearch.compact.threshold_ratio`` is set; WITHOUT it the legacy
+absolute margin applies (window - output reserve - buffer)."""
+
+DEFAULT_RETAIN_RATIO = 0.16
+"""The DSH-style verbatim-tail fraction: keep the newest rounds until
+their combined estimate covers this share of the window (``retain_ratio``
+/ ``retain_tokens`` refine ``keep_rounds`` -- more rounds survive when
+the budget allows)."""
+
 OUTPUT_RESERVE_TOKENS = 21_000
 """Reserved for the model's NEXT completion (input/output share the
 provider window; compaction can only free the input side)."""
 
 BUFFER_TOKENS = 13_000
-"""Hysteresis below the effective window."""
+"""Hysteresis below the effective window (the legacy absolute-margin
+path)."""
 
 CHARS_PER_TOKEN = 3
 """The cold-start estimator (provider usage is preferred whenever a
 turn has completed)."""
+
+IMAGE_ESTIMATE_TOKENS = 1_200
+"""One image part's estimate (a data URL is invisible to chars/3 --
+gemini bills ~256 tokens at medium resolution, claude ~1500; the middle
+ground keeps image-heavy contexts honest against the threshold)."""
 
 MIN_SAVINGS_TOKENS = 256
 """A microcompact pass that saves less is not committed."""
 
 MAX_CONSECUTIVE_FAILURES = 3
 """The summary circuit breaker: after this many failed summary calls the
-compactor stops trying (a broken gateway must not burn rounds)."""
+compactor stops trying (a broken gateway must not burn rounds).  The
+LOCAL passes -- microcompact and the image offload -- stay available:
+they need no model."""
 
 SUMMARY_MAX_OUTPUT_TOKENS = 4_000
 SUMMARY_FIRST_EVENT_TIMEOUT = 45.0
@@ -88,6 +108,20 @@ SENTINEL = (
     "\n[... the rest of this older page text was cleared to keep the"
     " research context small; its key facts belong in your findings"
     " ledger and the source stays citable as above ...]"
+)
+
+IMAGE_PLACEHOLDER = (
+    "[image removed from the working context to free tokens; the"
+    " screenshot remains in the run's gallery -- re-open it with"
+    " inspect_image if the pixels matter again]"
+)
+
+MECHANICAL_NOTE = (
+    "The earlier rounds were dropped WITHOUT a summary (the summarizer"
+    " was unavailable when the context overflowed).  The state block"
+    " below is the authoritative record of the findings, sources and"
+    " plan -- rebuild your working context from it and continue the"
+    " research."
 )
 
 COMPACTION_PROMPT = """\
@@ -120,6 +154,7 @@ __all__ = [
     "estimate_messages",
     "looks_like_overflow",
     "microcompact",
+    "offload_images",
     "split_rounds",
 ]
 
@@ -144,29 +179,88 @@ _OVERFLOW_PATTERNS = (
 
 def config_of(cfg: dict[str, t.Any] | None) -> dict[str, t.Any] | None:
     """The normalized compaction policy out of the ``zjsearch.compact``
-    settings block (read directly -- ``cfg`` here is the ``llm`` block).
-    ``None`` when disabled."""
+    settings block (read directly -- ``cfg`` here is the ``llm`` block),
+    with the DSH-style refinements: ratio-based thresholds
+    (``threshold_ratio`` of the window), a verbatim-tail budget
+    (``retain_ratio`` / ``retain_tokens`` refine ``keep_rounds``), an
+    explicit headroom (``output_reserve``), a bounded overflow-retry
+    budget (``overflow_retries``), a smaller summarizer
+    (``summary_model`` / ``summary_max_tokens``), and per-model
+    overrides (``model_policies``: exact model match first, then the
+    longest name-prefix match -- a 1M-window gemini and a 128k local
+    model get their own windows/ratios).  ``None`` when disabled."""
     raw = zj_block("compact")
 
-    def _int(key: str, default: int) -> int:
+    def _int(source: dict[str, t.Any], key: str, default: int) -> int:
         try:
-            value = int(raw.get(key, default))
+            value = int(source.get(key, default))
         except (TypeError, ValueError):
             return default
         return value if value > 0 else default
+
+    def _float(source: dict[str, t.Any], key: str, default: float) -> float:
+        try:
+            value = float(source.get(key, default))
+        except (TypeError, ValueError):
+            return default
+        return value if 0 < value <= 1 else default
 
     enabled = raw.get("enabled")
     if enabled is None:
         enabled = True
     if not enabled:
         return None
-    return {
-        "context_window": _int("context_window", DEFAULT_CONTEXT_WINDOW),
-        "buffer_tokens": _int("buffer_tokens", BUFFER_TOKENS),
-        "keep_rounds": max(1, _int("keep_rounds", AUTO_KEEP_ROUNDS)),
-        "micro_keep_rounds": max(1, _int("micro_keep_rounds", MICRO_KEEP_ROUNDS)),
-        "min_savings_tokens": _int("min_savings_tokens", MIN_SAVINGS_TOKENS),
+    base = {
+        "context_window": _int(raw, "context_window", DEFAULT_CONTEXT_WINDOW),
+        "buffer_tokens": _int(raw, "buffer_tokens", BUFFER_TOKENS),
+        "output_reserve": _int(raw, "output_reserve", OUTPUT_RESERVE_TOKENS),
+        "threshold_ratio": _float(raw, "threshold_ratio", 0.0),
+        "retain_ratio": _float(raw, "retain_ratio", DEFAULT_RETAIN_RATIO),
+        "retain_tokens": _int(raw, "retain_tokens", 0),
+        "keep_rounds": max(1, _int(raw, "keep_rounds", AUTO_KEEP_ROUNDS)),
+        "micro_keep_rounds": max(1, _int(raw, "micro_keep_rounds", MICRO_KEEP_ROUNDS)),
+        "min_savings_tokens": _int(raw, "min_savings_tokens", MIN_SAVINGS_TOKENS),
+        "overflow_retries": max(1, _int(raw, "overflow_retries", 1)),
+        "summary_model": str(raw.get("summary_model") or "").strip() or None,
+        "summary_max_tokens": _int(raw, "summary_max_tokens", SUMMARY_MAX_OUTPUT_TOKENS),
     }
+    # the per-model overrides merge over the base (DSH's modelPolicies):
+    # the EXACT model name first, then the longest name-prefix match --
+    # one keyed row tunes the window/ratios of a whole model family
+    model = str((cfg or {}).get("model") or "")
+    override: dict[str, t.Any] = {}
+    policies = raw.get("model_policies")
+    if isinstance(policies, dict) and policies and model:
+        if isinstance(policies.get(model), dict):
+            override = policies[model]
+        else:
+            matches = [
+                (len(name), spec)
+                for name, spec in policies.items()
+                if isinstance(spec, dict) and model.startswith(name)
+            ]
+            if matches:
+                override = max(matches, key=lambda pair: pair[0])[1]
+    for key, value in override.items():
+        if key in ("summary_model",):
+            base[key] = str(value or "").strip() or base[key]
+        elif key == "threshold_ratio" or key == "retain_ratio":
+            coerced = _float({key: value}, key, base[key])
+            base[key] = coerced
+        else:
+            base[key] = _int({key: value}, key, base[key])
+    # the threshold: the ratio path wins when configured (it already
+    # encodes the reserve), else the legacy absolute margin
+    if base["threshold_ratio"]:
+        base["threshold"] = int(base["context_window"] * base["threshold_ratio"])
+    else:
+        base["threshold"] = (
+            base["context_window"] - min(base["output_reserve"], base["context_window"]) - base["buffer_tokens"]
+        )
+    # the verbatim-tail budget: retain_tokens (absolute) or the window's
+    # retain_ratio share; 0 keeps the plain keep_rounds behavior
+    base["retain_target"] = base["retain_tokens"] or int(base["context_window"] * base["retain_ratio"])
+    return base
 
 
 def estimate_tokens(text: str) -> int:
@@ -174,8 +268,10 @@ def estimate_tokens(text: str) -> int:
 
 
 def estimate_messages(messages: list[dict[str, t.Any]]) -> int:
-    """The cold-start estimate: visible content + tool-call arguments, all
-    at chars/3 (reasoning echoes included -- they ride the prompt too)."""
+    """The cold-start estimate: visible content + tool-call arguments +
+    image parts (a flat per-image token estimate -- a data URL is
+    invisible to chars/3), all folded into the chars accumulator
+    (reasoning echoes included -- they ride the prompt too)."""
     total = 0
     for message in messages:
         content = message.get("content")
@@ -184,7 +280,10 @@ def estimate_messages(messages: list[dict[str, t.Any]]) -> int:
         elif isinstance(content, list):
             for part in content:
                 if isinstance(part, dict):
-                    total += len(str(part.get("text") or ""))
+                    if part.get("type") == "image_url":
+                        total += IMAGE_ESTIMATE_TOKENS * CHARS_PER_TOKEN
+                    else:
+                        total += len(str(part.get("text") or ""))
         for call in message.get("tool_calls") or []:
             args = call.get("function") or {}
             total += len(str(args.get("arguments") or ""))
@@ -260,6 +359,50 @@ def microcompact(
     return rebuilt
 
 
+def offload_images(
+    messages: list[dict[str, t.Any]],
+    *,
+    keep_rounds: int = MICRO_KEEP_ROUNDS,
+    min_savings_tokens: int = MIN_SAVINGS_TOKENS,
+) -> list[dict[str, t.Any]] | None:
+    """The image-offload pass (the dsh-compaction-image-offload port):
+    old rounds' image parts (the inspect_image screenshots -- data URLs
+    the char estimator cannot even see) get their pixels dropped for a
+    text placeholder; the most recent ``keep_rounds`` groups' images
+    stay verbatim (the model is actively working from them).  Copy-on-
+    write like :func:`microcompact`; commits only when the freed token
+    estimate clears ``min_savings_tokens``.  The prefix is untouched
+    (cache-stable zone)."""
+    prefix, groups = split_rounds(messages)
+    if len(groups) <= keep_rounds:
+        return None
+    old_count = len(groups) - keep_rounds
+    savings = 0
+    rebuilt: list[dict[str, t.Any]] = list(prefix)
+    for index, group in enumerate(groups):
+        if index >= old_count:
+            rebuilt.extend(group)
+            continue
+        for message in group:
+            content = message.get("content")
+            if isinstance(content, list) and any(
+                isinstance(part, dict) and part.get("type") == "image_url" for part in content
+            ):
+                parts: list[t.Any] = []
+                for part in content:
+                    if isinstance(part, dict) and part.get("type") == "image_url":
+                        savings += IMAGE_ESTIMATE_TOKENS
+                        parts.append({"type": "text", "text": IMAGE_PLACEHOLDER})
+                    else:
+                        parts.append(part)
+                rebuilt.append({**message, "content": parts})
+            else:
+                rebuilt.append(message)
+    if not savings or savings < min_savings_tokens:
+        return None
+    return rebuilt
+
+
 def looks_like_overflow(error_text: str) -> bool:
     """Whether a provider failure reads as a context-overflow rejection
     (the reactive compact's trigger)."""
@@ -286,18 +429,22 @@ class Compactor:
         self.tally = tally
         policy = config_of(cfg)
         self.enabled = policy is not None
-        self.context_window = (policy or {}).get("context_window", DEFAULT_CONTEXT_WINDOW)
-        self.buffer_tokens = (policy or {}).get("buffer_tokens", BUFFER_TOKENS)
-        self.keep_rounds = (policy or {}).get("keep_rounds", AUTO_KEEP_ROUNDS)
-        self.micro_keep_rounds = (policy or {}).get("micro_keep_rounds", MICRO_KEEP_ROUNDS)
-        self.min_savings_tokens = (policy or {}).get("min_savings_tokens", MIN_SAVINGS_TOKENS)
-        self.threshold = max(
-            0,
-            self.context_window - min(OUTPUT_RESERVE_TOKENS, self.context_window) - self.buffer_tokens,
-        )
+        policy = policy or {}
+        self.context_window = policy.get("context_window", DEFAULT_CONTEXT_WINDOW)
+        self.threshold = policy.get("threshold", self.context_window)
+        self.retain_target = policy.get("retain_target", 0)
+        self.keep_rounds = policy.get("keep_rounds", AUTO_KEEP_ROUNDS)
+        self.micro_keep_rounds = policy.get("micro_keep_rounds", MICRO_KEEP_ROUNDS)
+        self.min_savings_tokens = policy.get("min_savings_tokens", MIN_SAVINGS_TOKENS)
+        # the overflow-retry budget (DSH's maxOverflowRetries): how many
+        # reactive compact-and-retry passes one run may spend
+        self.overflow_retries = policy.get("overflow_retries", 1)
+        self.overflow_used = 0
+        # the summarizer may ride a smaller model than the transport's
+        self.summary_model = policy.get("summary_model")
+        self.summary_max_tokens = policy.get("summary_max_tokens", SUMMARY_MAX_OUTPUT_TOKENS)
         self.last_input_tokens = 0
         self.consecutive_failures = 0
-        self.reactive_used = False
         self.summary_lock = threading.Lock()
 
     # -- observation -------------------------------------------------
@@ -323,13 +470,42 @@ class Compactor:
         next_round: int = 0,
         force: bool = False,
     ) -> t.Iterator[dict[str, t.Any]]:
-        """The loop's top-of-round yield: microcompact first (free), then
-        the auto summary when the size still sits at/above the threshold
-        (``force`` skips the threshold -- the reactive path).  MUTATES
-        ``messages`` in place on a committed compaction; yields ``compact``
-        wire events."""
-        if not self.enabled or self.consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
+        """The loop's top-of-round yield: the LOCAL passes first (the
+        image offload, then microcompact -- both free, both available
+        regardless of the summary breaker), then the auto summary when
+        the size still sits at/above the threshold (``force`` skips the
+        threshold -- the reactive path).  When the forced summary is
+        unavailable (the breaker, an empty summary) the MECHANICAL
+        emergency takes over: drop every round but the last and let the
+        state block carry the record -- a dying run never dies for lack
+        of a summarizer.  MUTATES ``messages`` in place on a committed
+        compaction; yields ``compact`` wire events."""
+        if not self.enabled:
             return
+        # the image offload: old screenshots' pixels leave the context
+        offloaded = offload_images(
+            messages,
+            keep_rounds=self.micro_keep_rounds,
+            min_savings_tokens=self.min_savings_tokens,
+        )
+        if offloaded is not None:
+            pre = self._size_estimate(messages)
+            messages[:] = offloaded
+            post = self._size_estimate(messages)
+            logger.info(
+                "zjsearch compact: image offload cleared old screenshots (%s -> %s est. tokens)",
+                pre,
+                post,
+            )
+            yield {
+                "e": "compact",
+                "round": next_round,
+                "trigger": "micro",
+                "pre": pre,
+                "post": post,
+                "summarized": 0,
+                "kept": 0,
+            }
         # microcompact: the free first line of defense
         cleared = microcompact(
             messages,
@@ -358,14 +534,58 @@ class Compactor:
         size = self._size_estimate(messages)
         if not force and size < self.threshold:
             return
-        summary = self._run_summary(messages, force=force)
-        if summary is None:
-            return
         prefix, groups = split_rounds(messages)
-        if len(groups) < (2 if force else MIN_ROUNDS):
+        min_groups = 2 if force else MIN_ROUNDS
+        if len(groups) < min_groups:
+            return
+        summary = None
+        if self.consecutive_failures < MAX_CONSECUTIVE_FAILURES:
+            summary = self._run_summary(messages, force=force)
+        if summary is None:
+            if not force:
+                return
+            # THE MECHANICAL EMERGENCY: the summarizer is unavailable
+            # (breaker tripped, empty summary) -- a dying run still gets
+            # its context freed, deterministically: every round but the
+            # last leaves, the state block is the record (LobeHub's
+            # compact-and-retry resilience without the user in the loop)
+            kept = groups[-self.keep_rounds :] or groups[-1:]
+            summarized_count = len(groups) - len(kept)
+            pre = self._size_estimate(messages)
+            messages[:] = [
+                *prefix,
+                self._summary_message(MECHANICAL_NOTE),
+                *[m for group in kept for m in group],
+            ]
+            self.last_input_tokens = estimate_messages(messages)
+            logger.warning(
+                "zjsearch compact: MECHANICAL emergency compaction %s -> %s est. tokens"
+                " (%s rounds dropped, no summary available)",
+                pre,
+                self.last_input_tokens,
+                summarized_count,
+            )
+            yield {
+                "e": "compact",
+                "round": next_round,
+                "trigger": "reactive",
+                "pre": pre,
+                "post": self.last_input_tokens,
+                "summarized": 0,
+                "kept": len(kept),
+            }
             return
         kept = groups[-self.keep_rounds :]
-        summarized_count = len(groups) - self.keep_rounds
+        if self.retain_target:
+            # the verbatim-tail budget: extend the retained rounds toward
+            # the configured share of the window (DSH's retainTokens)
+            retained_estimate = sum(estimate_messages(group) for group in kept)
+            index = len(groups) - len(kept) - 1
+            while index >= 0 and retained_estimate < self.retain_target:
+                kept.insert(0, groups[index])
+                retained_estimate += estimate_messages(groups[index])
+                index -= 1
+        summarized_count = len(groups) - len(kept)
         pre = size
         messages[:] = [*prefix, self._summary_message(summary), *[m for group in kept for m in group]]
         self.last_input_tokens = estimate_messages(messages)
@@ -427,8 +647,12 @@ class Compactor:
             span = prefix + [m for group in groups for m in group]
             request = [*span, {"role": "user", "content": COMPACTION_PROMPT}]
             summary_cfg = dict(self.cfg)
+            if self.summary_model:
+                # a smaller summarizer rides the same transport (the
+                # summary call keeps the prefix-cache-friendly shape)
+                summary_cfg["model"] = self.summary_model
             params = dict(summary_cfg.get("params") or {})
-            params["max_tokens"] = SUMMARY_MAX_OUTPUT_TOKENS
+            params["max_tokens"] = self.summary_max_tokens
             summary_cfg["params"] = params
             try:
                 summary = _complete_text(

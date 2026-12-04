@@ -521,10 +521,10 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
                 # the run gives up
                 if (
                     compactor is not None
-                    and not compactor.reactive_used
+                    and compactor.overflow_used < compactor.overflow_retries
                     and compact.looks_like_overflow(str((meta or {}).get("error") or ""))
                 ):
-                    compactor.reactive_used = True
+                    compactor.overflow_used += 1
                     compacted = False
                     for compact_event in compactor.maybe_compact(messages, next_round=rounds + 1, force=True):
                         compacted = True
