@@ -35,11 +35,14 @@ const CallRow = memo(function CallRow({
         // PRIMARY: the producing batch's turn -- but the first
         // delegation pass's child turns share the lead's entry-id
         // numbers, so the agent key discriminates alongside (this
-        // step's agent: undefined = lead).  FALLBACK: the
-        // (agent, round, callId) triple for replays whose sources
-        // predate the turn stamp
+        // step's agent: undefined = lead), and ONE batch may settle
+        // SEVERAL calls (a multi-search round, calculate beside
+        // search_web) -- without the callId every row in the batch
+        // joined the whole batch's sources and rendered the same
+        // strip.  FALLBACK: the (agent, round, callId) triple for
+        // replays whose sources predate the turn stamp
         source.turn !== undefined
-          ? source.turn === stepEntry && (source.agent ?? "lead") === (agent ?? "lead")
+          ? source.turn === stepEntry && (source.agent ?? "lead") === (agent ?? "lead") && source.callId === call.id
           : (source.agent ?? "lead") === (agent ?? "lead") && source.round === stepRound && source.callId === call.id,
       ),
     [sources, stepEntry, stepRound, agent, call.id],
