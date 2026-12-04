@@ -12,7 +12,7 @@ import {
   useOverview,
 } from "@hezhijie0327/zjdesign/ai";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
-import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
+import { LexicalEditor } from "@hezhijie0327/zjdesign/editor";
 import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { BackToTop } from "@hezhijie0327/zjdesign/layout";
 import {
@@ -965,30 +965,31 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                           sendFollowup();
                         }}
                       >
-                        {/* the ask composer rides the package markdown editor:
-                            the toolbar wraps the selection (bold / italic /
-                            code / lists) for quick MD edits; Enter submits
-                            (boundary steer while streaming), Shift+Enter
-                            stays a newline while idle and rides the preempt
-                            lane while steering; IME composition owns Enter */}
-                        <MarkdownEditor
-                          autoGrow
+                        {/* the ask composer rides the package realtime editor:
+                            markdown lifts in place while typing; Enter
+                            submits (boundary steer while streaming),
+                            Shift+Enter stays a newline while idle and rides
+                            the preempt lane while steering; IME composition
+                            owns Enter */}
+                        <LexicalEditor
                           className="border-0 focus-within:border-transparent"
-                          label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
-                          onChange={setFollowupQuery}
-                          onKeyDown={(event) => {
-                            if (event.nativeEvent.isComposing || event.key !== "Enter") {
-                              return;
-                            }
-                            if (event.shiftKey && !steering) {
-                              return;
-                            }
-                            event.preventDefault();
-                            sendFollowup(event.shiftKey);
+                          editableProps={{
+                            onKeyDown: (event) => {
+                              if (event.nativeEvent.isComposing || event.key !== "Enter") {
+                                return;
+                              }
+                              if (event.shiftKey && !steering) {
+                                return;
+                              }
+                              event.preventDefault();
+                              sendFollowup(event.shiftKey);
+                            },
                           }}
+                          label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
+                          maxHeight="12rem"
+                          onChange={setFollowupQuery}
                           placeholder={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
-                          preview
-                          textareaClassName="text-base"
+                          toolbar={false}
                           value={followupQuery}
                         />
                         <div className="px-5 pb-4">

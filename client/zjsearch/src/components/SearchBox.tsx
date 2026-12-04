@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { AutoGrowTextarea } from "@hezhijie0327/zjdesign";
-import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
+import { LexicalEditor } from "@hezhijie0327/zjdesign/editor";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { DISABLED, ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { LoaderCircle, Search, SendHorizontal, X } from "lucide-react";
 // SubmitEvent is React's own (the DOM global of the same name is shadowed):
 // FormEvent is the deprecated React-19 placeholder
-import { type KeyboardEvent, type SubmitEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type KeyboardEventHandler,
+  type SubmitEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { fetchJson } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
@@ -101,7 +109,7 @@ export function SearchBox({
   /** disable the suggestion dropdown entirely (the AI hero asks questions,
       not keyword queries -- suggestions do not apply there) */
   disableAutocomplete?: boolean;
-  /** bare only: the pane rides the package MarkdownEditor (toolbar + live
+  /** bare only: the pane rides the package LexicalEditor (live markdown
       preview toggle) -- the AI hero ask composes markdown briefs. The ghost
       mirror does not apply there (a growing multi-line pane has no single
       line to dress); suggestion navigation itself keeps working. */
@@ -119,11 +127,12 @@ export function SearchBox({
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  // the bare ask pane renders a textarea, the compact header keeps the
-  // single-line input — one ref type for blur/selection on either, wired
-  // through a callback ref (a union RefObject fits neither element)
-  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
-  const setInputRef = (el: HTMLInputElement | HTMLTextAreaElement | null) => {
+  // the bare ask pane renders a textarea or the Lexical surface, the
+  // compact header keeps the single-line input — one ref type for
+  // blur/selection on any of them, wired through a callback ref (a union
+  // RefObject fits none of the element types)
+  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | HTMLDivElement | null>(null);
+  const setInputRef = (el: HTMLInputElement | HTMLTextAreaElement | HTMLDivElement | null) => {
     inputRef.current = el;
   };
   const boxRef = useRef<HTMLDivElement>(null);
@@ -204,8 +213,10 @@ export function SearchBox({
   const selectCompletion = (text: string) => {
     requestAnimationFrame(() => {
       const el = inputRef.current;
-      if (el && document.activeElement === el) {
-        el.setSelectionRange(typed.length, text.length);
+      // the Lexical ask surface paints its own selection — no range to set
+      const area = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el : null;
+      if (area && document.activeElement === area) {
+        area.setSelectionRange(typed.length, text.length);
       }
     });
   };
@@ -347,35 +358,33 @@ export function SearchBox({
             </div>
           ) : null}
           {variant === "bare" && markdown ? (
-            /* the AI hero ask: the package markdown editor (toolbar wraps
-               the selection, the eye toggle flips to the rendered preview)
-               riding the ask-card's own chrome — the combobox aria and the
-               ref live on the editor's textarea via the passthrough props,
-               and Enter/Shift+Enter/IME semantics come from onKeyDown */
-            <MarkdownEditor
-              autoGrow
+            /* the AI hero ask: the package realtime editor — markdown lifts
+               in place as it is typed, no preview flip. The combobox aria
+               and the ref ride the contenteditable via the passthrough
+               props, and Enter/Shift+Enter/IME semantics come from
+               onKeyDown (the surface passes key events through). */
+            <LexicalEditor
               className="min-w-0 flex-1 rounded-none border-0 focus-within:border-transparent"
+              editableProps={{
+                "aria-activedescendant": active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined,
+                "aria-autocomplete": "list",
+                "aria-controls": showDropdown ? listboxId : undefined,
+                autoCapitalize: "none",
+                dir: "auto",
+                onKeyDown: onKeyDown as unknown as KeyboardEventHandler<HTMLDivElement>,
+                spellCheck: false,
+              }}
+              editableRef={setInputRef}
               label={t("search")}
+              maxHeight="12rem"
               onChange={(value) => {
                 setQuery(value);
                 setTyped(value);
                 setActive(-1); // fresh typing clears the suggestion selection
                 setOpen(true);
               }}
-              onKeyDown={onKeyDown}
               placeholder={placeholder ?? t("search_placeholder")}
-              preview
-              textareaClassName={`text-base ${activeSuggestion ? "selection:bg-transparent" : "selection:bg-accent/30"}`}
-              textareaProps={{
-                "aria-activedescendant": active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined,
-                "aria-autocomplete": "list",
-                "aria-controls": showDropdown ? listboxId : undefined,
-                autoCapitalize: "none",
-                dir: "auto",
-                name: "q",
-                spellCheck: false,
-              }}
-              textareaRef={setInputRef}
+              toolbar={false}
               value={query}
             />
           ) : variant === "bare" ? (
@@ -433,7 +442,7 @@ export function SearchBox({
                 setOpen(true);
               }}
               onFocus={() => setOpen(true)}
-              onKeyDown={onKeyDown}
+              onKeyDown={onKeyDown as unknown as KeyboardEventHandler<HTMLInputElement>}
               placeholder={placeholder ?? t("search_placeholder")}
               ref={setInputRef}
               role="combobox"
