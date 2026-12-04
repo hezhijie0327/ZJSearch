@@ -185,7 +185,7 @@ def config_of(cfg: dict[str, t.Any] | None) -> dict[str, t.Any] | None:
     (``retain_ratio`` / ``retain_tokens`` refine ``keep_rounds``), an
     explicit headroom (``output_reserve``), a bounded overflow-retry
     budget (``overflow_retries``), a smaller summarizer
-    (``summary_model`` / ``summary_max_tokens``), and per-model
+    (``summary_max_tokens``), and per-model
     overrides (``model_policies``: exact model match first, then the
     longest name-prefix match -- a 1M-window gemini and a 128k local
     model get their own windows/ratios).  ``None`` when disabled."""
@@ -221,7 +221,6 @@ def config_of(cfg: dict[str, t.Any] | None) -> dict[str, t.Any] | None:
         "micro_keep_rounds": max(1, _int(raw, "micro_keep_rounds", MICRO_KEEP_ROUNDS)),
         "min_savings_tokens": _int(raw, "min_savings_tokens", MIN_SAVINGS_TOKENS),
         "overflow_retries": max(1, _int(raw, "overflow_retries", 1)),
-        "summary_model": str(raw.get("summary_model") or "").strip() or None,
         "summary_max_tokens": _int(raw, "summary_max_tokens", SUMMARY_MAX_OUTPUT_TOKENS),
     }
     # the per-model overrides merge over the base (DSH's modelPolicies):
@@ -242,9 +241,7 @@ def config_of(cfg: dict[str, t.Any] | None) -> dict[str, t.Any] | None:
             if matches:
                 override = max(matches, key=lambda pair: pair[0])[1]
     for key, value in override.items():
-        if key in ("summary_model",):
-            base[key] = str(value or "").strip() or base[key]
-        elif key == "threshold_ratio" or key == "retain_ratio":
+        if key == "threshold_ratio" or key == "retain_ratio":
             coerced = _float({key: value}, key, base[key])
             base[key] = coerced
         else:
@@ -440,8 +437,6 @@ class Compactor:
         # reactive compact-and-retry passes one run may spend
         self.overflow_retries = policy.get("overflow_retries", 1)
         self.overflow_used = 0
-        # the summarizer may ride a smaller model than the transport's
-        self.summary_model = policy.get("summary_model")
         self.summary_max_tokens = policy.get("summary_max_tokens", SUMMARY_MAX_OUTPUT_TOKENS)
         self.last_input_tokens = 0
         self.consecutive_failures = 0
@@ -647,10 +642,9 @@ class Compactor:
             span = prefix + [m for group in groups for m in group]
             request = [*span, {"role": "user", "content": COMPACTION_PROMPT}]
             summary_cfg = dict(self.cfg)
-            if self.summary_model:
-                # a smaller summarizer rides the same transport (the
-                # summary call keeps the prefix-cache-friendly shape)
-                summary_cfg["model"] = self.summary_model
+            # the summary rides the transport's OWN model -- the run's
+            # existing prefix makes the call a cache hit, and a second
+            # model's pricing/quality trade-off is not worth a cold one
             params = dict(summary_cfg.get("params") or {})
             params["max_tokens"] = self.summary_max_tokens
             summary_cfg["params"] = params
