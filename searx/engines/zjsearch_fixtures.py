@@ -217,13 +217,23 @@ _FIXTURES = {
 }
 
 
-def search(query: str, request_params: t.Any) -> list[dict[str, t.Any]]:  # pylint: disable=unused-argument
+def search(query: str, request_params: t.Any) -> list[dict[str, t.Any]]:
     """Return the fixture set whose token appears in the query (default:
     the general set).  Queries without the "zjaudit" token get nothing:
     dev settings register this engine next to the real ones, and ordinary
-    searches must not be polluted with fixtures."""
+    searches must not be polluted with fixtures.  Page 2+ returns nothing:
+    the fixtures ignore pagination, and a same-shaped page per pageno made
+    the results page's infinite scroll append the identical set forever
+    (the audited pages ballooned to ~600 articles)."""
     lowered = query.lower()
     if "zjaudit" not in lowered:
+        return []
+    pageno = 1
+    try:
+        pageno = int(getattr(request_params, "pageno", 1) or 1)
+    except (TypeError, ValueError):
+        pageno = 1
+    if pageno > 1:
         return []
     for kind in ("images", "videos", "music", "files", "science", "apps", "packages", "general"):
         if kind in lowered:
