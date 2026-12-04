@@ -181,7 +181,7 @@ importers:
         version: 0.0.17(@electric-sql/pglite@0.5.16)
       '@hezhijie0327/zjdesign':
         specifier: latest
-        version: 0.2.0-e972ec5(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        version: 0.2.0-d856d7c(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       katex:
         specifier: ^0.19.1
         version: 0.19.1
@@ -391,12 +391,13 @@ packages:
   '@formatjs/intl-localematcher@0.6.2':
     resolution: {integrity: sha512-XOMO2Hupl0wdd172Y06h6kLpBz6Dv+J4okPLl4LPtzbr8f66WbIoy4ev98EBuZ6ZK4h5ydTN6XneT4QVpD7cdA==}
 
-  '@hezhijie0327/zjdesign@0.2.0-e972ec5':
-    resolution: {integrity: sha512-1FRkPhqgH8NJKVSukhLHy1e4pH8rNTECrwri3ERxlcp0ynhnHxFHUilID6m1y061U5la3R+coEa+v6Ns4N9qYw==}
+  '@hezhijie0327/zjdesign@0.2.0-d856d7c':
+    resolution: {integrity: sha512-Jnqc1nSVpFRp+pegEa5O9vIFlcSGYnkuvqXC1V/t5J1/IQJkSohYKOlk9Lwc7wLOTZbVK3oYTSZfpD2v5UIYig==}
     peerDependencies:
       '@giscus/react': '>=3'
       lucide-react: ^1.60.0
       mermaid: '>=10'
+      ol: '*'
       react: ^19.0.0
       react-dom: ^19.0.0
       tailwindcss: ^4.0.0
@@ -404,6 +405,8 @@ packages:
       '@giscus/react':
         optional: true
       mermaid:
+        optional: true
+      ol:
         optional: true
 
   '@iconify/types@2.0.0':
@@ -2946,7 +2949,7 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@hezhijie0327/zjdesign@0.2.0-e972ec5(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@hezhijie0327/zjdesign@0.2.0-d856d7c(@types/react@19.3.0)(lucide-react@1.73.0(@types/react@19.3.0)(react@19.3.1))(mermaid@12.3.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@icons-pack/react-simple-icons': 13.16.0(react@19.3.1)
       '@marp-team/marp-core': 4.4.0
@@ -2986,6 +2989,7 @@ snapshots:
       unist-util-visit: 5.2.0
     optionalDependencies:
       mermaid: 12.3.0
+      ol: 10.11.0
     transitivePeerDependencies:
       - '@types/react'
       - ajv
