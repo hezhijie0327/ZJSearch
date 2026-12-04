@@ -687,6 +687,44 @@
   .zjs-boot-stats-cell.is-w4 {
     width: 10%;
   }
+  .zjs-boot-stats-cell.is-w5 {
+    width: 12%;
+  }
+  .zjs-boot-stats-row.is-head {
+    padding-block: 0.625rem;
+  }
+  .zjs-boot-stats-row.is-head .zjs-boot-stats-cell {
+    height: 0.625rem;
+  }
+
+  /* the loaded page's leading two-card strip (slowest BarList +
+     reliability donut) */
+  .zjs-boot-stats-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .zjs-boot-stats-cards:not(:first-child) {
+    margin-top: 1.5rem;
+  }
+  .zjs-boot-stats-card {
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    padding: 1rem;
+  }
+  .zjs-boot-stats-card-bar {
+    display: block;
+    height: 0.875rem;
+  }
+  .zjs-boot-stats-card-bar + .zjs-boot-stats-card-bar {
+    margin-top: 0.625rem;
+  }
+  .zjs-boot-stats-card-bar.is-a {
+    width: 38%;
+  }
+  .zjs-boot-stats-card-bar.is-b {
+    width: 64%;
+  }
 
   /* ── homepage hero ghost (IndexPage): the centered greeting line and
      the ask card (bordered, shadow-card) with its controls row; the

@@ -56,7 +56,7 @@
         section's lg:flex row places it.  The rail holds FOUR 188px pulse
         cells: AiSearchSourcesSkeleton's exact footprint (one real source
         card's resting height), ONE column at every width. -#}
-    <div class="zjs-boot-ai-head">
+    <div>
       <div class="zjs-boot-ai-title">{{ q|e }}</div>
       <div aria-hidden="true" class="zjs-boot-ai-process">
         <span class="zjs-skeleton zjs-boot-ai-glyph"></span>
@@ -150,7 +150,7 @@
     {#- the thread page restores its title from the browser store — no
         query text exists at boot, so the run head holds the line with
         bars; the sources rail mirrors AiSearchSourcesSkeleton's footprint -#}
-    <div class="zjs-boot-ai-head">
+    <div>
       <div class="zjs-skeleton zjs-boot-ai-title-bar"></div>
       <div aria-hidden="true" class="zjs-boot-ai-process">
         <span class="zjs-skeleton zjs-boot-ai-glyph"></span>
@@ -208,9 +208,9 @@
     {%- elif shape == 'prefs' -%}
     <div class="zjs-skeleton zjs-boot-doc-title"></div>
     <div aria-hidden="true" class="zjs-boot-k-tabs">
-      {#- the preferences page's FIVE section tabs -- mirrors
+      {#- the preferences page's SIX section tabs -- mirrors
           PreferencesPage's tabs -#}
-      {%- for _ in range(5) -%}
+      {%- for _ in range(6) -%}
       <span class="zjs-skeleton zjs-boot-k-tab"></span>
       {%- endfor -%}
     </div>
@@ -224,13 +224,31 @@
     </div>
     {%- elif shape == 'stats' -%}
     <div class="zjs-skeleton zjs-boot-doc-title"></div>
+    <div aria-hidden="true" class="zjs-boot-stats-cards">
+      <div class="zjs-boot-stats-card">
+        <span class="zjs-skeleton zjs-boot-stats-card-bar is-a"></span>
+        <span class="zjs-skeleton zjs-boot-stats-card-bar is-b"></span>
+      </div>
+      <div class="zjs-boot-stats-card">
+        <span class="zjs-skeleton zjs-boot-stats-card-bar is-b"></span>
+        <span class="zjs-skeleton zjs-boot-stats-card-bar is-a"></span>
+      </div>
+    </div>
     <div aria-hidden="true" class="zjs-boot-stats">
+      <div class="zjs-boot-stats-row is-head">
+        <span class="zjs-skeleton zjs-boot-stats-cell is-w1"></span>
+        <span class="zjs-skeleton zjs-boot-stats-cell is-w2"></span>
+        <span class="zjs-skeleton zjs-boot-stats-cell is-w3"></span>
+        <span class="zjs-skeleton zjs-boot-stats-cell is-w4"></span>
+        <span class="zjs-skeleton zjs-boot-stats-cell is-w5"></span>
+      </div>
       {%- for _ in range(7) -%}
       <div class="zjs-boot-stats-row">
         <span class="zjs-skeleton zjs-boot-stats-cell is-w1"></span>
         <span class="zjs-skeleton zjs-boot-stats-cell is-w2"></span>
         <span class="zjs-skeleton zjs-boot-stats-cell is-w3"></span>
         <span class="zjs-skeleton zjs-boot-stats-cell is-w4"></span>
+        <span class="zjs-skeleton zjs-boot-stats-cell is-w5"></span>
       </div>
       {%- endfor -%}
     </div>

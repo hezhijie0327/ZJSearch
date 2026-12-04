@@ -5,7 +5,7 @@ import { MarkdownEditor } from "@hezhijie0327/zjdesign/editor";
 import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { FastForward, MessageCircleQuestion } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { BootRunBody } from "@/components/BootGhosts.tsx";
+import { BootDocTitle, BootProse, BootRunBody } from "@/components/BootGhosts.tsx";
 import { HelpModal } from "@/components/HelpModal.tsx";
 import { SubmitCircle } from "@/components/SearchBox.tsx";
 import { Shell } from "@/components/Shell.tsx";
@@ -59,8 +59,8 @@ export function AiThreadPage({ data }: { data: AiThreadPageData }) {
           <Suspense
             fallback={
               <div aria-busy="true" className="mt-4 space-y-5">
-                <span className="zjs-skeleton block h-9 w-72 max-w-full" />
-                <span className="zjs-skeleton block h-24 w-full" />
+                <BootDocTitle />
+                <BootProse />
               </div>
             }
           >

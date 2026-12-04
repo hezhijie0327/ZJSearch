@@ -12,6 +12,7 @@ import {
   BootRowsCard,
   BootRunBody,
   BootSearchCard,
+  BootStatsCards,
   BootStatsTable,
   BootTabCard,
 } from "@/components/BootGhosts.tsx";
@@ -184,6 +185,7 @@ function PageFallback({
     body = (
       <>
         <BootDocTitle />
+        <BootStatsCards />
         <BootStatsTable />
       </>
     );

@@ -8,8 +8,9 @@
     one CSS family keeps every boot handover shift-free.  Bars only: the
     labels are locale-owned, the geometry is not. */
 
-/** ghost HeaderActions: the 36px circles of the real icon buttons — FOUR
-    of them (library / about / stats / preferences) */
+/** ghost HeaderActions: the 36px circles of the real icon buttons — four
+    of them (the live header is knowledge/preferences/install/theme/
+    language, capability-gated; four bars keep the swap shift small) */
 export function BootActions() {
   return (
     <div aria-hidden="true" className="zjs-boot-actions">
@@ -21,8 +22,8 @@ export function BootActions() {
   );
 }
 
-/** the segment-tab card (knowledge's 6-way tablist, preferences' 5 tabs) */
-export function BootTabCard({ tabs = 5 }: { tabs?: number }) {
+/** the segment-tab card (knowledge's 6-way tablist, preferences' 6 tabs) */
+export function BootTabCard({ tabs = 6 }: { tabs?: number }) {
   return (
     <div aria-hidden="true" className="zjs-boot-k-tabs">
       {Array.from({ length: tabs }, (_, i) => (
@@ -72,16 +73,37 @@ export function BootPrefsRows() {
   );
 }
 
-/** the engine-stats table ghost (4 fixed-ish columns, hairline rows) */
+/** the stats page's leading two-card strip (slowest BarList + reliability
+    donut — the loaded page opens with this grid before the table) */
+export function BootStatsCards() {
+  return (
+    <div aria-hidden="true" className="zjs-boot-stats-cards">
+      {[0, 1].map((card) => (
+        <div className="zjs-boot-stats-card" key={card}>
+          <span className="zjs-skeleton zjs-boot-stats-card-bar is-a" />
+          <span className="zjs-skeleton zjs-boot-stats-card-bar is-b" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** the engine-stats table ghost (muted header row + hairline rows over the
+    loaded page's five columns) */
 export function BootStatsTable() {
+  const cells = ["is-w1", "is-w2", "is-w3", "is-w4", "is-w5"];
   return (
     <div aria-hidden="true" className="zjs-boot-stats">
+      <div className="zjs-boot-stats-row is-head">
+        {cells.map((w) => (
+          <span className={`zjs-skeleton zjs-boot-stats-cell ${w}`} key={w} />
+        ))}
+      </div>
       {Array.from({ length: 7 }, (_, i) => (
         <div className="zjs-boot-stats-row" key={i}>
-          <span className="zjs-skeleton zjs-boot-stats-cell is-w1" />
-          <span className="zjs-skeleton zjs-boot-stats-cell is-w2" />
-          <span className="zjs-skeleton zjs-boot-stats-cell is-w3" />
-          <span className="zjs-skeleton zjs-boot-stats-cell is-w4" />
+          {cells.map((w) => (
+            <span className={`zjs-skeleton zjs-boot-stats-cell ${w}`} key={w} />
+          ))}
         </div>
       ))}
     </div>
@@ -110,7 +132,7 @@ export function BootProse() {
     its title from the browser store) */
 export function BootRunHead({ title }: { title?: string }) {
   return (
-    <div className="zjs-boot-ai-head">
+    <div>
       {title !== undefined ? (
         <div className="zjs-boot-ai-title">{title}</div>
       ) : (
