@@ -17,6 +17,10 @@
 @import "@hezhijie0327/zjdesign/tokens/skeleton.css";
 @import "@hezhijie0327/zjdesign/tokens/base.css";
 @import "@hezhijie0327/zjdesign/tokens/paper.css";
+/* the print PIPELINE face (body.zjs-print-view hiding, #zjs-print-view-root,
+   the preview face, the @page margins) ships with the package — cbb9e641
+   moved it there but never imported it, and printing output the whole app */
+@import "@hezhijie0327/zjdesign/tokens/print.css";
 @import "./base.css";
 @import "./noscript.css";
 @import "./boot.css";
