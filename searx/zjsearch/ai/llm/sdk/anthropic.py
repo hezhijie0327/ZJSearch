@@ -282,7 +282,12 @@ class AnthropicSdk:
                 events.put(("tool_calls", [calls[index] for index in sorted(calls)]))
             usage_meta = (
                 {
-                    "input": input_tokens,
+                    # the AGGREGATE prompt total (miss + cache reads + cache
+                    # writes) -- anthropic's input_tokens excludes the cache
+                    # parts while openai/gemini/dashscope report inclusive,
+                    # and the canonical usage contract (usage.py) is ONE
+                    # shape: the client's hit rate reads cached/input
+                    "input": input_tokens + cached_tokens + cache_write_tokens,
                     "output": output_tokens,
                     "thoughts": None,
                     "cached": cached_tokens,
@@ -341,7 +346,13 @@ class AnthropicSdk:
         raw_usage = getattr(response, "usage", None)
         usage_meta = (
             {
-                "input": int(getattr(raw_usage, "input_tokens", 0) or 0),
+                # the AGGREGATE prompt total (the pump's canonical shape --
+                # anthropic's raw input_tokens excludes the cache parts)
+                "input": (
+                    int(getattr(raw_usage, "input_tokens", 0) or 0)
+                    + int(getattr(raw_usage, "cache_read_input_tokens", 0) or 0)
+                    + int(getattr(raw_usage, "cache_creation_input_tokens", 0) or 0)
+                ),
                 "output": int(getattr(raw_usage, "output_tokens", 0) or 0),
                 "thoughts": None,
                 "cached": int(getattr(raw_usage, "cache_read_input_tokens", 0) or 0),

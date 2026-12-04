@@ -10,6 +10,17 @@ every case).  ``usage`` is the canonical dict below; fields an endpoint
 does not break out stay 0 / ``None``.  The agent loop sums usage across
 a run's turns and keeps the LAST turn's finish reason (the writer's, on
 a researcher/writer split).
+
+``input`` is the AGGREGATE prompt total -- cache reads and writes
+INCLUDED wherever the provider splits them out: OpenAI / Gemini /
+DashScope report inclusive natively, and the Anthropic dialect folds
+``input_tokens + cache_read + cache_creation`` into the sum (their raw
+``input_tokens`` excludes the cache parts).  One shape across dialects
+is what makes the client's hit rate (``cached / input``) meaningful
+everywhere -- LobeHub's usage converters normalize the same way (their
+``totalInputTokens = miss + cached + write``); the breakdown fields
+``cached`` / ``cache_write`` stay the per-bucket counts a cost review
+prices at their own rates (reads ~0.1x, writes ~1.25x).
 """
 
 import typing as t
