@@ -255,6 +255,11 @@ async def _responses_pump(  # pylint: disable=too-many-branches, too-many-locals
     cfg = sdk.cfg
     client = clients.openai_client(cfg, sdk.base, family=sdk.family)
     extra: dict[str, t.Any] = {"tools": [dict(function_tool(tool), type="function") for tool in tools]} if tools else {}
+    # store: false BY DEFAULT -- this pump replays the WHOLE conversation
+    # every turn (no previous_response_id), so the official API's server-side
+    # stored response state is dead weight billed as storage; the automatic
+    # prefix cache does not depend on it.  params may override.
+    response_body = {"store": False, **caching.cache_body(cfg)}
     stream = await client.responses.create(
         model=str(cfg.get("model")),
         input=_responses_input(messages),
@@ -262,7 +267,7 @@ async def _responses_pump(  # pylint: disable=too-many-branches, too-many-locals
         stream=True,
         timeout=clients.sdk_timeout(),
         extra_headers=extra_headers(cfg),
-        extra_body=caching.cache_body(cfg),
+        extra_body=response_body,
         **caching.model_kwargs(params(cfg), RESPONSES_KIND),
         **extra,
     )
