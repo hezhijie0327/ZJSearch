@@ -31,6 +31,7 @@ import logging
 import threading
 import typing as t
 
+from searx.zjsearch.ai.llm import accounts
 from searx.zjsearch.ai.llm.config import extra_body, extra_headers
 from searx.zjsearch.ai.llm.sdk.dashscope import factory as dashscope_factory
 
@@ -129,8 +130,10 @@ def rerank(query: str, docs: list[str], account: t.Any = None) -> tuple[list[int
     RETURNS ``(order, tokens)`` -- ``order`` maps rank position -> doc
     index (a full permutation) and ``tokens`` is the billed prompt-token
     count; ``(None, 0)`` on any skip, fail-open.  ``account`` (the run's
-    spend ledger) records the call here -- the ONE entry every rerank
-    caller shares, so no call site folds a bucket.  The sync SDK call
+    spend ledger) binds the attribution -- the record rides
+    :py:func:`accounts.record_spend` HERE (the ONE entry every rerank
+    caller shares; a caller with no account folds into the process-wide
+    SERVER_LEDGER, the browser-proxy route included).  The sync SDK call
     runs on the bounded dispatch pool under :py:data:`CALL_TIMEOUT` -- a
     hung upstream frees the caller (previous order stands) instead of
     parking the settlement drain."""
@@ -143,8 +146,8 @@ def rerank(query: str, docs: list[str], account: t.Any = None) -> tuple[list[int
     except concurrent.futures.TimeoutError:
         logger.warning("zjsearch rerank: no answer within %.0fs, keeping the previous order", CALL_TIMEOUT)
         return None, 0
-    if account is not None and order is not None:
-        account.record("rerank", tokens=tokens)
+    if order is not None:
+        accounts.record_spend(account, "rerank", tokens=tokens)
     return order, tokens
 
 

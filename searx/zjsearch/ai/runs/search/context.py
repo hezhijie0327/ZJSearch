@@ -133,7 +133,7 @@ async def _relevance_order(question: str, feed: list[str], account: t.Any = None
             order = None
         if order is not None and len(order) == len(blocks):
             return order
-    result = await embed_texts([question] + heads, timeout=_WRITE_EMBED_TIMEOUT)
+    result = await embed_texts([question] + heads, timeout=_WRITE_EMBED_TIMEOUT, account=account)
     if not result:
         return None
     vectors = result[0]

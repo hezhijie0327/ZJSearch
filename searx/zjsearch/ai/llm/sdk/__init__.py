@@ -18,6 +18,7 @@ import logging
 import queue
 import typing as t
 
+from .. import accounts
 from .. import config
 from .. import retry as retry_policy
 from .anthropic import AnthropicSdk, factory as anthropic_factory
@@ -58,19 +59,37 @@ class Sdk:
       :py:func:`llm.jsongate.json_completion` should try.
     - ``pump(messages, events, relay_reasoning, tools)`` (async) -- drive
       the SDK stream into the queue (the LlmStream contract).
-    - ``json_completion(messages, name, schema, strict) -> str`` (async).
-    - ``embed(texts) -> vectors`` (async; non-embedding families raise).
+    - ``json_completion(messages, name, schema, strict) -> (text, usage)``
+      (async).
+    - ``embed(texts) -> (vectors, usage)`` (async; non-embedding families
+      raise).
+
+    THE USAGE CAPTURE LIVES HERE (one funnel, every family): a bound
+    ``account`` (the run's spend ledger) sees EVERY ``json_completion``
+    and ``embed`` this surface resolves -- the gate completions fold into
+    the ``gates`` bucket, the embedding batches into ``embedding`` --
+    regardless of which family served them, and a family added tomorrow
+    reports through the same two lines.  The chat pumps stay OUT (their
+    usage rides the finish meta into the loop's Tally -- recording here
+    would double-count), and the decision families record inside their
+    own ``decide`` surfaces (the ledger binds at THEIR factories).
     """
 
     kind: str
     base: str
     json_tiers: int
 
-    def __init__(self, impl: t.Any, kind: str, base: str):
+    def __init__(self, impl: t.Any, kind: str, base: str, account: t.Any = None):
         self._impl = impl
         self.kind = kind
         self.base = base
         self.json_tiers = int(getattr(impl, "json_tiers", 1))
+        # the run's spend ledger (llm.accounts.ModelAccount) -- the
+        # wrapper folds every capture-shaped call into it.  None is a
+        # ROUTING choice, not an escape: those captures fold into the
+        # process-wide SERVER_LEDGER (the browser proxies, the standalone
+        # routes, and any caller that forgot to pass the account)
+        self.account = account
 
     async def pump(
         self,
@@ -103,18 +122,41 @@ class Sdk:
         name: str,
         schema: dict[str, t.Any],
         strict: bool,
-    ) -> str:
-        return await self._impl.json_completion(messages, name, schema, strict)
+    ) -> tuple[str, dict[str, t.Any] | None]:
+        text, usage = await self._impl.json_completion(messages, name, schema, strict)
+        # the capture point: every RESOLVED completion folds in -- a tier
+        # whose payload failed the parse already spent its tokens (the
+        # gate retries it), so recording lands before the caller's parse,
+        # per attempt.  NO account is a routing choice, not an escape:
+        # record_spend folds into the process-wide SERVER_LEDGER then.
+        if usage:
+            accounts.record_spend(
+                self.account,
+                "gates",
+                input=int(usage.get("input") or 0),
+                output=int(usage.get("output") or 0),
+            )
+        return text, usage
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
-        return await self._impl.embed(texts)
+    async def embed(self, texts: list[str]) -> tuple[list[list[float]], dict[str, t.Any] | None]:
+        vectors, usage = await self._impl.embed(texts)
+        # the token-billed families carry ``input``; the character-billed
+        # one (gemini) carries ``chars`` -- each folds under its own name
+        if usage:
+            spend: dict[str, int] = {"tokens": int(usage.get("input") or 0)}
+            if usage.get("chars"):
+                spend["chars"] = int(usage["chars"])
+            accounts.record_spend(self.account, "embedding", **spend)
+        return vectors, usage
 
 
-def resolve(cfg: dict[str, t.Any], family: str | None = None) -> Sdk:
+def resolve(cfg: dict[str, t.Any], family: str | None = None, account: t.Any = None) -> Sdk:
     """The configured family's bound SDK surface.  ``family`` overrides the
     client cache namespace (the embedding service passes ``"embedding"``);
     the default namespaces per family (``openai`` / ``anthropic`` /
-    ``gemini``) keep the chat transport's cache shape."""
+    ``gemini``) keep the chat transport's cache shape.  ``account`` (the
+    run's spend ledger) binds the wrapper's usage capture -- every
+    ``json_completion`` / ``embed`` through this surface folds into it."""
     kind, base = config.endpoint(cfg)
     if kind in ("openai.chat_completions", "openai.responses"):
         impl = openai_factory(cfg, base, kind, family or "openai")
@@ -126,7 +168,7 @@ def resolve(cfg: dict[str, t.Any], family: str | None = None) -> Sdk:
         impl = ark_factory(cfg, base, kind, family or "ark")
     else:
         impl = gemini_factory(cfg, base, kind, family or "gemini")
-    return Sdk(impl, kind, base)
+    return Sdk(impl, kind, base, account=account)
 
 
 def sdk_missing(cfg: dict[str, t.Any]) -> str | None:

@@ -18,6 +18,7 @@ import typing as t
 
 from searx.network.client import get_loop
 
+from . import accounts
 from .sdk import resolve
 from .streaming import LlmStream
 
@@ -121,9 +122,12 @@ def json_completion(
     """Returns ``(parsed object, usage)`` -- the value is ``None`` when
     every tier missed (callers fail open); the usage is whatever the
     successful attempt (or the fallback) reported.  ``account`` (the
-    run's spend ledger) records the gate's spend HERE -- the ONE choke
-    point every small completion shares, so the gates bucket needs no
-    caller-side folding.
+    run's spend ledger) rides to :py:func:`sdk.resolve` -- the SDK
+    surface folds EVERY resolved completion into the gates bucket at the
+    capture point (a tier whose payload failed the parse already spent
+    its tokens and is recorded too); the plain-streaming fallback below
+    rides the pumps, whose usage bypasses that capture, so THIS module
+    folds it here -- the one recording left at the service level.
 
     One small structured-object completion (the gates -- clarify, related
     questions, follow-up rewrite): NATIVE structured output per dialect
@@ -136,7 +140,7 @@ def json_completion(
     output constraints), and any native failure falls back to the plain
     streaming completion every dialect speaks.  The value is ``None``
     when every tier missed (callers fail open)."""
-    sdk = resolve(cfg)
+    sdk = resolve(cfg, account=account)
     tiers = max(1, int(sdk.json_tiers))
     attempts = [
         # the first tier requests the strict native mode where the dialect
@@ -166,16 +170,17 @@ def json_completion(
         value = _parsed(text, schema)
         if value is not None:
             _json_tier_cache[cache_key] = offset
-            if account is not None and usage:
-                account.record("gates", input=int(usage.get("input") or 0), output=int(usage.get("output") or 0))
             return value, usage
     text, usage = _stream_plain_text(cfg, messages)
     parsed = _parsed(text, schema)
-    if account is not None and usage:
-        # the ONE choke point records the gates bucket (input/output are
-        # the LLM completion's spend; input-only callers just read fewer
-        # fields)
-        account.record("gates", input=int(usage.get("input") or 0), output=int(usage.get("output") or 0))
+    if usage:
+        # the fallback rides the pumps, whose usage bypasses the SDK
+        # wrapper's capture -- the one recording left at the service
+        # level; record_spend folds into the run's ledger, the
+        # process-wide SERVER_LEDGER otherwise
+        accounts.record_spend(
+            account, "gates", input=int(usage.get("input") or 0), output=int(usage.get("output") or 0)
+        )
     return parsed, usage
 
 

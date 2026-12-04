@@ -167,28 +167,31 @@ def cosine(vec_a: list[float], vec_b: list[float]) -> float:
     return dot / (norm_a * norm_b)
 
 
-async def _embed(texts: list[str]) -> tuple[list[list[float]], dict[str, t.Any] | None]:
+async def _embed(texts: list[str], account: t.Any = None) -> tuple[list[list[float]], dict[str, t.Any] | None]:
     """One batch through the family's SDK surface, bound to the embedding
     key (resolved into ``api_key`` -- the factories' env fallback is the
-    CHAT transport's key) and the ``embedding`` cache family.  The SDK's
-    usage meta rides along when the upstream reports any (openai's
-    ``prompt_tokens``; gemini's enterprise character count)."""
+    CHAT transport's key) and the ``embedding`` cache family.  ``account``
+    (the run's spend ledger) binds the SDK surface's usage capture -- the
+    wrapper folds every batch into the embedding bucket at the source.
+    The SDK's usage meta rides along when the upstream reports any
+    (openai's ``prompt_tokens``; gemini's enterprise character count)."""
     block = cfg()
     bound = {**block, "api_key": embedding_key(block)}
-    return await resolve(bound, family="embedding").embed(texts)
+    return await resolve(bound, family="embedding", account=account).embed(texts)
 
 
-async def _embed_chunked(texts: list[str]) -> tuple[list[list[float]], dict[str, t.Any] | None]:
+async def _embed_chunked(texts: list[str], account: t.Any = None) -> tuple[list[list[float]], dict[str, t.Any] | None]:
     """``_embed`` with the :py:data:`MAX_BATCH` ceiling ENFORCED -- the
     route caps the browser's batches, but server internals legitimately
     send more (the rank cascade's 30-doc head, the ledger conflict scan's
     fact list), and some upstreams reject or silently truncate oversized
     batches.  Over-ceiling input splits into concurrent slices on the
-    shared loop; the usage metas merge (their counters sum)."""
+    shared loop; the usage metas merge (their counters sum -- the capture
+    folds PER SLICE, one bucket entry each)."""
     if len(texts) <= MAX_BATCH:
-        return await _embed(texts)
+        return await _embed(texts, account)
     slices = [texts[i : i + MAX_BATCH] for i in range(0, len(texts), MAX_BATCH)]
-    parts = await asyncio.gather(*(_embed(one) for one in slices))
+    parts = await asyncio.gather(*(_embed(one, account) for one in slices))
     vectors: list[list[float]] = []
     usage: dict[str, t.Any] = {}
     for part_vectors, part_usage in parts:
@@ -199,18 +202,19 @@ async def _embed_chunked(texts: list[str]) -> tuple[list[list[float]], dict[str,
 
 
 async def embed_texts(
-    texts: list[str], timeout: float | None = None
+    texts: list[str], timeout: float | None = None, account: t.Any = None
 ) -> tuple[list[list[float]], dict[str, t.Any] | None] | None:
     """The SERVER-side embedding call (the configured SDK, the shared
     loop): ``None`` when the feature is off/unconfigured or the upstream
     fails -- every consumer (the writer's context ranking) degrades
     silently.  ``timeout`` bounds the await (``None`` waits unbounded --
-    the writer phase passes its own budget).  Server-internal: no flask,
+    the writer phase passes its own budget).  ``account`` (the run's
+    spend ledger) takes the batch's spend.  Server-internal: no flask,
     no HMAC (the route's browser proxy is separate)."""
     if not enabled() or not configured():
         return None
     try:
-        call = _embed_chunked([str(text)[:MAX_TEXT_CHARS] for text in texts])
+        call = _embed_chunked([str(text)[:MAX_TEXT_CHARS] for text in texts], account)
         if timeout is not None:
             call = asyncio.wait_for(call, timeout)
         return await call
@@ -247,7 +251,7 @@ def run_batch(
     if missing:
         try:
             fresh, usage = asyncio.run_coroutine_threadsafe(
-                _embed_chunked([prepared[i] for i in missing]), get_loop()
+                _embed_chunked([prepared[i] for i in missing], account), get_loop()
             ).result(timeout)
         except Exception as exc:  # pylint: disable=broad-except
             logger.warning("zjsearch_embedding: upstream failed: %s", exc)
@@ -265,6 +269,4 @@ def run_batch(
     if any(vector is None for vector in vectors):
         logger.warning("zjsearch_embedding: upstream returned a null vector -- batch dropped")
         return None
-    if account is not None and usage:
-        account.record("embedding", tokens=int(usage.get("input") or 0))
     return [vector for vector in vectors if vector is not None], model, usage

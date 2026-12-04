@@ -17,6 +17,7 @@ The call is a single synchronous HTTP round trip (tens of milliseconds)
 
 import typing as t
 
+from .. import accounts
 from ..config import extra_body, extra_headers
 from .clients import sdk_timeout
 
@@ -152,10 +153,17 @@ class TypesafeSdk:  # pylint: disable=too-few-public-methods
         if not isinstance(answers, dict) or not answers:
             return None
         usage = _plain(_field(response, "usage"))
-        if self.account is not None:
-            # the family records its own spend (the account is the run's
-            # ledger): one successful forward pass, input-only
-            self.account.record("decision", tokens=int((usage or {}).get("input_tokens") or 0))
+        # the family records its own spend: one successful forward pass,
+        # input AND output (the answers are generated tokens too -- the
+        # cost review reads both).  record_spend folds into the run's
+        # ledger, the process-wide SERVER_LEDGER otherwise (the browser
+        # proxy route)
+        accounts.record_spend(
+            self.account,
+            "decision",
+            tokens=int((usage or {}).get("input_tokens") or 0),
+            output=int((usage or {}).get("output_tokens") or 0),
+        )
         return {
             "answers": {name: _plain(answer) for name, answer in answers.items()},
             "usage": usage or {},

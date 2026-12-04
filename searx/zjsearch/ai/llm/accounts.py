@@ -2,7 +2,7 @@
 """The run's model-spend ledger: ONE account for the non-LLM endpoints.
 
 Every model class the run touches beyond the chat transport -- rerank,
-decision, embedding, and whatever lands next -- folds its spend into one
+decision, embedding, gates -- folds its spend into one
 :class:`ModelAccount` the run owns; the settle reads
 :py:meth:`ModelAccount.buckets` and the subagent promote merges deltas
 against per-handle snapshots.  A new model class is one new kind string
@@ -13,12 +13,29 @@ functions and one process serves concurrent runs, so run attribution
 rides an explicit account the run passes with every call -- an ambient
 context would have to survive the gather workers, the dispatch pools
 and the driver thread, and this codebase already paid that lesson for
-the flask request context.  The services parse THEIR OWN wire usage
-(family knowledge stays in the family) and record here; the callers
-only hand the account along.
-"""
+the flask request context.
+
+THE CAPTURE LIVES AT THE SDK SURFACES (the source, one funnel per
+shape): the :class:`llm.sdk.Sdk` wrapper folds every ``json_completion``
+into ``gates`` and every ``embed`` into ``embedding`` -- all families,
+failed-parse attempts included; the ``decide`` surfaces record
+``decision`` inside themselves (the ledger binds at THEIR factories);
+``rerank`` records at its service dispatch (the one place that covers
+both legs -- the openai leg rides a raw ``client.post`` no surface
+wraps); the chat pumps stay OUT (their usage rides the finish meta into
+the loop's Tally -- a surface-side record would double-count).
+
+THE CAPTURE IS ABSOLUTE: every recording site goes through
+:py:func:`record_spend`, which folds into the run's account when the
+caller carries one and into :py:data:`SERVER_LEDGER` otherwise -- a
+call site that forgot to pass the account degrades the ATTRIBUTION (the
+spend reads as process-wide instead of run-scoped), never the capture.
+The non-run callers are the browser-proxy routes (decision / embed /
+rerank / tags) and every future standalone surface; their spend reads
+through ``GET /zjsearch/debug/spend``."""
 
 import threading
+import typing as t
 
 BUCKETS = ("rerank", "decision", "embedding", "gates")
 """The model classes one account tracks.  A new class appends here, folds
@@ -91,3 +108,20 @@ class ModelAccount:
     def spend(self, kind: str) -> dict[str, int]:
         """One bucket's live totals (the callers that peek mid-run)."""
         return dict(self._buckets.get(kind) or {"calls": 0})
+
+
+SERVER_LEDGER = ModelAccount()
+"""The PROCESS-WIDE ledger: every SDK capture whose caller carries no run
+account folds in here -- the browser-proxy routes (decision / embed /
+rerank / tags) and any future standalone surface.  The capture doctrine
+is absolute (anything through the SDK lands somewhere), a run restart
+clears it, and the totals read through ``GET /zjsearch/debug/spend``."""
+
+
+def record_spend(account: t.Any, bucket: str, **fields: int) -> None:
+    """One SDK capture's fold: the run's ledger when the caller carries
+    one, the process-wide :data:`SERVER_LEDGER` otherwise -- the ONE
+    recording entry every capture site shares.  A forgotten account
+    degrades the spend's ATTRIBUTION (process totals instead of the
+    run's settle), never the capture itself."""
+    (account if account is not None else SERVER_LEDGER).record(bucket, **fields)

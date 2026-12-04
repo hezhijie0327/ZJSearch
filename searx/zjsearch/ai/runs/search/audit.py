@@ -111,6 +111,7 @@ def finding_conflict(fact_text: str, established: list[str], account: t.Any = No
                 }
             },
             timeout=AUDIT_TIMEOUT,
+            account=account,
         )
         answers = out.get("answers") if isinstance(out, dict) else None
         consistent = answers.get("consistent") if isinstance(answers, dict) else None

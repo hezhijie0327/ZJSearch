@@ -102,12 +102,15 @@ def _spec_score(spec: dict[str, t.Any], terms: list[str]) -> float:
     return sum(2.0 if term in spec["name"].lower() else 1.0 if term in haystack else 0.0 for term in terms)
 
 
-def _semantic_matches(query: str, specs: list[dict[str, t.Any]]) -> list[tuple[float, dict[str, t.Any]]] | None:
+def _semantic_matches(
+    query: str, specs: list[dict[str, t.Any]], account: t.Any = None
+) -> list[tuple[float, dict[str, t.Any]]] | None:
     """The keyword miss's fallback: ONE bounded embedding batch over the
     query and every spec's text; the specs whose vectors clear the
     cosine floor come back best-first.  ``None`` = no embeddings
     configured or the pass failed -- the caller fails open to the plain
-    directory (the hung-rerank lesson: the budget is absolute)."""
+    directory (the hung-rerank lesson: the budget is absolute).
+    ``account`` (the run's spend ledger) takes the batch's spend."""
     from searx.zjsearch.ai.llm import embed  # pylint: disable=import-outside-toplevel
 
     if not specs or not embed.configured():
@@ -116,6 +119,7 @@ def _semantic_matches(query: str, specs: list[dict[str, t.Any]]) -> list[tuple[f
         out = embed.run_batch(
             [query] + [f"{spec['name']} {spec.get('description') or ''}" for spec in specs],
             timeout=_SEMANTIC_TIMEOUT,
+            account=account,
         )
     except Exception:  # pylint: disable=broad-except
         return None
@@ -148,7 +152,10 @@ def _row(
 
 
 def run_call(
-    query: str, limit: int = 6, internal_specs: list[dict[str, t.Any]] | None = None
+    query: str,
+    limit: int = 6,
+    internal_specs: list[dict[str, t.Any]] | None = None,
+    account: t.Any = None,
 ) -> tuple[str, dict[str, t.Any]]:
     """The discovery call's execution: keyword-score the index -- the
     external MCP servers' tools (plus the reserved ``internal_specs``
@@ -162,7 +169,8 @@ def run_call(
     directories for re-querying.  The extras carry the same matches
     STRUCTURED (``tools`` -- the timeline row's expanded body renders
     them as cards) plus ``n`` for the row's metric.  The model can call
-    a match on its next turn without a second lookup."""
+    a match on its next turn without a second lookup.  ``account`` (the
+    run's spend ledger) takes the semantic pass's embedding spend."""
     terms = _terms(query)
     if not terms:
         return "error: empty query", {"query": query, "n": 0, "tools": []}
@@ -175,7 +183,7 @@ def run_call(
             rows.append(_row(spec, score, known_instructions))
     semantic = False
     if not rows:
-        matches = _semantic_matches(query, pool)
+        matches = _semantic_matches(query, pool, account)
         if matches:
             rows = [_row(spec, score, known_instructions) for score, spec in matches]
             semantic = True

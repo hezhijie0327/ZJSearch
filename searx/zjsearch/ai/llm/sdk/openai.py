@@ -19,7 +19,7 @@ import threading
 import time
 import typing as t
 
-from .. import caching, usage
+from .. import accounts, caching, usage
 from ..config import (
     dimensions,
     embedding_passthrough,
@@ -694,16 +694,17 @@ class OpenaiSdk:
         if usage_raw is not None:
             for key in ("input_tokens", "output_tokens"):
                 usage_meta[key] = int(_decisions_field(usage_raw, key) or 0)
-        if self.account is not None:
-            # the family records its own spend (the account is the run's
-            # ledger): one successful forward pass, input AND output (the
-            # answers are generated tokens too -- the cost review reads
-            # both)
-            self.account.record(
-                "decision",
-                tokens=usage_meta.get("input_tokens") or 0,
-                output=usage_meta.get("output_tokens") or 0,
-            )
+        # the family records its own spend: one successful forward pass,
+        # input AND output (the answers are generated tokens too -- the
+        # cost review reads both).  record_spend folds into the run's
+        # ledger, the process-wide SERVER_LEDGER otherwise (the browser
+        # proxy route)
+        accounts.record_spend(
+            self.account,
+            "decision",
+            tokens=usage_meta.get("input_tokens") or 0,
+            output=usage_meta.get("output_tokens") or 0,
+        )
         return {
             "answers": answers,
             "usage": usage_meta,
