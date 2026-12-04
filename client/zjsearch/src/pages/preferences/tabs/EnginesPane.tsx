@@ -3,7 +3,7 @@ import { Globe } from "lucide-react";
 import { CATEGORY_ICONS } from "@/components/CategoryIcon.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Check, Key, LayoutGrid, RotateCcw, X } from "lucide-react";
+import { Check, Key, LayoutGrid, X } from "lucide-react";
 import { categoryLabel } from "@/lib/categories.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { CATEGORY_GRID, OUTLINE_PILL } from "@/lib/styles.ts";
@@ -76,16 +76,6 @@ export function EnginesPane({
             >
               <X className="size-3.5" />
               {t("disable_all")}
-            </button>
-            <button
-              className={`${OUTLINE_PILL} hover:border-accent hover:text-accent`}
-              onClick={() => {
-                form.resetEngines(tabEngineKeys);
-              }}
-              type="button"
-            >
-              <RotateCcw className="size-3.5" />
-              {t("restore_engines_default")}
             </button>
           </div>
         ) : null}

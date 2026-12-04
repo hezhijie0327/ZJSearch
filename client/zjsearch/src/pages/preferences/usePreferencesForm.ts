@@ -89,15 +89,6 @@ export function usePreferencesForm(data: PreferencesPageData) {
       return next;
     });
   };
-  const resetEngines = (keys: string[]) => {
-    setEngines((prev) => {
-      const next = { ...prev };
-      for (const key of keys) {
-        next[key] = defaultEngines[key] ?? true;
-      }
-      return next;
-    });
-  };
 
   // snapshot of every saved field, used to detect changes
   const formSignature = JSON.stringify([
@@ -242,7 +233,6 @@ export function usePreferencesForm(data: PreferencesPageData) {
     engines,
     toggleEngine,
     setAllEngines,
-    resetEngines,
     plugins,
     setPluginEnabled,
     pastedHash,

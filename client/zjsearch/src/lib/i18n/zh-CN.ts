@@ -157,7 +157,6 @@ export const ZH_CN: Record<StringKey, string> = {
   engines_list: "当前使用的搜索引擎",
   enable_all: "全部启用",
   disable_all: "全部禁用",
-  restore_engines_default: "恢复默认",
   engine_name: "引擎名称",
   bang: "!bang",
   weight: "权重",
