@@ -59,8 +59,12 @@ def openai_usage(usage: t.Any) -> dict[str, t.Any]:
     if cached is None:
         cached = getattr(usage, "prompt_cache_hit_tokens", None)
     # some openai-compatible gateways forward anthropic-style cache-write
-    # counters -- read them when they ride along
+    # counters -- read them when they ride along (both key shapes: the
+    # anthropic-style ``cache_creation_input_tokens`` and the details-key
+    # ``cache_write_tokens`` LobeHub's converters read)
     cache_write = int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
+    if not cache_write and prompt_details is not None:
+        cache_write = int(getattr(prompt_details, "cache_write_tokens", 0) or 0)
     return {
         "input": int(getattr(usage, "prompt_tokens", 0) or getattr(usage, "input_tokens", 0) or 0),
         "output": int(getattr(usage, "completion_tokens", 0) or getattr(usage, "output_tokens", 0) or 0),
