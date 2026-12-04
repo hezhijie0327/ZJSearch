@@ -100,6 +100,12 @@ compactor stops trying (a broken gateway must not burn rounds).  The
 LOCAL passes -- microcompact and the image offload -- stay available:
 they need no model."""
 
+DEFAULT_OVERFLOW_RETRIES = 3
+"""The reactive compact-and-retry budget: how many overflow-triggered
+passes one run may spend.  Pure defense -- every committed pass
+strictly shrinks the context so the sequence converges anyway; three
+leaves slack for estimate drift on very large contexts."""
+
 SUMMARY_MAX_OUTPUT_TOKENS = 4_000
 SUMMARY_FIRST_EVENT_TIMEOUT = 45.0
 SUMMARY_TOTAL_TIMEOUT = 120.0
@@ -183,8 +189,11 @@ def config_of(cfg: dict[str, t.Any] | None) -> dict[str, t.Any] | None:
     with the DSH-style refinements: ratio-based thresholds
     (``threshold_ratio`` of the window), a verbatim-tail budget
     (``retain_ratio`` / ``retain_tokens`` refine ``keep_rounds``), a
-    bounded overflow-retry budget (``overflow_retries``), the summary
-    output cap (``summary_max_tokens``), and per-model overrides
+    a bounded overflow-retry budget (``overflow_retries``, default 3
+    -- pure defense: each committed pass strictly shrinks the context,
+    so the retry sequence converges; the budget only caps a pathology),
+    the summary output cap (``summary_max_tokens``), and per-model
+    overrides
     (``model_policies``: exact model match first, then the longest
     name-prefix match -- a 1M-window gemini and a 128k local model get
     their own windows/ratios).  ``None`` when disabled.
@@ -228,7 +237,7 @@ def config_of(cfg: dict[str, t.Any] | None) -> dict[str, t.Any] | None:
         "keep_rounds": max(1, _int(raw, "keep_rounds", AUTO_KEEP_ROUNDS)),
         "micro_keep_rounds": max(1, _int(raw, "micro_keep_rounds", MICRO_KEEP_ROUNDS)),
         "min_savings_tokens": _int(raw, "min_savings_tokens", MIN_SAVINGS_TOKENS),
-        "overflow_retries": max(1, _int(raw, "overflow_retries", 1)),
+        "overflow_retries": max(1, _int(raw, "overflow_retries", DEFAULT_OVERFLOW_RETRIES)),
         "summary_max_tokens": _int(raw, "summary_max_tokens", SUMMARY_MAX_OUTPUT_TOKENS),
     }
     # the per-model overrides merge over the base (DSH's modelPolicies):
@@ -497,11 +506,12 @@ class Compactor:
         self.keep_rounds = policy.get("keep_rounds", AUTO_KEEP_ROUNDS)
         self.micro_keep_rounds = policy.get("micro_keep_rounds", MICRO_KEEP_ROUNDS)
         self.min_savings_tokens = policy.get("min_savings_tokens", MIN_SAVINGS_TOKENS)
-        # the overflow-retry budget (DSH's maxOverflowRetries): how many
-        # reactive compact-and-retry passes one run may spend
-        self.overflow_retries = policy.get("overflow_retries", 1)
-        self.overflow_used = 0
         self.summary_max_tokens = policy.get("summary_max_tokens", SUMMARY_MAX_OUTPUT_TOKENS)
+        # the overflow-retry budget: how many reactive compact-and-retry
+        # passes one run may spend (pure defense -- the passes strictly
+        # shrink the context, so the sequence converges anyway)
+        self.overflow_retries = policy.get("overflow_retries", DEFAULT_OVERFLOW_RETRIES)
+        self.overflow_used = 0
         self.last_input_tokens = 0
         self.consecutive_failures = 0
         self.summary_lock = threading.Lock()
