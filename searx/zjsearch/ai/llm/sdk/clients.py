@@ -113,6 +113,22 @@ def anthropic_client(cfg: dict[str, t.Any], base: str, family: str = "anthropic"
     return client
 
 
+async def _gemini_path_colon_fix(request: t.Any) -> None:
+    """The Aihubmix-style gateways route the Gemini REST by PATH SEGMENTS
+    and choke on the RAW colon of ``models/{model}:generateContent`` --
+    their parser reads the model id from the segment past the dash and
+    answers with a mangled-model 400.  The URL-encoded colon (%3A)
+    reaches the same handler on the official endpoint AND the gateways
+    (live-tested on both), so a request-scoped rewrite is the portable
+    shape: real colons live nowhere else in the Gemini paths (the
+    decisions wire is ``/{api_version}/decisions``, colon-free).  The
+    assignment targets ``request.url`` -- httpx 0.29's Request stores it
+    as a plain attribute (the legacy ``_url`` underscore name is dead)."""
+    path = request.url.path
+    if ":" in path:
+        request.url = request.url.copy_with(path=path.replace(":", "%3A"))
+
+
 def gemini_client(cfg: dict[str, t.Any], base: str, family: str = "gemini") -> t.Any:
     # google-genai rides the ORIGINAL httpx (its AsyncByteStream assert
     # rejects httpx2 transports) -- hence the family-specific import here
@@ -138,12 +154,21 @@ def gemini_client(cfg: dict[str, t.Any], base: str, family: str = "gemini") -> t
             api_key=api_key or None,
             http_options=types.HttpOptions(
                 base_url=base or None,
+                # v1beta: the decisions wire (/v1beta/decisions) and the
+                # 2.5+/3.x surfaces (thought signatures, thinkingConfig)
+                # ride it; the SDK's default v1 answers 404 on both
+                api_version="v1beta",
                 headers=headers or None,
                 extra_body=config.extra_body(cfg),
-                async_client_args={
-                    "verify": settings.get("outgoing", {}).get("verify", True),
-                    "mounts": proxy_mounts(httpx) or None,
-                },
+                # OUR httpx client, built once: the proxy mounts, the
+                # verify switch AND the gateway colon rewrite (the SDK's
+                # own async_client_args proved lossy for event hooks --
+                # the ready-made client is the designed injection point)
+                httpx_async_client=httpx.AsyncClient(
+                    verify=settings.get("outgoing", {}).get("verify", True),
+                    mounts=proxy_mounts(httpx) or None,
+                    event_hooks={"request": [_gemini_path_colon_fix]},
+                ),
             ),
         )
         _sdk_clients[key] = client
