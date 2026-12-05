@@ -874,7 +874,7 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   in-app webview, where rAF verifiably never fires) must not break the
   jump (same doctrine as Collapse's 120ms fallback).
 
-- The AI Overview client (`features/results/AiSummary.tsx`) consumes the
+- The AI Overview client (the package `./ai` overview card) consumes the
   SAME NDJSON timeline (the hook adapts it into the card's raw-text
   rendering contract: `<think>` markers + the tail meta sentinel are
   synthesized client-side from the `think`/`answer`/`settle` events).
@@ -970,7 +970,7 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   `components/` (Shell header actions, footer) and other features
   (DebugPanels) — a context provider consumed via hooks is the accepted
   decoupling (do not thread `openOverlay` callbacks through props) — and the
-  `features/ai/render/` presentation domain (the ONE AI answer/document
+  the package `@hezhijie0327/zjdesign/ai` presentation domain (the ONE AI answer/document
   surface: overview card, `MarkdownAnswer`, `ThinkScroll`, run footer,
   galleries, attachment lightbox, halt labels, the deck/report document
   views), consumed downward by `features/results` and `features/knowledge`
@@ -1181,7 +1181,7 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   `shortcut`) and external DDG bangs (`!!w`, redirect off-site — the SPA
   fetch fails cross-origin and falls back to a full page load, which is the
   desired behaviour).  Engine bangs run with selected category `"none"`, so
-  `detectResultsLayout()` (features/results/layout.ts) derives the
+  `detectResultsLayout()` (the package `./results`) derives the
   presentation category from the results' common category (bangCategory) —
   that is how `!imdb` lands on the movies PosterGrid.  Movies =
   tmdb/imdb/moviepilot/rottentomatoes/senscritique; tmdb is disabled
@@ -1834,7 +1834,7 @@ Shared style & logic tokens (import, never re-type):
   grace, shared by grid tiles and the image masonry; the first four cells
   of a page are `eager` + fetchPriority high (page-global index via
   `indexOffset`).
-- Tile anatomy extras live in `features/results/tileParts.tsx`:
+- Tile anatomy extras live in the package's `./results` tile parts:
   `TileCloseAction` (the 28px dark close chip over playing media — every
   grid/card uses it, never re-type the button), `TileMeta` +
   `TileMetaAuthor/Views/Date` (the fixed-height meta footer row). The
@@ -1874,7 +1874,7 @@ Controls:
   outbound links, ChevronDown discloses — `<details>` summaries use the
   `group-open:rotate-180` chevron, never the browser marker).
 
-Instant answers (`features/results/answers/`, one file per kind) are tiered
+Instant answers (the package `./results` answers, one module per kind) are tiered
 (the split lives in `Answers.tsx` — `isCarded()`):
 
 - Answers without a source url (calculate, time, ip, hash, random, stats,
@@ -1889,8 +1889,7 @@ Instant answers (`features/results/answers/`, one file per kind) are tiered
   answers.
 
 Category-specific result presentations (single-category intent pages, see
-`detectResultsLayout` in `features/results/layout.ts`, rendered by
-`features/results/ResultsView.tsx`) — each category gets the layout that fits
+`detectResultsLayout` in the package `./results`, rendered by the host `ResultsPage` through `ResultsView`) — each category gets the layout that fits
 its content, all sharing one visual language:
 
 - images → masonry `ImageGrid`; videos → `VideoGrid`; music → `MusicGrid`;
@@ -1898,7 +1897,7 @@ its content, all sharing one visual language:
   products → `ProductGrid`. Bang-limited searches route the same way via
   `only_template` (`paper`, `torrent`).
 - Media grids share one tile anatomy, enforced by the shared scaffold in
-  `features/results/tileParts.tsx` — every grid cell renders through `TileCell`
+  the package `./results` tile parts — every grid cell renders through `TileCell`
   (hotkey contract: `data-hotkey-index` + `selected` ring), titles through
   `TileTitle`, tile-centered actions (play / magnet / download) through
   `TileCenterAction`, corner badges through `TileBadge` (`TILE_BADGE` in
@@ -1920,8 +1919,8 @@ its content, all sharing one visual language:
   extension, the filesize takes the badge slot, seed/leech health reads as
   colored ↑↓ counts, and the magnet link is an accent circle button.
 - Mixed searches render one **collapsible block per original search
-  category** (`collectBlocks` / `blockKeyOf` in `features/results/blocks.ts`,
-  rendered by `features/results/CategoryBlocks.tsx`): general,
+  category** (`collectBlocks` / `blockKeyOf` in the package `./results` blocks module,
+  rendered through `CategoryBlocks`): general,
   images, videos, news, map, music, it, science, files, social media,
   other — pure relevance order inside each block, in tab order by
   default; apps and products blocks render their grids too.  Blocks are
@@ -1937,7 +1936,7 @@ its content, all sharing one visual language:
   Single-category intent pages (it, ...) keep a plain
   relevance-ordered list instead — extracting a type into a block there
   would break the relevance order (see the `singleCategory` gate in
-  `features/results/layout.ts`).  Infinite scroll appends results into their matching
+  the package `./results` layout).  Infinite scroll appends results into their matching
   block; loading pauses while the general block is collapsed.
 
 Results right rail (desktop): the infobox scrolls inside its own area
