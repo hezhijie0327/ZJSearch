@@ -31,7 +31,11 @@ import {
   CHIP_OUTLINE,
   CHIP_OUTLINE_ACTIVE,
   CHIP_OUTLINE_IDLE,
+  CHIP_OUTLINE_SM,
+  CHIP_OUTLINE_SM_IDLE,
+  cn,
   META_TOGGLE,
+  STATUS_CHIP,
 } from "@hezhijie0327/zjdesign/styles";
 import {
   Brain,
@@ -445,7 +449,7 @@ function AiSearchRunSectionImpl({
           </div>
           {run.mode ? (
             <span
-              className="flex shrink-0 items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs text-ink-3"
+              className={cn(CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, "shrink-0 px-2")}
               title={t(
                 run.mode === "speed"
                   ? "mode_speed_desc"
@@ -575,13 +579,11 @@ function AiSearchRunSectionImpl({
               {/* the research shape at a glance (morphic/Vane carry a step
                   count in the collapsed label too) */}
               {totalCalls > 0 ? (
-                <span className="shrink-0 text-xs text-ink-3">
-                  {t("ai_search_calls_count", { n: String(totalCalls) })}
-                </span>
+                <span className={STATUS_CHIP}>{t("ai_search_calls_count", { n: String(totalCalls) })}</span>
               ) : null}
               <ElapsedTimer endedAt={run.endedAt} startedAt={run.startedAt} />
               {streaming && roundCount > 0 ? (
-                <span className="shrink-0 text-xs tabular-nums text-ink-3">
+                <span className={cn(STATUS_CHIP, "tabular-nums")}>
                   {t("ai_phase_round", { n: String(roundCount) })}
                 </span>
               ) : null}
@@ -613,7 +615,7 @@ function AiSearchRunSectionImpl({
             {/* the macro-stage spine: visible even when the timeline folds --
             this is the orientation element for a ~10-minute deep run */}
             <Collapse className={researchOpen ? "mt-3" : ""} open={researchOpen}>
-              <div className="break-words rounded-lg border border-line bg-surface p-3">
+              <div className="break-words rounded-xl bg-surface-2/40 p-1.5">
                 {researchSteps.map((step, index) => (
                   <StepSegment
                     index={index}

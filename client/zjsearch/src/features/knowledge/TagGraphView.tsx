@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { EmptyState, formatDate, SearchBox } from "@hezhijie0327/zjdesign";
-import { CHIP_BTN, CHIP_HOVER, CHIP_TOUCH } from "@hezhijie0327/zjdesign/styles";
+import { CARD, CHIP_BTN, CHIP_HOVER, CHIP_TOUCH, cn } from "@hezhijie0327/zjdesign/styles";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
@@ -736,11 +736,9 @@ export function TagGraphView({
         </div>
       ) : null}
       {error ? (
-        <div className="mt-3 rounded-2xl border border-line bg-surface px-4 py-10 text-center text-sm text-ink-3">
-          {t("knowledge_graph_error")}
-        </div>
+        <div className={cn(CARD, "mt-3 px-4 py-10 text-center text-sm text-ink-3")}>{t("knowledge_graph_error")}</div>
       ) : !graph ? (
-        <div className="mt-3 h-[420px] space-y-3 rounded-2xl border border-line bg-surface p-4">
+        <div className={cn(CARD, "mt-3 h-[420px] space-y-3 p-4")}>
           {Array.from({ length: 5 }, (_, i) => (
             <span className="zjs-skeleton block h-6 rounded-lg" key={i} />
           ))}
@@ -755,7 +753,7 @@ export function TagGraphView({
           title={t("knowledge_graph_empty")}
         />
       ) : (
-        <div className="relative mt-3 animate-fade-up overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className={cn(CARD, "relative mt-3 animate-fade-up overflow-hidden")}>
           {/* the ONE band language: a "graph · N" label band over the canvas
               (the tabs' bodies all open with a labeled band) */}
           <div className="flex items-center gap-2 bg-surface-2/60 px-5 py-2.5 sm:px-6">

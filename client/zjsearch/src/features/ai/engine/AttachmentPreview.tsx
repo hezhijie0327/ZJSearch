@@ -2,6 +2,7 @@
 
 import { MarkdownAnswer } from "@hezhijie0327/zjdesign/ai";
 import { useDialogFocus } from "@hezhijie0327/zjdesign/hooks";
+import { CARD, CHIP_BTN, cn } from "@hezhijie0327/zjdesign/styles";
 import { X } from "lucide-react";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -58,7 +59,7 @@ export function AttachmentPreview({
       />
       <div
         aria-modal="true"
-        className="relative z-10 flex max-h-full w-full max-w-3xl animate-fade-up flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card"
+        className={cn(CARD, "relative z-10 flex max-h-full w-full max-w-3xl animate-fade-up flex-col overflow-hidden")}
         ref={dialogRef}
         role="dialog"
         tabIndex={-1}
@@ -69,7 +70,7 @@ export function AttachmentPreview({
           </p>
           <button
             aria-label={t("close")}
-            className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2/80 text-ink-2 transition-colors hover:text-ink"
+            className={cn(CHIP_BTN, "size-8 shrink-0 bg-surface-2/80")}
             data-dialog-close
             onClick={onClose}
             type="button"

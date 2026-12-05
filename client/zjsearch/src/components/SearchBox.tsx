@@ -3,7 +3,7 @@
 import { AutoGrowTextarea } from "@hezhijie0327/zjdesign";
 import { LexicalEditor } from "@hezhijie0327/zjdesign/editor";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
-import { DISABLED, ICON_BTN } from "@hezhijie0327/zjdesign/styles";
+import { cn, DISABLED, ICON_BTN, MENU, MENU_ROW } from "@hezhijie0327/zjdesign/styles";
 import { LoaderCircle, Search, SendHorizontal, X } from "lucide-react";
 // SubmitEvent is React's own (the DOM global of the same name is shadowed):
 // FormEvent is the deprecated React-19 placeholder
@@ -477,9 +477,11 @@ export function SearchBox({
       {renderSuggest && exitSuggestions.length > 0 ? (
         <ul
           aria-label={t("search_suggestions")}
-          className={`absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-auto rounded-2xl border border-line bg-surface py-1.5 shadow-pop ${
-            suggestClosing ? "pointer-events-none animate-fade-out" : "animate-fade-in"
-          }`}
+          className={cn(
+            "absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-auto",
+            MENU,
+            suggestClosing ? "pointer-events-none animate-fade-out" : "animate-fade-in",
+          )}
           id={listboxId}
           inert={suggestClosing || undefined}
           role="listbox"
@@ -490,9 +492,7 @@ export function SearchBox({
                   interactive descendants (activedescendant targets this id) */}
               <button
                 aria-selected={index === active}
-                className={`flex w-full items-center gap-2.5 px-4 py-2 text-left text-[13px] ${
-                  index === active ? "bg-surface-2" : ""
-                } hover:bg-surface-2/70`}
+                className={cn(MENU_ROW, "gap-2.5", index === active && "bg-surface-2")}
                 id={`${listboxId}-${index}`}
                 onMouseDown={(event) => {
                   // prevent blur before submit

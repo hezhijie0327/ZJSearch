@@ -42,6 +42,7 @@ import { type KnowledgeItem, threadUrl } from "@/lib/kb/shared.ts";
 import { exportSnapshot, importSnapshot, SNAPSHOT_VERSION, totalImported } from "@/lib/kb/snapshot.ts";
 import { type KnowledgeStats, knowledgeStats } from "@/lib/kb/stats.ts";
 import { useRouter } from "@/lib/router.tsx";
+import { TABLIST } from "@/lib/styles.ts";
 
 import type { KnowledgePageData } from "@/lib/types.ts";
 import { TemplateManagerPanel } from "@/pages/TemplateManager.tsx";
@@ -541,7 +542,7 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
         ) : (
           <>
             {/* ── kind tabs (the preference-page segmented language) ── */}
-            <div className="flex flex-wrap gap-1.5 rounded-2xl border border-line bg-surface p-2" role="tablist">
+            <div className={TABLIST} role="tablist">
               {viewTabs.map((tab) => (
                 <button
                   aria-controls="knowledge-panel"

@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { SEGMENT_TOUCH, SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE } from "@hezhijie0327/zjdesign/styles";
+import {
+  cn,
+  ICON_TILE_SOFT,
+  SEGMENT_TOUCH,
+  SEGMENT_TOUCH_ACTIVE,
+  SEGMENT_TOUCH_IDLE,
+} from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
@@ -23,6 +29,7 @@ import { Shell } from "@/components/Shell.tsx";
 import { fetchJson, fetchText } from "@/lib/http.ts";
 import { type StringKey, useT } from "@/lib/i18n/instance.ts";
 import { extractPageData } from "@/lib/pageData.ts";
+import { TABLIST } from "@/lib/styles.ts";
 
 import { type GlobalData, type InfoPageData, isInfoPageData } from "@/lib/types.ts";
 
@@ -232,7 +239,7 @@ export function InstancePage({ globals }: { globals: GlobalData }) {
                 rel="noreferrer"
                 target="_blank"
               >
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-ink-3">
+                <span className={cn(ICON_TILE_SOFT, "size-8 bg-surface-2 text-ink-3")}>
                   <Icon className="size-4" />
                 </span>
                 <span className="font-medium">{link.label}</span>
@@ -340,11 +347,7 @@ export function InfoPage({
   return (
     <Shell embedded={embedded} globals={globals}>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 sm:px-6">
-        <nav
-          aria-label={t("info_pages")}
-          className="mb-6 mt-5 flex flex-wrap gap-1.5 rounded-2xl border border-line bg-surface p-2"
-          role="tablist"
-        >
+        <nav aria-label={t("info_pages")} className={cn(TABLIST, "mb-6 mt-5")} role="tablist">
           {nav.map((entry) => {
             const isActive = entry.pagename === active.pagename;
             const Icon = entry.icon;

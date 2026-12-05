@@ -2,6 +2,7 @@
 
 import { Collapse } from "@hezhijie0327/zjdesign";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
+import { CARD, CARD_GLASS, CHIP_BTN, cn, ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { Lightbulb, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { HelpModal } from "@/components/HelpModal.tsx";
@@ -37,9 +38,7 @@ function AiModeSwitch({ ai, onChange }: { ai: boolean; onChange: (ai: boolean) =
     <button
       aria-checked={active}
       aria-label={label}
-      className={`grid size-9 place-items-center rounded-full transition-colors ${
-        active ? "bg-surface text-accent shadow-card" : "text-ink-3 hover:text-ink"
-      }`}
+      className={cn(ICON_BTN, active && "bg-surface text-accent shadow-card")}
       onClick={onSelect}
       role="radio"
       title={label}
@@ -51,7 +50,7 @@ function AiModeSwitch({ ai, onChange }: { ai: boolean; onChange: (ai: boolean) =
   return (
     <div
       aria-label={t("search_mode")}
-      className="inline-flex items-center gap-1 rounded-full bg-surface-2/70 p-1"
+      className="inline-flex items-center gap-1 rounded-full border border-line/80 bg-bg/80 p-1 shadow-card backdrop-blur-md"
       role="radiogroup"
     >
       {option(t("mode_classic"), !ai, () => onChange(false), <Search aria-hidden="true" className="size-4" />)}
@@ -222,7 +221,12 @@ export function IndexPage({ data }: { data: IndexData }) {
           {/* the tape pressing the card's top edge (§9 mobile compaction:
               exits with the arrow below sm) */}
           <Tape className="hidden w-24 bg-accent-soft/70 sm:block" corner="start" seed="hero-ask" />
-          <div className="relative rounded-2xl border border-line bg-surface p-5 shadow-card transition-colors focus-within:border-accent">
+          <div
+            className={cn(
+              CARD_GLASS,
+              "relative p-5 transition-all focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30",
+            )}
+          >
             <SearchBox
               disableAutocomplete={aiMode}
               initialQuery=""
@@ -310,7 +314,7 @@ export function IndexPage({ data }: { data: IndexData }) {
           keys that work there), the dismiss memory is shared; the re-show
           path lives in the help modal's footer */}
       <Collapse className="mx-auto mb-10 w-full max-w-xl px-4" open={!hintHidden}>
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2.5 text-sm">
+        <div className={cn(CARD, "flex items-center gap-3 px-4 py-2.5 text-sm")}>
           <Lightbulb className="size-4 shrink-0 text-accent" />
           <button
             className="min-w-0 flex-1 truncate text-left text-[13px] text-ink-2 transition-colors hover:text-ink"
@@ -323,7 +327,7 @@ export function IndexPage({ data }: { data: IndexData }) {
           </button>
           <button
             aria-label={t("close")}
-            className="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
+            className={cn(CHIP_BTN, "shrink-0 text-ink-3")}
             onClick={() => {
               setHintHidden(true);
             }}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { CARD, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn } from "@hezhijie0327/zjdesign/styles";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { type FormEvent, useMemo, useRef, useState } from "react";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
@@ -102,12 +103,12 @@ export function SteerQueueLab() {
   };
 
   return (
-    <section className="mt-6 rounded-2xl border border-line bg-surface p-4">
+    <section className={cn(CARD, "mt-6 p-4")}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-ink">{t("ai_debug_steer_lab")}</span>
         <span className="ms-auto flex flex-wrap items-center gap-1.5">
           <button
-            className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1 text-[13px] text-ink-2 transition-colors hover:text-ink"
+            className={cn(CHIP_OUTLINE, CHIP_OUTLINE_IDLE, "gap-1 py-1 text-ink-2")}
             onClick={boundary}
             type="button"
           >
@@ -115,7 +116,7 @@ export function SteerQueueLab() {
             {t("ai_debug_steer_boundary")}
           </button>
           <button
-            className="rounded-full border border-line px-3 py-1 text-[13px] text-ink-2 transition-colors hover:text-ink"
+            className={cn(CHIP_OUTLINE, CHIP_OUTLINE_IDLE, "py-1 text-ink-2")}
             disabled={phase === "done"}
             onClick={() => {
               // the real host's box dies with the run: the pending queue

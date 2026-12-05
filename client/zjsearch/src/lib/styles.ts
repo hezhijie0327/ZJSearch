@@ -15,6 +15,11 @@
     width — no container queries needed. */
 export const CATEGORY_GRID = "grid grid-cols-[repeat(auto-fill,minmax(8.25rem,1fr))] gap-x-2 gap-y-1";
 
+/** The tablist shell (role=tablist nav strips: knowledge kinds, info pages,
+    preferences tabs): the wide card shell holding wrapping options — a
+    deliberately roomier tier than the package's MENU (rounded-xl p-1). */
+export const TABLIST = "flex flex-wrap gap-1.5 rounded-2xl border border-line bg-surface p-2";
+
 /** Reliability column colour: green >=90, ink >=80, amber >=50, red below,
     muted when unknown — shared by the stats page and the engine tables. */
 export function reliabilityColor(reliability: number | null): string {

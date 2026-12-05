@@ -3,6 +3,7 @@
 import { Dropdown } from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { OverviewCard } from "@hezhijie0327/zjdesign/ai";
+import { cn, PAGER_BTN, PAGER_BTN_ON } from "@hezhijie0327/zjdesign/styles";
 import { ChevronLeft, ChevronRight, FlaskConical, Pause, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx";
@@ -191,9 +192,11 @@ export function AiDebugStage() {
             </button>
             <button
               aria-label={playing ? t("ai_debug_pause") : t("ai_debug_play")}
-              className={`grid size-8 shrink-0 place-items-center rounded-full transition-colors ${
-                playing ? "bg-accent-soft text-accent" : "border border-line text-ink-2 hover:text-ink"
-              }`}
+              className={cn(
+                PAGER_BTN,
+                "size-8 shrink-0",
+                playing ? PAGER_BTN_ON : "border border-line bg-surface text-ink-2 hover:text-ink",
+              )}
               onClick={() => {
                 setPlaying(!playing);
               }}
@@ -397,9 +400,11 @@ export function AiOverviewDebugStage() {
           </button>
           <button
             aria-label={playing ? t("ai_debug_pause") : t("ai_debug_play")}
-            className={`grid size-8 shrink-0 place-items-center rounded-full transition-colors ${
-              playing ? "bg-accent-soft text-accent" : "border border-line text-ink-2 hover:text-ink"
-            }`}
+            className={cn(
+              PAGER_BTN,
+              "size-8 shrink-0",
+              playing ? PAGER_BTN_ON : "border border-line bg-surface text-ink-2 hover:text-ink",
+            )}
             onClick={() => {
               setPlaying(!playing);
             }}

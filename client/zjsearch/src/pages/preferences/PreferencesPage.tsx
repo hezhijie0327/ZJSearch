@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { toast } from "@hezhijie0327/zjdesign";
-import { SEGMENT_TOUCH, SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE } from "@hezhijie0327/zjdesign/styles";
+import { cn, SEGMENT_TOUCH, SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE } from "@hezhijie0327/zjdesign/styles";
 import { AlertTriangle, Cookie, Info, LayoutGrid, Palette, Puzzle, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/components/Link.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
+import { TABLIST } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import { AboutTab } from "@/pages/preferences/tabs/AboutTab.tsx";
 import { CookieTab } from "@/pages/preferences/tabs/CookieTab.tsx";
@@ -74,7 +75,7 @@ export function PreferencesPage({ data, embedded = false }: { data: PreferencesP
           </div>
         ) : null}
 
-        <div className="mb-6 flex flex-wrap gap-1.5 rounded-2xl border border-line bg-surface p-2" role="tablist">
+        <div className={cn(TABLIST, "mb-6")} role="tablist">
           {tabs.map((item) => (
             <button
               aria-controls={`prefs-panel-${item.id}`}

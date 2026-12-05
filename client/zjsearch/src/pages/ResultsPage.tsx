@@ -31,7 +31,7 @@ import {
   Sidebar,
   SuggestionsBox,
 } from "@hezhijie0327/zjdesign/results";
-import { ALERT_DANGER, cn } from "@hezhijie0327/zjdesign/styles";
+import { ALERT_DANGER, cn, ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { ChevronDown, FastForward } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HelpModal } from "@/components/HelpModal.tsx";
@@ -944,7 +944,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                         <div className="relative z-10 mb-2 flex justify-center">
                           <button
                             aria-label={t("ai_scroll_latest")}
-                            className="grid size-9 place-items-center rounded-full border border-line bg-surface text-ink-2 shadow-card transition-colors hover:text-ink"
+                            className={cn(ICON_BTN, "border border-line bg-surface shadow-card hover:bg-surface")}
                             onClick={() => {
                               animateScroll(window, { top: document.documentElement.scrollHeight });
                             }}
@@ -1014,7 +1014,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                               {steering ? (
                                 <button
                                   aria-label={t("ai_steer_send")}
-                                  className="grid size-9 place-items-center rounded-full text-accent transition-colors hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-40"
+                                  className={cn(ICON_BTN, "text-accent hover:bg-accent-soft hover:text-accent")}
                                   disabled={!followupQuery.trim()}
                                   onClick={() => {
                                     sendFollowup(true);

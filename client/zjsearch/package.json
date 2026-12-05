@@ -29,7 +29,7 @@
     "@electric-sql/pglite": "^0.5.16",
     "@electric-sql/pglite-pg_textsearch": "^0.0.18",
     "@electric-sql/pglite-pgvector": "^0.0.17",
-    "@hezhijie0327/zjdesign": "latest",
+    "@hezhijie0327/zjdesign": "file:../../../ZJDesign",
     "katex": "^0.19.1",
     "lucide-react": "^1.73.0",
     "mermaid": "^12.3.0",

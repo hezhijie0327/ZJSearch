@@ -4,6 +4,7 @@ import { NotFound } from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { LexicalEditor } from "@hezhijie0327/zjdesign/editor";
 import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
+import { cn, ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { FastForward, MessageCircleQuestion } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { BootDocTitle, BootProse, BootRunBody } from "@/components/BootGhosts.tsx";
@@ -384,7 +385,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
                         {steering ? (
                           <button
                             aria-label={t("ai_steer_send")}
-                            className="grid size-9 place-items-center rounded-full text-accent transition-colors hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-40"
+                            className={cn(ICON_BTN, "text-accent hover:bg-accent-soft hover:text-accent")}
                             disabled={!followupQuery.trim()}
                             onClick={() => {
                               sendFollowup(true);

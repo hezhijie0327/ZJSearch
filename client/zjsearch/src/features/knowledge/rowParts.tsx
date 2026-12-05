@@ -7,7 +7,7 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { CHIP_BTN, cn } from "@hezhijie0327/zjdesign/styles";
+import { CHIP_BTN, CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, cn } from "@hezhijie0327/zjdesign/styles";
 import {
   Database,
   FileText,
@@ -39,11 +39,11 @@ export const KNOWLEDGE_KIND_ICONS = {
 
 /** The knowledge META chip: a 12px bordered chip for row meta and hero
     stats (the lib CHIP_OUTLINE is the 13px CLICKABLE control tier -- a
-    same-name divergent token here once invited drift; this reads as its
-    own tier now). */
+    same-name divergent token here once invited drift; this composes the
+    family's 12px CHIP_OUTLINE_SM badge tier instead, keeping the rows'
+    tighter px-2). */
 
-export const META_CHIP =
-  "inline-flex min-h-6 items-center gap-1 rounded-full border border-line px-2 text-xs text-ink-3";
+export const META_CHIP = cn(CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, "px-2");
 
 /** The in-panel views' back row: focus lands here on view swap (the
     imperative focus-on-mount pattern -- no autoFocus attribute). */
