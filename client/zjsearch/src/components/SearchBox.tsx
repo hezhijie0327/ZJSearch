@@ -400,6 +400,7 @@ export function SearchBox({
               className={`relative w-full bg-transparent text-base outline-none placeholder:text-ink-3 ${
                 ghost || activeSuggestion ? "selection:bg-transparent" : "selection:bg-accent/30"
               } ${ghost ? "text-transparent caret-ink" : ""}`}
+              data-zjs-search-input=""
               dir="auto"
               name="q"
               onChange={(event) => {
@@ -432,6 +433,7 @@ export function SearchBox({
                   : // plain typed text: Ctrl+A shows the site-wide accent selection
                     "selection:bg-accent/30"
               } ${ghost ? "text-transparent caret-ink" : ""}`}
+              data-zjs-search-input=""
               dir="auto"
               name="q"
               onChange={(event) => {

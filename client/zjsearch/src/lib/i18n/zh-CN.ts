@@ -872,4 +872,8 @@ export const ZH_CN: Record<StringKey, string> = {
   tip_low: "最低",
   tip_volume: "成交量",
   image_viewer: "图片查看器",
+
+  // ShortcutLayer
+  shortcuts_theme: "切换主题",
+  shortcuts_search: "聚焦搜索",
 };

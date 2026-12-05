@@ -5,11 +5,17 @@
  *  transitions, the stand-down window and the OLED black tier live in
  *  @hezhijie0327/zjdesign. */
 
-import { cookieThemeStorage, createThemeController } from "@hezhijie0327/zjdesign/hooks";
+import { cookieThemeStorage, createThemeController, nextThemeStyle } from "@hezhijie0327/zjdesign/hooks";
 
 const controller = /* @__PURE__ */ createThemeController(cookieThemeStorage());
 
 export const applyThemeStyle = controller.applyThemeStyle;
+
+/** Advance the simple_style preference one step (the ShortcutLayer T key;
+ *  the same cookie the nav ThemeToggle writes). */
+export function cycleThemeStyle() {
+  controller.setThemeStyle(nextThemeStyle(controller.readThemeStyle()));
+}
 
 export function applyCenterAlignment(on: boolean) {
   document.documentElement.classList.toggle("centered", on);

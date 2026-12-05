@@ -885,6 +885,10 @@ export const EN = {
   tip_low: "Low",
   tip_volume: "Volume",
   image_viewer: "Image viewer",
+
+  // ShortcutLayer
+  shortcuts_theme: "Toggle theme",
+  shortcuts_search: "Focus search",
 };
 
 export type StringKey = keyof typeof EN;

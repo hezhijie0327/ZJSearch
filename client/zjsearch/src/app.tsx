@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { LocaleProvider, NotFound, setDateFormatLocale, Toaster } from "@hezhijie0327/zjdesign";
+import { LocaleProvider, NotFound, ShortcutLayer, setDateFormatLocale, Toaster } from "@hezhijie0327/zjdesign";
 import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useState } from "react";
@@ -23,6 +23,7 @@ import { I18nContext, LocaleSetterContext, themeLocaleTag, useT } from "@/lib/i1
 import { RouterProvider, useRouter } from "@/lib/router.tsx";
 import type { ClientSettings } from "@/lib/settings.ts";
 import { SettingsContext } from "@/lib/settings.ts";
+import { cycleThemeStyle } from "@/lib/theme.ts";
 import type { AnyPageData } from "@/lib/types.ts";
 import {
   isAiDebugPageData,
@@ -290,6 +291,27 @@ function renderOverlayPanel(data: AnyPageData, hint?: string) {
   return null;
 }
 
+/** Site-wide keyboard layer (family ShortcutLayer): T cycles the theme (the
+ *  simple_style cookie contract), / focuses the query box (any page's
+ *  SearchBox surface), ? opens the built-in shortcut help sheet. */
+function SiteShortcuts() {
+  const t = useT();
+  return (
+    <ShortcutLayer
+      entries={[
+        { key: "t", label: t("shortcuts_theme"), onFire: cycleThemeStyle },
+        {
+          key: "/",
+          label: t("shortcuts_search"),
+          onFire: () => {
+            document.querySelector<HTMLElement>("[data-zjs-search-input]")?.focus();
+          },
+        },
+      ]}
+    />
+  );
+}
+
 export function App({ initialData, settings }: { initialData: AnyPageData | null; settings: ClientSettings }) {
   // the UI locale lives in CLIENT state: the toggle flips it instantly (the
   // catalogs are client-side) and persists through the preferences endpoint
@@ -312,6 +334,7 @@ export function App({ initialData, settings }: { initialData: AnyPageData | null
                 <Pages />
               </OverlayProvider>
               <Toaster />
+              <SiteShortcuts />
             </RouterProvider>
           </I18nContext.Provider>
         </SettingsContext.Provider>
