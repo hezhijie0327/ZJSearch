@@ -3,7 +3,8 @@
 import { Dropdown, type DropdownOption, SettingRow, Switch } from "@hezhijie0327/zjdesign";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import { AlertTriangle, ExternalLink, Sparkle } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "@/components/Link.tsx";
 import { loadEngineDescriptions } from "@/lib/engineDescriptions.ts";
 import { type StringKey, type Translate, useT } from "@/lib/i18n/instance.ts";
@@ -124,9 +125,26 @@ export function PluginRow({
 
 // ------------------------------------------------------------------ engines
 
-export function EngineTooltip({ engine, pinned = false }: { engine: EngineEntry; pinned?: boolean }) {
+/** The engine info card, portal-rendered at document.body with fixed
+    positioning: the engine table's overflow-x-auto wrapper computes
+    overflow-y:auto, so an absolutely positioned card extending past the
+    last row was clipped against it (the tooltip "stuck at the bottom" on
+    single-row tables).  Opens below the anchor, flips above when the
+    viewport has no room, and re-places itself on every scroll/resize while
+    open.  Hover/focus/pin state is the row's (EngineTable). */
+export function EngineTooltip({
+  anchorRef,
+  engine,
+  open,
+}: {
+  anchorRef: RefObject<HTMLButtonElement | null>;
+  engine: EngineEntry;
+  open: boolean;
+}) {
   const t = useT();
   const [desc, setDesc] = useState<{ text: string; source: string } | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   useEffect(() => {
     void loadEngineDescriptions().then((map) => {
       const entry = map[engine.name];
@@ -136,11 +154,54 @@ export function EngineTooltip({ engine, pinned = false }: { engine: EngineEntry;
     });
   }, [engine.name]);
 
-  return (
+  const place = useCallback(() => {
+    const anchor = anchorRef.current;
+    const panel = panelRef.current;
+    if (!anchor || !panel) {
+      return;
+    }
+    const a = anchor.getBoundingClientRect();
+    const gap = 6;
+    const spaceBelow = window.innerHeight - a.bottom;
+    const flip = panel.offsetHeight + gap > spaceBelow && a.top > spaceBelow;
+    const left = Math.min(Math.max(8, a.left), window.innerWidth - panel.offsetWidth - 8);
+    setPos({ left, top: flip ? a.top - panel.offsetHeight - gap : a.bottom + gap });
+  }, [anchorRef]);
+
+  // settle before the first paint (no flicker)
+  useLayoutEffect(() => {
+    if (open) {
+      place();
+    }
+  }, [open, place]);
+  // the async description changes the panel height — re-place on it
+  useLayoutEffect(() => {
+    if (open && desc) {
+      place();
+    }
+  }, [open, desc, place]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const reposition = () => place();
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
+    return () => {
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
+    };
+  }, [open, place]);
+
+  if (!open) {
+    return null;
+  }
+  return createPortal(
     <div
-      className={`pointer-events-none absolute start-0 top-full z-30 mt-1 hidden w-80 rounded-xl border border-line bg-surface p-3 text-xs shadow-pop group-hover/engine:block group-focus-within/engine:block ${
-        pinned ? "block" : ""
-      }`}
+      className={`pointer-events-none fixed z-90 w-80 rounded-xl border border-line bg-surface p-3 text-xs shadow-pop ${pos ? "" : "invisible"}`}
+      ref={panelRef}
+      style={pos ? { left: pos.left, top: pos.top } : undefined}
     >
       {desc ? (
         <p className="text-ink-2">
@@ -199,6 +260,7 @@ export function EngineTooltip({ engine, pinned = false }: { engine: EngineEntry;
           </Link>
         </p>
       ) : null}
-    </div>
+    </div>,
+    document.body,
   );
 }

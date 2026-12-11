@@ -4,7 +4,7 @@ import { EngineTooltip } from "@/pages/preferences/parts.tsx";
 import { Meter, SortHeader, type SortState, Switch, useSortState } from "@hezhijie0327/zjdesign";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import { AlertTriangle, Check, Minus } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { engineGroupLabel } from "@/lib/categories.ts";
 import { loadEngineDescriptions } from "@/lib/engineDescriptions.ts";
 import { useT } from "@/lib/i18n/instance.ts";
@@ -85,6 +85,8 @@ function EngineRow({
 }) {
   const t = useT();
   const [pinned, setPinned] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const nameButtonRef = useRef<HTMLButtonElement | null>(null);
   return (
     <tr className="border-t border-line transition-colors hover:bg-surface-2/40" key={engineKey}>
       <td className="px-3 py-3">
@@ -99,15 +101,25 @@ function EngineRow({
       <td className="max-w-52 px-4 py-3">
         {/* hover, keyboard focus, or a click (pins it — touch users cannot
               hover) reveals the tooltip */}
-        <div className="group/engine relative">
+        <div>
           <button
             aria-expanded={pinned}
             aria-label={`${t("show_engine_info")}: ${engine.name}`}
             className="flex items-center gap-1 truncate font-medium text-ink"
+            onBlur={() => setHovered(false)}
             onClick={() => {
               setPinned((value) => !value);
             }}
-            onMouseEnter={() => void loadEngineDescriptions()}
+            onFocus={() => {
+              setHovered(true);
+              void loadEngineDescriptions();
+            }}
+            onMouseEnter={() => {
+              setHovered(true);
+              void loadEngineDescriptions();
+            }}
+            onMouseLeave={() => setHovered(false)}
+            ref={nameButtonRef}
             type="button"
           >
             {engine.enable_http ? <AlertTriangle className="size-3.5 shrink-0 text-warning" /> : null}
@@ -116,7 +128,7 @@ function EngineRow({
               {engine.language ? ` (${engine.language})` : ""}
             </span>
           </button>
-          <EngineTooltip engine={engine} pinned={pinned} />
+          <EngineTooltip anchorRef={nameButtonRef} engine={engine} open={hovered || pinned} />
         </div>
       </td>
       <td className="px-4 py-3">
