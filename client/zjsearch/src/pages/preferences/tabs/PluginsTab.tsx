@@ -1,10 +1,10 @@
 import { Card, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
-import { TorIcon } from "@hezhijie0327/zjdesign/results";
 import { PluginRow } from "@/pages/preferences/parts.tsx";
 
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
+import { SiTorbrowser } from "@icons-pack/react-simple-icons";
 import {
   ArrowDownToLine,
   Banknote,
@@ -47,7 +47,7 @@ const PLUGIN_ICONS: Record<string, ReactNode> = {
   self_info: <Network className="size-4.5" />,
   stock_quote: <ChartCandlestick className="size-4.5" />,
   time_zone: <Clock className="size-4.5" />,
-  tor_check: <TorIcon className="size-4.5" />,
+  tor_check: <SiTorbrowser className="size-4.5" />,
   tracker_url_remover: <Eraser className="size-4.5" />,
   unit_converter: <Ruler className="size-4.5" />,
 };

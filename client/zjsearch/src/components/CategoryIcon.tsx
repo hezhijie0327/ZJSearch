@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-/** Maps a search category to its stroke icon — covers every known server
+/** Maps a search category to its icon — covers every known server
     category (settings engines, engine modules, searxng.msg); the fallback
     for unknown categories is the globe. */
 
-import type { LucideIcon } from "lucide-react";
+import { SiTorbrowser } from "@icons-pack/react-simple-icons";
 import {
   Archive,
   Banknote,
@@ -43,8 +43,13 @@ import {
   Tv,
   Users,
 } from "lucide-react";
+import type { ComponentType } from "react";
 
-export const CATEGORY_ICONS: Record<string, LucideIcon> = {
+/** A category glyph: a lucide stroke icon or a simple-icons brand mark —
+    both take className and aria-hidden only (CategoryIcon's contract). */
+type CategoryGlyph = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
+
+export const CATEGORY_ICONS: Record<string, CategoryGlyph> = {
   apps: LayoutGrid,
   blogs: Rss,
   books: Library,
@@ -75,6 +80,7 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   "social media": Users,
   "software wikis": BookOpen,
   "stock images": Camera,
+  tor: SiTorbrowser,
   translate: Languages,
   tv: Tv,
   videos: Play,
