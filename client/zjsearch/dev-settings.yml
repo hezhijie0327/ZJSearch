@@ -191,6 +191,16 @@ engines:
         all://:
           - http://192.168.20.23:7890
 
+  # PubMed Central (fork-native engine) -- NCBI's OA full-text archive;
+  # e-utilities answer direct from this network, no proxy needed.  A
+  # deployment api_key (free NCBI registration) raises the shared rate
+  # limit and goes into the git-ignored .local settings, not this file.
+  - name: pubmed central
+    engine: pubmed_central
+    shortcut: pmc
+    disabled: false
+    timeout: 10.0
+
 # ── the LLM transport (zjsearch.llm) ─────────────────────────────────────
 # One transport serves BOTH AI features: the whole-page AI Overview
 # (features/results/AiSummary.tsx) and AI Search (features/results/aiSearch/).
