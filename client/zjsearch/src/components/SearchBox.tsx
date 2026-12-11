@@ -270,12 +270,16 @@ export function SearchBox({
     if (event.nativeEvent.isComposing) {
       return;
     }
-    if (event.key === "ArrowDown") {
+    if (event.key === "ArrowDown" && suggestions.length > 0) {
+      // preventDefault only when the walk really runs: an unconditional one
+      // poisons the native event (defaultPrevented) and ProseMirror's
+      // eventBelongsToView then drops it — the editor's own key handlers
+      // (the slash menu's arrows) would never fire
       event.preventDefault();
       navigateSelection(1);
       return;
     }
-    if (event.key === "ArrowUp") {
+    if (event.key === "ArrowUp" && suggestions.length > 0) {
       event.preventDefault();
       navigateSelection(-1);
       return;
@@ -399,6 +403,12 @@ export function SearchBox({
                 return;
               }
               if (event.key !== "Enter") {
+                return;
+              }
+              // the slash menu owns Enter while it is open — its ProseMirror
+              // keymap commits the pick and swallows the key; the capture
+              // handler here must neither submit nor stop the event
+              if (inputRef.current?.dataset.zjsSlashOpen === "1") {
                 return;
               }
               if (variant === "bare" && !plain) {
