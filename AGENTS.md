@@ -750,7 +750,17 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   rides a RE-search whose hits were all already-numbered (no new
   `sources` emission): the known [n]s let the row still expand to what
   it found; a reader read NEVER emits its own event kind, the closed
-  set has no `page` and a stale producer crashes the stream by design).
+  set has no `page` and a stale producer crashes the stream by design;
+  a search_web settlement additionally carries the AUTHORITATIVE
+  LANES -- `direct_answers` (the plugins' instant answers, the stock
+  quote's text form) and `infoboxes` (the engines' entity infoboxes,
+  title/content/url, content stripped to text) -- the same facts the
+  feed block hands the model ("Direct answers / Entity infoboxes" lead
+  lines), rendered by the row's answer box INSIDE the fold, leading
+  above the result strip: what the model receives, the reader sees
+  too, under the same fold discipline as every other lane).
+  SUBAGENT rows address by `turn` (`calls`/`call` carry it): the
+  delegation pump (`_interleave`) overwrites the child events' ids with
   SUBAGENT rows address by `turn` (`calls`/`call` carry it): the
   delegation pump (`_interleave`) overwrites the child events' ids with
   the sub row's permanent gid — which only ROUTES them into the row —
@@ -1271,11 +1281,11 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   ellipsis, gates the expand toggle on ACTUAL overflow (measured,
   re-checked on reflow), and animates the height (max-height pin -> ease
   -> cap lifted / re-clamped at the end, ClampReveal mechanics). The
-  collapsed toggle FLOATS over the second line's tail on a gradient seat
-  (it claims NO row of its own — a standalone toggle row would re-break
-  the height parity); the expanded state reflows the collapse toggle
-  below the paragraph (the user asked for the growth). Grid tiles keep
-  their plain clamps (fixed tile anatomy). All text cards share the
+  toggle is ONE in-flow row BELOW the preview, expand and collapse on the
+  SAME left-aligned seat (ClampReveal's language — the old floating
+  end-of-line seat read as a different control from the collapse toggle;
+  the owner's call, 2026-12 — overflowing cards grow one toggle row). Grid
+  tiles keep their plain clamps (fixed tile anatomy). All text cards share the
   margin language `mt-1` (title, meta) / `mt-1.5` (snippet, tags) /
   `mt-2` (engines row); PackageCard follows it too — version/license
   live in the meta row, no redundant package_name, secondary links fold
