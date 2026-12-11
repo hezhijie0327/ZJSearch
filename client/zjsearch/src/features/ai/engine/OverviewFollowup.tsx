@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
-import { LexicalEditor } from "@hezhijie0327/zjdesign/editor";
+import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
 import { useRef, useState } from "react";
 import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
 import { DepthControls } from "@/features/ai/engine/depth.tsx";
@@ -56,7 +56,7 @@ export function OverviewFollowup({
       }}
       ref={formRef}
     >
-      <LexicalEditor
+      <TipTapEditor
         className="border-0 focus-within:border-transparent"
         label={t("ai_search_followup")}
         maxHeight="12rem"

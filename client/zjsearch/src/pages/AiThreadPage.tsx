@@ -3,7 +3,7 @@
 import { NotFound } from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
-import { LexicalEditor } from "@hezhijie0327/zjdesign/editor";
+import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
 import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { cn, ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { FastForward, MessageCircleQuestion } from "lucide-react";
@@ -368,7 +368,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
                       (boundary steer while streaming), Shift+Enter stays a
                       newline while idle and rides the preempt lane while
                       steering; IME composition owns Enter */}
-                  <LexicalEditor
+                  <TipTapEditor
                     className="border-0 focus-within:border-transparent"
                     label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
                     maxHeight="12rem"

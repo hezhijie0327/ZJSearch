@@ -13,7 +13,7 @@ import {
 } from "@hezhijie0327/zjdesign/ai";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
-import { LexicalEditor } from "@hezhijie0327/zjdesign/editor";
+import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
 import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { BackToTop } from "@hezhijie0327/zjdesign/layout";
 import {
@@ -1005,7 +1005,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                             Shift+Enter stays a newline while idle and rides
                             the preempt lane while steering; IME composition
                             owns Enter */}
-                        <LexicalEditor
+                        <TipTapEditor
                           className="border-0 focus-within:border-transparent"
                           label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
                           maxHeight="12rem"

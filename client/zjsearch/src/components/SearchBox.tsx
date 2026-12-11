@@ -1,22 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import type { SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
-import { LexicalEditor } from "@hezhijie0327/zjdesign/editor";
+import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { cn, DISABLED, ICON_BTN, MENU, MENU_ROW } from "@hezhijie0327/zjdesign/styles";
 import { LoaderCircle, Search, SendHorizontal, X } from "lucide-react";
 // SubmitEvent is React's own (the DOM global of the same name is shadowed):
 // FormEvent is the deprecated React-19 placeholder
-import {
-  type KeyboardEvent,
-  type KeyboardEventHandler,
-  type ReactNode,
-  type SubmitEvent,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, type ReactNode, type SubmitEvent, useEffect, useId, useRef, useState } from "react";
 import { fetchJson } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
@@ -141,11 +132,12 @@ export function SearchBox({
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  // the Lexical ask surface's one-shot suffix selection: characters from
-  // this offset to the end are selected after the editor re-imports the
-  // navigated suggestion (the Google contract — continued typing replaces
-  // the suggestion tail). Consumed by the import (onImported clears it).
-  const [tailSelect, setTailSelect] = useState<number | null>(null);
+  // the keyboard-navigated candidate rides as the GHOST: the typed text
+  // stays put and the suggestion's remainder renders dimmed after the caret
+  // (the Google contract — the TipTap decoration owns the ghost, it never
+  // enters the document). Null = no ghost. Cleared by typing, Escape, and
+  // the fold. */}
+  const [ghost, setGhost] = useState<string | null>(null);
   // the bare ask pane renders a textarea or the Lexical surface, the
   // compact header keeps the single-line input — one ref type for
   // blur/selection on any of them, wired through a callback ref (a union
@@ -226,20 +218,6 @@ export function SearchBox({
     submit(query);
   };
 
-  /** select the completion part of a navigated-to suggestion (Google
-      behaviour): the typed prefix stays free, continued typing replaces the
-      selected suffix; restoring the typed text puts the caret at the end */
-  const selectCompletion = (text: string) => {
-    requestAnimationFrame(() => {
-      const el = inputRef.current;
-      // the Lexical ask surface paints its own selection — no range to set
-      const area = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el : null;
-      if (area && document.activeElement === area) {
-        area.setSelectionRange(typed.length, text.length);
-      }
-    });
-  };
-
   /** ArrowDown/Up walk suggestions.length + 1 slots: the +1 slot is the
       typed query itself, so navigating past the ends lands back on what
       the user typed (Google behaviour). */
@@ -250,10 +228,9 @@ export function SearchBox({
     }
     const slot = (((active + delta) % count) + count) % count;
     if (slot === suggestions.length) {
+      // wrapped past the ends: back to what the user typed — the ghost folds
       setActive(-1);
-      setQuery(typed);
-      setTailSelect(null);
-      selectCompletion(typed);
+      setGhost(null);
       return;
     }
     const suggestion = suggestions[slot];
@@ -261,9 +238,9 @@ export function SearchBox({
       return;
     }
     setActive(slot);
-    setQuery(suggestion.text);
-    setTailSelect(Math.max(0, suggestion.text.length - typed.length));
-    selectCompletion(suggestion.text);
+    const rem = suggestion.text.slice(typed.length);
+    // the input text stays put; the remainder rides the ghost decoration
+    setGhost(rem || null);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -291,6 +268,7 @@ export function SearchBox({
       if (active >= 0) {
         setActive(-1);
         setQuery(typed);
+        setGhost(null);
       }
       setOpen(false);
       return;
@@ -298,10 +276,6 @@ export function SearchBox({
   };
 
   const showDropdown = open && suggestions.length > 0;
-  /** the navigated suggestion for the aria activedescendant + Enter adoption;
-      the old ghost mirror (transparent-text overlay) is gone with the
-      textarea pane — the realtime editor shows the suggestion directly. */
-  const activeSuggestion = open && active >= 0 ? suggestions[active] : undefined;
   // the list stays mounted through its fade-out window; render the last
   // non-empty suggestion set so a mid-exit fetch clearing `suggestions`
   // cannot collapse the fading panel into an empty bordered box
@@ -345,136 +319,98 @@ export function SearchBox({
         role="search"
       >
         <div className="relative min-w-0 flex-1">
-          {variant === "bare" && !plain ? (
-            /* the AI hero ask: the package realtime editor — markdown lifts
-               in place as it is typed, no preview flip.  The editor's own
-               chrome is stripped (transparent ground, no border): the AI
-               input must read exactly like the classic one-line field on
-               the ask-card's glass.  The toolbar rides on
-               top so the markdown affordances are discoverable (B/I/S, the
-               lists, the source toggle). The combobox aria and the ref ride
-               the contenteditable via the passthrough props; the combobox
-               keys (arrows/Escape/committing Enter) are captured BEFORE
-               Lexical sees them — its own listeners would move the caret
-               and split paragraphs under the open dropdown. */
-            <LexicalEditor
-              className="min-w-0 flex-1 rounded-none border-transparent bg-transparent shadow-none focus-within:border-transparent"
-              editableProps={{
-                "aria-activedescendant": active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined,
-                "aria-autocomplete": "list",
-                "aria-controls": showDropdown ? listboxId : undefined,
-                "aria-expanded": showDropdown ? true : undefined,
-                autoCapitalize: "none",
-                dir: "auto",
-                role: "combobox",
-                spellCheck: false,
-              }}
-              editableRef={setInputRef}
-              label={t("search")}
-              maxHeight="12rem"
-              onChange={(value) => {
-                // the programmatic import (autocomplete navigation) echoes
-                // back through the OnChangePlugin with the SAME markdown —
-                // treating it as fresh typing would clear the suggestion
-                // selection it just set (the dead-arrows bug)
-                if (value === query) {
-                  return;
-                }
-                setQuery(value);
-                setTyped(value);
-                setTailSelect(null);
-                setActive(-1); // fresh typing clears the suggestion selection
-                setOpen(true);
-              }}
-              onImported={() => {
-                setTailSelect(null);
-              }}
-              onKeyDownCapture={(event) => {
-                if (event.nativeEvent.isComposing) {
-                  return;
-                }
-                if ((event.key === "ArrowDown" || event.key === "ArrowUp") && open && suggestions.length > 0) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  navigateSelection(event.key === "ArrowDown" ? 1 : -1);
-                  return;
-                }
-                if (event.key === "Escape" && open) {
-                  // restore the typed query first (a selection rewrites the
-                  // input), then fold — Lexical never sees the key
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (active >= 0) {
-                    setActive(-1);
-                    setQuery(typed);
-                    setTailSelect(null);
-                  }
-                  setOpen(false);
-                  return;
-                }
-                if (event.key !== "Enter") {
-                  return;
-                }
+          {/* THE unified input surface — every variant rides the same
+              TipTap engine: the AI ask (bare, markdown, toolbar, the
+              selection bubble), the classic hero (bare, single-line) and
+              the results navbar pill (compact, single-line). The
+              autocomplete layer wraps it: the suggestion fetch keyed on the
+              typed baseline, the dropdown below, and the combobox keys
+              (arrows/Escape/committing Enter) captured BEFORE TipTap sees
+              them — its own listeners would move the caret and split
+              paragraphs under the open dropdown. */}
+          <TipTapEditor
+            className={
+              variant === "bare"
+                ? "min-w-0 flex-1 rounded-none border-transparent bg-transparent shadow-none focus-within:border-transparent"
+                : "rounded-none border-transparent bg-transparent shadow-none"
+            }
+            compact={variant !== "bare" || plain}
+            editableProps={{
+              "aria-activedescendant": active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined,
+              "aria-autocomplete": "list",
+              "aria-controls": showDropdown ? listboxId : undefined,
+              "aria-expanded": showDropdown ? true : undefined,
+              autoCapitalize: "none",
+              role: "combobox",
+              spellCheck: false,
+            }}
+            editableRef={setInputRef}
+            ghostText={ghost}
+            label={t("search")}
+            maxHeight={variant === "bare" && !plain ? "12rem" : undefined}
+            onChange={(value) => {
+              // the programmatic set (the autocomplete navigation) echoes
+              // back with the SAME markdown — treating it as fresh typing
+              // would clear the suggestion selection it just set (the
+              // dead-arrows bug)
+              if (value === query) {
+                return;
+              }
+              setQuery(value);
+              setTyped(value);
+              setGhost(null);
+              setActive(-1); // fresh typing clears the suggestion selection
+              setOpen(true);
+            }}
+            onKeyDownCapture={(event) => {
+              // the input-method composition owns Enter and the arrows —
+              // handling them here would submit mid-composition or break
+              // candidate navigation
+              if (event.nativeEvent.isComposing) {
+                return;
+              }
+              // the combobox keys: the arrows walk the suggestions, Escape
+              // restores the typed query and folds (both surfaces)
+              onKeyDown(event as unknown as KeyboardEvent<HTMLInputElement>);
+              if (event.defaultPrevented) {
+                return;
+              }
+              if (event.key !== "Enter") {
+                return;
+              }
+              if (variant === "bare" && !plain) {
+                // the AI ask: the send-key behavior gates (the shift-enter
+                // mirror); the navigated suggestion is adopted; otherwise
+                // the ask fires — and without the send key, Shift+Enter is
+                // the newline and TipTap splits
                 const sends = sendKey === "shift-enter-send" ? event.shiftKey : !event.shiftKey;
                 if (!sends) {
                   return;
                 }
-                // capture phase + stopPropagation: Lexical never sees the
-                // committing Enter, so its paragraph split cannot fire and
-                // no stray newline flashes before the send
                 event.preventDefault();
                 event.stopPropagation();
                 if (open && active >= 0 && suggestions[active]) {
                   const selected = suggestions[active];
                   setQuery(selected.text);
-                  setTailSelect(null);
                   submit(selected.text);
                 } else {
-                  setOpen(false);
                   submit(query);
                 }
-              }}
-              placeholder={placeholder ?? t("search_placeholder")}
-              selectTailFrom={tailSelect}
-              value={query}
-            />
-          ) : (
-            <input
-              aria-activedescendant={active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined}
-              aria-autocomplete="list"
-              aria-controls={showDropdown ? listboxId : undefined}
-              aria-expanded={showDropdown}
-              aria-label={t("search")}
-              autoCapitalize="none"
-              autoComplete="off"
-              className={`relative w-full bg-transparent text-base outline-none placeholder:text-ink-3 ${
-                activeSuggestion
-                  ? // a non-extending suggestion owns the visual: the global
-                    // accent ::selection must not paint over it
-                    "selection:bg-transparent"
-                  : // plain typed text: Ctrl+A shows the site-wide accent selection
-                    "selection:bg-accent/30"
-              }`}
-              data-zjs-search-input=""
-              dir="auto"
-              name="q"
-              onChange={(event) => {
-                const value = event.target.value;
-                setQuery(value);
-                setTyped(value);
-                setActive(-1); // fresh typing clears the suggestion selection
-                setOpen(true);
-              }}
-              onFocus={() => setOpen(true)}
-              onKeyDown={onKeyDown as unknown as KeyboardEventHandler<HTMLInputElement>}
-              placeholder={placeholder ?? t("search_placeholder")}
-              ref={setInputRef}
-              role="combobox"
-              spellCheck={false}
-              type="text"
-              value={query}
-            />
-          )}
+                return;
+              }
+              // the classic search and the navbar pill: any Enter submits
+              // (the native form behavior) — the paragraph split is
+              // prevented
+              event.preventDefault();
+              event.stopPropagation();
+              submit(query);
+            }}
+            placeholder={placeholder ?? t("search_placeholder")}
+            singleLine={variant !== "bare" || plain}
+            toolbar={variant === "bare" && !plain}
+            toolbarReveal={variant === "bare" && !plain ? "focus" : undefined}
+            value={query}
+          />
         </div>
         {query ? (
           <button
@@ -507,7 +443,7 @@ export function SearchBox({
         <ul
           aria-label={t("search_suggestions")}
           className={cn(
-            "absolute inset-x-0 top-full z-30 mt-2 max-h-80 overflow-auto",
+            "absolute inset-x-0 top-full z-30 mt-2 max-h-60 overflow-auto",
             MENU,
             suggestClosing ? "pointer-events-none animate-fade-out" : "animate-fade-in",
           )}
