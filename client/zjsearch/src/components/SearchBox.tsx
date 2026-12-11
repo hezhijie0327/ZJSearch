@@ -334,7 +334,10 @@ export function SearchBox({
                 ? "min-w-0 flex-1 rounded-none border-transparent bg-transparent shadow-none focus-within:border-transparent"
                 : "rounded-none border-transparent bg-transparent shadow-none"
             }
-            compact={variant !== "bare" || plain}
+            /* the bare ask faces share the p-3 surface tier — the [classic|AI]
+               flip must not change the card's height; only the navbar pill
+               (and other non-bare hosts) ride the compact text-base tier */
+            compact={variant !== "bare"}
             editableProps={{
               "aria-activedescendant": active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined,
               "aria-autocomplete": "list",
@@ -408,7 +411,6 @@ export function SearchBox({
             placeholder={placeholder ?? t("search_placeholder")}
             singleLine={variant !== "bare" || plain}
             toolbar={variant === "bare" && !plain}
-            toolbarReveal={variant === "bare" && !plain ? "focus" : undefined}
             value={query}
           />
         </div>
