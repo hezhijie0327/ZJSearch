@@ -774,7 +774,6 @@ export const EN = {
   plugin_oa_doi_rewrite: "Open Access DOI rewrite",
   plugin_oa_doi_rewrite_desc: "Avoid paywalls by redirecting to open-access versions of publications when available",
   plugin_group_results: "Result filtering",
-  plugin_group_ui: "Interface",
   instant_answers: "Instant answers",
   general_group_search: "Search",
   general_group_input: "Input & interaction",

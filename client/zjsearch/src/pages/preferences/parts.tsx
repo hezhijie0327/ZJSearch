@@ -55,7 +55,7 @@ const PLUGIN_I18N: Record<string, { description: StringKey; name: StringKey }> =
   unit_converter: { description: "plugin_unit_converter_desc", name: "plugin_unit_converter" },
 };
 
-function pluginLabels(
+export function pluginLabels(
   plugin: { id: string; name: string; description: string },
   t: Translate,
 ): { description: string; name: string } {

@@ -1,5 +1,5 @@
 import { Card, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
-import { PluginRow } from "@/pages/preferences/parts.tsx";
+import { PluginRow, pluginLabels } from "@/pages/preferences/parts.tsx";
 
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
@@ -52,15 +52,14 @@ const PLUGIN_ICONS: Record<string, ReactNode> = {
   unit_converter: <Ruler className="size-4.5" />,
 };
 
-/** Functional grouping for the plugins tab — every plugin used to sit at the
-    tail of whichever settings tab its server-side preference_section named.
-    Groups are the units users think in: what runs on the query, what rewrites
-    results, what converts, what changes the UI. Anything unknown (third-party
-    plugins) lands in the trailing catch-all group. */
+/** TWO big groups, A→Z inside (the display names sort by the runtime
+    locale's collation): instant answers — everything that ANSWERS the
+    query directly, plugins and the answerer engines in one section; and
+    result processing — everything that shapes the RESULT stream
+    (advanced_search_syntax rewrites the query before the engines run,
+    infiniteScroll changes how results load). Anything unknown
+    (third-party plugins) lands in the trailing third-party group. */
 const PLUGIN_GROUPS: Array<{ id: StringKey; plugins: string[] }> = [
-  // the instant-answer engines lead: everything that answers the query
-  // directly — the answerers (random/statistics) join this section from
-  // below as read-only rows
   {
     id: "instant_answers",
     plugins: [
@@ -74,8 +73,6 @@ const PLUGIN_GROUPS: Array<{ id: StringKey; plugins: string[] }> = [
       "unit_converter",
     ],
   },
-  // what shapes the RESULT stream — advanced_search_syntax lives here (it
-  // rewrites the query before the engines run)
   {
     id: "plugin_group_results",
     plugins: [
@@ -83,12 +80,11 @@ const PLUGIN_GROUPS: Array<{ id: StringKey; plugins: string[] }> = [
       "ahmia_filter",
       "bm25_reranker",
       "hostnames",
+      "infiniteScroll",
       "oa_doi_rewrite",
       "tracker_url_remover",
     ],
   },
-  // the UI behavior tweak closes the tab
-  { id: "plugin_group_ui", plugins: ["infiniteScroll"] },
 ];
 
 /** The advanced-search-syntax operators (the help page's grammar) — the
@@ -119,6 +115,10 @@ const ANSWERER_ICONS: Record<string, ReactNode> = {
   "Statistics functions": <Sigma className="size-4.5" />,
 };
 
+/** One sortable row: the sort key is the LOCALIZED display name (the
+    runtime locale's collation), the node the rendered row. */
+type Row = { key: string; label: string; node: ReactNode };
+
 export function PluginsTab({ data, form }: { data: PreferencesPageData; form: PreferencesForm }) {
   const t = useT();
   const byId = new Map(data.plugins.map((plugin) => [plugin.id, plugin]));
@@ -130,75 +130,92 @@ export function PluginsTab({ data, form }: { data: PreferencesPageData; form: Pr
     const keys = ANSWERER_I18N[name];
     return keys ? { description: t(keys.description), name: t(keys.name) } : { description, name };
   };
+
   return (
     <Card>
       {PLUGIN_GROUPS.map((group) => {
-        const plugins = group.plugins.flatMap((id) => {
+        const rows: Array<Row> = group.plugins.flatMap((id) => {
           const plugin = byId.get(id);
-          return plugin ? [plugin] : [];
+          if (!plugin) {
+            return [];
+          }
+          return [
+            {
+              key: plugin.id,
+              label: pluginLabels(plugin, t).name,
+              node: (
+                <PluginRow
+                  enabled={form.plugins[plugin.id] ?? false}
+                  icon={PLUGIN_ICONS[plugin.id] ?? FALLBACK_PLUGIN_ICON}
+                  keywords={keywordsOf(plugin)}
+                  onChange={(checked) => {
+                    form.setPluginEnabled(plugin.id, checked);
+                  }}
+                  plugin={plugin}
+                />
+              ),
+            },
+          ];
         });
-        if (plugins.length === 0) {
+        if (group.id === "instant_answers") {
+          // the answerers ARE instant answers — read-only rows in the same
+          // section, sorted A→Z with the plugins
+          for (const answerer of data.answerers) {
+            const labels = answererLabels(answerer.name, answerer.description);
+            rows.push({
+              key: answerer.name,
+              label: labels.name,
+              node: (
+                <SettingRow
+                  description={
+                    <>
+                      {labels.description}
+                      <span className="mt-1 flex flex-wrap gap-1">
+                        {answerer.keywords.map((keyword) => (
+                          <code className={CODE_CHIP} key={keyword}>
+                            {keyword}
+                          </code>
+                        ))}
+                      </span>
+                    </>
+                  }
+                  icon={ANSWERER_ICONS[answerer.name] ?? FALLBACK_PLUGIN_ICON}
+                  title={labels.name}
+                />
+              ),
+            });
+          }
+        }
+        rows.sort((a, b) => a.label.localeCompare(b.label));
+        if (rows.length === 0) {
           return null;
         }
         return (
           <Fragment key={group.id}>
             <SectionLabel label={t(group.id)} />
-            {plugins.map((plugin) => (
-              <PluginRow
-                enabled={form.plugins[plugin.id] ?? false}
-                icon={PLUGIN_ICONS[plugin.id] ?? FALLBACK_PLUGIN_ICON}
-                key={plugin.id}
-                keywords={keywordsOf(plugin)}
-                onChange={(checked) => {
-                  form.setPluginEnabled(plugin.id, checked);
-                }}
-                plugin={plugin}
-              />
+            {rows.map((row) => (
+              <Fragment key={row.key}>{row.node}</Fragment>
             ))}
-            {/* the answerers ARE instant answers — they render inside the
-                leading section instead of trailing the tab */}
-            {group.id === "instant_answers"
-              ? data.answerers.map((answerer) => {
-                  const labels = answererLabels(answerer.name, answerer.description);
-                  return (
-                    <SettingRow
-                      description={
-                        <>
-                          {labels.description}
-                          <span className="mt-1 flex flex-wrap gap-1">
-                            {answerer.keywords.map((keyword) => (
-                              <code className={CODE_CHIP} key={keyword}>
-                                {keyword}
-                              </code>
-                            ))}
-                          </span>
-                        </>
-                      }
-                      icon={ANSWERER_ICONS[answerer.name] ?? FALLBACK_PLUGIN_ICON}
-                      key={answerer.name}
-                      title={labels.name}
-                    />
-                  );
-                })
-              : null}
           </Fragment>
         );
       })}
       {others.length > 0 ? (
         <Fragment>
           <SectionLabel label={t("cat_other")} />
-          {others.map((plugin) => (
-            <PluginRow
-              enabled={form.plugins[plugin.id] ?? false}
-              icon={PLUGIN_ICONS[plugin.id] ?? FALLBACK_PLUGIN_ICON}
-              key={plugin.id}
-              keywords={plugin.keywords}
-              onChange={(checked) => {
-                form.setPluginEnabled(plugin.id, checked);
-              }}
-              plugin={plugin}
-            />
-          ))}
+          {[...others]
+            .sort((a, b) => pluginLabels(a, t).name.localeCompare(pluginLabels(b, t).name))
+            .map((plugin) => (
+              <PluginRow
+                enabled={form.plugins[plugin.id] ?? false}
+                icon={PLUGIN_ICONS[plugin.id] ?? FALLBACK_PLUGIN_ICON}
+                key={plugin.id}
+                keywords={plugin.keywords}
+                onChange={(checked) => {
+                  form.setPluginEnabled(plugin.id, checked);
+                }}
+                plugin={plugin}
+              />
+            ))}
         </Fragment>
       ) : null}
     </Card>

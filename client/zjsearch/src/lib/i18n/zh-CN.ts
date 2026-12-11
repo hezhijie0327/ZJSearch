@@ -764,7 +764,6 @@ export const ZH_CN: Record<StringKey, string> = {
   plugin_oa_doi_rewrite: "开放获取 DOI 重写",
   plugin_oa_doi_rewrite_desc: "当出版物存在开放获取版本时，重定向过去以绕过付费墙",
   plugin_group_results: "结果处理",
-  plugin_group_ui: "界面",
   instant_answers: "即时回答",
   general_group_search: "搜索",
   general_group_input: "输入与交互",
