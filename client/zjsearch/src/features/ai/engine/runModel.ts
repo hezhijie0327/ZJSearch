@@ -232,6 +232,13 @@ export interface AiSearchCall {
   calendar?: AiCalendarPayload;
   /** calculate: the exact evaluated result (the row shows expr = result) */
   result?: string;
+  /** search_web: the instance plugins' instant answers (the stock quote)
+      in their text form -- the settle's authoritative lane, rendered
+      outside the fold (what the model received, the reader sees too) */
+  direct_answers?: string[];
+  /** search_web: the entity infoboxes the engines computed (wikipedia
+      summaries) -- the same authoritative lane as direct_answers */
+  infoboxes?: Array<{ title: string; content: string; url?: string }>;
   /** evaluate: the STRUCTURED verdict (question name -> choice/score/noul
       answer with its probability distribution) -- the row's expansion
       renders the same probability bars as the rail's decision card */

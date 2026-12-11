@@ -15,6 +15,7 @@ import typing as t
 
 from searx.extended_types import sxng_request
 from searx.search import SearchWithPlugins
+from searx.utils import html_to_text
 from searx.webadapter import get_search_query_from_webapp
 from searx.zjsearch.ai.tools.browse import read as reader
 from searx.zjsearch.ai.tools import mcp
@@ -41,6 +42,9 @@ _ANSWER_FEED_MAX = 3
 
 _ANSWER_FEED_CHARS = 600
 """One plugin answer's feed cap (the stock card's text form fits)."""
+
+_INFOBOX_FEED_MAX = 2
+"""Entity infoboxes per search carried into the feed and the wire."""
 
 
 class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
@@ -166,6 +170,23 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
                 for answer in container.answers
                 if str(getattr(answer, "answer", "") or "").strip()
             ]
+            # the ENGINES' entity infoboxes (wikipedia summaries, attributes):
+            # upstream routes them to container.infoboxes -- they never enter
+            # get_ordered_results(), so without this lane neither the model
+            # nor the client ever saw them
+            infoboxes_wire: list[dict[str, str]] = []
+            for box in container.infoboxes[:_INFOBOX_FEED_MAX]:
+                title = " ".join(str(box.get("infobox") or "").split())[:200]
+                body = " ".join(html_to_text(str(box.get("content") or "")).split())[:_ANSWER_FEED_CHARS]
+                if not title and not body:
+                    continue
+                url = ""
+                for entry in box.get("urls") or []:
+                    candidate = str((entry or {}).get("url") or "").strip()
+                    if candidate:
+                        url = candidate[:300]
+                        break
+                infoboxes_wire.append({"title": title, "content": body, "url": url})
         except Exception as exc:  # pylint: disable=broad-except
             logger.warning("zjsearch_ask_search: search %d/%d failed: %r", rnd, idx, exc)
             feed_text = "error: the search failed"
@@ -238,11 +259,22 @@ approach from another angle or change language)"""
             # of direct fact the researcher should quote -- without this
             # the plugins' work was computed and silently dropped
             # (a `$AAPL` search answered 0 results and the model starved)
+            # the entity infoboxes join them (same authoritative lane);
+            # BOTH lanes ride the settle's wire fields too -- everything
+            # the model receives, the client renders
+            lead_lines: list[str] = []
             if plugin_answers:
-                answer_lines = ["Direct answers (from this instance's plugins -- authoritative, cite the query):"]
-                answer_lines += [f"- {text[:_ANSWER_FEED_CHARS]}" for text in plugin_answers[:_ANSWER_FEED_MAX]]
+                lead_lines.append("Direct answers (from this instance's plugins -- authoritative, cite the query):")
+                lead_lines += [f"- {text[:_ANSWER_FEED_CHARS]}" for text in plugin_answers[:_ANSWER_FEED_MAX]]
+            if infoboxes_wire:
+                lead_lines.append("Entity infoboxes (from this instance's engines -- authoritative, cite the query):")
+                lead_lines += [
+                    f"- {box['title']}: {box['content']}" if box["title"] else f"- {box['content']}"
+                    for box in infoboxes_wire
+                ]
+            if lead_lines:
                 block = feed_block.split("\n")
-                feed_block = "\n".join(block[:1] + answer_lines + block[1:])
+                feed_block = "\n".join(block[:1] + lead_lines + block[1:])
         except Exception as exc:  # pylint: disable=broad-except
             # one malformed result must never unwind _dispatch's settlement
             # loop -- THIS call degrades to an error row, the round's
@@ -262,7 +294,7 @@ approach from another angle or change language)"""
                 },
             )
             return
-        if items or plugin_answers:
+        if items or plugin_answers or infoboxes_wire:
             # an answer-only search ($AAPL) IS productive: without this the
             # stall detector would punish exactly the plugin-blessed queries
             self.round_new_hits += 1
@@ -322,6 +354,15 @@ approach from another angle or change language)"""
                 # the 800-char feed head)
                 "raw": feed_block[:50_000],
                 **({"dupes": dupes} if dupes else {}),
+                # the visible lanes: the plugin answers and the entity
+                # infoboxes the feed carried (the client's answer box
+                # renders exactly what the model was given)
+                **(
+                    {"direct_answers": [text[:_ANSWER_FEED_CHARS] for text in plugin_answers[:_ANSWER_FEED_MAX]]}
+                    if plugin_answers
+                    else {}
+                ),
+                **({"infoboxes": infoboxes_wire} if infoboxes_wire else {}),
             },
         )
         if entries:

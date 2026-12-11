@@ -532,6 +532,27 @@ export function applyEvent(
               ...(event.raw !== undefined ? { raw: String(event.raw ?? "") || undefined } : {}),
               ...(event.chars !== undefined ? { chars: Number(event.chars) || 0 } : {}),
               ...(event.result !== undefined ? { result: String(event.result ?? "") } : {}),
+              // search_web's authoritative lanes: the plugins' instant
+              // answers and the engines' entity infoboxes (the row's
+              // answer box renders exactly what the model's feed carried)
+              ...(Array.isArray(event.direct_answers)
+                ? {
+                    direct_answers: (event.direct_answers as unknown[])
+                      .map((a) => String(a ?? "").trim())
+                      .filter(Boolean),
+                  }
+                : {}),
+              ...(Array.isArray(event.infoboxes)
+                ? {
+                    infoboxes: (event.infoboxes as Array<Record<string, unknown>>)
+                      .map((box) => ({
+                        title: String(box?.title ?? "").trim(),
+                        content: String(box?.content ?? "").trim(),
+                        ...(box?.url ? { url: String(box.url).trim() } : {}),
+                      }))
+                      .filter((box) => box.title || box.content),
+                  }
+                : {}),
               ...(event.answers !== undefined && event.answers !== null
                 ? { answers: event.answers as Record<string, unknown> }
                 : {}),
