@@ -23,5 +23,3 @@ overrides:
 # composing — every later keystroke lands at the wrong spot. Kept in sync with
 # ZJDesign's own patch (patches/lexical@0.54.0.patch there); drop both when the
 # upstream fix ships in a release we upgrade to.
-patchedDependencies:
-  lexical@0.54.0: patches/lexical@0.54.0.patch
