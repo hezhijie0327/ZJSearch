@@ -175,7 +175,9 @@ export function Shell({
         {/* app-shell scroll area: hidden scrollbar, contained overscroll; the
             footer rides inside so it scrolls away with overflowing content */}
         <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain ${SCROLLBAR_NONE}`}>
-          <div className="flex flex-1 flex-col justify-start pt-[20vh] sm:pt-[30vh]">{children}</div>
+          <div className="flex flex-1 flex-col justify-start pt-[clamp(1rem,20vh,calc(100dvh_-_28rem))] sm:pt-[clamp(1rem,30vh,calc(100dvh_-_28rem))]">
+            {children}
+          </div>
           <Footer />
         </div>
       </div>

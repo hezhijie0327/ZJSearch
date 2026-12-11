@@ -732,17 +732,19 @@
   }
 
   /* ── homepage hero ghost (IndexPage): the centered greeting line and
-     the ask card (bordered, shadow-card) with its controls row; the
-     hero shell owns the 20vh/30vh drop the real page renders */
+     the ask card (bordered, shadow-card) with its controls row; the hero
+     shell owns the drop the real page renders — 20vh/30vh anchored on
+     tall screens, clamped to the viewport so a short window keeps the
+     whole card in view instead of clipping it past the fold */
   .zjs-boot-hero {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 20vh;
+    padding-top: clamp(1rem, 20vh, calc(100dvh - 28rem));
   }
   @media (min-width: 40rem) {
     .zjs-boot-hero {
-      padding-top: 30vh;
+      padding-top: clamp(1rem, 30vh, calc(100dvh - 28rem));
     }
   }
   .zjs-boot-hero-greet {
