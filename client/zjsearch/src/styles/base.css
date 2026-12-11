@@ -66,9 +66,11 @@
 }
 
 @layer components {
-  /* The text-emphasis marks: the server-side query highlighter's spans AND
-      the ==mark== fallback below carry the family marker-strip emphasis
-      (DESIGN.md §5.1/§7) — the torn strip sweeps the lower half, ink text.
+  /* The text-emphasis marks: the server-side query highlighter's span
+      (.highlight) carries the family marker-strip emphasis (DESIGN.md
+      §5.1/§7) — the torn strip sweeps the lower half, ink text.  The bare
+      <mark> element itself is zjdesign's GLOBAL element default now
+      (zjdesign tokens/base.css) — this rule is only the .highlight span.
       Geometry follows @utility mark-highlight (zjdesign paper.css) — a
       selector cannot apply a utility — sharing its --torn-strip-clip var,
       with ONE local divergence: the strip carries NO horizontal bleed.  The
@@ -81,8 +83,7 @@
       (a mark never splits across lines); isolation keeps the z-index:-1
       strip inside the element's own stacking context, above the card
       ground. */
-  .highlight,
-  mark {
+  .highlight {
     position: relative;
     display: inline-block;
     isolation: isolate;
@@ -90,8 +91,7 @@
     padding: 0 0.1em;
   }
 
-  .highlight::before,
-  mark::before {
+  .highlight::before {
     content: "";
     position: absolute;
     z-index: -1;
