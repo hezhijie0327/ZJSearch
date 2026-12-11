@@ -64,6 +64,22 @@ function pluginLabels(
     : { description: plugin.description, name: plugin.name };
 }
 
+/** Query-trigger usage examples for the plugins our deployments ship —
+    mirrors the HelpModal widgets column 1:1 (the server PluginInfo leaves
+    keywords/examples empty for most of them, so the chips would never
+    render from the payload alone).  PluginRow falls back to these when the
+    server carries none. */
+const PLUGIN_KEYWORDS: Record<string, string[]> = {
+  calculator: ["1+2"],
+  currency_convert: ["5 usd to cny"],
+  hash_plugin: ["md5 hello"],
+  self_info: ["ip", "user-agent"],
+  stock_quote: ["$AAPL", "AAPL stock"],
+  time_zone: ["time Berlin"],
+  tor_check: ["tor-check"],
+  unit_converter: ["5m to cm"],
+};
+
 export function PluginRow({
   plugin,
   enabled,
@@ -80,13 +96,16 @@ export function PluginRow({
   const t = useT();
   const labels = pluginLabels(plugin, t);
   // query plugins carry their trigger keywords — show them as code chips so
-  // the plugins tab keeps the documentation the old query table had
+  // the plugins tab keeps the documentation the old query table had; the
+  // server payload wins when it carries some (upstream PluginInfo), the
+  // local usage examples fill the rest
+  const chips = keywords && keywords.length > 0 ? keywords : PLUGIN_KEYWORDS[plugin.id];
   const description: ReactNode =
-    keywords && keywords.length > 0 ? (
+    chips && chips.length > 0 ? (
       <>
         {labels.description}
         <span className="mt-1 flex flex-wrap gap-1">
-          {keywords.map((keyword) => (
+          {chips.map((keyword) => (
             <code className={CODE_CHIP} key={keyword}>
               {keyword}
             </code>
