@@ -31,6 +31,11 @@ export default {
   base: "./",
 
   resolve: {
+    // the local editor link (link:../../../ZJDesign) pulls a second physical
+    // react copy from the linked package's own node_modules — dedupe forces
+    // every react/react-dom import onto the app's single instance, or the
+    // two dispatchers split and the hooks crash on null useState
+    dedupe: ["react", "react-dom"],
     alias: [
       { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
       // marp-core (the deck compilation kernel, lazy-loaded by lib/deck/)
