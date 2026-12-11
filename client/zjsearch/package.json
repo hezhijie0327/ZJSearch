@@ -32,7 +32,6 @@
     "@icons-pack/react-simple-icons": "^13.16.0",
     "@hezhijie0327/zjdesign": "latest",
     "katex": "^0.19.1",
-    "lexical": "0.46.0",
     "lucide-react": "^1.89.0",
     "mermaid": "^12.4.1",
     "ol": "^10.11.0",
