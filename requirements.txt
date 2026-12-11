@@ -15,3 +15,71 @@ typer==0.29.1
 isodate==0.7.2
 whitenoise==6.12.0
 typing-extensions==4.16.0
+
+# ── zjsearch theme: the AI SDK transports ──────────────────────────────
+# one family per SDK, registered in searx/zjsearch/ai/infra/sdk/__init__.py:
+#   openai            the openai family (2 chat wire shapes + embeddings)
+#   anthropic         the anthropic Messages family
+#   google-genai      the gemini family (chat + embed_content)
+#   dashscope         the alibaba native family (qwen chat /
+#                     TextEmbedding / TextReRank consumers ride it too)
+#   typesafe-sdk      the SystemOne decision-model surface
+#   arkruntime        the volcengine ark family (the multimodal
+#                     vectorization API; the chat side is OpenAI-compatible
+#                     and rides the openai family)
+# consumers: infra/sdk/*.py, infra/embed.py, infra/decision.py,
+# runtime/rank.py
+openai==3.66.0
+anthropic==2.18.0
+google-genai==3.8.0
+dashscope==2.1.5
+typesafe-sdk==0.7.6
+arkruntime==0.25.0
+
+# zjsearch theme: the BM25 result reranker (searx/plugins/bm25_reranker.py)
+# -- Apache-2.0, numpy is its only runtime dependency
+bm25s==0.3.17
+
+# zjsearch theme: the AI stack's unified document converter
+# (searx/zjsearch/ai/core/convert.py -- the page reader's HTML -> Markdown
+# pass AND the file surface: PDF / Word / PPT / Excel -> Markdown) -- MIT;
+# the extras pull pdfminer-six + pdfplumber, mammoth, python-pptx and
+# openpyxl + pandas beside the bs4/markdownify/magika core
+markitdown[pdf,docx,pptx,xlsx]==0.1.10
+
+# zjsearch theme: the MCP tool-server bridge (searx/zjsearch/ai/capabilities/mcp.py)
+# -- MIT; streamable-HTTP client over the shared network loop; without it the
+# mcp config degrades to silence
+mcp==2.3.0
+
+# zjsearch theme: the page reader's render engine (searx/zjsearch/ai/browser/)
+# -- MIT python package driving the Camoufox anti-detect Firefox build (uBlock
+# Origin rides along as a default addon = the adblock).  The PACKAGE is
+# optional at run time (an absent install leaves the reader -- and with it the
+# web_reader tool -- unregistered); the browser BUNDLE downloads at build time
+# via `python -m searx.zjsearch.ai.browser.install` (the Docker recipe lives in
+# AGENTS.md's render-contract section)
+camoufox[geoip]==0.5.9
+
+# zjsearch theme: the clock tool's lunar + statutory-holiday calendar
+# engines (searx/zjsearch/ai/tools/clock.py -- solar<->lunar dates,
+# ganzhi year, zodiac, solar terms + the State-Council holiday and
+# make-up-workday table).  cnlunar is pure python, table-driven,
+# coverage 1900-2100; chinesecalendar is community-maintained, ONE
+# version bump per year after the annual announcement.  Both payload
+# blocks are OPTIONAL: an absent install (or a date outside the
+# announced coverage) omits the block, the clock itself keeps answering
+cnlunar==0.2.5
+chinesecalendar==1.12.1
+
+# zjsearch theme: the barcode reader over zxing-cpp (QR / EAN /
+# DataMatrix / PDF417 / Aztec -- vision cannot read code pixels, so a
+# code's payload reaches the model only as decoded text) with THREE
+# consumers: the browse session's action=decode (page captures),
+# decode_code (the payload-only tool over any public image url) and
+# the uploads parser's eager decode of pasted images
+# (searx/zjsearch/ai/core/barcodes.py is the single home).  zxing-cpp
+# ships prebuilt wheels (Windows + manylinux); every consumer is
+# OPTIONAL: an absent install degrades to honest feed errors, nothing
+# else changes
+zxing-cpp==3.2.1

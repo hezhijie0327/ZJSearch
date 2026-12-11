@@ -1,0 +1,202 @@
+/* SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0 */
+
+/** The print / Save-as-PDF CONTENT rules of the theme — the pipeline face
+    (the injected document #zjs-print-view-root, its preview face, the
+    light-theme token force, the @page margins, the close chip) lives in
+    the package (@hezhijie0327/zjdesign print.css + print.ts, family
+    contract DESIGN.md §5.3).  This file carries what the CLONE needs on
+    the paper: chrome hiding, clamps expanding, the .zjs-print-sheet
+    editorial rhythm, link reveals.  A `.zjs-print-hide` hook marks the
+    components that must never print (floating pills, overlays, export
+    chips). */
+
+@media print {
+  /* the hero shell locks document scrolling — printing needs it back */
+  .zjs-hero-lock,
+  .zjs-hero-lock body {
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  /* ── chrome: gone on paper ──────────────────────────────────────── */
+  .zjs-print-hide,
+  .zjs-appbar,
+  /* header action circles, drawers, floating pills, export chips,
+     back-to-top, follow-up composer, autocomplete, toasts */
+  [data-dialog-close],
+  .zjs-boot,
+  aside[data-zjs-rail] {
+    display: none !important;
+  }
+
+  /* position-fixed furniture (sticky follow-up pill, BackToTop, the
+     progress bar) either vanishes or breaks the page flow */
+  .fixed,
+  .sticky {
+    position: static !important;
+  }
+
+  /* ── content: fully revealed ────────────────────────────────────── */
+  /* clamps expand: snippets, infobox abstracts, AI overviews */
+  .line-clamp-1,
+  .line-clamp-2,
+  .line-clamp-3 {
+    -webkit-line-clamp: unset !important;
+    line-clamp: unset !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  /* Collapse panels print open (the research timeline is part of the
+     record); the inline 0fr loses to !important */
+  [style*="grid-template-rows"] {
+    grid-template-rows: 1fr !important;
+  }
+
+  /* entrance animations must not start from opacity 0 on paper */
+  .animate-fade-up,
+  .animate-fade-in {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  /* reading measures widen to the paper (the lg:max-w-3xl columns) */
+  .lg\:max-w-3xl,
+  .lg\:max-w-prose {
+    max-width: none !important;
+  }
+
+  /* links show their target — a printout needs the url, the chips do
+     not repeat it */
+  .zjs-results-main a[href^="http"]:not(:empty)::after {
+    content: " (" attr(href) ")";
+    font-size: 0.75rem;
+    color: var(--ink-3);
+    word-break: break-all;
+  }
+
+  /* citations keep their number styling but lose the click affordance */
+  a[href^="#ref-"]::after {
+    content: none !important;
+  }
+
+  /* avoid a card splitting across pages */
+  .rounded-lg,
+  .rounded-xl,
+  .rounded-2xl {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}
+
+/* ── the report sheet: the print document carries the SCREEN's editorial
+   scale — the clone keeps its §4 long-form classes (the fluid root pinned
+   at its desktop 17px cap, the MD six-step heading chain, 0.875em
+   tables/code) and prints as the screen reads it: paper is the view.  The
+   sheet itself only states rhythm and the furniture (wordmark / injected
+   heading / sources tail) sizes itself inline or via its own class —
+   nothing here re-states a body size or a palette value. ── */
+
+/* paper has no viewport: the §4 fluid long-form base pins at its desktop
+   cap — the sheet keeps the 17px/1.8 voice the screen's wide reading
+   surface uses (a print vw is the page box, an accidental size) */
+.zjs-print-sheet .zjs-prose,
+.zjs-print-sheet .zjs-prose-overview,
+.zjs-print-sheet .prose-basic {
+  font-size: 1.0625rem;
+}
+
+.zjs-print-sheet p {
+  margin: 0 0 12px;
+}
+
+.zjs-print-sheet ul,
+.zjs-print-sheet ol {
+  margin: 0 0 12px;
+  padding-inline-start: 18px;
+}
+
+.zjs-print-sheet li {
+  margin-bottom: 6px;
+}
+
+.zjs-print-sheet blockquote {
+  margin: 0 0 10px;
+  padding: 2px 12px;
+  border-inline-start: 3px solid var(--line);
+  color: var(--ink-2);
+}
+
+/* the answer's inline gallery tiles are FIXED-HEIGHT fills (h-24, the
+   photo covers the tile edge to edge on screen) -- the package base's
+   height: auto would letterbox them onto their bg-surface-2 ground (the
+   framed-box artifact) and the load fade would print a half-faded grey
+   tile; restore the screen geometry on paper */
+.zjs-print-sheet .zjs-gallery-tile img {
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+}
+
+.zjs-print-sheet hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 16px 0;
+}
+
+/* the screen-time horizontal scrollers become full-width on paper */
+.zjs-print-sheet .zjs-md-table {
+  overflow-x: visible;
+}
+
+.zjs-print-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 12px;
+}
+
+.zjs-print-sheet th,
+.zjs-print-sheet td {
+  border: 1px solid var(--line);
+  padding: 5px 8px;
+  text-align: start;
+  vertical-align: top;
+}
+
+.zjs-print-sheet th {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.zjs-print-sheet code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+.zjs-print-sheet pre {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-x: hidden;
+  white-space: pre-wrap;
+  break-inside: avoid;
+}
+
+.zjs-print-sheet h2,
+.zjs-print-sheet h3 {
+  break-after: avoid;
+}
+
+.zjs-print-sheet table,
+.zjs-print-sheet pre {
+  break-inside: auto;
+}

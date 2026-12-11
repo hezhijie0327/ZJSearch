@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0 */
+
+/* Document-level behaviors: the native details height animation, the global
+   reduced-motion guard, the results-width morph, the palette cross-fade with
+   its stand-down window, and the hero scroll lock.  These rules are
+   unlayered on purpose — keep this file after the layered partials. */
+
+/* Native <details> disclosures (sidebar boxes, dictionary definitions, help
+   sections) get the same height animation as the JS Collapse component where
+   the browser supports it (Chromium 131+; elsewhere the chevron rotation
+   alone marks the toggle — graceful degradation). */
+@supports selector(details::details-content) {
+  /* let block-size interpolate to `auto` (the details-open height) */
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      content-visibility 0.3s allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+  }
+}
+
+/* The global reduced-motion guard (the 0.01ms `*` sweep) and the palette
+   cross-fade with its stand-down window ship from the package tokens
+   (tokens/behaviors.css); this file keeps only the details-content rule
+   the generic sweep cannot reach (::details-content is not a ::before /
+   ::after pseudo) and the app-only behaviors. */
+@media (prefers-reduced-motion: reduce) {
+  details::details-content {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* results width: the default rides the family NavBar container (80rem — the
+   top bar and the results column share one edge), narrow + centered when the
+   center_alignment preference is on; the preference toggle morphs the width
+   instead of snapping (the global reduced-motion guard silences the
+   transition).  The TOP BAR never rides this variable: it sits in the
+   family NavBar container at every width. */
+.zjs-results-header-row {
+  max-width: 80rem;
+}
+
+.zjs-results-main {
+  max-width: var(--results-max, 80rem);
+  transition: max-width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.centered {
+  --results-max: 72rem;
+}
+
+/* hero shell (home page) owns its scrolling: the document never scrolls or
+   rubber-bands (iOS Safari would otherwise push the whole layout around);
+   all overflow lives in the shell's inner scroll container */
+.zjs-hero-lock {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* the model pointer's click ripple (BrowserMirror): ONE-SHOT by
+   construction -- the span is keyed by the landing point, remounts per
+   click, plays 500ms and holds its faded end (no loop; a settled page
+   carries zero perpetual animations) */
+@keyframes zjs-ripple {
+  from {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.8);
+  }
+}
+.zjs-ripple {
+  animation: zjs-ripple 500ms ease-out forwards;
+}
