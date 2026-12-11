@@ -246,6 +246,28 @@ engines:
     disabled: false
     timeout: 10.0
 
+  # Doubao (ByteDance) web search, volcengine Global API -- billed per call
+  # (500 free calls/month per account); the API key goes into the
+  # git-ignored .local settings.  The default rides the custom version
+  # (same price, stronger product): Count 50 on web / 5 on image, a real
+  # year TimeRange tier and the query-relevant Summary digest.  time_range
+  # rides TimeRange (custom) or the recency:N query syntax (global, 1-30
+  # days -- no year tier); the images lane turns the text-to-image search
+  # into the images category.
+  - name: doubao
+    engine: doubao
+    shortcut: doubao
+    disabled: false
+    timeout: 10.0
+  - name: doubao images
+    engine: doubao
+    shortcut: doubi
+    doubao_type: image
+    result_limit: 5
+    categories: images
+    disabled: false
+    timeout: 10.0
+
 # ── the LLM transport (zjsearch.llm) ─────────────────────────────────────
 # One transport serves BOTH AI features: the whole-page AI Overview
 # (features/results/AiSummary.tsx) and AI Search (features/results/aiSearch/).
