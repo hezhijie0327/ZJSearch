@@ -201,6 +201,32 @@ engines:
     disabled: false
     timeout: 10.0
 
+  # Moonshot (Kimi) web search -- billed per call; the API key goes into the
+  # git-ignored .local settings.  CN base_url by default, the overseas
+  # platform (api.kimi.ai) overrides base_url per instance.
+  - name: moonshot
+    engine: moonshot
+    shortcut: kimi
+    disabled: false
+    timeout: 10.0
+
+  # StepFun web search -- billed per call; the API key goes into the
+  # git-ignored .local settings.
+  - name: stepfun
+    engine: stepfun
+    shortcut: step
+    disabled: false
+    timeout: 10.0
+
+  # Tencent Yuanbao web search (WSA SearchPro) -- billed per call; the API
+  # key goes into the git-ignored .local settings.  Distinct from the
+  # yuanbao engine lanes, which scrape the so.qq.com pages.
+  - name: yuanbao search
+    engine: yuanbao_api
+    shortcut: ybs
+    disabled: false
+    timeout: 10.0
+
 # ── the LLM transport (zjsearch.llm) ─────────────────────────────────────
 # One transport serves BOTH AI features: the whole-page AI Overview
 # (features/results/AiSummary.tsx) and AI Search (features/results/aiSearch/).
