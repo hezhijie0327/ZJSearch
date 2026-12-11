@@ -11,11 +11,12 @@ import {
   SortHeader,
   useSortState,
 } from "@hezhijie0327/zjdesign";
+import { nameCollator } from "@hezhijie0327/zjdesign/i18n";
 import { ChartColumn, ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "@/components/Link.tsx";
 import { Shell } from "@/components/Shell.tsx";
-import { useT } from "@/lib/i18n/instance.ts";
+import { useLocale, useT } from "@/lib/i18n/instance.ts";
 import { reliabilityColor } from "@/lib/styles.ts";
 import type { EngineStat, StatsPageData } from "@/lib/types.ts";
 
@@ -113,6 +114,7 @@ function ErrorTable({ errors, title }: { errors: StatsPageData["errors"]; title:
     the preferences about tab. */
 export function StatsContent({ data }: { data: StatsPageData }) {
   const t = useT();
+  const locale = useLocale();
   const { sort, cycleSort } = useSortState<SortKey>();
 
   const engines = useMemo(() => {
@@ -125,13 +127,13 @@ export function StatsContent({ data }: { data: StatsPageData }) {
       const av = a[key];
       const bv = b[key];
       if (typeof av === "string" || typeof bv === "string") {
-        return String(av).localeCompare(String(bv)) * dir;
+        return nameCollator(locale)(String(av), String(bv)) * dir;
       }
       const an = av ?? (key === "name" ? "" : -1);
       const bn = bv ?? (key === "name" ? "" : -1);
       return (Number(an) - Number(bn)) * dir;
     });
-  }, [data.engines, sort]);
+  }, [data.engines, sort, locale]);
 
   const selectedErrors = data.errors.filter((error) => !error.secondary);
   const warnings = data.errors.filter((error) => error.secondary);

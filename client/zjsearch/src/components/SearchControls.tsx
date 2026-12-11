@@ -8,7 +8,7 @@ import { Clock, Ellipsis, Globe, Languages, Shield } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { CATEGORY_ICONS, CategoryIcon } from "@/components/CategoryIcon.tsx";
 import { categoryLabel } from "@/lib/categories.ts";
-import { languageOptions, useT } from "@/lib/i18n/instance.ts";
+import { languageOptions, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { useSettings } from "@/lib/settings.ts";
 import type { GlobalData } from "@/lib/types.ts";
 
@@ -184,6 +184,7 @@ export function SearchFilters({
   onChange: (next: Partial<FilterValues>) => void;
 }) {
   const t = useT();
+  const locale = useLocale();
 
   return (
     // single line at every width - narrow viewports scroll the row, exactly
@@ -194,7 +195,7 @@ export function SearchFilters({
         icon={<Languages className="size-3.5 shrink-0" />}
         label={t("search_language")}
         onChange={(language) => onChange({ language })}
-        options={languageOptions(globals.locales, t, values.search_language || undefined)}
+        options={languageOptions(globals.locales, t, locale, values.search_language || undefined)}
         value={values.language}
       />
 

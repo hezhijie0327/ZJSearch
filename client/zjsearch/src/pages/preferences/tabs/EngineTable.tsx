@@ -2,12 +2,13 @@ import { EngineTooltip } from "@/pages/preferences/parts.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Meter, SortHeader, type SortState, Switch, useSortState } from "@hezhijie0327/zjdesign";
+import { nameCollator } from "@hezhijie0327/zjdesign/i18n";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import { AlertTriangle, Check, Minus } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { engineGroupLabel } from "@/lib/categories.ts";
 import { loadEngineDescriptions } from "@/lib/engineDescriptions.ts";
-import { useT } from "@/lib/i18n/instance.ts";
+import { useLocale, useT } from "@/lib/i18n/instance.ts";
 import { reliabilityColor } from "@/lib/styles.ts";
 import type { EngineEntry, PreferencesPageData } from "@/lib/types.ts";
 
@@ -45,9 +46,10 @@ function compareEngines(
   sort: SortState<EngineSortKey>,
   enabled: Record<string, boolean>,
   category: string,
+  locale: string,
 ): number {
   if (sort.key === "name") {
-    return a.name.localeCompare(b.name) * (sort.asc ? 1 : -1);
+    return nameCollator(locale)(a.name, b.name) * (sort.asc ? 1 : -1);
   }
   if (!sort.key) {
     return 0;
@@ -57,7 +59,7 @@ function compareEngines(
   const bv = sortValue(b, sort.key, enabled, category);
   // engines without a metric always sink to the bottom
   if (av === null && bv === null) {
-    return a.name.localeCompare(b.name);
+    return nameCollator(locale)(a.name, b.name);
   }
   if (av === null) {
     return 1;
@@ -184,6 +186,7 @@ export function EngineTable({
   showMetrics: boolean;
 }) {
   const t = useT();
+  const locale = useLocale();
   // default presentation is the flat A-Z name sort; the name header still
   // cycles asc → desc → none, so the grouped natural order stays reachable
   const { sort, cycleSort } = useSortState<EngineSortKey>({ key: "name", asc: true });
@@ -221,7 +224,7 @@ export function EngineTable({
   } else {
     // sorted: one flat, fully ordered list
     for (const engine of [...tab.groups.flatMap((group) => group.engines)].sort((a, b) =>
-      compareEngines(a, b, sort, enabled, tab.category),
+      compareEngines(a, b, sort, enabled, tab.category, locale),
     )) {
       rows.push(engineRow(engine));
     }

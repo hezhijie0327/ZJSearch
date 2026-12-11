@@ -3,6 +3,7 @@ import { PluginRow, pluginLabels } from "@/pages/preferences/parts.tsx";
 
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { nameCollator } from "@hezhijie0327/zjdesign/i18n";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import { SiTorbrowser } from "@icons-pack/react-simple-icons";
 import {
@@ -25,7 +26,7 @@ import {
   Sigma,
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
-import { type StringKey, useT } from "@/lib/i18n/instance.ts";
+import { type StringKey, useLocale, useT } from "@/lib/i18n/instance.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
 
@@ -121,6 +122,7 @@ type Row = { key: string; label: string; node: ReactNode };
 
 export function PluginsTab({ data, form }: { data: PreferencesPageData; form: PreferencesForm }) {
   const t = useT();
+  const locale = useLocale();
   const byId = new Map(data.plugins.map((plugin) => [plugin.id, plugin]));
   const grouped = new Set(PLUGIN_GROUPS.flatMap((group) => group.plugins));
   const others = data.plugins.filter((plugin) => !grouped.has(plugin.id));
@@ -186,7 +188,7 @@ export function PluginsTab({ data, form }: { data: PreferencesPageData; form: Pr
             });
           }
         }
-        rows.sort((a, b) => a.label.localeCompare(b.label));
+        rows.sort((a, b) => nameCollator(locale)(a.label, b.label));
         if (rows.length === 0) {
           return null;
         }
@@ -203,7 +205,7 @@ export function PluginsTab({ data, form }: { data: PreferencesPageData; form: Pr
         <Fragment>
           <SectionLabel label={t("cat_other")} />
           {[...others]
-            .sort((a, b) => pluginLabels(a, t).name.localeCompare(pluginLabels(b, t).name))
+            .sort((a, b) => nameCollator(locale)(pluginLabels(a, t).name, pluginLabels(b, t).name))
             .map((plugin) => (
               <PluginRow
                 enabled={form.plugins[plugin.id] ?? false}

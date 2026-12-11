@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Fragment } from "react";
 import { categoryLabel } from "@/lib/categories.ts";
-import { languageOptions, useT } from "@/lib/i18n/instance.ts";
+import { languageOptions, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { CATEGORY_GRID } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
@@ -34,6 +34,7 @@ export function GeneralTab({
   locked: Set<string>;
 }) {
   const t = useT();
+  const locale = useLocale();
   const globals = data.globals;
   // server truth: SearchLanguageSetting only accepts search.languages choices
   // (a save outside the set is silently reverted), so the dropdown offers
@@ -101,7 +102,7 @@ export function GeneralTab({
               <Select
                 ariaLabel={t("search_language")}
                 onChange={form.setLanguage}
-                options={languageOptions(globals.locales, t, undefined, languageWhitelist)}
+                options={languageOptions(globals.locales, t, locale, undefined, languageWhitelist)}
                 value={form.language}
               />
             </SettingRow>

@@ -56,7 +56,11 @@
   background: transparent;
   border-radius: 0;
 }
-.zjs-map .ol-attribution a,
+.zjs-map .ol-attribution a {
+  color: var(--ink-3);
+}
+/* biome-ignore lint/style/noDescendingSpecificity: the ol-zoom buttons
+   above are a different element — the heuristic can't tell */
 .zjs-map .ol-attribution button {
   color: var(--ink-3);
 }
