@@ -240,9 +240,13 @@ pipeline features without any Python changes. -#}
   "template": {{ (result.template or 'default.html')|replace('.html', '')|tojson }},
   {%- if result.score %}"score": {{ result.score|round(3) }},{% endif %}
   "url": {{ (result.url or '')|tojson }},
-  "title_html": {{ (result.title or '')|tojson }},
+  {#- The upstream highlighter wraps EVERY occurrence in its own span, so
+      back-to-back matches (CJK multi-term queries) emit adjacent spans whose
+      torn-strip marks double-paint the seam.  Collapse each contiguous run
+      into ONE span; the exact markup comes from webutils.highlight_content. -#}
+  "title_html": {{ (result.title or '')|replace('</span><span class="highlight">', '')|tojson }},
   "title_text": {{ (result.title or '')|striptags|tojson }},
-  "content_html": {{ (result.content or '')|tojson }},
+  "content_html": {{ (result.content or '')|replace('</span><span class="highlight">', '')|tojson }},
   "content_text": {{ (result.content or '')|striptags|tojson }},
   "engines": {{ ((result.engines|sort|list) if result.engines else [])|tojson }},
   "category": {{ (result.category or '')|tojson }},

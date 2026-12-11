@@ -69,11 +69,18 @@
   /* The text-emphasis marks: the server-side query highlighter's spans AND
       the ==mark== fallback below carry the family marker-strip emphasis
       (DESIGN.md §5.1/§7) — the torn strip sweeps the lower half, ink text.
-      Geometry mirrors @utility mark-highlight (zjdesign paper.css) — a
-      selector cannot apply a utility — sharing its --torn-strip-clip var.
-      The inline-block box wraps as a unit (a mark never splits across
-      lines); isolation keeps the z-index:-1 strip inside the element's own
-      stacking context, above the card ground. */
+      Geometry follows @utility mark-highlight (zjdesign paper.css) — a
+      selector cannot apply a utility — sharing its --torn-strip-clip var,
+      with ONE local divergence: the strip carries NO horizontal bleed.  The
+      family's -0.25em side bleed made two marks separated by a narrow
+      separator ("/", a space) double-paint each other, and the SERP marks
+      every query term in dense CJK results, so the seams were everywhere;
+      back-to-back spans are collapsed server-side (data/macros.html) into
+      one run, and this rule keeps every strip inside its own box so the
+      separated ones can never touch.  The inline-block box wraps as a unit
+      (a mark never splits across lines); isolation keeps the z-index:-1
+      strip inside the element's own stacking context, above the card
+      ground. */
   .highlight,
   mark {
     position: relative;
@@ -88,7 +95,7 @@
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 0.45em -0.25em 0.08em;
+    inset: 0.45em 0 0.08em;
     background: var(--accent-soft);
     clip-path: var(--torn-strip-clip);
     transform: rotate(-0.5deg);
