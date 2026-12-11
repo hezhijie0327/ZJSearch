@@ -21,7 +21,7 @@ export function CookieTab({ data, form }: { data: PreferencesPageData; form: Pre
       <SectionLabel label={t("cookie_group_stored")} />
       <SettingRow description={t("cookies_list_desc")} icon={<Cookie className="size-4.5" />} title={t("cookies")} />
       {data.cookies.length > 0 ? (
-        <div className="overflow-x-auto">
+        <div className="max-h-[24rem] overflow-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-surface-2 text-ink-3">
               <tr>

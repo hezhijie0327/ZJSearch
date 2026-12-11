@@ -420,7 +420,16 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
       return;
     }
     aiOverviewRan.current = true;
-    const overviewBuild = buildAiContext(allResults, data.infoboxes, aiRecall);
+    const overviewBuild = buildAiContext(
+      allResults,
+      data.infoboxes,
+      aiRecall,
+      // the direct-answers lane: the same authoritative facts
+      // the AI-mode search feeds its run
+      data.answers.flatMap((entry) =>
+        "answer" in entry && entry.answer.trim() ? [{ answer: entry.answer, engine: entry.engine }] : [],
+      ),
+    );
     overview.toggle(data.q, overviewBuild.context, aiImages, overviewBuild.sources);
   });
   // a hand-crafted ?ai=1 (or the feature switched off mid-session) without
@@ -1093,8 +1102,22 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                       actions={
                         globals.ai_overview && allResults.length > 0 ? (
                           <OverviewTrigger
+                            hasContent={overview.text.trim().length > 0}
                             onToggle={() => {
-                              const overviewBuild = buildAiContext(allResults, data.infoboxes, aiRecall);
+                              const overviewBuild = buildAiContext(
+                                allResults,
+                                data.infoboxes,
+                                aiRecall,
+                                // the direct-answers lane: the same authoritative facts
+                                // the AI-mode search feeds its run
+                                // only the text-bearing answers join the lane (the
+                                // translations/weather members carry structured data)
+                                data.answers.flatMap((entry) =>
+                                  "answer" in entry && entry.answer.trim()
+                                    ? [{ answer: entry.answer, engine: entry.engine }]
+                                    : [],
+                                ),
+                              );
                               overview.toggle(data.q, overviewBuild.context, aiImages, overviewBuild.sources);
                             }}
                             open={overview.open}

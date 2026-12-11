@@ -58,24 +58,53 @@ const PLUGIN_ICONS: Record<string, ReactNode> = {
     results, what converts, what changes the UI. Anything unknown (third-party
     plugins) lands in the trailing catch-all group. */
 const PLUGIN_GROUPS: Array<{ id: StringKey; plugins: string[] }> = [
+  // the instant-answer engines lead: everything that answers the query
+  // directly — the answerers (random/statistics) join this section from
+  // below as read-only rows
   {
-    id: "plugin_group_query",
+    id: "instant_answers",
     plugins: [
-      "advanced_search_syntax",
       "calculator",
+      "currency_convert",
       "hash_plugin",
       "self_info",
       "stock_quote",
       "time_zone",
       "tor_check",
+      "unit_converter",
     ],
   },
+  // what shapes the RESULT stream — advanced_search_syntax lives here (it
+  // rewrites the query before the engines run)
   {
     id: "plugin_group_results",
-    plugins: ["ahmia_filter", "bm25_reranker", "hostnames", "oa_doi_rewrite", "tracker_url_remover"],
+    plugins: [
+      "advanced_search_syntax",
+      "ahmia_filter",
+      "bm25_reranker",
+      "hostnames",
+      "oa_doi_rewrite",
+      "tracker_url_remover",
+    ],
   },
-  { id: "plugin_group_convert", plugins: ["currency_convert", "unit_converter"] },
+  // the UI behavior tweak closes the tab
   { id: "plugin_group_ui", plugins: ["infiniteScroll"] },
+];
+
+/** The advanced-search-syntax operators (the help page's grammar) — the
+    server sends no keywords for this plugin, the chips come from here. */
+const SYNTAX_OPERATORS = [
+  "site:",
+  "-site:",
+  "filetype:",
+  "before:",
+  "after:",
+  "intitle:",
+  "inurl:",
+  "intext:",
+  "+word",
+  "-word",
+  '"phrase"',
 ];
 
 /** ZJSearch-side labels for the built-in answerers (server strings stay
@@ -95,6 +124,8 @@ export function PluginsTab({ data, form }: { data: PreferencesPageData; form: Pr
   const byId = new Map(data.plugins.map((plugin) => [plugin.id, plugin]));
   const grouped = new Set(PLUGIN_GROUPS.flatMap((group) => group.plugins));
   const others = data.plugins.filter((plugin) => !grouped.has(plugin.id));
+  const keywordsOf = (plugin: PreferencesPageData["plugins"][number]): string[] =>
+    plugin.id === "advanced_search_syntax" ? SYNTAX_OPERATORS : plugin.keywords;
   const answererLabels = (name: string, description: string) => {
     const keys = ANSWERER_I18N[name];
     return keys ? { description: t(keys.description), name: t(keys.name) } : { description, name };
@@ -117,13 +148,39 @@ export function PluginsTab({ data, form }: { data: PreferencesPageData; form: Pr
                 enabled={form.plugins[plugin.id] ?? false}
                 icon={PLUGIN_ICONS[plugin.id] ?? FALLBACK_PLUGIN_ICON}
                 key={plugin.id}
-                keywords={plugin.keywords}
+                keywords={keywordsOf(plugin)}
                 onChange={(checked) => {
                   form.setPluginEnabled(plugin.id, checked);
                 }}
                 plugin={plugin}
               />
             ))}
+            {/* the answerers ARE instant answers — they render inside the
+                leading section instead of trailing the tab */}
+            {group.id === "instant_answers"
+              ? data.answerers.map((answerer) => {
+                  const labels = answererLabels(answerer.name, answerer.description);
+                  return (
+                    <SettingRow
+                      description={
+                        <>
+                          {labels.description}
+                          <span className="mt-1 flex flex-wrap gap-1">
+                            {answerer.keywords.map((keyword) => (
+                              <code className={CODE_CHIP} key={keyword}>
+                                {keyword}
+                              </code>
+                            ))}
+                          </span>
+                        </>
+                      }
+                      icon={ANSWERER_ICONS[answerer.name] ?? FALLBACK_PLUGIN_ICON}
+                      key={answerer.name}
+                      title={labels.name}
+                    />
+                  );
+                })
+              : null}
           </Fragment>
         );
       })}
@@ -142,33 +199,6 @@ export function PluginsTab({ data, form }: { data: PreferencesPageData; form: Pr
               plugin={plugin}
             />
           ))}
-        </Fragment>
-      ) : null}
-      {data.answerers.length > 0 ? (
-        <Fragment>
-          <SectionLabel label={t("instant_answers")} />
-          {data.answerers.map((answerer) => {
-            const labels = answererLabels(answerer.name, answerer.description);
-            return (
-              <SettingRow
-                description={
-                  <>
-                    {labels.description}
-                    <span className="mt-1 flex flex-wrap gap-1">
-                      {answerer.keywords.map((keyword) => (
-                        <code className={CODE_CHIP} key={keyword}>
-                          {keyword}
-                        </code>
-                      ))}
-                    </span>
-                  </>
-                }
-                icon={ANSWERER_ICONS[answerer.name] ?? FALLBACK_PLUGIN_ICON}
-                key={answerer.name}
-                title={labels.name}
-              />
-            );
-          })}
         </Fragment>
       ) : null}
     </Card>

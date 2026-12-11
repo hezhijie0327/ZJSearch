@@ -173,7 +173,10 @@ export function StatsContent({ data }: { data: StatsPageData }) {
             <Card>
               <div className="px-5 py-4">
                 <p className="mb-3 font-mono text-xs font-medium text-ink-3">{t("stats_time_slowest")}</p>
-                <BarList items={slowest} />
+                {/* capped: deployments with many engines must not stretch the card */}
+                <div className="max-h-56 overflow-y-auto">
+                  <BarList items={slowest} />
+                </div>
               </div>
             </Card>
             <Card>
@@ -190,7 +193,7 @@ export function StatsContent({ data }: { data: StatsPageData }) {
           </div>
           <Card>
             <SectionLabel label={t("stats_engines_n", { n: String(engines.length) })} />
-            <div className="overflow-x-auto">
+            <div className="max-h-[26rem] overflow-y-auto">
               <table className="w-full min-w-[680px] text-left text-sm">
                 <thead className="bg-surface-2 text-xs text-ink-3">
                   <tr>
