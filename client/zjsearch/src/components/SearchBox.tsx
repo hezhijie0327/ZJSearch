@@ -218,6 +218,25 @@ export function SearchBox({
     submit(query);
   };
 
+  /** Keep the keyboard-walked row inside the capped listbox's view. INSTANT
+      scrollTop math — native smooth scrolling is the silently-dropped
+      primitive (lib/motion.ts), and the hover lane must never scroll, so
+      this lives on the keyboard path only. */
+  const revealActive = (slot: number) => {
+    const list = document.getElementById(listboxId);
+    const row = document.getElementById(`${listboxId}-${slot}`);
+    if (!list || !row) {
+      return;
+    }
+    const listBox = list.getBoundingClientRect();
+    const rowBox = row.getBoundingClientRect();
+    if (rowBox.top < listBox.top) {
+      list.scrollTop += rowBox.top - listBox.top;
+    } else if (rowBox.bottom > listBox.bottom) {
+      list.scrollTop += rowBox.bottom - listBox.bottom;
+    }
+  };
+
   /** ArrowDown/Up walk suggestions.length + 1 slots: the +1 slot is the
       typed query itself, so navigating past the ends lands back on what
       the user typed (Google behaviour). */
@@ -241,6 +260,7 @@ export function SearchBox({
     const rem = suggestion.text.slice(typed.length);
     // the input text stays put; the remainder rides the ghost decoration
     setGhost(rem || null);
+    revealActive(slot);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -445,7 +465,7 @@ export function SearchBox({
         <ul
           aria-label={t("search_suggestions")}
           className={cn(
-            "absolute inset-x-0 top-full z-30 mt-2 max-h-60 overflow-auto",
+            "absolute inset-x-0 top-full z-30 mt-2 max-h-[min(20rem,40dvh)] overflow-auto",
             MENU,
             suggestClosing ? "pointer-events-none animate-fade-out" : "animate-fade-in",
           )}
@@ -469,6 +489,9 @@ export function SearchBox({
                 }}
                 onMouseEnter={() => {
                   setActive(index);
+                  // hover parity with the keyboard walk: the hovered
+                  // candidate rides the same ghost decoration
+                  setGhost(suggestion.text.slice(typed.length) || null);
                 }}
                 role="option"
                 type="button"
