@@ -41,7 +41,6 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@tailwindcss/vite": "^4.3.5",
-    "@tiptap/extension-table": "3.35.2",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
