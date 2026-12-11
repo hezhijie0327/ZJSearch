@@ -1,0 +1,70 @@
+diff --git a/searx/engines/duckduckgo.py b/searx/engines/duckduckgo.py
+index 947a02936ce5..cc351f386b3f 100644
+--- a/searx/engines/duckduckgo.py
++++ b/searx/engines/duckduckgo.py
+@@ -172,6 +172,7 @@
+ import typing as t
+ 
+ import babel
++import curl_cffi
+ 
+ from searx import locales
+ from searx.enginelib import EngineCache
+@@ -371,7 +372,11 @@ def request(query: str, params: "OnlineParams") -> None:
+ 
+     # HTTP headers
+     # ============
+-
++    header_order = (
++        "Host,User-Agent,Accept,Accept-Language,Accept-Encoding,Referer,"
++        "Content-Type,Content-Length,Origin,Connection,Cookie,Upgrade-Insecure-Requests,"
++        "Sec-Fetch-Dest,Sec-Fetch-Mode,Sec-Fetch-Site,Sec-Fetch-User,Priority"
++    )
+     params["impersonate"] = "firefox"
+     params["headers"].update(
+         {
+@@ -381,8 +386,11 @@ def request(query: str, params: "OnlineParams") -> None:
+             "Sec-Fetch-User": "?1",
+             "Referer": ddg_url,
+             "Content-Type": "application/x-www-form-urlencoded",
++            "Priority": "u=0, i",
+         }
+     )
++    params["headers"]["te"] = None  # pyright: ignore[reportArgumentType]
++    params["curl_options"] = {curl_cffi.CurlOpt.HTTPHEADER_ORDER: header_order}
+ 
+     # DDG search form (POST data)
+     # ===========================
+@@ -427,13 +435,8 @@ def request(query: str, params: "OnlineParams") -> None:
+         data["dc"] = offset + 1
+         data["s"] = offset
+ 
+-    if eng_region == "wt-wt":
+-        # Put empty kl in form data if language/region set to all
+-        # data["kl"] = ""
+-        data["kl"] = "wt-wt"
+-    else:
+-        data["kl"] = eng_region
+-        params["cookies"]["kl"] = eng_region
++    data["kl"] = eng_region
++    params["cookies"]["kl"] = eng_region
+ 
+     t_range: str = time_range_dict.get(str(params["time_range"]), "")
+     if t_range:
+diff --git a/searx/search/processors/online.py b/searx/search/processors/online.py
+index 058dedf853e9..bbcf907707f4 100644
+--- a/searx/search/processors/online.py
++++ b/searx/search/processors/online.py
+@@ -156,8 +156,10 @@ def get_params(self, search_query: "SearchQuery", engine_category: str) -> Onlin
+             accept_lang = "en-US,en;q=0.9"
+             if search_query.locale:
+                 _l = search_query.locale.language
+-                _t = search_query.locale.territory or _l.upper()
+-                accept_lang = f"{_l}-{_t},{_l};q=0.9,en;q=0.8"
++                if _t := search_query.locale.territory:
++                    accept_lang = f"{_l}-{_t},{_l};q=0.9"  # lang-territory (weight 1), lang (fallback, weight 0.9)
++                else:
++                    accept_lang = f"{_l},*;q=0.5"  # language only (weight 1), wildcard (fallback, weight 0.5)
+             headers["Accept-Language"] = accept_lang
+         self.logger.debug("HTTP Accept-Language: %s", headers.get("Accept-Language", ""))
+ 
