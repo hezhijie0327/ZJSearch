@@ -232,16 +232,16 @@ def _custom_image_results(res: EngineResults, items: list[dict[str, t.Any]]):
         img_url = image.get("Url")
         if not img_url:
             continue
+        width, height = image.get("Width") or "", image.get("Height") or ""
         res.add(
-            res.types.MainResult(
+            res.types.Image(
                 url=item.get("Url") or img_url,
-                title=item.get("Title")
-                or (image.get("Features") or {}).get("Description")
-                or img_url,
+                title=item.get("Title") or img_url,
+                content=(image.get("Features") or {}).get("Description") or "",
                 img_src=img_url,
                 # the custom image lane carries no thumbnail ladder
-                thumbnail=img_url,
-                template="images.html",
+                resolution=f"{width}x{height}" if width and height else "",
+                publishedDate=_published_date(item.get("PublishTime")),
             )
         )
 
@@ -277,12 +277,14 @@ def _image_results(res: EngineResults, doc: dict[str, t.Any]):
         if not img_url:
             continue
         thumbs = image.get("ThumbnailUrl") or {}
+        width, height = image.get("Width") or "", image.get("Height") or ""
         res.add(
-            res.types.MainResult(
+            res.types.Image(
                 url=doc.get("Url") or img_url,
                 title=doc.get("Title") or image.get("Alt") or doc.get("Url") or "",
+                content=image.get("Alt") or "",
                 img_src=img_url,
-                thumbnail=thumbs.get("Small") or thumbs.get("Tiny") or img_url,
-                template="images.html",
+                thumbnail_src=thumbs.get("Small") or thumbs.get("Tiny") or "",
+                resolution=f"{width}x{height}" if width and height else "",
             )
         )
