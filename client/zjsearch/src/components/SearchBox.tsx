@@ -79,8 +79,8 @@ function parseClassicSuggestions(payload: unknown): Suggestion[] {
 const PANEL_MAX = 384;
 
 /** The ask-AI row's shortcut hint: Option on Apple keyboards (whose key
-    is RETURN), Alt+Enter elsewhere. */
-const ASK_AI_HINT = isMacPlatform() ? "Option+Return" : "Alt+Enter";
+    is RETURN), Alt+Enter elsewhere — two keycaps, never one string. */
+const ASK_AI_KEYS: readonly [string, string] = isMacPlatform() ? ["Option", "Return"] : ["Alt", "Enter"];
 
 /** The stock endpoint's rows (the fallback when the stream fails: an old
     server, a partial deploy) — plain strings, no rich metadata. */
@@ -235,6 +235,17 @@ export function SearchBox({
     onQueryChange?.(value);
   };
 
+  /** Focus into a box that already holds a query opens the dropdown too:
+      the results pill mounts prefilled (`initialQuery`) and a back/forward
+      restore hands the text back — `open` used to come from typing alone,
+      so clicking the prefilled pill never showed suggestions.  The fetch
+      effect keys on `open`, so the focus starts the same debounced stream. */
+  const openOnFocus = () => {
+    if (query.trim() && settings.autocomplete && !disableAutocomplete) {
+      setOpen(true);
+    }
+  };
+
   // keep the input in sync with server-provided queries (back/forward)
   useEffect(() => {
     setInnerQuery(initialQuery);
@@ -298,6 +309,16 @@ export function SearchBox({
       window.removeEventListener("pointerdown", onPointerDown);
     };
   }, []);
+
+  // folding the dropdown releases the keyboard walk: the active row and the
+  // ghost candidate must not outlive the panel (an outside click used to
+  // leave the dimmed remainder floating in the input)
+  useEffect(() => {
+    if (!open) {
+      setActive(-1);
+      setGhost(null);
+    }
+  }, [open]);
 
   const submit = (value: string) => {
     const trimmed = value.trim();
@@ -470,6 +491,7 @@ export function SearchBox({
               // the AI hop lives in the suggestion panel's ask row).
               `flex h-12 w-full items-center gap-1 rounded-full border border-line bg-surface ps-4 pe-2 shadow-card transition-all focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30`
         }
+        onFocus={openOnFocus}
         onSubmit={onSubmit}
         role="search"
       >
@@ -575,12 +597,18 @@ export function SearchBox({
                 }
                 return;
               }
-              // the classic search and the navbar pill: any Enter submits
-              // (the native form behavior) — the paragraph split is
-              // prevented
+              // the classic search and the navbar pill: Enter submits —
+              // the arrow-walked suggestion when one is active (the ghost
+              // selection), the typed text otherwise
               event.preventDefault();
               event.stopPropagation();
-              submit(query);
+              if (open && active >= 0 && suggestions[active]) {
+                const selected = suggestions[active];
+                setQuery(selected.text);
+                submit(selected.text);
+              } else {
+                submit(query);
+              }
             }}
             placeholder={placeholder ?? t("search_placeholder")}
             singleLine={variant !== "bare" || plain}
@@ -702,9 +730,17 @@ export function SearchBox({
               <span className="min-w-0 flex-1 truncate" dir="auto">
                 {t("suggest_ask_ai", { q: askText })}
               </span>
-              <kbd className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
-                {ASK_AI_HINT}
-              </kbd>
+              <span className="flex shrink-0 items-center gap-1">
+                <kbd className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
+                  {ASK_AI_KEYS[0]}
+                </kbd>
+                <span aria-hidden="true" className="text-[10px] text-ink-3">
+                  +
+                </span>
+                <kbd className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
+                  {ASK_AI_KEYS[1]}
+                </kbd>
+              </span>
             </button>
           ) : null}
         </div>
