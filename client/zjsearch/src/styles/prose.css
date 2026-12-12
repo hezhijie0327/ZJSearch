@@ -8,27 +8,6 @@
    hierarchy relationship never moves.  The root classes carry ONLY the
    shared base + family + leading; the consumer owns color. */
 
-/* the §4 long-form root (thread answers, the report document, the
-   knowledge inspector's stored answers): the blog's .prose formula —
-   16px @320 → capped 17px @≥1067. */
-/* the family long-form root — the formula lives ONCE (tokens.css
-   --prose-size/--prose-leading); this class only selects the voice */
-.zjs-prose {
-  font-family: var(--font-serif);
-  line-height: var(--prose-leading);
-  font-size: var(--prose-size);
-}
-
-/* the overview's proportional twin: the SAME document on the results
-   column's regular body tier — the 17px band scaled by 14/17 (0.8235),
-   so the two roots keep their desktop ratio at EVERY width (the tier
-   relationship is the invariant, not the 14px number). */
-.zjs-prose-overview {
-  font-family: var(--font-serif);
-  line-height: var(--prose-leading);
-  font-size: calc(var(--prose-size) * 0.8235);
-}
-
 @layer components {
   /* server-rendered info/about pages (markdown-generated HTML);
      serif body + headings — the family editorial track for long-form
