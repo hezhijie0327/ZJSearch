@@ -22,9 +22,7 @@ import { listTemplates } from "@/lib/kb/templates.ts";
     expand chip instead of wall-to-wall 30px text. */
 
 type StructurePick =
-  | { kind: "direct" }
-  | { kind: "free"; shape: TemplateShape }
-  | { kind: "template"; template: ReportTemplate };
+  { kind: "direct" } | { kind: "free"; shape: TemplateShape } | { kind: "template"; template: ReportTemplate };
 
 /** The run header's delete control (hover-revealed trash; TWO-STEP like
     every destructive control here -- the first click arms a danger pill,
