@@ -36,6 +36,13 @@ export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> 
   return (await request(url, init)).json() as Promise<T>;
 }
 
+/** The raw response, for the one streaming GET (the suggestions NDJSON
+    lane): the status contract stays here, the caller owns the body
+    reader. */
+export async function fetchStreamed(url: string, init?: RequestInit): Promise<Response> {
+  return request(url, init);
+}
+
 /** Streaming POST: JSON body in, plain-text chunks out (the AI summary
     endpoint).  HTTP errors keep the `HTTP <status>` contract and carry a
     truncated body excerpt as the error detail (the endpoint answers

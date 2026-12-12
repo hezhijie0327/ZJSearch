@@ -1222,13 +1222,23 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   `providers/classic.py` unchanged) from the
   LOGIC (`service.py`: the `zjsearch.suggestions` block, the ASYNC
   fan-out on a shared provider pool with a `timeout` budget — a slow
-  provider is left behind, the dropdown answers with what arrived —, the
+  provider is left behind —, the
   case-insensitive dedupe/merge where the richer row wins, the BM25 + RRF
   ranking through `searx/zjsearch/ranking.py` (not configurable: every
   answer rides the same recipe) and the `top` cap; `route.py` is the thin
-  HTTP shell).  The thumbnails are SIGNED through `image_proxy` by the
-  service (the raw gstatic host never reaches the client while the
-  preference is on; it passes through only when the preference is off).
+  HTTP shell).  THE RESPONSE IS A STREAM (`stream=1`, NDJSON): one
+  `batch` per provider the moment it answers (the merged rows so far —
+  the first paint is the FASTEST provider, not the slowest; a batch whose
+  rows all dedupe away is skipped), then the BM25 `ranked` list, then
+  `done`.  The client renders the batches progressively and HOLDS them
+  back while the keyboard walk is active (the row under the caret must
+  not change identity; the hold flushes on the wrap), and a mount with a
+  server-provided query spends no fan-out until the box opens.  The plain
+  JSON answer stays for non-stream callers; a failed stream falls back to
+  the stock `/autocompleter` (plain rows).  The thumbnails are SIGNED
+  through `image_proxy` by the service (the raw gstatic host never
+  reaches the client while the preference is on; it passes through only
+  when the preference is off).
   Config (deployment settings, the AI blocks' shape)::
 
       zjsearch:
@@ -1251,7 +1261,10 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   tape + glass card, `SearchBox variant="bare"` on top, the bottom row
   carrying the [classic|AI] switch, the mode's own control (research
   depth for AI, the options toggle for classic), the attachment picker
-  (AI) and the split SendButton.  CLASSIC = a single-line native input
+  (AI) and the send edge: the SPLIT SendButton only in AI mode (the
+  Enter/Shift+Enter picker is meaningful only where the composer has
+  newlines), a single accent send pill in classic mode — a single-line
+  input has no newline to trade against Enter.  CLASSIC = a single-line native input
   (`plain`): no toolbar, no markdown lifting, no line breaks — the
   toolbar and realtime MD rendering belong to the AI ask only.  AI = the
   Lexical composer (toolbar + realtime markdown, `maxHeight` 12rem
@@ -1267,8 +1280,17 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   the category tabs, the column's full width — the answers lane and the
   result rows' own measure, so every box shares the left AND right edge)
   and scrolls away with them; the ask-card's focus language (accent border +
-  soft ring) and the [classic|AI] `AiModeSwitch` recessed at the pill's
-  trailing edge via SearchBox's `trailing` slot stay — Enter submits.
+  soft ring) stays, the trailing edge carries ONLY the clear X (Google's
+  shape — no submit circle; Enter submits), and the [classic|AI] switch
+  is RETIRED from the pill:
+  the AI hop is the suggestion panel's last row (`{query} - Ask AI` +
+  the Option/Alt+Enter hint, `onAskAi`) and the same shortcut on the
+  input.  The ask-card keeps its own [classic|AI] switch (the composer
+  shape flips with it).
+  The pill's AI row is the panel's FIXED footer (the dropdown's scroll
+  lives on the list only), and it holds the panel open on its own when a
+  query has zero suggestions (the ask-AI affordance is always reachable
+  once the box is focused and typed into).
   THE RESULTS COLUMN HAS ONE CONTENT LINE (the Google alignment): the
   result rows' `p-4` sets it — the pill's text (`ps-4`), the category tab
   triggers, the filter triggers, the meta row (DebugPanels, `ps-4`) and
@@ -1281,10 +1303,10 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   The results-page pill keeps the homepage's autocomplete contract (the
   dropdown opens under the pill, over the tabs — the Google shape).  From `sm` up the strip is sticky; below `sm`
   it scrolls away with the page (a sticky strip eats a phone's results;
-  the AI strip stays sticky at every width).  Flipping the recessed
-  switch and submitting hops the page into the takeover at the balanced
-  depth (the pill stays the single-line shape).  The takeover's composer
-  lives in its run column, not the strip.
+  the AI strip stays sticky at every width).  The ask-AI row (or the
+  Option/Alt+Enter shortcut) hops the query into the takeover at the
+  balanced depth (the pill stays the single-line shape).  The takeover's
+  composer lives in its run column, not the strip.
   The run TITLE answers the same
   long-prompt problem on the display side: `AiSearchRunSection` clamps
   it through ClampReveal at `RUN_TITLE_PREVIEW_PX` (113px = three lines

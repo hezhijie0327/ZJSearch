@@ -3,15 +3,15 @@
 import type { SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
 import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
-import { cn, DISABLED, ICON_BTN, MENU, MENU_ROW } from "@hezhijie0327/zjdesign/styles";
-import { LoaderCircle, Search, SendHorizontal, X } from "lucide-react";
+import { cn, ICON_BTN, MENU, MENU_ROW } from "@hezhijie0327/zjdesign/styles";
+import { Search, Sparkles, X } from "lucide-react";
 // SubmitEvent is React's own (the DOM global of the same name is shadowed):
 // FormEvent is the deprecated React-19 placeholder
-import { type KeyboardEvent, type ReactNode, type SubmitEvent, useEffect, useId, useRef, useState } from "react";
-import { fetchJson } from "@/lib/http.ts";
+import { type KeyboardEvent, type SubmitEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { fetchJson, fetchStreamed } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
-import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
+import { isMacPlatform } from "@/lib/useSendKey.ts";
 
 interface Suggestion {
   /** the query inserted on pick (the row's own suggestion text) */
@@ -24,10 +24,9 @@ interface Suggestion {
   img?: string;
 }
 
-/** The /zjsearch/suggest payload (the theme's rich autocomplete): the
-    server answers {"q", "items"} with the merged, BM25-ranked rows. */
-function parseSuggestions(payload: unknown): Suggestion[] {
-  const items = payload && typeof payload === "object" ? (payload as { items?: unknown }).items : null;
+/** One row list: the stream events' `items` (the theme's rich
+    autocomplete rows, merged and BM25-ranked by the server). */
+function parseSuggestionItems(items: unknown): Suggestion[] {
   if (!Array.isArray(items)) {
     return [];
   }
@@ -66,67 +65,65 @@ function parseClassicSuggestions(payload: unknown): Suggestion[] {
   return items.filter((item): item is string => typeof item === "string").map((text) => ({ text }));
 }
 
-/** The accent-filled circular submit (36px, the search glyph; the AI
-    ask variant swaps in the paper plane at 40px — distinct from
-    the results page's back-to-top chip's ArrowUp) — one definition so the disabled treatment and
-    hover stay identical everywhere. */
-export function SubmitCircle({
-  label,
-  loading = false,
-  send = false,
-  large = false,
-  disabled = false,
-  onClick,
-}: {
-  label: string;
-  loading?: boolean;
-  /** paper plane (the AI "ask/submit" affordance) instead of the glass */
-  send?: boolean;
-  /** 40px hero size (the ask-card) — the default is the 36px control tier */
-  large?: boolean;
-  disabled?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      aria-label={label}
-      className={`grid shrink-0 place-items-center rounded-full bg-accent-strong text-accent-contrast transition-colors hover:bg-accent-strong-hover ${DISABLED} ${
-        large ? "size-10" : "size-9"
-      }`}
-      disabled={disabled || loading}
-      onClick={onClick}
-      type={onClick ? "button" : "submit"}
-    >
-      {loading ? (
-        <LoaderCircle aria-hidden="true" className="size-4.5 animate-spin-slow" />
-      ) : send ? (
-        <SendHorizontal aria-hidden="true" className="size-4.5" />
-      ) : (
-        <Search aria-hidden="true" className="size-4.5" />
-      )}
-    </button>
-  );
-}
+/** The ask-AI row's shortcut hint: Option on Apple keyboards (whose key
+    is RETURN), Alt+Enter elsewhere. */
+const ASK_AI_HINT = isMacPlatform() ? "Option+Return" : "Alt+Enter";
 
-async function fetchSuggestions(q: string, signal: AbortSignal): Promise<Suggestion[]> {
-  // silent failure by design: suggestions are best-effort.  The theme's
-  // own endpoint answers rich rows (entity title/subtitle + proxied
-  // thumbnail); a server without it (old python, a partial deploy) falls
-  // back to the stock autocompleter so the box never goes silent.
-  const query = encodeURIComponent(q);
+/** The stock endpoint's rows (the fallback when the stream fails: an old
+    server, a partial deploy) — plain strings, no rich metadata. */
+async function fetchClassicSuggestions(q: string, signal: AbortSignal): Promise<Suggestion[]> {
   try {
-    // absolute paths: the box also renders on nested routes (info pages),
+    // absolute path: the box also renders on nested routes (info pages),
     // where a relative URL would resolve against the current directory
-    return parseSuggestions(await fetchJson<unknown>(`/zjsearch/suggest?q=${query}`, { signal }));
-  } catch {
-    /* aborted or failed - try the classic endpoint */
-  }
-  try {
-    return parseClassicSuggestions(await fetchJson<unknown>(`/autocompleter?q=${query}`, { signal }));
+    const payload = await fetchJson<unknown>(`/autocompleter?q=${encodeURIComponent(q)}`, { signal });
+    return parseClassicSuggestions(payload);
   } catch {
     /* aborted or failed - keep previous suggestions */
   }
   return [];
+}
+
+/** The /zjsearch/suggest NDJSON stream: one `batch` per provider as it
+    answers (the first paint is the FASTEST provider, not the slowest),
+    then the BM25-`ranked` list, then `done`.  Each row batch replaces the
+    list; the caller keeps the selection stable while it walks. */
+async function streamSuggestions(q: string, signal: AbortSignal, onRows: (rows: Suggestion[]) => void): Promise<void> {
+  const response = await fetchStreamed(`/zjsearch/suggest?stream=1&q=${encodeURIComponent(q)}`, {
+    headers: { Accept: "application/x-ndjson" },
+    signal,
+  });
+  const reader = response.body?.getReader();
+  if (!reader) {
+    throw new Error("suggest stream answered without a body");
+  }
+  const decoder = new TextDecoder();
+  let buffer = "";
+  const handle = (line: string) => {
+    const event = JSON.parse(line) as { e?: unknown; items?: unknown };
+    if ((event.e === "batch" || event.e === "ranked") && Array.isArray(event.items)) {
+      onRows(parseSuggestionItems(event.items));
+    }
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    buffer += decoder.decode(value, { stream: true });
+    let index = buffer.indexOf("\n");
+    while (index >= 0) {
+      const line = buffer.slice(0, index).trim();
+      buffer = buffer.slice(index + 1);
+      if (line) {
+        handle(line);
+      }
+      index = buffer.indexOf("\n");
+    }
+  }
+  const tail = buffer.trim();
+  if (tail) {
+    handle(tail);
+  }
 }
 
 export function SearchBox({
@@ -140,7 +137,7 @@ export function SearchBox({
   sendKey = "enter-send",
   plain = false,
   compact = false,
-  trailing = null,
+  onAskAi,
 }: {
   initialQuery: string;
   /** Optional controlled mode (used on the index page). */
@@ -166,13 +163,13 @@ export function SearchBox({
       matches the editor's line height instead, so the [classic|AI] flip
       moves only the toolbar, not the whole card. */
   compact?: boolean;
-  /** a host control replacing the pill's submit circle (the results pill
-      puts its [classic|AI] mode button here — Enter submits).  The default
-      is the accent search circle. */
-  trailing?: ReactNode;
+  /** the AI hop: when provided, the suggestion panel gains its last row
+      — `{query} - Ask AI` with the Option/Alt+Enter hint — and the same
+      shortcut on the input submits the query into the AI research mode
+      (the results pill's [classic|AI] switch retired in its favour). */
+  onAskAi?: (q: string) => void;
 }) {
   const t = useT();
-  const { loading } = useRouter();
   const settings = useSettings();
   const listboxId = useId();
   const [innerQuery, setInnerQuery] = useState(initialQuery);
@@ -189,6 +186,27 @@ export function SearchBox({
   // enters the document). Null = no ghost. Cleared by typing, Escape, and
   // the fold. */}
   const [ghost, setGhost] = useState<string | null>(null);
+  // the streamed batches may reorder the list under a keyboard-walked
+  // selection: while the user is walking (active >= 0) the fresh rows are
+  // held back, so the row under the caret never changes identity; the hold
+  // flushes when the walk releases (the wrap past the ends) or the next
+  // query starts
+  const pendingRows = useRef<Suggestion[] | null>(null);
+  const activeRef = useRef(-1);
+  activeRef.current = active;
+  const applyRows = useCallback((rows: Suggestion[]) => {
+    if (activeRef.current >= 0) {
+      pendingRows.current = rows;
+      return;
+    }
+    setSuggestions(rows);
+  }, []);
+  const flushRows = useCallback(() => {
+    if (pendingRows.current) {
+      setSuggestions(pendingRows.current);
+      pendingRows.current = null;
+    }
+  }, []);
   // the bare ask pane renders a textarea or the Lexical surface, the
   // compact header keeps the single-line input — one ref type for
   // blur/selection on any of them, wired through a callback ref (a union
@@ -220,6 +238,11 @@ export function SearchBox({
       setOpen(false);
       return;
     }
+    // nothing to fetch until the panel can show: a mount with a
+    // server-provided query (the results page) must not spend the fan-out
+    if (!open) {
+      return;
+    }
     const trimmed = typed.trim();
     // the theme's own floor (zjsearch.suggestions.min, default 0): the
     // stock autocomplete_min does not gate this endpoint
@@ -228,21 +251,27 @@ export function SearchBox({
       return;
     }
     const controller = new AbortController();
+    // a fresh query starts a fresh stream: drop the previous hold
+    pendingRows.current = null;
     const timer = window.setTimeout(() => {
-      void fetchSuggestions(trimmed, controller.signal)
-        .then((items) => {
-          setSuggestions(items);
-          setActive(-1);
-        })
-        .catch(() => {
-          /* aborted or failed - keep previous suggestions */
+      void streamSuggestions(trimmed, controller.signal, applyRows).catch(() => {
+        // the stream itself failed (an old server, a network blip): the
+        // stock endpoint still answers, plain rows
+        if (controller.signal.aborted) {
+          return;
+        }
+        void fetchClassicSuggestions(trimmed, controller.signal).then((items) => {
+          if (items.length > 0) {
+            applyRows(items);
+          }
         });
+      });
     }, 300);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [typed, settings.autocomplete, settings.suggest_min, disableAutocomplete]);
+  }, [typed, open, settings.autocomplete, settings.suggest_min, disableAutocomplete, applyRows]);
 
   // close the dropdown on outside clicks
   useEffect(() => {
@@ -301,8 +330,10 @@ export function SearchBox({
     const slot = (((active + delta) % count) + count) % count;
     if (slot === suggestions.length) {
       // wrapped past the ends: back to what the user typed — the ghost folds
+      // and any held-back stream batches land now
       setActive(-1);
       setGhost(null);
+      flushRows();
       return;
     }
     const suggestion = suggestions[slot];
@@ -352,7 +383,11 @@ export function SearchBox({
     }
   };
 
-  const showDropdown = open && suggestions.length > 0;
+  // the panel shows while there are suggestions OR the ask-AI row (a
+  // non-empty query + a host that supports the AI hop)
+  const askText = query.trim();
+  const showAskRow = Boolean(onAskAi && askText);
+  const showDropdown = open && (suggestions.length > 0 || showAskRow);
   // the list stays mounted through its fade-out window; render the last
   // non-empty suggestion set so a mid-exit fetch clearing `suggestions`
   // cannot collapse the fading panel into an empty bordered box
@@ -362,6 +397,10 @@ export function SearchBox({
     lastSuggestions.current = suggestions;
   }
   const exitSuggestions = lastSuggestions.current;
+  // the open panel renders the LIVE rows; the snapshot only carries the
+  // close fade (a fresh query with zero rows must not flash the previous
+  // query's list while the ask-AI row holds the panel open)
+  const panelSuggestions = suggestClosing ? exitSuggestions : suggestions;
 
   return (
     // the bare (ask-card) root deliberately stays static: its suggestion
@@ -384,13 +423,10 @@ export function SearchBox({
               }`
             : // the app-bar pill speaks the ask-card's focus language (the
               // accent border + soft ring), so the results header and the
-              // hero read as one family.  With a trailing inset control the
-              // right padding narrows to 4px so its arc shares the
-              // capsule's center (the inset well is 40px: 4px margins all
-              // around) — the edges ALIGN.
-              `flex h-12 w-full items-center gap-1 rounded-full border border-line bg-surface ps-4 ${
-                trailing ? "pe-1" : "pe-2"
-              } shadow-card transition-all focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30`
+              // hero read as one family.  The trailing edge carries ONLY the
+              // clear X (Google's shape -- no submit circle; Enter submits,
+              // the AI hop lives in the suggestion panel's ask row).
+              `flex h-12 w-full items-center gap-1 rounded-full border border-line bg-surface ps-4 pe-2 shadow-card transition-all focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30`
         }
         onSubmit={onSubmit}
         role="search"
@@ -418,7 +454,7 @@ export function SearchBox({
             editableProps={{
               "aria-activedescendant": active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined,
               "aria-autocomplete": "list",
-              "aria-controls": showDropdown ? listboxId : undefined,
+              "aria-controls": showDropdown && panelSuggestions.length > 0 ? listboxId : undefined,
               "aria-expanded": showDropdown ? true : undefined,
               autoCapitalize: "none",
               role: "combobox",
@@ -447,6 +483,19 @@ export function SearchBox({
               // handling them here would submit mid-composition or break
               // candidate navigation
               if (event.nativeEvent.isComposing) {
+                return;
+              }
+              // the AI hop: Option/Alt+Enter submits the typed query into
+              // the AI research mode (the suggestion panel's last row shows
+              // the same shortcut)
+              if (onAskAi && event.altKey && event.key === "Enter") {
+                event.preventDefault();
+                event.stopPropagation();
+                if (query.trim()) {
+                  setOpen(false);
+                  inputRef.current?.blur();
+                  onAskAi(query.trim());
+                }
                 return;
               }
               // the combobox keys: the arrows walk the suggestions, Escape
@@ -516,77 +565,104 @@ export function SearchBox({
             <X className="size-4.5" />
           </button>
         ) : null}
-        {variant !== "bare"
-          ? // a host-provided trailing control REPLACES the submit circle —
-            // the results pill puts its [classic|AI] mode button here and
-            // submits with Enter
-            (trailing ?? <SubmitCircle label={t("search")} loading={loading} />)
-          : null}
       </form>
 
-      {renderSuggest && exitSuggestions.length > 0 ? (
-        <ul
-          aria-label={t("search_suggestions")}
+      {renderSuggest && (panelSuggestions.length > 0 || showAskRow) ? (
+        <div
           className={cn(
-            "absolute inset-x-0 top-full z-30 mt-2 max-h-[min(20rem,40dvh)] overflow-auto",
+            "absolute inset-x-0 top-full z-30 mt-2 overflow-hidden",
             MENU,
             suggestClosing ? "pointer-events-none animate-fade-out" : "animate-fade-in",
           )}
-          id={listboxId}
-          inert={suggestClosing || undefined}
-          role="listbox"
         >
-          {exitSuggestions.map((suggestion, index) => (
-            <li key={suggestion.text}>
-              {/* option role on the button: role=option must not nest
+          {panelSuggestions.length > 0 ? (
+            <ul
+              aria-label={t("search_suggestions")}
+              className="max-h-[min(20rem,40dvh)] overflow-auto"
+              id={listboxId}
+              inert={suggestClosing || undefined}
+              role="listbox"
+            >
+              {panelSuggestions.map((suggestion, index) => (
+                <li key={suggestion.text}>
+                  {/* option role on the button: role=option must not nest
                   interactive descendants (activedescendant targets this id) */}
-              <button
-                aria-selected={index === active}
-                className={cn(MENU_ROW, "gap-2.5", index === active && "bg-surface-2")}
-                id={`${listboxId}-${index}`}
-                onMouseDown={(event) => {
-                  // prevent blur before submit
-                  event.preventDefault();
-                  setQuery(suggestion.text);
-                  submit(suggestion.text);
-                }}
-                onMouseEnter={() => {
-                  setActive(index);
-                  // hover parity with the keyboard walk: the hovered
-                  // candidate rides the same ghost decoration
-                  setGhost(suggestion.text.slice(typed.length) || null);
-                }}
-                role="option"
-                type="button"
-              >
-                {suggestion.img ? (
-                  <img
-                    alt=""
-                    className="size-9 shrink-0 rounded-lg object-cover"
-                    onError={(event) => {
-                      // a dead thumbnail never leaves a broken-image glyph
-                      event.currentTarget.style.visibility = "hidden";
+                  <button
+                    aria-selected={index === active}
+                    className={cn(MENU_ROW, "gap-2.5", index === active && "bg-surface-2")}
+                    id={`${listboxId}-${index}`}
+                    onMouseDown={(event) => {
+                      // prevent blur before submit
+                      event.preventDefault();
+                      setQuery(suggestion.text);
+                      submit(suggestion.text);
                     }}
-                    referrerPolicy="no-referrer"
-                    src={suggestion.img}
-                  />
-                ) : (
-                  <Search className="size-3.5 shrink-0 text-ink-3" />
-                )}
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate" dir="auto">
-                    {suggestion.title ?? suggestion.text}
-                  </span>
-                  {suggestion.subtitle ? (
-                    <span className="truncate text-xs text-ink-3" dir="auto">
-                      {suggestion.subtitle}
+                    onMouseEnter={() => {
+                      setActive(index);
+                      // hover parity with the keyboard walk: the hovered
+                      // candidate rides the same ghost decoration
+                      setGhost(suggestion.text.slice(typed.length) || null);
+                    }}
+                    role="option"
+                    type="button"
+                  >
+                    {suggestion.img ? (
+                      <img
+                        alt=""
+                        className="size-9 shrink-0 rounded-lg object-cover"
+                        onError={(event) => {
+                          // a dead thumbnail never leaves a broken-image glyph
+                          event.currentTarget.style.visibility = "hidden";
+                        }}
+                        referrerPolicy="no-referrer"
+                        src={suggestion.img}
+                      />
+                    ) : (
+                      <Search className="size-3.5 shrink-0 text-ink-3" />
+                    )}
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate" dir="auto">
+                        {suggestion.title ?? suggestion.text}
+                      </span>
+                      {suggestion.subtitle ? (
+                        <span className="truncate text-xs text-ink-3" dir="auto">
+                          {suggestion.subtitle}
+                        </span>
+                      ) : null}
                     </span>
-                  ) : null}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {showAskRow ? (
+            // the AI hop's row: the typed query rides into the AI research
+            // mode (the pill's retired [classic|AI] switch's replacement)
+            <button
+              className={cn(MENU_ROW, "gap-3 border-t border-line/70 py-2")}
+              onMouseDown={(event) => {
+                // prevent blur before the hop
+                event.preventDefault();
+                setOpen(false);
+                inputRef.current?.blur();
+                onAskAi?.(askText);
+              }}
+              type="button"
+            >
+              {/* the rich rows' 36px tile: the AI row sits on the same
+                  visual tier as the entity thumbnails above it */}
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+                <Sparkles className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1 truncate" dir="auto">
+                {t("suggest_ask_ai", { q: askText })}
+              </span>
+              <kbd className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
+                {ASK_AI_HINT}
+              </kbd>
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

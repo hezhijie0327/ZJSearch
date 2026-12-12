@@ -42,7 +42,6 @@ import { CategoryTabs, type FilterValues, SearchFilters } from "@/components/Sea
 import { HeaderActions, Shell } from "@/components/Shell.tsx";
 import { AiBootGhost } from "@/features/ai/engine/AiBootGhost.tsx";
 import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx";
-import { AiModeSwitch } from "@/features/ai/engine/AskCard.tsx";
 import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
 import { DepthControls, parseDepthMode } from "@/features/ai/engine/depth.tsx";
 import { composeGapsFollowup } from "@/features/ai/engine/ledger.ts";
@@ -63,7 +62,7 @@ import { useRouter } from "@/lib/router.tsx";
 import { fetchSearchPage, parseSearchUrl, shareableSearchUrl } from "@/lib/searchParams.ts";
 import { useHasPlugin, useSettings } from "@/lib/settings.ts";
 import type { ResultItem, SearchPageData } from "@/lib/types.ts";
-import { useSendKeyBehavior } from "@/lib/useSendKey.ts";
+import { useSendKeyBehavior, useSendKeyLabels } from "@/lib/useSendKey.ts";
 
 /** stable empty set: the derived aiCited must not churn the apply effect
     when the marks are invalidated (a fresh identity per render would) */
@@ -151,13 +150,9 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   hrefRef.current = href;
   const [followupQuery, setFollowupQuery] = useState("");
   const [sendKey, setSendKey] = useSendKeyBehavior();
+  const sendKeyLabels = useSendKeyLabels();
   const followupFormRef = useRef<HTMLFormElement>(null);
   const [followupAttachments, setFollowupAttachments] = useState<AiSearchAttachment[]>([]);
-  // the app bar pill's [classic|AI] recessed switch: flipping to AI and
-  // submitting from the pill hops the whole page into the takeover (the
-  // pill itself stays the single-line query shape; the hop rides the
-  // balanced depth -- the hero card owns the depth choice)
-  const [askAi, setAskAi] = useState(false);
   // the composer's guide lane: while the run streams the SAME input box
   // steers it (Enter = next boundary, Shift+Enter/⚡ = preempt)
   const steering = aiSearch.phase === "streaming";
@@ -246,25 +241,20 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     search(buildParams({ categories, pageno: 1 }));
   };
 
-  // the results-column pill's submit: classic rides the ordinary query
-  // submit (the bang/category handling included); the AI hop (the recessed
-  // switch flipped) leaves the results frame for the takeover at the
-  // pill's depth
-  const submitAsk = (q: string) => {
-    if (askAi) {
-      search({
-        q,
-        categories: selectedCategories,
-        language: filterValues.language,
-        time_range: filterValues.time_range,
-        safesearch: filterValues.safesearch,
-        pageno: 1,
-        ai: true,
-        mode: "balanced",
-      });
-      return;
-    }
-    submitQuery(q);
+  // the results-column pill's AI hop: the suggestion panel's last row (or
+  // Option/Alt+Enter) leaves the results frame for the takeover at the
+  // balanced depth -- the hero card owns the depth choice
+  const askInAi = (q: string) => {
+    search({
+      q,
+      categories: selectedCategories,
+      language: filterValues.language,
+      time_range: filterValues.time_range,
+      safesearch: filterValues.safesearch,
+      pageno: 1,
+      ai: true,
+      mode: "balanced",
+    });
   };
 
   const onFilters = (next: Partial<FilterValues>) => {
@@ -907,16 +897,16 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                 drives and spans the column's full width — the same width the
                 answers lane (direct answers + the AI overview) and the result
                 rows render at, so every box in the column shares the left AND
-                right edge.  The ask-card's focus language, X + the hero's
-                [classic|AI] switch at the trailing edge, Enter submits.  The
-                autocomplete dropdown keeps the homepage's Google contract
-                (opens under the pill, over the tabs). */}
+                right edge.  The ask-card's focus language, X + the accent
+                submit circle at the trailing edge (the retired [classic|AI]
+                switch's slot), Enter submits; the dropdown's last row (and
+                Option/Alt+Enter) hops the query into the AI mode. */}
             {!aiMode ? (
               <>
                 <SearchBox
                   initialQuery={data.q}
-                  onSubmitQuery={submitAsk}
-                  trailing={aiSearchCap ? <AiModeSwitch ai={askAi} inset={true} onChange={setAskAi} /> : undefined}
+                  onAskAi={aiSearchCap ? askInAi : undefined}
+                  onSubmitQuery={submitQuery}
                 />
                 {/* Kagi layout: the tabs and filters live in the results column
                     so the infobox sidebar rises to the top of the page.  The AI
@@ -1067,6 +1057,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                                 }}
                                 onSendKeyChange={setSendKey}
                                 sendKey={sendKey}
+                                sendKeyLabels={sendKeyLabels}
                               />
                             </div>
                           </div>

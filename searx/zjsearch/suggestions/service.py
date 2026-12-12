@@ -23,7 +23,9 @@ theme degrades to the stock behaviour instead of going silent.
 """
 
 import concurrent.futures
+import json
 import logging
+import time
 import typing as t
 from urllib.parse import urlencode
 
@@ -148,8 +150,63 @@ def _merge(fetched: list[tuple[str, list[providers.Row]]]) -> list[providers.Row
     return [merged[key] for key in order]
 
 
+def _shape(raw: RawTextQuery, prefix: str, rows: list[providers.Row]) -> list[providers.Row]:
+    """One provider's rows after the bang/full-query transform and the
+    bare-echo filter (the entity echo carries metadata, so it stays).
+    ``changeQuery`` mutates the RawTextQuery -- it runs strictly after
+    every fetch."""
+    shaped: list[providers.Row] = []
+    for row in rows:
+        text = str(row.get("text") or "").strip()
+        if not text:
+            continue
+        row["text"] = raw.changeQuery(text).getFullQuery()
+        # the bare echo of the typed query adds nothing -- unless it is an
+        # entity row (Google's typed entity carries title/img)
+        if row["text"].casefold() == prefix.casefold() and not row.get("title"):
+            continue
+        shaped.append(row)
+    return shaped
+
+
+def _rank_rows(prefix: str, rows: list[providers.Row]) -> list[providers.Row]:
+    """The BM25 + RRF order (the shared ranking core); text-less rows keep
+    a seat after the fused ones."""
+    ranked = bm25_rank(
+        prefix,
+        [
+            doc_tokens(str(row.get("title") or ""), str(row.get("text") or ""), str(row.get("subtitle") or ""))
+            for row in rows
+        ],
+    )
+    if ranked is None:
+        return rows
+    ranked.extend(index for index in range(len(rows)) if index not in ranked)
+    return [rows[index] for index in ranked]
+
+
+def _prepare(rows: list[providers.Row], config: dict[str, t.Any]) -> list[providers.Row]:
+    """The row cap + the /image_proxy signing, on COPIES: the accumulator
+    keeps the raw rows (a signed URL must never be signed twice)."""
+    prepared: list[providers.Row] = []
+    for row in rows[: config["top"]]:
+        out = dict(row)
+        img = str(out.get("img") or "")
+        if img:
+            out["img"] = _proxy(img)
+        else:
+            out.pop("img", None)
+        prepared.append(out)
+    return prepared
+
+
+def _settle(raw: RawTextQuery, prefix: str, fetched: list[tuple[str, list[providers.Row]]]) -> list[providers.Row]:
+    """The merged, BM25-ranked rows of the fetched providers."""
+    return _rank_rows(prefix, _merge([(name, _shape(raw, prefix, rows)) for name, rows in fetched]))
+
+
 def suggest(query: str) -> dict[str, t.Any]:
-    """The endpoint's answer: ``{"q": prefix, "items": rows}``."""
+    """The endpoint's JSON answer: ``{"q": prefix, "items": rows}``."""
     query = query.strip()
     if not query:
         return {"q": "", "items": []}
@@ -178,41 +235,98 @@ def suggest(query: str) -> dict[str, t.Any]:
         return {"q": prefix, "items": []}
 
     fetched = _fetch_all(names, prefix, str(prefs.get_value("language")), config["timeout"])
+    return {"q": prefix, "items": _prepare(_settle(raw, prefix, fetched), config)}
 
-    # the bang/full-query transform runs AFTER every fetch: changeQuery
-    # mutates the RawTextQuery instance, it must not touch a live request
-    transformed: list[tuple[str, list[providers.Row]]] = []
-    for name, rows in fetched:
-        shaped: list[providers.Row] = []
-        for row in rows:
-            text = str(row.get("text") or "").strip()
-            if not text:
-                continue
-            row["text"] = raw.changeQuery(text).getFullQuery()
-            # the bare echo of the typed query adds nothing -- unless it is
-            # an entity row (Google's typed entity carries title/img)
-            if row["text"].casefold() == prefix.casefold() and not row.get("title"):
-                continue
-            shaped.append(row)
-        transformed.append((name, shaped))
 
-    rows = _merge(transformed)
-    ranked = bm25_rank(
-        prefix,
-        [
-            doc_tokens(str(row.get("title") or ""), str(row.get("text") or ""), str(row.get("subtitle") or ""))
-            for row in rows
-        ],
-    )
-    if ranked is not None:
-        # text-less rows keep a seat after the fused ones
-        ranked.extend(index for index in range(len(rows)) if index not in ranked)
-        rows = [rows[index] for index in ranked]
-    rows = rows[: config["top"]]
-    for row in rows:
-        img = str(row.get("img") or "")
-        if img:
-            row["img"] = _proxy(img)
-        else:
-            row.pop("img", None)
-    return {"q": prefix, "items": rows}
+def _event(name: str, rows: list[providers.Row]) -> str:
+    return json.dumps({"e": name, "items": rows}, ensure_ascii=False) + "\n"
+
+
+def suggest_stream(query: str) -> t.Iterator[str]:
+    """The NDJSON stream: one ``batch`` per provider as it answers (the
+    merged rows so far -- the first paint is the fastest provider, not the
+    slowest), then the BM25-ranked ``ranked`` list, then ``done``.  A
+    provider that misses the budget simply never contributes."""
+    query = query.strip()
+    if not query:
+        yield _event("ranked", [])
+        yield _event("done", [])
+        return
+
+    prefs = sxng_request.preferences
+    raw = RawTextQuery(query, prefs.engines.get_disabled())
+    prefix = raw.getQuery()
+    if not prefix:
+        yield _event("ranked", [])
+        yield _event("done", [])
+        return
+
+    if raw.autocomplete_list:
+        items: list[providers.Row] = [
+            {"text": raw.get_autocomplete_full_query(text)} for text in raw.autocomplete_list
+        ]
+        yield _event("batch", items)
+        yield _event("ranked", items)
+        yield _event("done", [])
+        return
+
+    config = cfg()
+    if len(prefix) < config["min"]:
+        yield _event("ranked", [])
+        yield _event("done", [])
+        return
+    names = config["providers"] or [str(prefs.get_value("autocomplete") or "")]
+    names = [name for name in names if name]
+    if not names:
+        yield _event("ranked", [])
+        yield _event("done", [])
+        return
+
+    locale = str(prefs.get_value("language"))
+    fetched: list[tuple[str, list[providers.Row]]] = []
+
+    if len(names) == 1:
+        try:
+            fetched.append((names[0], _shape(raw, prefix, providers.fetch(names[0], prefix, locale))))
+        except Exception:  # pylint: disable=broad-except
+            logger.exception("suggestions: provider %r failed", names[0])
+        merged = _merge(fetched)
+        yield _event("batch", _prepare(merged, config))
+    else:
+        futures = {_POOL.submit(providers.fetch, name, prefix, locale): name for name in names}
+        seen: set[str] = set()
+        last_signature: tuple[str, ...] | None = None
+        try:
+            for future in concurrent.futures.as_completed(futures, timeout=config["timeout"]):
+                name = futures[future]
+                seen.add(name)
+                try:
+                    fetched.append((name, _shape(raw, prefix, future.result())))
+                except Exception:  # pylint: disable=broad-except
+                    logger.exception("suggestions: provider %r failed", name)
+                    continue
+                merged = _merge(fetched)
+                signature = tuple(str(row.get("text") or "") for row in merged)
+                if signature == last_signature:
+                    # a provider whose rows all dedupe away: no repaint
+                    continue
+                last_signature = signature
+                yield _event("batch", _prepare(merged, config))
+        except concurrent.futures.TimeoutError:
+            for future, name in futures.items():
+                if name not in seen:
+                    logger.info("suggestions: provider %r missed the %.1fs budget", name, config["timeout"])
+                if not future.done():
+                    future.cancel()
+        # the deadline edge: a provider that answered while the budget
+        # expired still joins the final ranking
+        for future, name in futures.items():
+            if name in seen or future.cancelled() or not future.done():
+                continue
+            try:
+                fetched.append((name, _shape(raw, prefix, future.result())))
+            except Exception:  # pylint: disable=broad-except
+                logger.exception("suggestions: provider %r failed", name)
+
+    yield _event("ranked", _prepare(_rank_rows(prefix, _merge(fetched)), config))
+    yield _event("done", [])

@@ -4,7 +4,7 @@ import type { SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { CARD_GLASS, cn } from "@hezhijie0327/zjdesign/styles";
-import { Search, Sparkles } from "lucide-react";
+import { Search, Send, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { SearchBox } from "@/components/SearchBox.tsx";
 import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
@@ -12,6 +12,7 @@ import { DepthControls } from "@/features/ai/engine/depth.tsx";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import type { AiSearchMode } from "@/features/ai/engine/useAiSearch.ts";
 import { useT } from "@/lib/i18n/instance.ts";
+import { useSendKeyLabels } from "@/lib/useSendKey.ts";
 
 /**
  * The ask-card shared by the homepage hero and the results page: the ONE
@@ -119,6 +120,7 @@ export function AskCard({
   compact?: boolean;
 }) {
   const t = useT();
+  const sendKeyLabels = useSendKeyLabels();
   const submit = (q: string) => {
     const trimmed = q.trim();
     if (!trimmed) {
@@ -177,15 +179,34 @@ export function AskCard({
             {aiMode && onAttachmentsChange ? (
               <AttachmentPicker items={attachments} onChange={onAttachmentsChange} />
             ) : null}
-            <SendButton
-              disabled={!query.trim()}
-              labels={{ send: t("search") }}
-              onSend={() => {
-                submit(query);
-              }}
-              onSendKeyChange={onSendKeyChange}
-              sendKey={sendKey}
-            />
+            {aiMode ? (
+              <SendButton
+                disabled={!query.trim()}
+                labels={{ send: t("search") }}
+                onSend={() => {
+                  submit(query);
+                }}
+                onSendKeyChange={onSendKeyChange}
+                sendKey={sendKey}
+                sendKeyLabels={sendKeyLabels}
+              />
+            ) : (
+              // classic: the SAME send disc as the AI mode's, only its
+              // split picker disabled (a single-line input has no newline
+              // to trade against Enter) — the chevron menu makes no sense
+              <button
+                aria-label={t("search")}
+                className="grid h-9 w-12 shrink-0 place-items-center rounded-full bg-accent-strong text-accent-contrast transition-colors hover:bg-accent-strong-hover disabled:pointer-events-none disabled:opacity-50"
+                disabled={!query.trim()}
+                onClick={() => {
+                  submit(query);
+                }}
+                title={t("search")}
+                type="button"
+              >
+                <Send aria-hidden="true" className="size-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </div>

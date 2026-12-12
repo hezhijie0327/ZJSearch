@@ -13,6 +13,8 @@ export const EN = {
   clear: "Clear",
   search: "Search",
   search_suggestions: "Search suggestions",
+  send_key_action: "{chord} sends",
+  suggest_ask_ai: "{q} - Ask AI",
   more: "More",
   pagination: "Pagination",
   show_engine_info: "Show engine details",

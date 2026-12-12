@@ -13,7 +13,19 @@ from searx.zjsearch.suggestions import service
 
 
 def _view() -> flask.Response:
-    resp = flask.jsonify(service.suggest(str(sxng_request.args.get("q") or "")))
+    query = str(sxng_request.args.get("q") or "")
+    if sxng_request.args.get("stream") == "1":
+        # the progressive lane: one NDJSON line per arriving provider batch
+        # (stream_with_context keeps the request alive for the lazy
+        # generator's preferences/proxy signing)
+        resp = flask.Response(
+            flask.stream_with_context((line.encode("utf-8", "replace") for line in service.suggest_stream(query))),
+            mimetype="application/x-ndjson",
+        )
+        resp.headers["X-Accel-Buffering"] = "no"
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+    resp = flask.jsonify(service.suggest(query))
     resp.headers["Cache-Control"] = "no-cache"
     return resp
 

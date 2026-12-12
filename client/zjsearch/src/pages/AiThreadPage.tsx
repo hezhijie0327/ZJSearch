@@ -24,7 +24,7 @@ import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
 import type { AiThreadPageData } from "@/lib/types.ts";
-import { useSendKeyBehavior } from "@/lib/useSendKey.ts";
+import { useSendKeyBehavior, useSendKeyLabels } from "@/lib/useSendKey.ts";
 
 /** The overview card's follow-up hand-off (the ZJDesign AiOverview's
     zjs-overview-thread session payload): the question + thread plus the
@@ -113,6 +113,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
   const aiSearch = useAiSearch(globals.ai_search);
   const [followupQuery, setFollowupQuery] = useState("");
   const [sendKey, setSendKey] = useSendKeyBehavior();
+  const sendKeyLabels = useSendKeyLabels();
   const followupFormRef = useRef<HTMLFormElement>(null);
   const [followupAttachments, setFollowupAttachments] = useState<AiSearchAttachment[]>([]);
   const [researchMode, setResearchMode] = useState<AiSearchMode>("balanced");
@@ -427,6 +428,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
                           }}
                           onSendKeyChange={setSendKey}
                           sendKey={sendKey}
+                          sendKeyLabels={sendKeyLabels}
                         />
                       </div>
                     </div>

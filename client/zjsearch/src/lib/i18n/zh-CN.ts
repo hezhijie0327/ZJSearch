@@ -15,6 +15,8 @@ export const ZH_CN: Record<StringKey, string> = {
   clear: "清空",
   search: "搜索",
   search_suggestions: "搜索建议",
+  send_key_action: "{chord} 发送",
+  suggest_ask_ai: "{q} - 问 AI",
   more: "更多",
   pagination: "分页",
   show_engine_info: "查看引擎详情",

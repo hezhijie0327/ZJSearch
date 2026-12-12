@@ -2,8 +2,28 @@
 
 import type { SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
 import { useState } from "react";
+import { useT } from "@/lib/i18n/instance.ts";
 
 const STORAGE_KEY = "zjs.send-key";
+
+/** Apple keyboards call the key RETURN; every other platform ENTER.  The
+ *  UI labels (the AI row's shortcut hint, the SendButton picker) follow
+ *  the keyboard's own name. */
+export function isMacPlatform(): boolean {
+  return /Mac|iPod|iPhone|iPad/.test(
+    typeof navigator === "undefined" ? "" : (navigator.platform ?? navigator.userAgent),
+  );
+}
+
+/** The SendButton picker's two labels, named after the platform's key. */
+export function useSendKeyLabels(): { enterSend: string; shiftEnterSend: string } {
+  const t = useT();
+  const chord = isMacPlatform() ? "Return" : "Enter";
+  return {
+    enterSend: t("send_key_action", { chord }),
+    shiftEnterSend: t("send_key_action", { chord: `Shift+${chord}` }),
+  };
+}
 
 /** The persisted Enter-behavior choice shared by every ask composer (hero,
  *  results followup, thread followup) — SendButton renders the picker, the

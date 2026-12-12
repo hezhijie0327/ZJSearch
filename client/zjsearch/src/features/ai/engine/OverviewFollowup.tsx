@@ -8,7 +8,7 @@ import { DepthControls } from "@/features/ai/engine/depth.tsx";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import type { AiSearchMode } from "@/features/ai/engine/useAiSearch.ts";
 import { useT } from "@/lib/i18n/instance.ts";
-import { useSendKeyBehavior } from "@/lib/useSendKey.ts";
+import { useSendKeyBehavior, useSendKeyLabels } from "@/lib/useSendKey.ts";
 
 /**
  * The AI overview card's follow-up composer — the takeover composer's
@@ -30,6 +30,7 @@ export function OverviewFollowup({
   const [mode, setMode] = useState<AiSearchMode>("balanced");
   const [attachments, setAttachments] = useState<AiSearchAttachment[]>([]);
   const [sendKey, setSendKey] = useSendKeyBehavior();
+  const sendKeyLabels = useSendKeyLabels();
   const formRef = useRef<HTMLFormElement>(null);
 
   const send = () => {
@@ -98,6 +99,7 @@ export function OverviewFollowup({
               }}
               onSendKeyChange={setSendKey}
               sendKey={sendKey}
+              sendKeyLabels={sendKeyLabels}
             />
           </div>
         </div>
