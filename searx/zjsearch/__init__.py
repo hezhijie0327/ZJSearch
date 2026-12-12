@@ -8,6 +8,11 @@ top-level ``searx.zjsearch_*`` modules:
   shell flush + late page-data chunk).
 - :py:mod:`searx.zjsearch.ai` -- the AI endpoints (AI Overview, AI
   Search) on the browser/llm/agent/runs stack.
+- :py:mod:`searx.zjsearch.suggestions` -- the theme's autocomplete
+  endpoint (the provider layer + the shared BM25 ranking).
+- :py:mod:`searx.zjsearch.ranking` -- the fork's ONE BM25 ranking core
+  (tokenizer, title weight, RRF fusion), shared by the classic
+  bm25_reranker plugin, the AI feed's cascade and the suggestions.
 - :py:mod:`searx.zjsearch.banner` -- the boot banner.
 
 webapp.py keeps its single theme hook: it calls :py:func:`install` once at
@@ -47,8 +52,10 @@ def install(app: flask.Flask) -> None:
     from searx.zjsearch.ai import install as ai_install  # pylint: disable=import-outside-toplevel,cyclic-import
     from searx.zjsearch.pwa import install as pwa_install  # pylint: disable=import-outside-toplevel,cyclic-import
     from searx.zjsearch.static_cache import install as static_cache_install  # pylint: disable=import-outside-toplevel,cyclic-import
+    from searx.zjsearch.suggestions import install as suggestions_install  # pylint: disable=import-outside-toplevel,cyclic-import
 
     stream.install(app)
     ai_install(app)
     pwa_install(app)
     static_cache_install(app)
+    suggestions_install(app)

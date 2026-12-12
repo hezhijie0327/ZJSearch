@@ -588,8 +588,9 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     of shape_ladder is untouched); the executor splits into `registry` ([n]/dedup/gallery
     whitelist), `coverage` (the task card's bidirectional-containment
     tracker), `feed` (the writer's compact [n] block builder), `rank`
-    (the search_web RANKING CASCADE: engine order → BM25 via the classic
-    page's bm25_reranker tokenizer/RRF → the `zjsearch.rerank` endpoint
+    (the search_web RANKING CASCADE: engine order → BM25 via the shared
+    ranking core (`searx/zjsearch/ranking.py` — the tokenizer/RRF the
+    classic bm25_reranker plugin uses too) → the `zjsearch.rerank` endpoint
     re-scoring the head-20 → embedding diversity pruning the
     near-duplicate syndications — Bocha's cascade MINUS the decision
     stage: the per-candidate 4-noul gate was removed with the
@@ -1200,6 +1201,44 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   `value === query`.  The dropdown itself is surface-gated: the homepage
   hero and the results page's pill keep it, and the AI hero disables it
   (`disableAutocomplete` — an ask is not a keyword query).
+  THE THEME'S OWN AUTOCOMPLETE is `GET /zjsearch/suggest?q=…`
+  (`searx/zjsearch/suggestions/`): the client asks it FIRST and falls
+  back to the stock `/autocompleter` only when it fails (an old python, a
+  partial deploy), so the box never goes silent.  The package splits the
+  PROVIDER layer (`providers/`: one module per provider family behind the
+  row contract `{text, title?, subtitle?, img?}` — Google answers rich
+  entities from its `client=gws-wiz` payload via `providers/google.py`
+  (`zh`/`zi`/`zs` → title/kind/thumbnail), Brave from its `rich=true`
+  suggest shape via `providers/brave.py` (`q`/`name`/`desc`/`img`) and
+  Bing from its `ext` fields via `providers/bing.py` (`ext.des`/`ext.t`/
+  `ext.im`, the request riding curl_cffi impersonation — a plain client
+  gets Bing's 204), Wikipedia from its REST search (`providers/
+  wikipedia.py`: page title + description + thumbnail, the wiki host
+  picked through the stock backend's locale traits — it SHADOWS the stock
+  `wikipedia` backend) and Toutiao from its keyword API
+  (`providers/toutiao.py`), Sina (`providers/sina.py`) and Bilibili
+  (`providers/bilibili.py`, plain rows); every other stock
+  `searx.autocomplete` backend — sogou, baidu, duckduckgo, … — rides
+  `providers/classic.py` unchanged) from the
+  LOGIC (`service.py`: the `zjsearch.suggestions` block, the ASYNC
+  fan-out on a shared provider pool with a `timeout` budget — a slow
+  provider is left behind, the dropdown answers with what arrived —, the
+  case-insensitive dedupe/merge where the richer row wins, the BM25 + RRF
+  ranking through `searx/zjsearch/ranking.py` (not configurable: every
+  answer rides the same recipe) and the `top` cap; `route.py` is the thin
+  HTTP shell).  The thumbnails are SIGNED through `image_proxy` by the
+  service (the raw gstatic host never reaches the client while the
+  preference is on; it passes through only when the preference is off).
+  Config (deployment settings, the AI blocks' shape)::
+
+      zjsearch:
+        suggestions:
+          providers: [google, duckduckgo]   # any searx autocomplete backend
+          top: 10                           # ranked rows returned
+          # timeout: 1.2                    # fan-out budget (seconds)
+
+  With no `providers` the endpoint answers the user's own `autocomplete`
+  preference (the classic single backend, plain rows).
 - THE ASK CARDS ARE `features/ai/engine/AskCard.tsx` (the homepage hero
   — the landing ask; the results page answers with the app bar's query
   pill, the Google shape):
@@ -3598,13 +3637,15 @@ real-config deck run at 74 calls died to a routine restart.
   in its own settings (the upstream `searx/settings.yml` is left
   untouched by the theme).
 - `bm25_reranker` (internal, bm25s): post_search BM25 reranking of the
-  merged results — CJK-aware tokenization (each han character counts on
-  its own, latin runs stay words, same rule as the theme's embedder),
-  title tokens weighted 2x, and weighted reciprocal-rank fusion
-  (BM25 1.0 vs engine order 0.25, k=60) rewriting each result's
-  `positions` before the container closes.  Zero-signal guard: when no
-  query term matches any result the engine order stands.  Depends on
-  `bm25s` (requirements.txt).  Toggle via the preferences plugin switch;
+  merged results — the ranking primitives (CJK-aware tokenization, title
+  weight, weighted reciprocal-rank fusion, the zero-signal guard) live in
+  `searx/zjsearch/ranking.py`, the fork's ONE ranking core shared with
+  the AI feed's cascade and the `/zjsearch/suggest` endpoint; this plugin
+  is the classic page's adapter (it reads the result fields, ranks, and
+  rewrites each result's `positions` before the container closes).  The
+  fusion is BM25 1.0 vs engine order 0.25, k=60; when no query term
+  matches any result the engine order stands.  Depends on `bm25s`
+  (requirements.txt).  Toggle via the preferences plugin switch;
   per-request A/B with `&disabled_plugins=bm25_reranker`.
 - `time_zone`: an unknown location is silence (ValueError swallowed), not a
   plugin error.  The filler word "in" is stripped from the search term, so

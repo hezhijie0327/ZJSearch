@@ -1,0 +1,205 @@
+# SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
+"""The suggestions SERVICE: config, fan-out, merge, ranking, signing.
+
+The provider layer (:py:mod:`searx.zjsearch.suggestions.providers`) answers
+rows; this module owns the logic a suggest query runs through:
+
+- the ``zjsearch.suggestions`` settings block (the AI blocks' shape);
+- the ASYNC provider fan-out: every configured provider runs on the
+  shared pool, the request waits at most ``timeout`` seconds and merges
+  whatever answered (a slow or dead provider never holds the dropdown);
+- the dedupe/merge (one row per suggestion, the richer metadata wins);
+- the BM25 + RRF ranking (:py:func:`searx.zjsearch.ranking.bm25_rank`,
+  the fork's one ranking core -- BM25 dominates, the merge order breaks
+  ties) and the ``top`` cap;
+- the /image_proxy signing (the raw thumbnail host never reaches the
+  client when the image_proxy preference is on).
+
+The request-context glue (``RawTextQuery`` for the bang lane, the user's
+preferences) lives here too, so the route stays a parse-and-jsonify shell.
+With no ``providers`` configured the service answers the user's own
+``autocomplete`` preference (the classic single backend, plain rows): the
+theme degrades to the stock behaviour instead of going silent.
+"""
+
+import concurrent.futures
+import logging
+import typing as t
+from urllib.parse import urlencode
+
+import flask
+
+from searx import settings
+from searx.extended_types import sxng_request
+from searx.query import RawTextQuery
+from searx.webutils import new_hmac
+from searx.zjsearch.ai.core.config import zj_block
+from searx.zjsearch.ranking import bm25_rank, doc_tokens
+from searx.zjsearch.suggestions import providers
+
+logger = logging.getLogger(__name__)
+
+TOP_ROWS = 10
+"""Default ``top``: the rows the ranked answer keeps."""
+
+FANOUT_TIMEOUT = 1.2
+"""Default ``timeout``: the seconds the request waits for the providers --
+the dropdown answers with what arrived, a slow provider is left behind."""
+
+MAX_PROVIDERS = 8
+"""The fan-out cap (one worker each on the shared pool)."""
+
+_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=MAX_PROVIDERS, thread_name_prefix="zjs-suggest")
+"""The provider pool: a module-level executor, because a per-request one
+would spin threads per keystroke and a timed-out fetch cannot be killed --
+the pool bounds the concurrency, the future is simply left behind."""
+
+
+def cfg() -> dict[str, t.Any]:
+    """The ``zjsearch.suggestions`` block, normalized: the provider names
+    (a comma string is tolerated), the ``top`` row cap and the fan-out
+    ``timeout``.  The MERGE/RANK order is not configurable -- every answer
+    rides the same BM25 + RRF recipe."""
+    block = zj_block("suggestions")
+    names = block.get("providers") or []
+    if isinstance(names, str):
+        names = [name.strip() for name in names.split(",")]
+    try:
+        top = int(block.get("top") or TOP_ROWS)
+    except (TypeError, ValueError):
+        top = TOP_ROWS
+    try:
+        timeout = float(block.get("timeout") or FANOUT_TIMEOUT)
+    except (TypeError, ValueError):
+        timeout = FANOUT_TIMEOUT
+    return {
+        "providers": [str(name).strip() for name in names if str(name).strip()][:MAX_PROVIDERS],
+        "top": max(1, min(top, 25)),
+        "timeout": max(0.2, min(timeout, 5.0)),
+    }
+
+
+def _fetch_all(names: list[str], query: str, locale: str, timeout: float) -> list[tuple[str, list[providers.Row]]]:
+    """Fan the providers out on the shared pool and collect what answered
+    within the budget, in the configured provider order.  One provider's
+    failure (or a missed deadline) never silences the others."""
+    if len(names) == 1:
+        try:
+            return [(names[0], providers.fetch(names[0], query, locale))]
+        except Exception:  # pylint: disable=broad-except
+            logger.exception("suggestions: provider %r failed", names[0])
+            return []
+
+    futures = {_POOL.submit(providers.fetch, name, query, locale): name for name in names}
+    done, pending = concurrent.futures.wait(futures, timeout=timeout)
+    for future in pending:
+        logger.info("suggestions: provider %r missed the %.1fs budget", futures[future], timeout)
+        future.cancel()
+
+    fetched: list[tuple[str, list[providers.Row]]] = []
+    for future, name in futures.items():  # dict order == the configured order
+        if future not in done:
+            continue
+        try:
+            fetched.append((name, future.result()))
+        except Exception:  # pylint: disable=broad-except
+            logger.exception("suggestions: provider %r failed", name)
+    return fetched
+
+
+def _proxy(url: str) -> str:
+    """The signed /image_proxy URL (the stock image_proxify contract): the
+    raw host passes through only when the image_proxy preference is off."""
+    if url.startswith("//"):
+        url = "https:" + url
+    if not sxng_request.preferences.get_value("image_proxy"):
+        return url
+    signature = new_hmac(settings["server"]["secret_key"], url.encode())
+    return flask.url_for("image_proxy") + "?" + urlencode({"url": url.encode(), "h": signature})
+
+
+def _merge(fetched: list[tuple[str, list[providers.Row]]]) -> list[providers.Row]:
+    """One row per suggestion across the providers (case-insensitive text):
+    the first provider owns the seat, a later provider's richer metadata
+    (title/subtitle/img) upgrades it in place."""
+    merged: dict[str, providers.Row] = {}
+    order: list[str] = []
+    for _name, rows in fetched:
+        for row in rows:
+            key = row["text"].casefold()
+            existing = merged.get(key)
+            if existing is None:
+                merged[key] = row
+                order.append(key)
+                continue
+            for field in ("title", "subtitle", "img"):
+                if not existing.get(field) and row.get(field):
+                    existing[field] = row[field]
+    return [merged[key] for key in order]
+
+
+def suggest(query: str) -> dict[str, t.Any]:
+    """The endpoint's answer: ``{"q": prefix, "items": rows}``."""
+    query = query.strip()
+    if not query:
+        return {"q": "", "items": []}
+
+    prefs = sxng_request.preferences
+    raw = RawTextQuery(query, prefs.engines.get_disabled())
+    prefix = raw.getQuery()
+    if not prefix:
+        return {"q": "", "items": []}
+
+    if raw.autocomplete_list:
+        # the bang completion lane: the typed query names a category/engine
+        # with its own completion list, exactly like /autocompleter
+        return {
+            "q": prefix,
+            "items": [{"text": raw.get_autocomplete_full_query(text)} for text in raw.autocomplete_list],
+        }
+
+    config = cfg()
+    names = config["providers"] or [str(prefs.get_value("autocomplete") or "")]
+    names = [name for name in names if name]
+    if not names:
+        return {"q": prefix, "items": []}
+
+    fetched = _fetch_all(names, prefix, str(prefs.get_value("language")), config["timeout"])
+
+    # the bang/full-query transform runs AFTER every fetch: changeQuery
+    # mutates the RawTextQuery instance, it must not touch a live request
+    transformed: list[tuple[str, list[providers.Row]]] = []
+    for name, rows in fetched:
+        shaped: list[providers.Row] = []
+        for row in rows:
+            text = str(row.get("text") or "").strip()
+            if not text:
+                continue
+            row["text"] = raw.changeQuery(text).getFullQuery()
+            # the bare echo of the typed query adds nothing -- unless it is
+            # an entity row (Google's typed entity carries title/img)
+            if row["text"].casefold() == prefix.casefold() and not row.get("title"):
+                continue
+            shaped.append(row)
+        transformed.append((name, shaped))
+
+    rows = _merge(transformed)
+    ranked = bm25_rank(
+        prefix,
+        [
+            doc_tokens(str(row.get("title") or ""), str(row.get("text") or ""), str(row.get("subtitle") or ""))
+            for row in rows
+        ],
+    )
+    if ranked is not None:
+        # text-less rows keep a seat after the fused ones
+        ranked.extend(index for index in range(len(rows)) if index not in ranked)
+        rows = [rows[index] for index in ranked]
+    rows = rows[: config["top"]]
+    for row in rows:
+        img = str(row.get("img") or "")
+        if img:
+            row["img"] = _proxy(img)
+        else:
+            row.pop("img", None)
+    return {"q": prefix, "items": rows}

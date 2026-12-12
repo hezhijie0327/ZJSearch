@@ -14,7 +14,56 @@ import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
 
 interface Suggestion {
+  /** the query inserted on pick (the row's own suggestion text) */
   text: string;
+  /** the entity's display name (/zjsearch/suggest rich row) */
+  title?: string;
+  /** the entity's kind — the row's muted second line */
+  subtitle?: string;
+  /** the already-proxied thumbnail URL (/image_proxy?…) */
+  img?: string;
+}
+
+/** The /zjsearch/suggest payload (the theme's rich autocomplete): the
+    server answers {"q", "items"} with the merged, BM25-ranked rows. */
+function parseSuggestions(payload: unknown): Suggestion[] {
+  const items = payload && typeof payload === "object" ? (payload as { items?: unknown }).items : null;
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  const suggestions: Suggestion[] = [];
+  for (const item of items) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+    const record = item as Record<string, unknown>;
+    const text = typeof record.text === "string" ? record.text : "";
+    if (!text) {
+      continue;
+    }
+    const suggestion: Suggestion = { text };
+    if (typeof record.title === "string") {
+      suggestion.title = record.title;
+    }
+    if (typeof record.subtitle === "string") {
+      suggestion.subtitle = record.subtitle;
+    }
+    if (typeof record.img === "string") {
+      suggestion.img = record.img;
+    }
+    suggestions.push(suggestion);
+  }
+  return suggestions;
+}
+
+/** The stock /autocompleter shape (the fallback): [prefix, [suggestions],
+    [], [], relevances] or the bare suggestions array. */
+function parseClassicSuggestions(payload: unknown): Suggestion[] {
+  if (!Array.isArray(payload)) {
+    return [];
+  }
+  const items = Array.isArray(payload[1]) ? (payload[1] as unknown[]) : payload;
+  return items.filter((item): item is string => typeof item === "string").map((text) => ({ text }));
 }
 
 /** The accent-filled circular submit (36px, the search glyph; the AI
@@ -59,19 +108,21 @@ export function SubmitCircle({
   );
 }
 
-async function fetchSuggestions(q: string, signal: AbortSignal): Promise<string[]> {
-  // silent failure by design: suggestions are best-effort
+async function fetchSuggestions(q: string, signal: AbortSignal): Promise<Suggestion[]> {
+  // silent failure by design: suggestions are best-effort.  The theme's
+  // own endpoint answers rich rows (entity title/subtitle + proxied
+  // thumbnail); a server without it (old python, a partial deploy) falls
+  // back to the stock autocompleter so the box never goes silent.
+  const query = encodeURIComponent(q);
   try {
-    // absolute path: the box also renders on nested routes (info pages),
+    // absolute paths: the box also renders on nested routes (info pages),
     // where a relative URL would resolve against the current directory
-    const payload = await fetchJson<unknown>(`/autocompleter?q=${encodeURIComponent(q)}`, { signal });
-    // server answers with [prefix, [suggestions], [], [], relevances] or a plain array
-    if (Array.isArray(payload) && Array.isArray(payload[1])) {
-      return (payload[1] as unknown[]).filter((item): item is string => typeof item === "string");
-    }
-    if (Array.isArray(payload)) {
-      return payload.filter((item): item is string => typeof item === "string");
-    }
+    return parseSuggestions(await fetchJson<unknown>(`/zjsearch/suggest?q=${query}`, { signal }));
+  } catch {
+    /* aborted or failed - try the classic endpoint */
+  }
+  try {
+    return parseClassicSuggestions(await fetchJson<unknown>(`/autocompleter?q=${query}`, { signal }));
   } catch {
     /* aborted or failed - keep previous suggestions */
   }
@@ -178,7 +229,7 @@ export function SearchBox({
     const timer = window.setTimeout(() => {
       void fetchSuggestions(trimmed, controller.signal)
         .then((items) => {
-          setSuggestions(items.map((text) => ({ text })));
+          setSuggestions(items);
           setActive(-1);
         })
         .catch(() => {
@@ -506,9 +557,29 @@ export function SearchBox({
                 role="option"
                 type="button"
               >
-                <Search className="size-3.5 shrink-0 text-ink-3" />
-                <span className="truncate" dir="auto">
-                  {suggestion.text}
+                {suggestion.img ? (
+                  <img
+                    alt=""
+                    className="size-9 shrink-0 rounded-lg object-cover"
+                    onError={(event) => {
+                      // a dead thumbnail never leaves a broken-image glyph
+                      event.currentTarget.style.visibility = "hidden";
+                    }}
+                    referrerPolicy="no-referrer"
+                    src={suggestion.img}
+                  />
+                ) : (
+                  <Search className="size-3.5 shrink-0 text-ink-3" />
+                )}
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate" dir="auto">
+                    {suggestion.title ?? suggestion.text}
+                  </span>
+                  {suggestion.subtitle ? (
+                    <span className="truncate text-xs text-ink-3" dir="auto">
+                      {suggestion.subtitle}
+                    </span>
+                  ) : null}
                 </span>
               </button>
             </li>

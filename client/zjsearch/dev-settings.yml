@@ -284,6 +284,13 @@ engines:
 # pre-rename dotted-less names (openai_chat_completions / openai_responses)
 # still work as aliases.
 zjsearch:
+  suggestions:
+    # the autocomplete providers, in merge order: Google answers rich
+    # entity rows (title/kind/thumbnail), every other name is a stock
+    # searx autocomplete backend (duckduckgo, bing, brave, ...)
+    providers: [google, brave, bing, baidu, wikipedia, toutiao, sina, bilibili]
+    top: 10
+    # timeout: 1.2   # the fan-out budget in seconds
   llm:
     enabled: true
 
