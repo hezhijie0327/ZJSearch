@@ -19,8 +19,10 @@ interface CategoryTabsProps {
       query submits (Enter / search box) use the up-to-date selection */
   onSelectionChange?: (categories: string[]) => void;
   onSearch: (categories: string[]) => void;
-  /** hero padding variant: ps-2 inset instead of the -ms-4 trigger
-      alignment (both variants wrap on phones, scroll one row on sm+) */
+  /** hero padding variant: ps-2 inset (the ask card's breathing room);
+      the default row starts flush with its container — the triggers' own
+      px-4 puts their ink on the results column's CONTENT line (the result
+      rows' / answer cards' p-4), the Google alignment */
   wrap?: boolean;
 }
 
@@ -102,7 +104,7 @@ export function CategoryTabs({ globals, selected, onSelectionChange, onSearch, w
   return (
     <div className="flex items-center py-1">
       <div
-        className={`min-w-0 flex flex-wrap items-center gap-x-1 gap-y-0.5 ${wrap ? "ps-2" : "-ms-4"} sm:flex-nowrap sm:gap-y-0 sm:overflow-x-auto sm:pb-0.5 ${SCROLLBAR_NONE_SM} sm:[&>*]:shrink-0`}
+        className={`min-w-0 flex flex-wrap items-center gap-x-1 gap-y-0.5 ${wrap ? "ps-2" : ""} sm:flex-nowrap sm:gap-y-0 sm:overflow-x-auto sm:pb-0.5 ${SCROLLBAR_NONE_SM} sm:[&>*]:shrink-0`}
         ref={scrollerRef}
       >
         {visibleTabs.map((category) => {
@@ -188,9 +190,10 @@ export function SearchFilters({
 
   return (
     // single line at every width - narrow viewports scroll the row, exactly
-    // like the category tab row above it; -ms-4 cancels the triggers' ps-4 so
-    // their icons stay aligned with the tab icons and the meta line below
-    <div className={`-ms-4 flex items-center gap-1 overflow-x-auto ${SCROLLBAR_NONE} [&>*]:shrink-0`}>
+    // like the category tab row above it.  No negative margin: the triggers'
+    // own ps-4 puts their ink on the results column's content line, the same
+    // line the tab icons and the result rows' p-4 sit on
+    <div className={`flex items-center gap-1 overflow-x-auto ${SCROLLBAR_NONE} [&>*]:shrink-0`}>
       <SelectField
         icon={<Languages className="size-3.5 shrink-0" />}
         label={t("search_language")}

@@ -134,10 +134,18 @@ function PageFallback({
       </>
     );
   } else {
-    // classic: tabs / filters / the text-card stack / the width-only rail
+    // classic: the query pill heads the results column (the header keeps
+    // brand + actions), then tabs / filters / the text-card stack / the
+    // width-only rail
     body = (
       <div className="zjs-boot-body">
         <div className="zjs-boot-main">
+          <div aria-hidden="true" className="zjs-boot-q">
+            <span className="zjs-boot-q-text">{q}</span>
+            <span aria-hidden="true" className="zjs-boot-submit">
+              <Search aria-hidden="true" className="size-4.5" />
+            </span>
+          </div>
           <div aria-hidden="true" className="zjs-boot-tabs">
             <span className="zjs-skeleton zjs-boot-tab is-selected" />
             {Array.from({ length: 6 }, (_, i) => (
@@ -185,12 +193,6 @@ function PageFallback({
         <>
           <div className="zjs-boot-top">
             {brandMark}
-            <div className="zjs-boot-q">
-              <span className="zjs-boot-q-text">{q}</span>
-              <span aria-hidden="true" className="zjs-boot-submit">
-                <Search aria-hidden="true" className="size-4.5" />
-              </span>
-            </div>
             <BootActions />
           </div>
           <div className="zjs-boot-shell">{body}</div>

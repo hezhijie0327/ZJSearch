@@ -81,12 +81,10 @@
     border-bottom: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
   }
 
-  /* the search header row: the family page frame (--frame-measure + px-4)
-     as a DIRECT child of .zjs-boot — never the body shell (the real top
-     bar sits outside the results column, which keeps its 80rem measure).
-     Two shapes share the markup: `classic` (brand + query pill + actions,
-     the folded / centered rules below) and `ai` (the takeover's SLIM
-     STRIP — brand + actions, the pill hidden) */
+  /* the slim strip header both search shapes render: brand + ghost action
+     circles at the family page frame (the real header carries no search box
+     — the classic query pill lives in the results column, the takeover's
+     composer in its own column) */
   .zjs-boot-top {
     display: flex;
     align-items: center;
@@ -132,8 +130,11 @@
     height: 1.75rem;
   }
   /* stand-in for the real compact SearchBox: h-12 (border-box, so the
-     hairline sits inside the 48px like the real pill) ps-5 pe-2 with the
-     flat max-w-2xl column of ResultsPage's header */
+     hairline sits inside the 48px like the real pill) ps-4 pe-2, spanning
+     the results column's full width like the real pill (the answers lane
+     and the result rows' own measure), its text on the column's content
+     line.  The classic shape renders it at the head of the column, the
+     takeover hides it (its composer is part of the run section) */
   .zjs-boot-q {
     flex: 1 1 auto;
     box-sizing: border-box;
@@ -142,8 +143,7 @@
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
-    max-width: 42rem;
-    padding: 0.375rem 0.5rem 0.375rem 1.25rem;
+    padding: 0.375rem 0.5rem 0.375rem 1rem;
     border: 1px solid var(--line);
     border-radius: 9999px;
     background: var(--surface);
@@ -189,12 +189,9 @@
     height: 2.25rem;
     border-radius: 9999px;
   }
-  /* the `ai` shape mirrors the takeover's slim strip: no query pill, and
-     the wordmark at the strip's own tier, capped at 40vw + ellipsized
-     like the real one (a long instance name never pans the page) */
-  .is-ai .zjs-boot-q {
-    display: none;
-  }
+  /* the `ai` shape mirrors the takeover's slim strip: the wordmark at the
+     strip's own tier, capped at 40vw + ellipsized like the real one (a long
+     instance name never pans the page) */
   .is-ai .zjs-boot-brand,
   .is-ai .zjs-boot-brand-bar {
     max-width: 40vw;
@@ -209,73 +206,37 @@
       font-size: 1.25rem;
     }
   }
-  /* the CLASSIC app bar below sm FOLDS INTO TWO rows — brand + actions on
-     top, the query pill full-width under them — the mirror of the real
-     header (ResultsPage): one row cannot give the pill a readable width
-     next to both below ~560px.  The brand shows at EVERY width in this
-     shape, at the TopNav's mobile tier (text-xl).  sm restores the single
-     3.5rem row in DOM order (brand, pill, actions) */
-  .is-classic .zjs-boot-top {
-    flex-wrap: wrap;
-    gap: 0.25rem 0.5rem;
-    height: auto;
-    min-height: 3.5rem;
-    padding: 0.375rem 1rem;
-  }
+  /* the CLASSIC strip keeps the TopNav's wordmark tier (text-xl sm:text-2xl
+     — the real ResultsPage header) in the same single 3.5rem row as the
+     takeover: brand + actions, no query pill (the pill heads the results
+     column instead).  A long instance name ellipsizes instead of pushing
+     the actions off the line (12.5rem = the actions cluster + the gap at
+     its widest). */
   .is-classic .zjs-boot-brand {
     font-size: 1.25rem;
-  }
-  /* a long instance name ellipsizes instead of pushing the actions off
-     the line (12.5rem = the actions cluster + the gap at its widest) */
-  .is-classic .zjs-boot-brand,
-  .is-classic .zjs-boot-brand-bar {
     max-width: calc(100% - 12.5rem);
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .is-classic .zjs-boot-q {
-    order: 3;
-    flex-basis: 100%;
-    max-width: none;
-  }
-  .is-classic .zjs-boot-actions {
-    order: 2;
-  }
   @media (min-width: 40rem) {
-    .is-classic .zjs-boot-top {
-      flex-wrap: nowrap;
-      gap: 1rem;
-      height: 3.5rem;
-      padding: 0 1rem;
-    }
     .is-classic .zjs-boot-brand {
       font-size: 1.5rem;
       line-height: 2rem;
-    }
-    .is-classic .zjs-boot-brand,
-    .is-classic .zjs-boot-brand-bar {
       max-width: none;
     }
-    .is-classic .zjs-boot-q {
-      order: 0;
-      flex-basis: auto;
-      max-width: 42rem;
-    }
-    .is-classic .zjs-boot-actions {
-      order: 0;
-    }
   }
-  /* from xl the frame outgrows the 80rem results column: the pill no
-     longer hugs the brand at the frame's left edge — it CENTERS between
-     the brand and the actions (its auto margins split the leftover the
-     actions' own auto margin used to take) */
-  @media (min-width: 80rem) {
-    .is-classic .zjs-boot-q {
-      margin-inline: auto;
-    }
-    .is-classic .zjs-boot-actions {
-      margin-inline-start: 0;
-    }
+  /* the classic query-pill ghost heads the results column at the column's
+     full width (the real pill matches the answer card's measure); 8px to the
+     tab row matches the real wrapper's mt-2 */
+  .is-classic .zjs-boot-main > .zjs-boot-q {
+    margin-bottom: 0.5rem;
+  }
+  /* the classic shell mirrors the results main's own frame: px-4 at every
+     width, the column's pt-4 in the body's margin-top — so the pill and the
+     tabs land at the same x/y the React page renders (the shell's default
+     sm padding belongs to the standalone pages' frames) */
+  .is-classic .zjs-boot-shell {
+    padding: 0 1rem 2rem;
   }
   .zjs-boot-body {
     display: flex;
@@ -287,14 +248,16 @@
     min-width: 0;
   }
   /* ghost category tabs (text + amber underline; first one selected) and
-     filter row (h-9 rounded-xl dropdown triggers) of the real page */
+     filter row (h-9 rounded-xl dropdown triggers) of the real page — their
+     ink starts on the column's content line (ps-4, the real triggers' own
+     padding) */
   .zjs-boot-tabs {
     display: flex;
     align-items: center;
     gap: 0.25rem;
     overflow: hidden;
     padding-block: 0.25rem;
-    margin-inline-start: -1rem;
+    margin-inline-start: 1rem;
   }
   .zjs-boot-tab {
     flex: none;
@@ -311,7 +274,7 @@
     align-items: center;
     gap: 0.25rem;
     margin-top: 0.25rem;
-    margin-inline-start: -1rem;
+    margin-inline-start: 1rem;
     overflow: hidden;
   }
   .zjs-boot-filter {
@@ -330,6 +293,7 @@
     align-items: center;
     gap: 0.5rem;
     margin-top: 0.5rem;
+    margin-inline-start: 1rem;
   }
   .zjs-boot-meta-item {
     display: block;
@@ -345,6 +309,7 @@
     align-items: center;
     gap: 0.5rem;
     margin-top: 0.75rem;
+    margin-inline-start: 1rem;
     overflow: hidden;
   }
   .zjs-boot-sugg-chip {

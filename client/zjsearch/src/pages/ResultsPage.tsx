@@ -246,8 +246,8 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     search(buildParams({ categories, pageno: 1 }));
   };
 
-  // the app-bar pill's submit: classic rides the ordinary query submit
-  // (the bang/category handling included); the AI hop (the recessed
+  // the results-column pill's submit: classic rides the ordinary query
+  // submit (the bang/category handling included); the AI hop (the recessed
   // switch flipped) leaves the results frame for the takeover at the
   // pill's depth
   const submitAsk = (q: string) => {
@@ -849,70 +849,39 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
 
   return (
     <Shell globals={globals} hideTopNav>
-      {/* Google-shaped app bar for the classic mode: brand + the query pill
-          (the ask-card's focus language, the hero's [classic|AI] switch at the
-          trailing circle, Enter submits) + actions.  Below sm the classic bar
-          FOLDS INTO TWO rows -- brand + actions on top, the pill full-width
-          under them (one row cannot give the pill a readable width next to
-          both below ~560px) -- and SCROLLS AWAY with the page (the
-          Google-mobile shape: a 100px sticky bar eats a phone's results);
-          from sm up it is one sticky row.  The bar rides the family page
-          frame while the results column keeps its 80rem measure
-          (.zjs-results-header-row / -main); from xl up, where the frame
-          outgrows that column, the pill CENTERS between the brand and the
-          actions instead of hugging the frame's left edge.  The AI takeover
-          keeps the slim strip -- sticky at every width; the takeover's
-          composer lives in the column. */}
+      {/* One slim strip for both modes: brand + actions, riding the family
+          page frame (.zjs-results-header-row) while the results column keeps
+          its 80rem measure (.zjs-results-main).  The classic query pill lives
+          in the results column now, at the top of the results it drives
+          (above the category tabs); the takeover's composer lives in its
+          column too, so the header carries no search box in either mode.
+          Sticky from sm up; below sm it scrolls away with the page (the
+          Google-mobile shape -- a sticky strip eats a phone's results). */}
       <header
-        className={`zjs-appbar z-50 border-b border-line/80 bg-bg/80 backdrop-blur-md ${aiMode ? "sticky top-0 h-14" : "min-h-14 sm:sticky sm:top-0 sm:h-14"}`}
+        className={`zjs-appbar z-50 border-b border-line/80 bg-bg/80 backdrop-blur-md ${aiMode ? "sticky top-0 h-14" : "h-14 sm:sticky sm:top-0"}`}
       >
         <h1 className="sr-only">{data.q}</h1>
-        {!aiMode ? (
-          <div className="zjs-results-header-row mx-auto flex min-h-14 w-full flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5 sm:h-full sm:flex-nowrap sm:gap-4 sm:py-0">
-            <div className="max-w-[calc(100%-12.5rem)] shrink-0 sm:max-w-none">
-              <Link
-                ariaLabel={globals.instance_name}
-                className="block shrink-0 truncate select-none"
-                href="/"
-                title={globals.instance_name}
-              >
-                <Wordmark className="text-xl sm:text-2xl">{globals.instance_name}</Wordmark>
-              </Link>
-            </div>
-            <div className="order-3 min-w-0 flex-1 basis-full max-w-2xl sm:order-none sm:basis-0 xl:mx-auto">
-              {/* the Google-shaped pill: query, then X + the hero's
-                  [classic|AI] switch at the trailing edge — Enter submits
-                  (the pill has no dedicated submit control) */}
-              <SearchBox
-                initialQuery={data.q}
-                onSubmitQuery={submitAsk}
-                trailing={aiSearchCap ? <AiModeSwitch ai={askAi} inset={true} onChange={setAskAi} /> : undefined}
-              />
-            </div>
-            <div className="order-2 ms-auto sm:order-none xl:ms-0">
-              <HeaderActions globals={globals} />
-            </div>
+        <div className="zjs-results-header-row mx-auto flex h-full w-full min-w-0 items-center gap-3 px-4">
+          {/* the wordmark stays visible at EVERY width -- no other brand
+              surface exists on either page; the takeover caps it at 40vw,
+              the classic page lets the flexible row truncate it so a long
+              instance name never pushes the actions off the line */}
+          <div className={`min-w-0 ${aiMode ? "max-w-[40vw] overflow-hidden" : ""}`}>
+            <Link
+              ariaLabel={globals.instance_name}
+              className="block select-none truncate"
+              href="/"
+              title={globals.instance_name}
+            >
+              <Wordmark className={aiMode ? "truncate text-lg sm:text-xl" : "text-xl sm:text-2xl"}>
+                {globals.instance_name}
+              </Wordmark>
+            </Link>
           </div>
-        ) : (
-          <div className="zjs-results-header-row mx-auto flex h-full w-full min-w-0 items-center gap-3 px-4">
-            {/* the wordmark stays visible at EVERY width -- the takeover
-                page has no other brand surface; overflow-hidden + a short
-                max-width keeps a long instance name from panning */}
-            <div className="min-w-0 max-w-[40vw] overflow-hidden">
-              <Link
-                ariaLabel={globals.instance_name}
-                className="block shrink-0 select-none truncate"
-                href="/"
-                title={globals.instance_name}
-              >
-                <Wordmark className="truncate text-lg sm:text-xl">{globals.instance_name}</Wordmark>
-              </Link>
-            </div>
-            <div className="ms-auto flex items-center gap-3">
-              <HeaderActions globals={globals} />
-            </div>
+          <div className="ms-auto flex items-center gap-3">
+            <HeaderActions globals={globals} />
           </div>
-        )}
+        </div>
       </header>
 
       <main className="zjs-results-main mx-auto w-full flex-1 px-4">
@@ -934,17 +903,33 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
             }`}
             ref={listRef}
           >
-            {/* Kagi layout: the tabs and filters live in the results column so
-                the infobox sidebar rises to the top of the page.  The AI
-                takeover hides both — the agent picks its own categories. */}
+            {/* the results-column search: the query pill heads the results it
+                drives and spans the column's full width — the same width the
+                answers lane (direct answers + the AI overview) and the result
+                rows render at, so every box in the column shares the left AND
+                right edge.  The ask-card's focus language, X + the hero's
+                [classic|AI] switch at the trailing edge, Enter submits.  The
+                autocomplete list is off on this page -- the dropdown would
+                cover the category tabs and the first results. */}
             {!aiMode ? (
               <>
-                <CategoryTabs
-                  globals={globals}
-                  onSearch={onSearchCategories}
-                  onSelectionChange={setSelectedCategories}
-                  selected={selectedCategories}
+                <SearchBox
+                  disableAutocomplete
+                  initialQuery={data.q}
+                  onSubmitQuery={submitAsk}
+                  trailing={aiSearchCap ? <AiModeSwitch ai={askAi} inset={true} onChange={setAskAi} /> : undefined}
                 />
+                {/* Kagi layout: the tabs and filters live in the results column
+                    so the infobox sidebar rises to the top of the page.  The AI
+                    takeover hides both — the agent picks its own categories. */}
+                <div className="mt-2">
+                  <CategoryTabs
+                    globals={globals}
+                    onSearch={onSearchCategories}
+                    onSelectionChange={setSelectedCategories}
+                    selected={selectedCategories}
+                  />
+                </div>
                 <div className="mt-1">
                   <SearchFilters globals={globals} onChange={onFilters} values={filterValues} />
                 </div>
@@ -1105,7 +1090,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                       />
                     </div>
                   ) : null}
-                  <div className="mt-2">
+                  <div className="mt-2 ps-4">
                     <DebugPanels
                       actions={
                         globals.ai_overview && allResults.length > 0 ? (
@@ -1138,7 +1123,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                       searchUrl={shareableSearchUrl(data)}
                     />
                   </div>
-                  <div className="mt-3.5">
+                  <div className="mt-3.5 ps-4">
                     <SuggestionsBox data={data} onSearch={submitQuery} />
                   </div>
                 </>
@@ -1166,7 +1151,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
             null : (
               <>
                 <Corrections data={data} onSearch={submitQuery} />
-                <div className={`mt-3 space-y-3 ${overview.open ? "pt-3" : ""}`}>
+                <div className={`zjs-answer-lane mt-3 space-y-3 ${overview.open ? "pt-3" : ""}`}>
                   {overview.open ? (
                     <OverviewCard
                       host={{ navigate, search }}

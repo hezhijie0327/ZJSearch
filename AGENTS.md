@@ -891,19 +891,22 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   `src/styles/boot.css`) is a **geometry mirror of the real results page**, not an
   invented loading screen — it only covers the JS-boot window (server flush →
   module executes) and must share every layout decision with `ResultsPage`:
-  the classic app bar rides the family page frame (`--frame-measure`, the
+  the slim header strip rides the family page frame (`--frame-measure`, the
   package tokens — `.zjs-boot-top` mirrors `.zjs-results-header-row`) while
-  the results shell keeps its 80rem measure, below `sm` it FOLDS INTO TWO
-  rows — brand at `text-xl` + ghost HeaderActions circles on top, the
-  query pill full-width under them (`.is-classic .zjs-boot-top`; `sm`
-  restores the single 3.5rem row) — and from `xl` the pill CENTERS between
-  the brand and the actions (the frame has outgrown the results column
-  there); the `ai` shape mirrors the takeover's slim strip (brand +
-  actions, the pill hidden, wordmark at `text-lg sm:text-xl`); the ghost
-  action circles sit at the real cluster's gaps and the ghost TopNav is
-  57px tall like the real header — container `px-4 sm:px-6`, query pill
-  with `shadow-card` and max-widths 42/48/56rem (base/xl/2xl), ghost
-  category-tab (first tab amber-underlined) + filter rows, card bars in the
+  the results shell keeps its 80rem measure; BOTH search shapes render it
+  as one 3.5rem row (brand at `text-xl sm:text-2xl` for `classic`,
+  `text-lg sm:text-xl` for `ai`, + ghost HeaderActions circles).  The
+  classic query pill (`shadow-card`, the column's full width — the
+  answers lane's and the result rows' own measure) heads the results
+  column
+  above the tab row — `.is-classic .zjs-boot-q`, with the real pill's own
+  `mt-2` gap — and `.is-classic .zjs-boot-shell` uses the results main's
+  `px-4` + the column's `pt-4` so the ghost pill/tabs land on the real
+  coordinates; the ghost category-tab (first tab amber-underlined) +
+  filter + meta + suggestion rows carry the real ink's one-rem content-line
+  inset (`margin-inline-start: 1rem`), and the ghost action circles sit at
+  the real cluster's gaps; the ghost TopNav is 57px tall like the real
+  header; card bars in the
   exact `ResultSkeleton` rhythm (url / mt-1 title / mt-1.5 snippet ×2 / mt-2
   engines pill), right rail reserved width-only (20rem at lg, 24rem at xl).
   The skeleton is SHAPE-KEYED — `boot_shape` (set by each template before
@@ -1194,7 +1197,10 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   (arrows/Escape/committing Enter) are captured BEFORE Lexical sees them;
   the editor's OnChange echo of the programmatic import must not clear
   the suggestion selection — the host's `onChange` gates on
-  `value === query`.
+  `value === query`.  The dropdown itself is surface-gated: the homepage
+  hero keeps it, the AI hero disables it (`disableAutocomplete` — an ask
+  is not a keyword query) and so does the results page's pill (the
+  dropdown would cover the category tabs and the first results).
 - THE ASK CARDS ARE `features/ai/engine/AskCard.tsx` (the homepage hero
   — the landing ask; the results page answers with the app bar's query
   pill, the Google shape):
@@ -1209,26 +1215,33 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   readable).  Enter submits, Shift+Enter is a NEWLINE on the AI surface
   while idle and the PREEMPT-steer lane while a run streams (plain Enter
   = boundary steer), and `isComposing` always short-circuits Enter.  The
-  results app bar is Google-SHAPED for the classic mode: brand + the
-  query pill (the ask-card's focus language — accent border + soft ring
-  — and the [classic|AI] `AiModeSwitch` recessed INTO the pill's leading
-  edge via SearchBox's `leading` slot) + actions; below `sm` the classic
-  bar FOLDS INTO TWO rows — brand + actions on top, the pill full-width
-  under them (one row cannot give the pill a readable width next to both
-  below ~560px: the input area measured 0px at 320 and 16px at 480) — and
-  from `sm` up it is one STICKY row (below `sm` the folded bar scrolls away
-  with the page — the Google-mobile shape, a 100px sticky bar eats a
-  phone's results; the AI strip stays sticky at every width); the bar
-  rides the family page frame (`.zjs-results-header-row` →
+  results header is ONE slim strip for both modes: brand + actions,
+  riding the family page frame (`.zjs-results-header-row` →
   `--frame-measure`, the package tokens) while the results column keeps
   its 80rem measure (`.zjs-results-main`) — a wider text line is not more
-  information — and from `xl`, where the frame outgrows that column, the
-  pill CENTERS between the brand and the actions (`xl:mx-auto` on the
-  pill, `xl:ms-0` on the actions) instead of hugging the frame's left
-  edge.  Flipping the recessed
+  information.  The classic query pill heads the RESULTS COLUMN (above
+  the category tabs, the column's full width — the answers lane and the
+  result rows' own measure, so every box shares the left AND right edge)
+  and scrolls away with them; the ask-card's focus language (accent border +
+  soft ring) and the [classic|AI] `AiModeSwitch` recessed at the pill's
+  trailing edge via SearchBox's `trailing` slot stay — Enter submits.
+  THE RESULTS COLUMN HAS ONE CONTENT LINE (the Google alignment): the
+  result rows' `p-4` sets it — the pill's text (`ps-4`), the category tab
+  triggers, the filter triggers, the meta row (DebugPanels, `ps-4`) and
+  the related-searches row (SuggestionsBox, `ps-4`) all put their ink on
+  that line, and the answer cards' accent frame hugs its inner surface
+  panel (`.zjs-answer-lane`'s `padding-inline: 0` override in
+  behaviors.css) so the answer text lands on it too instead of one
+  padding deeper.  Boxes keep the column edge; only the ink shares the
+  line — a new row/panel in the column must carry the same 1rem inset.
+  The results-page pill opts OUT of autocomplete (`disableAutocomplete`:
+  the dropdown would cover the category tabs and the first results); the
+  homepage hero keeps it.  From `sm` up the strip is sticky; below `sm`
+  it scrolls away with the page (a sticky strip eats a phone's results;
+  the AI strip stays sticky at every width).  Flipping the recessed
   switch and submitting hops the page into the takeover at the balanced
-  depth (the pill stays the single-line shape).  The AI takeover keeps
-  the slim strip (brand + actions) — its composer lives in the column.
+  depth (the pill stays the single-line shape).  The takeover's composer
+  lives in its run column, not the strip.
   The run TITLE answers the same
   long-prompt problem on the display side: `AiSearchRunSection` clamps
   it through ClampReveal at `RUN_TITLE_PREVIEW_PX` (113px = three lines

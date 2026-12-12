@@ -115,9 +115,9 @@ export function SearchBox({
       matches the editor's line height instead, so the [classic|AI] flip
       moves only the toolbar, not the whole card. */
   compact?: boolean;
-  /** a host control replacing the pill's submit circle (the results app
-      bar puts its [classic|AI] mode button here — Enter submits).  The
-      default is the accent search circle. */
+  /** a host control replacing the pill's submit circle (the results pill
+      puts its [classic|AI] mode button here — Enter submits).  The default
+      is the accent search circle. */
   trailing?: ReactNode;
 }) {
   const t = useT();
@@ -335,7 +335,7 @@ export function SearchBox({
               // right padding narrows to 4px so its arc shares the
               // capsule's center (the inset well is 40px: 4px margins all
               // around) — the edges ALIGN.
-              `flex h-12 w-full items-center gap-1 rounded-full border border-line bg-surface ps-5 ${
+              `flex h-12 w-full items-center gap-1 rounded-full border border-line bg-surface ps-4 ${
                 trailing ? "pe-1" : "pe-2"
               } shadow-card transition-all focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30`
         }
