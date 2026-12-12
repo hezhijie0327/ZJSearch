@@ -18,22 +18,14 @@
     height: auto !important;
   }
 
-  /* ── chrome: gone on paper ──────────────────────────────────────── */
-  .zjs-print-hide,
-  .app-bar,
+  /* ── chrome: gone on paper (the package print tokens own the shared
+     chrome hooks: .zjs-print-hide/.app-bar/footer/aside, and the
+     .fixed/.sticky flow reset) ─────────────────────────────────────── */
   /* header action circles, drawers, floating pills, export chips,
      back-to-top, follow-up composer, autocomplete, toasts */
   [data-dialog-close],
-  .zjs-boot,
-  aside[data-zjs-rail] {
+  .zjs-boot {
     display: none !important;
-  }
-
-  /* position-fixed furniture (sticky follow-up pill, BackToTop, the
-     progress bar) either vanishes or breaks the page flow */
-  .fixed,
-  .sticky {
-    position: static !important;
   }
 
   /* ── content: fully revealed ────────────────────────────────────── */
@@ -51,13 +43,6 @@
      record); the inline 0fr loses to !important */
   [style*="grid-template-rows"] {
     grid-template-rows: 1fr !important;
-  }
-
-  /* entrance animations must not start from opacity 0 on paper */
-  .animate-fade-up,
-  .animate-fade-in {
-    animation: none !important;
-    opacity: 1 !important;
   }
 
   /* reading measures widen to the paper (the lg:max-w-3xl columns) */
@@ -85,12 +70,6 @@
   .rounded-xl,
   .rounded-2xl {
     break-inside: avoid;
-  }
-
-  h1,
-  h2,
-  h3 {
-    break-after: avoid;
   }
 }
 
@@ -189,11 +168,6 @@
   overflow-x: hidden;
   white-space: pre-wrap;
   break-inside: avoid;
-}
-
-.zjs-print-sheet h2,
-.zjs-print-sheet h3 {
-  break-after: avoid;
 }
 
 .zjs-print-sheet table,
