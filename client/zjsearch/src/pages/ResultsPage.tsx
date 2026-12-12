@@ -848,10 +848,10 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
           Sticky from sm up; below sm it scrolls away with the page (the
           Google-mobile shape -- a sticky strip eats a phone's results). */}
       <header
-        className={`zjs-appbar z-50 border-b border-line/80 bg-bg/80 backdrop-blur-md ${aiMode ? "sticky top-0 h-14" : "h-14 sm:sticky sm:top-0"}`}
+        className={`app-bar z-50 border-b border-line/80 bg-bg/80 backdrop-blur-md ${aiMode ? "sticky top-0" : "sm:sticky sm:top-0"}`}
       >
         <h1 className="sr-only">{data.q}</h1>
-        <div className="zjs-results-header-row mx-auto flex h-full w-full min-w-0 items-center gap-3 px-4">
+        <div className="zjs-results-header-row mx-auto flex h-14 w-full min-w-0 items-center gap-3 px-4">
           {/* the wordmark stays visible at EVERY width -- no other brand
               surface exists on either page; the takeover caps it at 40vw,
               the classic page lets the flexible row truncate it so a long

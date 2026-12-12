@@ -25,11 +25,10 @@ export interface HotkeyTarget {
 
 /** Focus the page's search box (hotkey `i` / `/` on every page that has one). */
 export function focusSearchInput(): void {
-  // the hero ask pane is a textarea (grows with pasted briefs); the
-  // header/result boxes stay single-line inputs
-  (
-    document.querySelector('input[name="q"], textarea[name="q"]') as HTMLInputElement | HTMLTextAreaElement | null
-  )?.focus();
+  // every family search box is the TipTap engine now: the marked wrapper
+  // holds the contenteditable; a marked host without one focuses the wrapper
+  const root = document.querySelector<HTMLElement>("[data-zjs-search-input]");
+  (root?.querySelector<HTMLElement>('[contenteditable="true"]') ?? root)?.focus();
 }
 
 const TEXT_ENTRY = new Set(["INPUT", "TEXTAREA", "SELECT"]);

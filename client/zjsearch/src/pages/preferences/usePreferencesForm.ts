@@ -135,9 +135,7 @@ export function usePreferencesForm(data: PreferencesPageData) {
       fd.set("autocomplete", autocomplete);
       fd.set("favicon_resolver", faviconResolver);
       fd.set("safesearch", safesearch);
-      fd.set("locale", locale);
       fd.set("theme", theme);
-      fd.set("simple_style", themeStyle);
       fd.set("hotkeys", hotkeys);
       fd.set("url_formatting", urlFormatting);
       fd.set("method", method);

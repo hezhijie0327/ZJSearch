@@ -471,7 +471,7 @@ export function SearchBox({
     // panel then anchors to the wrapping card (the nearest positioned
     // ancestor) and hangs off the card's bottom edge at the card's full
     // width, instead of floating inset over the card's action row
-    <div className={variant === "bare" ? "w-full" : "relative w-full"} ref={boxRef}>
+    <div className={variant === "bare" ? "w-full" : "relative w-full"} data-zjs-search-input="" ref={boxRef}>
       <form
         className={
           variant === "bare"

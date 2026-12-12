@@ -244,10 +244,12 @@ function SiteShortcuts() {
           key: "/",
           label: t("shortcuts_search"),
           onFire: () => {
-            document.querySelector<HTMLElement>("[data-zjs-search-input]")?.focus();
+            const root = document.querySelector<HTMLElement>("[data-zjs-search-input]");
+            (root?.querySelector<HTMLElement>('[contenteditable="true"]') ?? root)?.focus();
           },
         },
       ]}
+      helpKey={null}
     />
   );
 }
