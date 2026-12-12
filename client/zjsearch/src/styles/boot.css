@@ -744,16 +744,17 @@
      shell owns the drop the real page renders — 20vh/30vh anchored on
      tall screens, clamped to the viewport so a short window keeps the
      whole card in view instead of clipping it past the fold */
+  /* the hero ghost is CENTERED in the space above the footer, exactly like
+     the loaded page's centered hero column: the 5rem bottom reservation is
+     the real footer's height tier (the bar + its safe-area padding) */
   .zjs-boot-hero {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: clamp(1rem, 20vh, calc(100dvh - 28rem));
-  }
-  @media (min-width: 40rem) {
-    .zjs-boot-hero {
-      padding-top: clamp(1rem, 30vh, calc(100dvh - 28rem));
-    }
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: calc(100dvh - 3.5rem - 1px);
+    padding-bottom: 5rem;
   }
   .zjs-boot-hero-greet {
     display: flex;

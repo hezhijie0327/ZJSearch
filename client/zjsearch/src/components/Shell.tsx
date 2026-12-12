@@ -161,13 +161,15 @@ export function Shell({
       <div className="flex h-dvh flex-col overflow-hidden">
         {loading ? <ProgressBar /> : null}
         <TopNav globals={globals} />
-        {/* app-shell scroll area: hidden scrollbar, contained overscroll; the
-            footer rides inside so it scrolls away with overflowing content */}
+        {/* app-shell scroll area: hidden scrollbar, contained overscroll.
+            The hero column is CENTERED in the space above the footer, and
+            the footer sticks to the viewport's bottom edge (it only
+            scrolls away when the content itself overflows). */}
         <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain ${SCROLLBAR_NONE}`}>
-          <div className="flex flex-1 flex-col justify-start pt-[clamp(1rem,20vh,calc(100dvh_-_28rem))] sm:pt-[clamp(1rem,30vh,calc(100dvh_-_28rem))]">
-            {children}
+          <div className="flex flex-1 flex-col justify-center">{children}</div>
+          <div className="sticky bottom-0 z-10">
+            <Footer />
           </div>
-          <Footer />
         </div>
       </div>
     );
