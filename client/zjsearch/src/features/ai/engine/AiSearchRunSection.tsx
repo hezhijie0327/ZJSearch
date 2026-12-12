@@ -24,6 +24,7 @@ import {
   PhaseStrip,
   TaskCard,
   ThinkScroll,
+  useCopyToast,
 } from "@hezhijie0327/zjdesign/ai";
 import { animateScroll, scrollIntoViewAnimated, useExitPresence, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { holdBackTail, inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
@@ -81,7 +82,6 @@ import {
   StructureIdentityCard,
 } from "@/features/ai/engine/structureCards.tsx";
 import type { AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
-import { useCopyToast } from "@/lib/clipboard.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 
 const RUN_TITLE_PREVIEW_PX = 113;
