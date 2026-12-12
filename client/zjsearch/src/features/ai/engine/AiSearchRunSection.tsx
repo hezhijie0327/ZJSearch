@@ -6,9 +6,14 @@ import {
   AiRunFooter,
   AiSearchSources,
   AiSearchSourcesSkeleton,
+  applyLocalCiteNumbers,
   BrowserMirrorSection,
   buildAnswerMarkdown,
+  buildCitationMap,
   buildReportMarkdown,
+  citedSourceNumbers,
+  citedSourceRows,
+  citeToLinks,
   DecisionsCard,
   DeckView,
   DocumentView,
@@ -76,13 +81,6 @@ import {
   StructureIdentityCard,
 } from "@/features/ai/engine/structureCards.tsx";
 import type { AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
-import {
-  applyLocalCiteNumbers,
-  buildCitationMap,
-  citedSourceNumbers,
-  citedSourceRows,
-  citeToLinks,
-} from "@/lib/citations.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 
@@ -935,7 +933,7 @@ function AiSearchRunSectionImpl({
             narrow screens (the run hides the slot entirely when it can
             never get content: a settled no-source run) */}
         {run.sources.length > 0 || streaming ? (
-          <aside className="mt-5 w-full lg:sticky lg:top-14 lg:mt-0 lg:flex lg:h-[calc(100vh-3.5rem)] lg:w-80 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-10 lg:pe-0.5 xl:w-96">
+          <aside className="mt-5 w-full lg:sticky lg:top-[calc(3.5rem+env(safe-area-inset-top))] lg:mt-0 lg:flex lg:h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] lg:w-80 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-10 lg:pe-0.5 xl:w-96">
             {/* FIXED-HEIGHT SCROLLER, not a max-h: flex children never
                 shrink below their content, so a capped aside only clips
                 its paint -- the bottom sat unreachable under the floating

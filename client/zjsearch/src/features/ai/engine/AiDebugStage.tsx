@@ -144,7 +144,7 @@ export function AiDebugStage() {
     // ends at the scroller's bottom, so it never rides up.  The aside
     // override re-fits the rail to the scroller's own viewport.
     <div className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6 lg:h-full lg:min-h-0 lg:[&_aside]:lg:top-0 lg:[&_aside]:lg:h-[calc(100vh-24rem)]">
-      <div className="sticky top-14 z-10 -mx-4 mb-5 border-b border-line bg-bg/90 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:sticky lg:top-0 lg:shrink-0">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 mb-5 border-b border-line bg-bg/90 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:sticky lg:top-0 lg:shrink-0">
         {/* ONE compact row: the brand, the scenario picker (a dropdown -- the
             old 14-pill wall wrapped six lines), and the event transport */}
         <div className="flex flex-wrap items-center gap-2">
@@ -222,7 +222,7 @@ export function AiDebugStage() {
             </button>
             <input
               aria-label={t("ai_debug_timeline")}
-              className="zjs-range min-w-0 flex-1"
+              className="zj-range min-w-0 flex-1"
               max={total}
               min={0}
               onChange={(event) => {
@@ -351,7 +351,7 @@ export function AiOverviewDebugStage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
-      <div className="sticky top-14 z-10 -mx-4 mb-5 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 mb-5 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
             <FlaskConical aria-hidden="true" className="size-4 text-accent" />
@@ -430,7 +430,7 @@ export function AiOverviewDebugStage() {
           </button>
           <input
             aria-label={t("ai_debug_timeline")}
-            className="zjs-range min-w-0 flex-1"
+            className="zj-range min-w-0 flex-1"
             max={total}
             min={0}
             onChange={(event) => {

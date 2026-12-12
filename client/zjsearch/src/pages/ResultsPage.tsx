@@ -5,6 +5,7 @@ import {
   type AiSourceMeta,
   aiSourceMeta,
   buildAiContext,
+  citedSourceNumbers,
   collectAiImages,
   OverviewCard,
   OverviewTrigger,
@@ -31,6 +32,7 @@ import {
   ResultsView,
   Sidebar,
   SuggestionsBox,
+  tryEvaluateExpression,
 } from "@hezhijie0327/zjdesign/results";
 import { ALERT_DANGER, cn, ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { ChevronDown, FastForward } from "lucide-react";
@@ -50,8 +52,6 @@ import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, type AiSearchRun, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
-import { tryEvaluateExpression } from "@/lib/calculator.ts";
-import { citedSourceNumbers } from "@/lib/citations.ts";
 import { useCopyToast } from "@/lib/clipboard.ts";
 import { readCookie } from "@/lib/cookies.ts";
 import { focusSearchInput, useHotkeys } from "@/lib/hotkeys.ts";
@@ -963,7 +963,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                     // confinement (lg:w-80 xl:w-96 rail + gap): without it
                     // the composer spans the full column and slides UNDER
                     // the live run's sources rail.
-                    <div className="zjs-print-hide sticky bottom-6 z-10 lg:me-[22rem] xl:me-[26rem]">
+                    <div className="zjs-print-hide sticky bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-10 lg:me-[22rem] xl:me-[26rem]">
                       {jumpLatest ? (
                         <div className="relative z-10 mb-2 flex justify-center">
                           <button

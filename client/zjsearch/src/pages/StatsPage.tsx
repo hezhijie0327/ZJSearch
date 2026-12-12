@@ -12,10 +12,10 @@ import {
   SortHeader,
   useSortState,
 } from "@hezhijie0327/zjdesign";
-import { nameCollator } from "@hezhijie0327/zjdesign/i18n";
 import { ChartColumn, ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "@/components/Link.tsx";
+import { collateFor } from "@/lib/collate.ts";
 import { useLocale, useT } from "@/lib/i18n/instance.ts";
 import type { EngineStat, StatsPageData } from "@/lib/types.ts";
 
@@ -122,11 +122,12 @@ export function StatsContent({ data }: { data: StatsPageData }) {
     }
     const dir = sort.asc ? 1 : -1;
     const key = sort.key === "time" ? "total" : sort.key;
+    const collate = collateFor(locale);
     return [...data.engines].sort((a, b) => {
       const av = a[key];
       const bv = b[key];
       if (typeof av === "string" || typeof bv === "string") {
-        return nameCollator(locale)(String(av), String(bv)) * dir;
+        return collate(String(av), String(bv)) * dir;
       }
       const an = av ?? (key === "name" ? "" : -1);
       const bn = bv ?? (key === "name" ? "" : -1);

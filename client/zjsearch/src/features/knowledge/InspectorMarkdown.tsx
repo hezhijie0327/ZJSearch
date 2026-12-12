@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
-import { MarkdownAnswer } from "@hezhijie0327/zjdesign/ai";
+import { type CitationMap, citedOrder, citedSourceRows, citeToLinks, MarkdownAnswer } from "@hezhijie0327/zjdesign/ai";
 import { useMemo } from "react";
-import { type CitationMap, citedOrder, citedSourceRows, citeToLinks } from "@/lib/citations.ts";
 
 /**
  * The knowledge inspector's markdown renderer (overview answers, archived

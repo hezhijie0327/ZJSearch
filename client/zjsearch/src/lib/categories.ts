@@ -1,31 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 /**
- * Shared category vocabulary.  Server categories are open-ended strings
- * (engines declare their own), so there is no closed union type — these
- * constants only pin down the names the client special-cases.
+ * Category vocabulary is package logic now (`@hezhijie0327/zjdesign/ai`):
+ * the server ships open-ended ids, the family catalog owns the labels.
+ * This wrapper keeps the app's strict Translate signature and supplies the
+ * sanctioned widening adapter.
  */
 
-import { capitalize } from "@hezhijie0327/zjdesign";
-import type { StringKey, Translate } from "@/lib/i18n/instance.ts";
+import {
+  categoryLabel as packageCategoryLabel,
+  engineGroupLabel as packageEngineGroupLabel,
+} from "@hezhijie0327/zjdesign/ai";
+import { asAiTranslate } from "@hezhijie0327/zjdesign/i18n";
+import type { Translate } from "@/lib/i18n/instance.ts";
 
-/** Server group id for engines that fit none of the tab's sub-categories. */
-const NO_SUBGROUPING = "without further subgrouping";
-
-/** Localized label for a category id (`cat_<id>` in the i18n catalogs).  The
-    theme owns its category labels — the server ships ids only.  Unknown ids
-    fall back to the prettified id. */
 export function categoryLabel(category: string, t: Translate): string {
-  const key = `cat_${category.replaceAll(" ", "_")}` as StringKey;
-  const label = t(key);
-  return label === key ? capitalize(category) : label;
+  return packageCategoryLabel(category, asAiTranslate(t));
 }
 
-/** Localized label for an engine subgroup id inside a preferences engine tab. */
 export function engineGroupLabel(group: string, t: Translate): string {
-  if (group === NO_SUBGROUPING) {
-    const label = t("group_unsubgrouped");
-    return label === "group_unsubgrouped" ? group : label;
-  }
-  return categoryLabel(group, t);
+  return packageEngineGroupLabel(group, asAiTranslate(t));
 }

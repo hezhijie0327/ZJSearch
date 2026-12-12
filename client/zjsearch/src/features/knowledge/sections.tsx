@@ -8,7 +8,7 @@
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
 import { Card, EmptyState, FaviconMark, formatDate, SectionLabel } from "@hezhijie0327/zjdesign";
-import { useHostFavicon } from "@hezhijie0327/zjdesign/ai";
+import { newTabLinkProps, useHostFavicon } from "@hezhijie0327/zjdesign/ai";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, CHIP_SOLID } from "@hezhijie0327/zjdesign/styles";
@@ -21,7 +21,6 @@ import { KNOWLEDGE_KIND_ICONS, META_CHIP, RowActions } from "@/features/knowledg
 import { useT } from "@/lib/i18n/instance.ts";
 import type { ThreadSummary } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
-import { newTabLinkProps } from "@/lib/link.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
     directory's empty note and each view's own empty state wear the same

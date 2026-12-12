@@ -4,20 +4,22 @@ import {
   type AiSourceMeta,
   type AiUsage,
   buildAnswerMarkdown,
+  buildCitationMap,
   buildDeckMarkdown,
   buildReportMarkdown,
+  citedSourceRows,
   DeckView,
   DocumentView,
   extractRunMeta,
   ReadMarkdown,
 } from "@hezhijie0327/zjdesign/ai";
+import { useCopy } from "@hezhijie0327/zjdesign/hooks";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
 import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE } from "@hezhijie0327/zjdesign/styles";
 import { Check, ChevronLeft, Copy, ExternalLink, MessageCircleQuestion, Printer } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { InspectorMarkdown } from "@/features/knowledge/InspectorMarkdown.tsx";
 import { RowActions } from "@/features/knowledge/rowParts.tsx";
-import { buildCitationMap, citedSourceRows } from "@/lib/citations.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { OverviewUsage } from "@/lib/kb/projections.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
@@ -207,18 +209,11 @@ export function InspectorView({
             exportLabels,
           )
         : buildAnswerMarkdown(item.title || item.url || t("knowledge_title"), answerText, exportSources, exportLabels);
-  // copy-as-markdown: the twin of ZJBlog's CopyMarkdownButton -- the Copy
-  // glyph swaps to Check for 1.6s once the clipboard write lands (the icon
-  // IS the feedback, no toast); a failed write stays silent.
-  const [copied, setCopied] = useState(false);
+  // copy-as-markdown: the family useCopy hook (1.6s feedback window, the
+  // icon is the feedback, a failed write stays silent)
+  const { copied, copy: copyTextToClipboard } = useCopy(1600);
   const copyMd = () => {
-    navigator.clipboard
-      .writeText(exportMarkdown())
-      .then(() => {
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1600);
-      })
-      .catch(() => {});
+    void copyTextToClipboard(exportMarkdown());
   };
   const printCard = () => {
     const card = bodyCardRef.current;

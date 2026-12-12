@@ -47,20 +47,9 @@ export function configureEmbeddingDimensions(dims: number): void {
 
 // ------------------------------------------------------------------- rows
 
-/** The thread's shareable address (browser-local: another device or
-    browser gets the empty state, never someone else's conversation). */
-export function threadUrl(id: string): string {
-  return `/zjsearch/ask/thread/${id}`;
-}
+export { newThreadId, threadUrl } from "@hezhijie0327/zjdesign/ai";
 
 export type KnowledgeKind = "run" | "source" | "source_ref" | "document" | "memory" | "call" | "task" | "clarify";
-
-/** A fresh conversation identity (the thread url's uuid). */
-export function newThreadId(): string {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}-4${Math.random().toString(16).slice(2, 11)}`;
-}
 
 /** One knowledge row as the UI consumes it (evt rows never surface). */
 export interface KnowledgeItem {

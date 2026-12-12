@@ -3,7 +3,6 @@ import { PluginRow, pluginLabels } from "@/pages/preferences/parts.tsx";
 
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { nameCollator } from "@hezhijie0327/zjdesign/i18n";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import { SiTorbrowser } from "@icons-pack/react-simple-icons";
 import {
@@ -26,6 +25,7 @@ import {
   Sigma,
 } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
+import { collateFor } from "@/lib/collate.ts";
 import { type StringKey, useLocale, useT } from "@/lib/i18n/instance.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
@@ -188,7 +188,8 @@ export function PluginsTab({ data, form }: { data: PreferencesPageData; form: Pr
             });
           }
         }
-        rows.sort((a, b) => nameCollator(locale)(a.label, b.label));
+        const collate = collateFor(locale);
+        rows.sort((a, b) => collate(a.label, b.label));
         if (rows.length === 0) {
           return null;
         }
@@ -205,7 +206,7 @@ export function PluginsTab({ data, form }: { data: PreferencesPageData; form: Pr
         <Fragment>
           <SectionLabel label={t("cat_other")} />
           {[...others]
-            .sort((a, b) => nameCollator(locale)(pluginLabels(a, t).name, pluginLabels(b, t).name))
+            .sort((a, b) => collateFor(locale)(pluginLabels(a, t).name, pluginLabels(b, t).name))
             .map((plugin) => (
               <PluginRow
                 enabled={form.plugins[plugin.id] ?? false}

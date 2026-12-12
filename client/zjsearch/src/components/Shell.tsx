@@ -126,10 +126,6 @@ function TopNav({ globals }: { globals: GlobalData }) {
   );
 }
 
-function Footer() {
-  return <PackageFooter />;
-}
-
 export function Shell({
   globals,
   children,
@@ -168,7 +164,7 @@ export function Shell({
         <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain ${SCROLLBAR_NONE}`}>
           <div className="flex flex-1 flex-col justify-center">{children}</div>
           <div className="sticky bottom-0 z-10">
-            <Footer />
+            <PackageFooter />
           </div>
         </div>
       </div>
@@ -179,7 +175,7 @@ export function Shell({
       {loading ? <ProgressBar /> : null}
       {hideTopNav ? null : <TopNav globals={globals} />}
       <div className="flex flex-1 flex-col">{children}</div>
-      <Footer />
+      <PackageFooter />
     </div>
   );
 }

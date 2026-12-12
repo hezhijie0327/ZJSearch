@@ -13,6 +13,7 @@
  */
 
 import { Drawer } from "@hezhijie0327/zjdesign";
+import { isModifiedClick } from "@hezhijie0327/zjdesign/ai";
 import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import {
   createContext,
@@ -36,7 +37,6 @@ import {
 } from "@/components/BootGhosts.tsx";
 import { fetchText } from "@/lib/http.ts";
 import { type Translate, useT } from "@/lib/i18n/instance.ts";
-import { isModifiedClick } from "@/lib/link.ts";
 import { extractPageData } from "@/lib/pageData.ts";
 import { useRouter } from "@/lib/router.tsx";
 
@@ -233,7 +233,14 @@ export function OverlayProvider({ panels, children }: { panels: OverlayPanels; c
     <OverlayContext.Provider value={contextValue}>
       {children}
       {renderDrawer && view ? (
-        <Drawer closing={drawerClosing} label={view.title} onClose={closeOverlay} ref={dialogRef} title={view.title}>
+        <Drawer
+          closeLabel={t("close")}
+          closing={drawerClosing}
+          label={view.title}
+          onClose={closeOverlay}
+          ref={dialogRef}
+          title={view.title}
+        >
           <div
             onClickCapture={(event) => {
               const anchor = (event.target as HTMLElement).closest("a");

@@ -2,11 +2,11 @@ import { EngineTooltip } from "@/pages/preferences/parts.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Meter, reliabilityColor, SortHeader, type SortState, Switch, useSortState } from "@hezhijie0327/zjdesign";
-import { nameCollator } from "@hezhijie0327/zjdesign/i18n";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import { AlertTriangle, Check, Minus } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { engineGroupLabel } from "@/lib/categories.ts";
+import { collateFor } from "@/lib/collate.ts";
 import { loadEngineDescriptions } from "@/lib/engineDescriptions.ts";
 import { useLocale, useT } from "@/lib/i18n/instance.ts";
 import type { EngineEntry, PreferencesPageData } from "@/lib/types.ts";
@@ -47,8 +47,10 @@ function compareEngines(
   category: string,
   locale: string,
 ): number {
+  // build the Intl collator ONCE per comparison pass, not per pair
+  const collate = collateFor(locale);
   if (sort.key === "name") {
-    return nameCollator(locale)(a.name, b.name) * (sort.asc ? 1 : -1);
+    return collate(a.name, b.name) * (sort.asc ? 1 : -1);
   }
   if (!sort.key) {
     return 0;
@@ -58,7 +60,7 @@ function compareEngines(
   const bv = sortValue(b, sort.key, enabled, category);
   // engines without a metric always sink to the bottom
   if (av === null && bv === null) {
-    return nameCollator(locale)(a.name, b.name);
+    return collate(a.name, b.name);
   }
   if (av === null) {
     return 1;
