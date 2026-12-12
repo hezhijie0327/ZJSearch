@@ -186,9 +186,7 @@ class Network:
             Network._TOR_CHECK_RESULT[proxies] = False
             return False
 
-        # a proxy chain that routes to Tor can be slow to answer this check;
-        # the bound must not turn a slow start into an invalid-config crash
-        response = await client.get("https://check.torproject.org/api/ip", timeout=20)
+        response = await client.get("https://check.torproject.org/api/ip", timeout=10)
         result = bool(response.json()["IsTor"])
         Network._TOR_CHECK_RESULT[proxies] = result
         return result
