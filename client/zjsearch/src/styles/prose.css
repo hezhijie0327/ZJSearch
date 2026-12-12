@@ -11,10 +11,12 @@
 /* the §4 long-form root (thread answers, the report document, the
    knowledge inspector's stored answers): the blog's .prose formula —
    16px @320 → capped 17px @≥1067. */
+/* the family long-form root — the formula lives ONCE (tokens.css
+   --prose-size/--prose-leading); this class only selects the voice */
 .zjs-prose {
   font-family: var(--font-serif);
-  line-height: 1.8;
-  font-size: clamp(1rem, 0.97rem + 0.14vw, 1.0625rem);
+  line-height: var(--prose-leading);
+  font-size: var(--prose-size);
 }
 
 /* the overview's proportional twin: the SAME document on the results
@@ -23,8 +25,8 @@
    relationship is the invariant, not the 14px number). */
 .zjs-prose-overview {
   font-family: var(--font-serif);
-  line-height: 1.8;
-  font-size: clamp(0.8235rem, 0.7988rem + 0.1153vw, 0.875rem);
+  line-height: var(--prose-leading);
+  font-size: calc(var(--prose-size) * 0.8235);
 }
 
 @layer components {
@@ -34,11 +36,10 @@
      serif long-form Chinese text; headings ride em so they follow the root) */
   .prose-basic {
     font-family: var(--font-serif);
-    line-height: 1.8;
-    /* the §4 fluid long-form base (2026-10 family revision, the blog's
-       .prose formula): 16px @320 → 17px capped @≥1067 — a flat 17px runs
-       heavy on phones; every em scale in the recipe follows it */
-    font-size: clamp(1rem, 0.97rem + 0.14vw, 1.0625rem);
+    /* the §4 fluid long-form root: one definition in the package tokens
+       (--prose-size/--prose-leading) — every em scale follows it */
+    font-size: var(--prose-size);
+    line-height: var(--prose-leading);
     color: var(--ink-2);
   }
 
