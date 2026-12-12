@@ -458,7 +458,6 @@ export interface PreferencesPageData {
     safesearch: 0 | 1 | 2;
     theme: string;
     simple_style: string;
-    center_alignment: boolean;
     results_on_new_tab: boolean;
     search_on_category_select: boolean;
     hotkeys: string;

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0 */
 
 /* Document-level behaviors: the native details height animation, the global
-   reduced-motion guard, the results-width morph, the palette cross-fade with
+   reduced-motion guard, the palette cross-fade with
    its stand-down window, and the hero scroll lock.  These rules are
    unlayered on purpose — keep this file after the layered partials. */
 
@@ -37,23 +37,14 @@
   }
 }
 
-/* results width: the default rides the family NavBar container (80rem — the
-   top bar and the results column share one edge), narrow + centered when the
-   center_alignment preference is on; the preference toggle morphs the width
-   instead of snapping (the global reduced-motion guard silences the
-   transition).  The TOP BAR never rides this variable: it sits in the
-   family NavBar container at every width. */
+/* results width: the top bar and the results column share the family NavBar
+   container (80rem) — one edge for both at every width */
 .zjs-results-header-row {
   max-width: 80rem;
 }
 
 .zjs-results-main {
-  max-width: var(--results-max, 80rem);
-  transition: max-width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-html.centered {
-  --results-max: 72rem;
+  max-width: 80rem;
 }
 
 /* hero shell (home page) owns its scrolling: the document never scrolls or

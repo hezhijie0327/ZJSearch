@@ -906,15 +906,11 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
       <main className="zjs-results-main mx-auto w-full flex-1 px-4">
         <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
           {/* @container: grid density keys off the actual column width, so
-              widescreen adds a column and centered mode drops one */}
+              widescreen adds a column */}
           {/* AI takeover: a centered reading column that grows into the
               answer+sources TWO-COLUMN composition from lg (prose keeps
               the 48rem measure, the source cards take the right rail);
-              below lg it stays the 48rem Perplexity/morphic column.
-              center_alignment deliberately has no say here: it widens/
-              narrows the classic results FRAME, while an AI answer page
-              is a prose column in both modes (all reference
-              implementations lock it too). */}
+              below lg it stays the 48rem Perplexity/morphic column. */}
           <div
             className={`@container min-w-0 flex-1 pt-4 ${columnCap} ${
               aiMode

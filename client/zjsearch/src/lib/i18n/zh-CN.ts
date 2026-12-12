@@ -675,8 +675,6 @@ export const ZH_CN: Record<StringKey, string> = {
   open_source: "打开来源",
 
   homepage: "项目主页",
-  center_alignment: "居中布局",
-  center_alignment_desc: "关闭时为通栏宽屏布局；开启后结果列变窄并在页面居中显示。",
   search_options: "搜索选项",
   meta_found: "找到",
   meta_results: "条相关结果",

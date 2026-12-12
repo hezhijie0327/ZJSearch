@@ -25,7 +25,7 @@
 
   /* the page container: mirrors the loaded page's main column measure */
   .zjs-boot-shell {
-    max-width: var(--results-max, 80rem);
+    max-width: 80rem;
     margin-inline: auto;
     padding: 0.75rem 1rem 2rem;
   }
@@ -91,9 +91,8 @@
   }
 
   /* the search header row: the family NavBar container (80rem + px-4) as a
-     DIRECT child of .zjs-boot — never the body shell, whose --results-max
-     may shrink under the center_alignment preference (the real top bar
-     never does) */
+     DIRECT child of .zjs-boot — never the body shell (the real top bar sits
+     outside the results column) */
   .zjs-boot-top {
     display: flex;
     align-items: center;

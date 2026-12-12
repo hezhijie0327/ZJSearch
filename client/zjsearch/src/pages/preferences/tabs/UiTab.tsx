@@ -2,10 +2,9 @@ import { Select } from "@/pages/preferences/parts.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Card, capitalize, SectionLabel, SettingRow, Switch } from "@hezhijie0327/zjdesign";
-import { AlignCenterVertical, Globe, Link as LinkIcon, Monitor, Tag } from "lucide-react";
+import { Globe, Link as LinkIcon, Monitor, Tag } from "lucide-react";
 import { Fragment } from "react";
 import { useT } from "@/lib/i18n/instance.ts";
-import { applyCenterAlignment } from "@/lib/theme.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
 
@@ -22,9 +21,9 @@ export function UiTab({
   // grouped like the plugins tab; a group only renders while at least one of
   // its rows survives the locked-preferences filter. The interface language
   // and the theme style live in the header toggles (the family design) --
-  // the preferences panel keeps the deployment-level choices (theme template,
-  // center alignment) and the display group.
-  const showLook = !locked.has("theme") || !locked.has("center_alignment");
+  // the preferences panel keeps the deployment-level choice (theme template)
+  // and the display group.
+  const showLook = !locked.has("theme");
   const showDisplay = !locked.has("favicon_resolver") || !locked.has("urlformatting") || !locked.has("query_in_title");
   return (
     <Card>
@@ -41,22 +40,6 @@ export function UiTab({
                   label: name === "zjsearch" ? "ZJSearch" : capitalize(name),
                 }))}
                 value={form.theme}
-              />
-            </SettingRow>
-          ) : null}
-          {!locked.has("center_alignment") ? (
-            <SettingRow
-              description={t("center_alignment_desc")}
-              icon={<AlignCenterVertical className="size-4.5" />}
-              title={t("center_alignment")}
-            >
-              <Switch
-                checked={form.centerAlignment}
-                label={t("center_alignment")}
-                onChange={(value) => {
-                  form.setCenterAlignment(value);
-                  applyCenterAlignment(value);
-                }}
               />
             </SettingRow>
           ) : null}

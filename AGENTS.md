@@ -1725,9 +1725,7 @@ Motion & disclosure:
   adding a chip/pill, take the shared constants (below) instead of
   hand-rolling, or the transition language drifts (this exact drift was
   audited and fixed once across Weather/MapCard/PaperCard).
-- Global state flips must not snap: the center_alignment toggle morphs
-  `--results-max` (max-width transition on `.zjs-results-main` /
-  `.zjs-results-header-row`), and the theme color tokens are registered
+- Global state flips must not snap: the theme color tokens are registered
   `@property <color>` custom properties with one transition on `<html>` —
   a `.dark`/`.black` flip cross-fades the whole palette through the
   variables themselves. Do NOT add per-element / universal-selector
@@ -1986,10 +1984,11 @@ xl:w-96`) instead of giving everything to the text column. Grid density
 is container-query driven: the results column is an `@container` and
 every grid steps its columns by container width (`@[24rem]`/`@[40rem]`/
 `@[46rem]`/`@[54rem]`/`@5xl` per grid, tuned so tiles stay ~180–320px) —
-widescreen (90rem cap) gains a column, centered (72rem) drops one, and an
+widescreen gains a column, and an
 empty rail automatically widens the grids. Never convert these back to
-`sm:`/`xl:` viewport breakpoints (that is what broke centered mode's
-density). Diagnostics (`DebugPanels`) live in the
+`sm:`/`xl:` viewport breakpoints (a viewport breakpoint cannot see the
+column a grid actually gets — the rail's presence changes it).
+Diagnostics (`DebugPanels`) live in the
 results meta line on both desktop and mobile: the line reads 「找到 N 条
 相关结果 · 耗时 X.X 秒 ▾」 (Found N results · took X.X seconds ▾) and clicking it expands a single engine-timing
 table (`table-fixed` so the `w-24` name truncation works) through the

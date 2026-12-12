@@ -54,7 +54,6 @@ export function usePreferencesForm(data: PreferencesPageData) {
   const [method, setMethod] = useState<"GET" | "POST">(kv.method);
   const [imageProxy, setImageProxy] = useState(kv.image_proxy);
   const [queryInTitle, setQueryInTitle] = useState(kv.query_in_title);
-  const [centerAlignment, setCenterAlignment] = useState(kv.center_alignment);
   // pristine per-engine defaults — the restore action seeds from it; the
   // setters always replace the map, so the memo object is never mutated
   const defaultEngines = useMemo(() => defaultEnginesMap(data), [data]);
@@ -107,7 +106,6 @@ export function usePreferencesForm(data: PreferencesPageData) {
     method,
     imageProxy,
     queryInTitle,
-    centerAlignment,
     resultsOnNewTab,
     searchOnCategorySelect,
     engines,
@@ -156,9 +154,6 @@ export function usePreferencesForm(data: PreferencesPageData) {
       }
       if (queryInTitle) {
         fd.set("query_in_title", "on");
-      }
-      if (centerAlignment) {
-        fd.set("center_alignment", "on");
       }
       for (const category of categories) {
         fd.append(`category_${category}`, "on");
@@ -228,8 +223,6 @@ export function usePreferencesForm(data: PreferencesPageData) {
     setImageProxy,
     queryInTitle,
     setQueryInTitle,
-    centerAlignment,
-    setCenterAlignment,
     engines,
     toggleEngine,
     setAllEngines,

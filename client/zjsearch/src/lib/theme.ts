@@ -17,10 +17,6 @@ export function cycleThemeStyle() {
   controller.setThemeStyle(nextThemeStyle(controller.readThemeStyle()));
 }
 
-export function applyCenterAlignment(on: boolean) {
-  document.documentElement.classList.toggle("centered", on);
-}
-
 /** Live-follow system theme switches while the page is open (auto mode). */
 export function watchSystemTheme() {
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {

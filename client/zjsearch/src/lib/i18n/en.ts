@@ -681,8 +681,6 @@ export const EN = {
   open_source: "Open source",
 
   homepage: "Project homepage",
-  center_alignment: "Center alignment",
-  center_alignment_desc: "Turn off for the full-width widescreen layout; on narrows the results column and centers it.",
   search_options: "Search options",
   meta_found: "Found",
   meta_results: "results",

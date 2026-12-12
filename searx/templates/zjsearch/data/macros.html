@@ -519,7 +519,6 @@ pipeline features without any Python changes. -#}
     "safesearch": {{ prefs.get_value('safesearch')|tojson }},
     "theme": {{ prefs.get_value('theme')|tojson }},
     "simple_style": {{ (prefs.get_value('simple_style') or 'auto')|tojson }},
-    "center_alignment": {{ 'true' if prefs.get_value('center_alignment') else 'false' }},
     "results_on_new_tab": {{ 'true' if prefs.get_value('results_on_new_tab') else 'false' }},
     "search_on_category_select": {{ 'true' if prefs.get_value('search_on_category_select') else 'false' }},
     "hotkeys": {{ prefs.get_value('hotkeys')|tojson }},
