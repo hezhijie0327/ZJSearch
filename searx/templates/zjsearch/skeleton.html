@@ -13,12 +13,10 @@
       research box and the sources rail (AiBootGhost / AiSearchRunSection);
     - thread (thread.html): the conversation page — TopNav header, the run
       ghost in the thread's own measure (ThreadGhost);
-    - knowledge (knowledge.html): the library — TopNav header, page
-      heading, segment tabs, search box, thread rows (KnowledgePage);
-    - doc (info.html / debug_overview.html): heading + prose column;
-    - prefs (preferences.html): heading + segment tabs + setting rows;
-    - stats (stats.html): heading + engine-table rows;
-    - hero (index.html): the centered greeting + ask card;
+    - doc (debug_overview.html): heading + prose column;
+    - hero (index.html — and the drawer pages' addresses: knowledge,
+      preferences, stats and info resolve to home + the open drawer): the
+      centered greeting + ask card;
     - note (404.html): the bare centered notice (the 404 shell hides the
       top nav).
 
@@ -178,80 +176,6 @@
         {%- endfor -%}
       </div>
     </div>
-    {%- elif shape == 'knowledge' -%}
-    {#- the knowledge library (KnowledgePage standalone): page heading,
-        the segment-tab card, the search box, then directory rows -#}
-    <div class="zjs-boot-k-head">
-      <span class="zjs-skeleton zjs-boot-k-icon"></span>
-      <span class="zjs-skeleton zjs-boot-k-title"></span>
-    </div>
-    <div class="zjs-skeleton zjs-boot-k-sub"></div>
-    <div aria-hidden="true" class="zjs-boot-k-tabs">
-      {#- the knowledge library's SIX kind tabs (run/reading/graph/memory/
-          templates/admin) -- mirrors KnowledgePage's viewTabs -#}
-      {%- for _ in range(6) -%}
-      <span class="zjs-skeleton zjs-boot-k-tab"></span>
-      {%- endfor -%}
-    </div>
-    <div aria-hidden="true" class="zjs-boot-k-search">
-      <span class="zjs-skeleton zjs-boot-k-q"></span>
-    </div>
-    <div aria-hidden="true" class="zjs-boot-k-rows">
-      {%- for _ in range(4) -%}
-      <div class="zjs-boot-k-row">
-        <span class="zjs-skeleton zjs-boot-k-row-title"></span>
-        <span class="zjs-skeleton zjs-boot-k-row-sub"></span>
-        <span class="zjs-skeleton zjs-boot-k-row-meta"></span>
-      </div>
-      {%- endfor -%}
-    </div>
-    {%- elif shape == 'prefs' -%}
-    <div class="zjs-skeleton zjs-boot-doc-title"></div>
-    <div aria-hidden="true" class="zjs-boot-k-tabs">
-      {#- the preferences page's SIX section tabs -- mirrors
-          PreferencesPage's tabs -#}
-      {%- for _ in range(6) -%}
-      <span class="zjs-skeleton zjs-boot-k-tab"></span>
-      {%- endfor -%}
-    </div>
-    <div aria-hidden="true" class="zjs-boot-prefs-rows">
-      {%- for _ in range(5) -%}
-      <div class="zjs-boot-prefs-row">
-        <span class="zjs-skeleton zjs-boot-prefs-label"></span>
-        <span class="zjs-skeleton zjs-boot-prefs-control"></span>
-      </div>
-      {%- endfor -%}
-    </div>
-    {%- elif shape == 'stats' -%}
-    <div class="zjs-skeleton zjs-boot-doc-title"></div>
-    <div aria-hidden="true" class="zjs-boot-stats-cards">
-      <div class="zjs-boot-stats-card">
-        <span class="zjs-skeleton zjs-boot-stats-card-bar is-a"></span>
-        <span class="zjs-skeleton zjs-boot-stats-card-bar is-b"></span>
-      </div>
-      <div class="zjs-boot-stats-card">
-        <span class="zjs-skeleton zjs-boot-stats-card-bar is-b"></span>
-        <span class="zjs-skeleton zjs-boot-stats-card-bar is-a"></span>
-      </div>
-    </div>
-    <div aria-hidden="true" class="zjs-boot-stats">
-      <div class="zjs-boot-stats-row is-head">
-        <span class="zjs-skeleton zjs-boot-stats-cell is-w1"></span>
-        <span class="zjs-skeleton zjs-boot-stats-cell is-w2"></span>
-        <span class="zjs-skeleton zjs-boot-stats-cell is-w3"></span>
-        <span class="zjs-skeleton zjs-boot-stats-cell is-w4"></span>
-        <span class="zjs-skeleton zjs-boot-stats-cell is-w5"></span>
-      </div>
-      {%- for _ in range(7) -%}
-      <div class="zjs-boot-stats-row">
-        <span class="zjs-skeleton zjs-boot-stats-cell is-w1"></span>
-        <span class="zjs-skeleton zjs-boot-stats-cell is-w2"></span>
-        <span class="zjs-skeleton zjs-boot-stats-cell is-w3"></span>
-        <span class="zjs-skeleton zjs-boot-stats-cell is-w4"></span>
-        <span class="zjs-skeleton zjs-boot-stats-cell is-w5"></span>
-      </div>
-      {%- endfor -%}
-    </div>
     {%- elif shape == 'hero' -%}
     {#- the homepage hero (IndexPage): centered greeting, then the ask
         card (bordered, shadow-card) with its controls row -#}
@@ -277,7 +201,7 @@
       <span class="zjs-skeleton zjs-boot-note-strip"></span>
     </div>
     {%- else -%}
-    {#- doc: the reading column (info page / debug overview) -#}
+    {#- doc: the reading column (debug overview) -#}
     <div class="zjs-skeleton zjs-boot-doc-title"></div>
     <div aria-hidden="true" class="zjs-boot-doc-rows">
       {%- for _ in range(5) -%}

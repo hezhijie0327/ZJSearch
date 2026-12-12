@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { BootDocTitle, BootProse } from "@/components/BootGhosts.tsx";
-import { Shell } from "@/components/Shell.tsx";
 import { fetchJson, fetchText } from "@/lib/http.ts";
 import { type StringKey, useT } from "@/lib/i18n/instance.ts";
 import { extractPageData } from "@/lib/pageData.ts";
@@ -253,26 +252,15 @@ export function InstancePage({ globals }: { globals: GlobalData }) {
   );
 }
 
-export function InfoPage({
-  data,
-  embedded = false,
-  initialPagename,
-}: {
-  data: InfoPageData;
-  embedded?: boolean;
-  initialPagename?: string;
-}) {
+export function InfoPage({ data }: { data: InfoPageData }) {
   const globals = data.globals;
   const t = useT();
-  const [active, setActive] = useState<{ pagename: string; html: string | null }>(() => {
-    // the drawer opens on the instance page unless the entry point asks for
-    // a specific tab (hero "Powered by SearXNG" note → About SearXNG);
-    // standalone URLs stay faithful to the address bar
-    if (embedded && !initialPagename) {
-      return { pagename: "instance", html: null };
-    }
-    return { pagename: data.active_pagename, html: data.active_html };
-  });
+  // the panel is faithful to the address that opened it: a direct visit or
+  // an in-drawer link to `/info/<locale>/<page>` lands on THAT page
+  const [active, setActive] = useState<{ pagename: string; html: string | null }>(() => ({
+    pagename: data.active_pagename,
+    html: data.active_html,
+  }));
   const [switching, setSwitching] = useState(false);
   const cacheRef = useRef(new Map<string, InfoPageData>());
   const seqRef = useRef(0);
@@ -297,8 +285,8 @@ export function InfoPage({
   ];
 
   /** Swap the tab panel in place: client-side pages are pure state, server
-      pages are fetched once and cached.  Server pages update the URL via
-      replaceState (no history spam, no scroll jump); a failed fetch falls
+      pages are fetched once and cached.  The address bar never follows (the
+      drawer keeps the URL of the page it opened over); a failed fetch falls
       back to a real navigation. */
   const openPage = (entry: NavEntry) => {
     if (entry.kind === "virtual") {
@@ -312,9 +300,6 @@ export function InfoPage({
     const cached = cacheRef.current.get(entry.pagename);
     if (cached) {
       setActive({ pagename: entry.pagename, html: cached.active_html });
-      if (!embedded) {
-        window.history.replaceState(null, "", href);
-      }
       return;
     }
     const seq = ++seqRef.current;
@@ -331,9 +316,6 @@ export function InfoPage({
         }
         setSwitching(false);
         setActive({ pagename: entry.pagename, html: pageData.active_html });
-        if (!embedded) {
-          window.history.replaceState(null, "", href);
-        }
       })
       .catch(() => {
         if (seq !== seqRef.current) {
@@ -345,73 +327,71 @@ export function InfoPage({
 
   const panelId = useId();
   return (
-    <Shell embedded={embedded} globals={globals}>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 sm:px-6">
-        <nav aria-label={t("info_pages")} className={cn(TABLIST, "mb-6 mt-5")} role="tablist">
-          {nav.map((entry) => {
-            const isActive = entry.pagename === active.pagename;
-            const Icon = entry.icon;
-            return (
-              <button
-                aria-controls={panelId}
-                aria-selected={isActive}
-                className={`${SEGMENT_TOUCH} flex-1 whitespace-nowrap ${isActive ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
-                id={`info-tab-${entry.pagename}`}
-                key={entry.kind === "server" ? `${entry.locale}/${entry.pagename}` : entry.pagename}
-                onClick={() => {
-                  openPage(entry);
-                }}
-                onKeyDown={(event) => {
-                  // the ARIA tabs keyboard pattern: arrows walk the tabs
-                  // and select (roving focus), Home/End jump to the ends
-                  const dir =
-                    event.key === "ArrowRight" || event.key === "ArrowDown"
-                      ? 1
-                      : event.key === "ArrowLeft" || event.key === "ArrowUp"
-                        ? -1
-                        : 0;
-                  if (!dir) {
-                    return;
-                  }
-                  event.preventDefault();
-                  const target = nav[(nav.indexOf(entry) + dir + nav.length) % nav.length];
-                  if (!target) {
-                    return;
-                  }
-                  openPage(target);
-                  document.getElementById(`info-tab-${target.pagename}`)?.focus();
-                }}
-                role="tab"
-                tabIndex={isActive ? 0 : -1}
-                type="button"
-              >
-                <Icon className="size-3.5" />
-                <span>{entry.title}</span>
-              </button>
-            );
-          })}
-        </nav>
-        <div aria-labelledby={`info-tab-${active.pagename}`} id={panelId} key={active.pagename} role="tabpanel">
-          {switching ? (
-            // the drawer's own doc ghost (title + prose bars), not a lone
-            // spinner -- shape parity with the panel skeleton
-            <div aria-busy="true" className="space-y-4 py-14">
-              <BootDocTitle />
-              <BootProse />
-            </div>
-          ) : active.html !== null ? (
-            <article
-              className="prose-basic animate-fade-in"
-              dangerouslySetInnerHTML={{ __html: active.html }}
-              dir="auto"
-            />
-          ) : active.pagename === "license" ? (
-            <LicensePage />
-          ) : (
-            <InstancePage globals={globals} />
-          )}
-        </div>
-      </main>
-    </Shell>
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 sm:px-6">
+      <nav aria-label={t("info_pages")} className={cn(TABLIST, "mb-6 mt-5")} role="tablist">
+        {nav.map((entry) => {
+          const isActive = entry.pagename === active.pagename;
+          const Icon = entry.icon;
+          return (
+            <button
+              aria-controls={panelId}
+              aria-selected={isActive}
+              className={`${SEGMENT_TOUCH} flex-1 whitespace-nowrap ${isActive ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
+              id={`info-tab-${entry.pagename}`}
+              key={entry.kind === "server" ? `${entry.locale}/${entry.pagename}` : entry.pagename}
+              onClick={() => {
+                openPage(entry);
+              }}
+              onKeyDown={(event) => {
+                // the ARIA tabs keyboard pattern: arrows walk the tabs
+                // and select (roving focus), Home/End jump to the ends
+                const dir =
+                  event.key === "ArrowRight" || event.key === "ArrowDown"
+                    ? 1
+                    : event.key === "ArrowLeft" || event.key === "ArrowUp"
+                      ? -1
+                      : 0;
+                if (!dir) {
+                  return;
+                }
+                event.preventDefault();
+                const target = nav[(nav.indexOf(entry) + dir + nav.length) % nav.length];
+                if (!target) {
+                  return;
+                }
+                openPage(target);
+                document.getElementById(`info-tab-${target.pagename}`)?.focus();
+              }}
+              role="tab"
+              tabIndex={isActive ? 0 : -1}
+              type="button"
+            >
+              <Icon className="size-3.5" />
+              <span>{entry.title}</span>
+            </button>
+          );
+        })}
+      </nav>
+      <div aria-labelledby={`info-tab-${active.pagename}`} id={panelId} key={active.pagename} role="tabpanel">
+        {switching ? (
+          // the drawer's own doc ghost (title + prose bars), not a lone
+          // spinner -- shape parity with the panel skeleton
+          <div aria-busy="true" className="space-y-4 py-14">
+            <BootDocTitle />
+            <BootProse />
+          </div>
+        ) : active.html !== null ? (
+          <article
+            className="prose-basic animate-fade-in"
+            dangerouslySetInnerHTML={{ __html: active.html }}
+            dir="auto"
+          />
+        ) : active.pagename === "license" ? (
+          <LicensePage />
+        ) : (
+          <InstancePage globals={globals} />
+        )}
+      </div>
+    </main>
   );
 }

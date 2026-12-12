@@ -15,7 +15,13 @@ import { configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractBootPageData, extractPageData, parseEmbeddedPageData } from "@/lib/pageData.ts";
 import { configureRerank } from "@/lib/rerank.ts";
 import { buildSearchUrl, type SearchParams, searchParamEntries, urlThemeOverride } from "@/lib/searchParams.ts";
-import { type AnyPageData, isErrorPageData, isPendingSearchData, isRedirectPageData } from "@/lib/types.ts";
+import {
+  type AnyPageData,
+  isErrorPageData,
+  isPanelPageData,
+  isPendingSearchData,
+  isRedirectPageData,
+} from "@/lib/types.ts";
 
 export interface NavigateOptions {
   replace?: boolean;
@@ -34,6 +40,14 @@ interface RouterContextValue {
   /** Re-fetch the current URL. */
   reload: () => void;
   href: string;
+  /** The drawer page a drawer-page address was opened with (knowledge /
+   *  preferences / stats / info): these pages have no standalone design — the
+   *  page under the drawer is the home page, and the address bar keeps the
+   *  drawer URL (reload and bookmarks reopen it) until the drawer releases it. */
+  panel: AnyPageData | null;
+  /** The drawer closed on a router-opened panel: the home page already under
+   *  it becomes the current page at `/` — no refetch, no remount. */
+  releasePanel: () => void;
 }
 
 const RouterContext = createContext<RouterContextValue | null>(null);
@@ -68,7 +82,13 @@ export function RouterProvider({
   initialData: AnyPageData | null;
   children: React.ReactNode;
 }) {
-  const [data, setData] = useState<AnyPageData | null>(initialData);
+  // a drawer page's address (knowledge / preferences / stats / info)
+  // resolves to HOME + the drawer: the payload rides `panel`, never the page
+  // route — the home page is fetched under it, and the address bar keeps the
+  // drawer URL (reload and bookmarks reopen it) until the drawer releases it
+  const bootPanel = isPanelPageData(initialData) ? initialData : null;
+  const [data, setData] = useState<AnyPageData | null>(bootPanel ? null : initialData);
+  const [panel, setPanel] = useState<AnyPageData | null>(bootPanel);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [href, setHref] = useState(() => window.location.href);
@@ -78,6 +98,56 @@ export function RouterProvider({
   // change at any time through the auto-saving preferences panel)
   const methodRef = useRef<"GET" | "POST">("GET");
   methodRef.current = data?.globals.method ?? methodRef.current;
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const panelRef = useRef(panel);
+  panelRef.current = panel;
+
+  /** Fetch the home page for under an open drawer.  Shares `load`'s sequence
+   *  and abort handles — a navigation away supersedes it.  The tab title is
+   *  left alone while the drawer still owns the address. */
+  const loadUnderlay = useCallback(async () => {
+    const seq = seqRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setLoading(true);
+    setError(null);
+    try {
+      const resp = await fetch("/", { signal: controller.signal, headers: { Accept: "text/html" } });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      const home = extractPageData(await resp.text());
+      if (seq !== seqRef.current) {
+        return; // superseded by a newer navigation
+      }
+      setData(home);
+      setLoading(false);
+      if (!panelRef.current) {
+        document.title = pageTitle(home); // the drawer closed while this was in flight
+      }
+    } catch (err) {
+      if (controller.signal.aborted || seq !== seqRef.current) {
+        return;
+      }
+      setError(err instanceof Error ? err.message : String(err));
+      setLoading(false);
+    }
+  }, []);
+
+  /** A drawer page landed (boot or navigation): publish the payload to the
+   *  drawer and load the home page under it.  Only the tab title follows — the
+   *  history entry keeps the drawer URL until the drawer releases it. */
+  const openDrawerPage = useCallback(
+    (payload: AnyPageData) => {
+      setPanel(payload);
+      document.title = pageTitle(payload);
+      window.scrollTo(0, 0);
+      void loadUnderlay();
+    },
+    [loadUnderlay],
+  );
 
   const load = useCallback(
     async (url: string, options: NavigateOptions = {}, historyMode: "push" | "replace" | "none" = "push") => {
@@ -165,6 +235,14 @@ export function RouterProvider({
           setLoading(false);
           return;
         }
+        // a drawer page never becomes the page route: the drawer takes its
+        // payload and the home page loads under it (the history entry and the
+        // tab title stay the drawer page's)
+        if (isPanelPageData(pageData)) {
+          openDrawerPage(pageData);
+          return;
+        }
+        setPanel(null);
         setData(pageData);
         setLoading(false);
         document.title = pageTitle(pageData);
@@ -182,7 +260,7 @@ export function RouterProvider({
         setLoading(false);
       }
     },
-    [],
+    [openDrawerPage],
   );
 
   const navigate = useCallback(
@@ -236,6 +314,26 @@ export function RouterProvider({
   const reload = useCallback(() => {
     void load(window.location.href, {}, "none");
   }, [load]);
+
+  /** The drawer closed on a router-opened panel: the home page already under
+   *  it becomes the current page at `/` — only the address bar and the tab
+   *  title follow, nothing refetches and nothing remounts. */
+  const releasePanel = useCallback(() => {
+    setPanel(null);
+    const home = new URL("/", window.location.href).href;
+    window.history.replaceState(null, "", home);
+    setHref(home);
+    if (dataRef.current) {
+      document.title = pageTitle(dataRef.current);
+    }
+  }, []);
+
+  // the boot payload was a drawer page: the home page loads under the drawer
+  useEffect(() => {
+    if (bootPanel) {
+      void loadUnderlay();
+    }
+  }, [bootPanel, loadUnderlay]);
 
   const hrefRef = useRef(href);
   hrefRef.current = href;
@@ -312,7 +410,7 @@ export function RouterProvider({
   }, [data]);
 
   return (
-    <RouterContext.Provider value={{ data, loading, error, navigate, search, reload, href }}>
+    <RouterContext.Provider value={{ data, loading, error, navigate, search, reload, href, panel, releasePanel }}>
       {children}
     </RouterContext.Provider>
   );

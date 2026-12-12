@@ -15,7 +15,6 @@ import { nameCollator } from "@hezhijie0327/zjdesign/i18n";
 import { ChartColumn, ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "@/components/Link.tsx";
-import { Shell } from "@/components/Shell.tsx";
 import { useLocale, useT } from "@/lib/i18n/instance.ts";
 import { reliabilityColor } from "@/lib/styles.ts";
 import type { EngineStat, StatsPageData } from "@/lib/types.ts";
@@ -280,44 +279,26 @@ export function StatsContent({ data }: { data: StatsPageData }) {
   );
 }
 
-export function StatsPage({ data, embedded = false }: { data: StatsPageData; embedded?: boolean }) {
+export function StatsPage({ data }: { data: StatsPageData }) {
   const t = useT();
-  const globals = data.globals;
 
   return (
-    <Shell embedded={embedded} globals={globals}>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 sm:px-6">
-        {embedded ? null : (
-          <h1 className="flex items-center gap-2.5 py-5 text-2xl font-semibold tracking-tight text-ink">
-            <ChartColumn aria-hidden="true" className="size-5 shrink-0 text-accent" />
-            {data.selected_engine_name ? (
-              <>
-                <Link className="hover:text-accent" href="/stats">
-                  {t("engine_stats")}
-                </Link>{" "}
-                - {data.selected_engine_name}
-              </>
-            ) : (
-              t("engine_stats")
-            )}
-          </h1>
-        )}
-        {embedded && data.selected_engine_name ? (
-          <div className="pt-5">
-            <Link
-              className="inline-flex items-center gap-1 text-xs text-ink-3 transition-colors hover:text-accent"
-              href="/stats"
-            >
-              <ChevronLeft className="size-3.5" />
-              {t("engine_stats")}
-            </Link>
-            <h2 className="mt-2 text-lg font-semibold tracking-tight text-ink" dir="auto">
-              {data.selected_engine_name}
-            </h2>
-          </div>
-        ) : null}
-        <StatsContent data={data} />
-      </main>
-    </Shell>
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 sm:px-6">
+      {data.selected_engine_name ? (
+        <div className="pt-5">
+          <Link
+            className="inline-flex items-center gap-1 text-xs text-ink-3 transition-colors hover:text-accent"
+            href="/stats"
+          >
+            <ChevronLeft className="size-3.5" />
+            {t("engine_stats")}
+          </Link>
+          <h2 className="mt-2 text-lg font-semibold tracking-tight text-ink" dir="auto">
+            {data.selected_engine_name}
+          </h2>
+        </div>
+      ) : null}
+      <StatsContent data={data} />
+    </main>
   );
 }

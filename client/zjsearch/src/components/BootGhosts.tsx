@@ -73,21 +73,6 @@ export function BootPrefsRows() {
   );
 }
 
-/** the stats page's leading two-card strip (slowest BarList + reliability
-    donut — the loaded page opens with this grid before the table) */
-export function BootStatsCards() {
-  return (
-    <div aria-hidden="true" className="zjs-boot-stats-cards">
-      {[0, 1].map((card) => (
-        <div className="zjs-boot-stats-card" key={card}>
-          <span className="zjs-skeleton zjs-boot-stats-card-bar is-a" />
-          <span className="zjs-skeleton zjs-boot-stats-card-bar is-b" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** the engine-stats table ghost (muted header row + hairline rows over the
     loaded page's five columns) */
 export function BootStatsTable() {
@@ -123,6 +108,27 @@ export function BootProse() {
       <span className="zjs-skeleton zjs-boot-doc-line" />
       <span className="zjs-skeleton zjs-boot-doc-line" />
       <span className="zjs-skeleton zjs-boot-doc-line" />
+    </div>
+  );
+}
+
+/** the homepage hero (IndexPage): the centered greeting line, then the ask
+ *  card with its controls row — the home page's ghost while a drawer page's
+ *  address resolves to it (skeleton.html's hero shape, same classes) */
+export function BootHero() {
+  return (
+    <div className="zjs-boot-hero">
+      <div className="zjs-boot-hero-greet">
+        <span className="zjs-skeleton zjs-boot-hero-greet-bar" />
+      </div>
+      <div aria-hidden="true" className="zjs-boot-hero-card">
+        <span className="zjs-skeleton zjs-boot-hero-q" />
+        <div className="zjs-boot-hero-foot">
+          <span className="zjs-skeleton zjs-boot-hero-chip" />
+          <span className="zjs-skeleton zjs-boot-hero-chip is-short" />
+          <span className="zjs-skeleton zjs-boot-hero-dot" />
+        </div>
+      </div>
     </div>
   );
 }

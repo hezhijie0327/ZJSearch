@@ -12,11 +12,9 @@ import {
   SEGMENT_TOUCH_ACTIVE,
   SEGMENT_TOUCH_IDLE,
 } from "@hezhijie0327/zjdesign/styles";
-import { LibraryBig } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
-import { Shell } from "@/components/Shell.tsx";
 import { AdminView } from "@/features/knowledge/AdminView.tsx";
 import { InspectorView } from "@/features/knowledge/InspectorView.tsx";
 import { MemorySection } from "@/features/knowledge/MemorySection.tsx";
@@ -44,7 +42,6 @@ import { type KnowledgeStats, knowledgeStats } from "@/lib/kb/stats.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { TABLIST } from "@/lib/styles.ts";
 
-import type { KnowledgePageData } from "@/lib/types.ts";
 import { TemplateManagerPanel } from "@/pages/TemplateManager.tsx";
 
 /** The library listings paginate -- 40 rows in one card read as an
@@ -53,9 +50,10 @@ const READING_PAGE_SIZE = 10;
 
 /**
  * The knowledge base (`/zjsearch/knowledge`): the browser-local research
- * library.  It lives in TWO shells -- the header button opens it as a
- * slide-in panel (`embedded`, the about/stats/preferences pattern) and the
- * standalone page stays for deep links.  Vane's Library page supplies the
+ * library.  It lives in ONE shell -- the slide-in drawer (the
+ * about/stats/preferences pattern): its address resolves to the home page
+ * with the drawer open, there is no standalone page.  Vane's Library page
+ * supplies the
  * shape (hero header, row list -- the detail lives on the AI thread page),
  * morphic's history supplies the interactions (per-row menu, delete
  * confirm, inspector panel), LobeHub's memory surface supplies the memory
@@ -81,11 +79,10 @@ type TimeFilter = "any" | "week" | "month";
 const WEEK = 7 * 24 * 3600 * 1000;
 const MONTH = 30 * 24 * 3600 * 1000;
 
-export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageData; embedded?: boolean }) {
+export function KnowledgePage() {
   const t = useT();
   const { navigate } = useRouter();
   const { closeOverlay } = useOverlay();
-  const globals = data.globals;
 
   // ── the thread directory (live) ──────────────────────────────────────
   const [threads, setThreads] = useState<ThreadSummary[] | null>(null);
@@ -517,19 +514,8 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
   const graphOpen = kind === "graph";
 
   return (
-    <Shell embedded={embedded} globals={globals}>
-      <div className={`mx-auto w-full max-w-3xl px-4 sm:px-6 ${embedded ? "pb-8 pt-2" : "pb-24 pt-6"}`}>
-        {/* ── page heading (standalone only; the drawer chrome carries the title in the panel) ── */}
-        {embedded ? null : (
-          <div className="py-5">
-            <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-ink">
-              <LibraryBig aria-hidden="true" className="size-5 shrink-0 text-accent" />
-              {t("knowledge_title")}
-            </h1>
-            <p className="mt-1 text-[13px] text-ink-3">{t("knowledge_page_subtitle")}</p>
-          </div>
-        )}
-
+    <>
+      <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-2 sm:px-6">
         {inspected ? (
           <InspectorView
             body={inspectedBody}
@@ -547,7 +533,7 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
                 <button
                   aria-controls="knowledge-panel"
                   aria-selected={kind === tab.id}
-                  className={`${SEGMENT_TOUCH} flex-1 ${kind === tab.id ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
+                  className={`${SEGMENT_TOUCH} flex-1 whitespace-nowrap ${kind === tab.id ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
                   id={`knowledge-tab-${tab.id}`}
                   key={tab.id}
                   onClick={() => setKind(tab.id)}
@@ -715,7 +701,7 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
               ) : (
                 <ThreadRows
                   loading={threads === null}
-                  onHome={embedded ? goHome : undefined}
+                  onHome={goHome}
                   onOpen={(thread) => openThreadInspector(thread.id, thread.title)}
                   onRemove={(thread) =>
                     setConfirming({
@@ -776,7 +762,7 @@ export function KnowledgePage({ data, embedded = false }: { data: KnowledgePageD
             : t("ai_delete_title")
         }
       />
-    </Shell>
+    </>
   );
 }
 

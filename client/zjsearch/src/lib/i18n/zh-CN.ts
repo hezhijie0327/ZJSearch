@@ -316,7 +316,6 @@ export const ZH_CN: Record<StringKey, string> = {
   ai_decision_row: "决策模型",
   ai_decision_running: "判定中…",
   knowledge_title: "知识库",
-  knowledge_page_subtitle: "过去的研究、来源与文献 —— 仅存于本浏览器。",
   knowledge_search_placeholder: "搜索全部知识…",
   knowledge_kind_run: "研究",
   knowledge_tab_reading: "资料",

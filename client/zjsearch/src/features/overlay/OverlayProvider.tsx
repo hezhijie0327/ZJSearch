@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 /**
- * Slide-in overlay panel: About / Stats / Preferences open as a right-side
- * drawer on top of the current page (URL unchanged, search state kept).
- * The panel fetches the target URL; which page component renders which
- * payload is decided by the `renderPage` callback the app injects — this
- * module only knows the panel chrome and the data plumbing, never the
- * pages themselves.
+ * Slide-in overlay panel: Knowledge / Preferences / Stats / About open as a
+ * right-side drawer on top of the current page — these pages have NO
+ * standalone design, the drawer is their one shell.  Opened from the header
+ * the URL stays unchanged (search state kept); opened by its own address the
+ * router hands the payload over (`router.panel`) and the drawer owns the
+ * address bar until it closes.  The panel fetches the target URL; which page
+ * component renders which payload is decided by the `renderPage` callback the
+ * app injects — this module only knows the panel chrome and the data
+ * plumbing, never the pages themselves.
  */
 
 import { Drawer } from "@hezhijie0327/zjdesign";
@@ -32,9 +35,10 @@ import {
   BootTabCard,
 } from "@/components/BootGhosts.tsx";
 import { fetchText } from "@/lib/http.ts";
-import { useT } from "@/lib/i18n/instance.ts";
+import { type Translate, useT } from "@/lib/i18n/instance.ts";
 import { isModifiedClick } from "@/lib/link.ts";
 import { extractPageData } from "@/lib/pageData.ts";
+import { useRouter } from "@/lib/router.tsx";
 
 import type { AnyPageData } from "@/lib/types.ts";
 import { isKnowledgePageData, isPreferencesPageData, isStatsPageData } from "@/lib/types.ts";
@@ -42,7 +46,7 @@ import { isKnowledgePageData, isPreferencesPageData, isStatsPageData } from "@/l
 /** Panels the app can render inside the drawer. Returning null means "this
     payload is not panel-able" and shows the fallback with an escape link. */
 interface OverlayPanels {
-  renderPage: (data: AnyPageData, hint?: string) => ReactNode;
+  renderPage: (data: AnyPageData) => ReactNode;
 }
 
 interface OverlayState {
@@ -54,12 +58,10 @@ interface OverlayState {
   text: string | null;
   loading: boolean;
   error: string | null;
-  /** free-form render hint forwarded to renderPage (e.g. the info tab to open) */
-  hint?: string;
 }
 
 interface OverlayContextValue {
-  openOverlay: (url: string, title: string, hint?: string) => void;
+  openOverlay: (url: string, title: string) => void;
   /** open a plain-text document (LICENSE.txt ...) rendered inside the panel */
   openDocument: (title: string, url: string) => void;
   closeOverlay: () => void;
@@ -76,7 +78,12 @@ export function useOverlay(): OverlayContextValue {
 }
 
 export function OverlayProvider({ panels, children }: { panels: OverlayPanels; children: ReactNode }) {
+  const { panel, releasePanel } = useRouter();
+  const t = useT();
   const [state, setState] = useState<OverlayState | null>(null);
+  // the drawer opened by its own address owns the address bar: closing it
+  // hands the page under it the `/` address (router.releasePanel)
+  const ownsAddress = useRef(false);
   // the drawer plays its slide-out/fade-out window after closeOverlay; the
   // last state is kept so the panel still has content to fade
   const { render: renderDrawer, closing: drawerClosing } = useExitPresence(state !== null, 260);
@@ -91,11 +98,39 @@ export function OverlayProvider({ panels, children }: { panels: OverlayPanels; c
   const dialogRef = useDialogFocus<HTMLDivElement>(state !== null);
 
   const closeOverlay = useCallback(() => {
+    if (ownsAddress.current) {
+      ownsAddress.current = false;
+      releasePanel();
+    }
     setState(null);
-  }, []);
+  }, [releasePanel]);
 
-  const openOverlay = useCallback((url: string, title: string, hint?: string) => {
-    setState({ url, title, mode: "page", data: null, text: null, loading: true, error: null, hint });
+  // the router hands over a drawer page's payload (the address bar names
+  // it): it boots straight into the drawer, no refetch.  When the router
+  // withdraws it — the drawer released the address, or the page navigated
+  // away from under it (back / forward) — the drawer goes with it.
+  useEffect(() => {
+    if (panel) {
+      ownsAddress.current = true;
+      setState({
+        url: window.location.href,
+        title: panelTitle(t, panel),
+        mode: "page",
+        data: panel,
+        text: null,
+        loading: false,
+        error: null,
+      });
+      return;
+    }
+    if (ownsAddress.current) {
+      ownsAddress.current = false;
+      setState(null);
+    }
+  }, [panel, t]);
+
+  const openOverlay = useCallback((url: string, title: string) => {
+    setState({ url, title, mode: "page", data: null, text: null, loading: true, error: null });
   }, []);
 
   const openDocument = useCallback((title: string, url: string) => {
@@ -231,7 +266,7 @@ export function OverlayProvider({ panels, children }: { panels: OverlayPanels; c
               </article>
             ) : view.data ? (
               <Suspense fallback={<PanelSkeleton shape={panelShapeOfData(view.data)} />}>
-                {panels.renderPage(view.data, view.hint) ?? <PanelFallback data={view.data} />}
+                {panels.renderPage(view.data) ?? <PanelFallback data={view.data} />}
               </Suspense>
             ) : null}
           </div>
@@ -241,14 +276,28 @@ export function OverlayProvider({ panels, children }: { panels: OverlayPanels; c
   );
 }
 
+/** A router-handed drawer page has no opener to name it: the tab title's own
+    label does (the router's pageTitle vocabulary). */
+function panelTitle(t: Translate, data: AnyPageData): string {
+  switch (data.globals.page) {
+    case "info":
+      return t("info");
+    case "preferences":
+      return t("preferences");
+    case "stats":
+      return t("engine_stats");
+    default:
+      return t("knowledge_title");
+  }
+}
+
 /** The overlay panels' load ghost — one shape per panel family, drawn from
-    the same boot-ghost blocks the standalone pages boot with (boot.css's
-    `.zjs-boot*` family): preferences = segment tabs + setting rows, stats =
-    the engine table, knowledge = tabs + search + directory rows, info = the
-    reading column.  The drawer chrome carries the title, so these bodies
-    start at the panels' own content (the embedded pages hide their page
-    headings to match).  The fetch's shape comes from the URL (the payload
-    is not there yet); the chunk-load fallback reads it off the payload. */
+    the boot-ghost blocks (boot.css's `.zjs-boot*` family): preferences =
+    segment tabs + setting rows, stats = the engine table, knowledge = tabs +
+    search + directory rows, info = the reading column.  The drawer chrome
+    carries the title, so these bodies start at the panels' own content.
+    The fetch's shape comes from the URL (the payload is not there yet); the
+    chunk-load fallback reads it off the payload. */
 type PanelShape = "prefs" | "stats" | "doc" | "knowledge";
 
 function panelShapeOfUrl(url: string): PanelShape {

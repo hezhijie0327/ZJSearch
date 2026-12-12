@@ -909,12 +909,13 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   Skeleton's exact footprint, starting level with the research column at
   lg like the real run section's flex row), `thread` (TopNav bar header +
   the same run ghost with a holding-bar title, in the thread's own
-  48/68/72rem measure), `knowledge` (TopNav + page heading + the SIX kind
-  tabs — skeleton bars carry a 4.75rem min-width in a wrapping row so the
-  ghost breaks lines where the real tablist wraps — plus search box +
-  directory rows), `doc` (info / debug overview reading
-  column), `prefs`, `stats` (engine table), `hero` (the centered greeting
-  + ask card) and `note` (the 404's nav-less centered notice).  The AI run
+  48/68/72rem measure), `doc` (the debug overview's reading column),
+  `hero` (the centered greeting + ask card — also what the four drawer
+  pages' addresses boot into: `/zjsearch/knowledge`, `/preferences`,
+  `/stats` and `/info/…` resolve to HOME + the open drawer, so their
+  templates set `boot_shape = 'hero'`; the drawer itself slides in when
+  React mounts and its own `PanelSkeleton` covers the chunk load) and
+  `note` (the 404's nav-less centered notice).  The AI run
   starts from the BOOT payload (the
   start gate ignores `pending` — the server skipped the classic fan-out),
   so the research begins during the boot round-trip.  The three-way swap
@@ -930,9 +931,11 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   ONLY in boot.css's standalone `.zjs-boot*` classes, and three renderers
   assemble them — the server shell (`skeleton.html`, the direct-visit
   boot), `components/BootGhosts.tsx` (the TSX building blocks), and the
-  two client assemblers: `PageFallback` in app.tsx (shape-keyed per lazy
-  chunk, incl. the AI takeover via `globals.ai_mode`; also the payload-
-  less boot) and the drawer's `PanelSkeleton` (shape from the panel URL
+  two client assemblers: `PageFallback` in app.tsx (the lazy chunks' ghost
+  — results / thread / debug — incl. the AI takeover via
+  `globals.ai_mode`, plus the payload-less boot and the hero ghost under a
+  drawer page whose home page is still loading) and the drawer's
+  `PanelSkeleton` (shape from the panel URL
   while the fetch runs, from the payload for the chunk load).  The
   in-flight views join the contract: the knowledge page's
   directory/search/memory views take `loading` (null store data renders
@@ -969,10 +972,19 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   `t("key")` — unknown keys are compile errors. `t(key, params)` interpolates
   `{name}` placeholders (the DESIGN.md §10 family API). Adding a language = one new
   catalog file + one entry in `CATALOGS` / `themeLocaleTag()`.
-- Knowledge/About/Stats/Preferences open as slide-in drawers
-  (`src/features/overlay/OverlayProvider.tsx`); the panel fetches page-data and
-  renders the same page components with `embedded`/`hideTopNav` props. Which
-  payload opens as which page is injected by `app.tsx` (`renderPage`) — the
+- Knowledge/Preferences/Stats/About are DRAWER PAGES — the slide-in drawer
+  (`src/features/overlay/OverlayProvider.tsx`) is their ONE shell; they have
+  no standalone page design (retired 2026-12: the page components render the
+  panel only — no `embedded` branch, no page headings, no page-route branch
+  in `Pages`).  Opened from the header the panel fetches page-data and the
+  URL stays unchanged.  OPENED BY ITS OWN ADDRESS the router resolves the
+  URL to home + the drawer: the payload rides `router.panel` (never the page
+  route), the home page is fetched under it, and the address bar keeps the
+  drawer URL (reload and bookmarks reopen it) until the drawer closes —
+  `releasePanel` then hands the home page the `/` address (replaceState, no
+  refetch, no remount); back/forward away from under it withdraws the panel
+  and the drawer goes with it.  Which
+  payload opens as which panel is injected by `app.tsx` (`renderPage`) — the
   overlay module never imports pages (keeps lib→page cycles impossible).
   Internal links inside a panel are browsed within the panel (click-capture in
   OverlayProvider.tsx). The sanctioned cross-cutting surfaces are TWO: the
@@ -2867,8 +2879,9 @@ loses the event -- shipped bug).
   on demand.
 - PANEL: the header LibraryBig button opens `/zjsearch/knowledge` as a
   slide-in panel, the same way as about / stats / preferences
-  (`renderOverlayPanel` in app.tsx renders `KnowledgePage embedded`; the
-  standalone page URL stays for deep links).  The panel NAVIGATES, it
+  (`renderOverlayPanel` in app.tsx renders `KnowledgePage`; the drawer is
+  its only shell — the address resolves to home + the open drawer, see the
+  drawer-page contract under Architecture).  The panel NAVIGATES, it
   never stacks: admin (manage/stats/reset) and the inspector reading
   pane are IN-PANEL VIEWS swapped through one `view` state (each with a
   back row that takes the focus on swap) -- a second drawer inside the

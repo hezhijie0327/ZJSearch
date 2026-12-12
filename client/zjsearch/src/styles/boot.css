@@ -48,21 +48,9 @@
       max-width: 72rem;
     }
   }
-  .is-knowledge .zjs-boot-shell,
-  .is-doc .zjs-boot-shell,
-  .is-prefs .zjs-boot-shell,
-  .is-stats .zjs-boot-shell {
-    padding-top: 1.5rem;
-  }
-  .is-knowledge .zjs-boot-shell,
   .is-doc .zjs-boot-shell {
+    padding-top: 1.5rem;
     max-width: 48rem;
-  }
-  .is-prefs .zjs-boot-shell {
-    max-width: 56rem;
-  }
-  .is-stats .zjs-boot-shell {
-    max-width: 64rem;
   }
   .is-hero .zjs-boot-shell {
     max-width: 42rem;
@@ -75,7 +63,7 @@
     place-items: center;
   }
 
-  /* ── ghost TopNav (thread / knowledge / doc / prefs / stats / hero):
+  /* ── ghost TopNav (thread / doc / hero):
      the h-14 frosted bar every standalone page renders (the family
      NavBar) — real brand text + ghost action circles.  The content sits
      in the NavBar's centered max-w-7xl px-4 container, mirrored as
@@ -492,34 +480,10 @@
     }
   }
 
-  /* ── knowledge library ghost (KnowledgePage standalone): page heading,
-     the segment-tab card, the search box, then directory rows.  The tab
-     card / search box / row card reuse the loaded page's own anatomy
-     (rounded-2xl border cards, h-9 segments, h-7 input, py-5 rows). */
-  .zjs-boot-k-head {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    margin-top: 1.25rem;
-  }
-  .zjs-boot-k-icon {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: 0.5rem;
-  }
-  .zjs-boot-k-title {
-    display: block;
-    width: 10rem;
-    height: 2rem;
-  }
-  .zjs-boot-k-sub {
-    display: block;
-    width: 16rem;
-    max-width: 100%;
-    height: 1.25rem;
-    margin-top: 0.25rem;
-  }
+  /* ── knowledge library ghost (the drawer panel's loading state): the
+     segment-tab card, the search box, then directory rows.  The tab card /
+     search box / row card reuse the loaded page's own anatomy (rounded-2xl
+     border cards, h-9 segments, h-7 input, py-5 rows). */
   /* spacing only BETWEEN blocks: the ghosts also render standalone
      (panel skeletons, in-page loading rows) where the first block must
      not inherit a top margin */
@@ -594,7 +558,7 @@
     margin-top: 0.5rem;
   }
 
-  /* ── doc ghost (info / debug overview + the generic reading column):
+  /* ── doc ghost (debug overview + the drawer's doc panel):
      heading bar + prose lines (the InfoPage article's prose rhythm) */
   .zjs-boot-doc-title {
     display: block;
@@ -628,7 +592,7 @@
     width: 66%;
   }
 
-  /* ── preferences ghost: heading + segment tabs + label/control rows */
+  /* ── preferences ghost: segment tabs + label/control rows */
   .zjs-boot-prefs-rows:not(:first-child) {
     margin-top: 1.5rem;
   }
@@ -656,7 +620,7 @@
     border-radius: 0.5rem;
   }
 
-  /* ── stats ghost: heading + the engine table (4 fixed-ish columns) */
+  /* ── stats ghost: the engine table (4 fixed-ish columns) */
   .zjs-boot-stats:not(:first-child) {
     margin-top: 1.5rem;
   }
@@ -699,35 +663,6 @@
   }
   .zjs-boot-stats-row.is-head .zjs-boot-stats-cell {
     height: 0.625rem;
-  }
-
-  /* the loaded page's leading two-card strip (slowest BarList +
-     reliability donut) */
-  .zjs-boot-stats-cards {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-  }
-  .zjs-boot-stats-cards:not(:first-child) {
-    margin-top: 1.5rem;
-  }
-  .zjs-boot-stats-card {
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    padding: 1rem;
-  }
-  .zjs-boot-stats-card-bar {
-    display: block;
-    height: 0.875rem;
-  }
-  .zjs-boot-stats-card-bar + .zjs-boot-stats-card-bar {
-    margin-top: 0.625rem;
-  }
-  .zjs-boot-stats-card-bar.is-a {
-    width: 38%;
-  }
-  .zjs-boot-stats-card-bar.is-b {
-    width: 64%;
   }
 
   /* ── homepage hero ghost (IndexPage): the centered greeting line and

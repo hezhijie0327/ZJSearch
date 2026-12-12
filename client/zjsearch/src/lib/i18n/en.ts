@@ -310,7 +310,6 @@ export const EN = {
   ai_decision_row: "Decision model",
   ai_decision_running: "Judging…",
   knowledge_title: "Knowledge",
-  knowledge_page_subtitle: "Past research, sources and documents -- browser-local.",
   knowledge_search_placeholder: "Search all knowledge…",
   knowledge_kind_run: "Research",
   knowledge_tab_reading: "Library",

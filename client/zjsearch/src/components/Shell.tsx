@@ -53,8 +53,8 @@ function LanguageButton({ onLocale }: { onLocale: (tag: string) => void }) {
 
 /** The knowledge base opens as a slide-in panel like its header neighbours
     (about / stats / preferences): browsing the browser-local research
-    memory must not throw the current page away.  The standalone page keeps
-    existing for deep links. */
+    memory must not throw the current page away.  Its address resolves to
+    the home page with the drawer open — the panel has no standalone page. */
 function KnowledgeButton({ globals }: { globals: GlobalData }) {
   const t = useT();
   const { openOverlay } = useOverlay();
@@ -112,7 +112,7 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
   );
 }
 
-/** Standalone top bar used by full pages (preferences/stats/info/404): the
+/** Standalone top bar used by full pages (home / thread / debug / 404): the
  *  family NavBar (ZJBlog's bar) — its centered max-w-7xl container keeps the
  *  brand/actions off the viewport edges; the app-bar class carries the
  *  safe-area lift. */
@@ -135,15 +135,12 @@ export function Shell({
   children,
   variant = "page",
   hideTopNav = false,
-  embedded = false,
 }: {
   globals: GlobalData;
   children: ReactNode;
   variant?: "page" | "hero";
   /** results page renders the actions inside its own header */
   hideTopNav?: boolean;
-  /** panel mode: page content only, no top bar / footer */
-  embedded?: boolean;
 }) {
   const { loading } = useRouter();
   const hero = variant === "hero";
@@ -159,14 +156,6 @@ export function Shell({
       document.documentElement.classList.remove("zjs-hero-lock");
     };
   }, [hero]);
-  if (embedded) {
-    return (
-      <div className="relative">
-        {loading ? <ProgressBar /> : null}
-        {children}
-      </div>
-    );
-  }
   if (hero) {
     return (
       <div className="flex h-dvh flex-col overflow-hidden">

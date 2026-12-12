@@ -4,18 +4,7 @@ import { LocaleProvider, NotFound, ShortcutLayer, setDateFormatLocale, Toaster }
 import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useState } from "react";
-import {
-  BootActions,
-  BootDocTitle,
-  BootPrefsRows,
-  BootProse,
-  BootRowsCard,
-  BootRunBody,
-  BootSearchCard,
-  BootStatsCards,
-  BootStatsTable,
-  BootTabCard,
-} from "@/components/BootGhosts.tsx";
+import { BootActions, BootDocTitle, BootHero, BootProse, BootRunBody } from "@/components/BootGhosts.tsx";
 import { Link } from "@/components/Link.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { OverlayProvider } from "@/features/overlay/OverlayProvider.tsx";
@@ -46,18 +35,20 @@ import {
 } from "@/pages/lazyPages.ts";
 
 function Pages() {
-  const { data, error } = useRouter();
+  const { data, error, panel } = useRouter();
   const t = useT();
 
   if (!data) {
     // an error here is terminal (the payload is gone); a payload-less boot
-    // with no error still owes the user a shape, not a lone ellipsis
+    // with no error still owes the user a shape, not a lone ellipsis.  A
+    // drawer page's address resolves to home + the drawer: the home page is
+    // still loading under it, so the ghost is the hero's
     return error ? (
       <div className="grid min-h-dvh place-items-center">
         <p className="text-sm text-ink-2">{error}</p>
       </div>
     ) : (
-      <PageFallback shape="doc" />
+      <PageFallback brand={panel?.globals.instance_name} shape={panel ? "hero" : "doc"} />
     );
   }
 
@@ -73,27 +64,6 @@ function Pages() {
     );
   }
 
-  if (isPreferencesPageData(data)) {
-    return (
-      <Suspense fallback={<PageFallback brand={globals.instance_name} shape="prefs" />}>
-        <PreferencesPage data={data} />
-      </Suspense>
-    );
-  }
-  if (isStatsPageData(data)) {
-    return (
-      <Suspense fallback={<PageFallback brand={globals.instance_name} shape="stats" />}>
-        <StatsPage data={data} />
-      </Suspense>
-    );
-  }
-  if (isInfoPageData(data)) {
-    return (
-      <Suspense fallback={<PageFallback brand={globals.instance_name} shape="doc" />}>
-        <InfoPage data={data} />
-      </Suspense>
-    );
-  }
   if (isAiThreadPageData(data)) {
     return (
       <Suspense fallback={<PageFallback brand={globals.instance_name} shape="thread" />}>
@@ -105,13 +75,6 @@ function Pages() {
     return (
       <Suspense fallback={<PageFallback brand={globals.instance_name} shape="doc" />}>
         <AiDebugPage data={data} />
-      </Suspense>
-    );
-  }
-  if (isKnowledgePageData(data)) {
-    return (
-      <Suspense fallback={<PageFallback brand={globals.instance_name} shape="knowledge" />}>
-        <KnowledgePage data={data} />
       </Suspense>
     );
   }
@@ -146,7 +109,7 @@ function PageFallback({
 }: {
   /** the instance name renders as the real brand text when known */
   brand?: string;
-  shape: "classic" | "ai" | "thread" | "knowledge" | "doc" | "prefs" | "stats";
+  shape: "classic" | "ai" | "thread" | "doc" | "hero";
   /** the search shapes show the real query in the header pill */
   q?: string;
 }) {
@@ -161,35 +124,8 @@ function PageFallback({
   let body: ReactNode;
   if (shape === "ai" || shape === "thread") {
     body = <BootRunBody title={shape === "ai" ? q : undefined} />;
-  } else if (shape === "knowledge") {
-    body = (
-      <>
-        <div className="zjs-boot-k-head">
-          <span className="zjs-skeleton zjs-boot-k-icon" />
-          <span className="zjs-skeleton zjs-boot-k-title" />
-        </div>
-        <span className="zjs-skeleton zjs-boot-k-sub" />
-        <BootTabCard tabs={6} />
-        <BootSearchCard />
-        <BootRowsCard />
-      </>
-    );
-  } else if (shape === "prefs") {
-    body = (
-      <>
-        <BootDocTitle />
-        <BootTabCard />
-        <BootPrefsRows />
-      </>
-    );
-  } else if (shape === "stats") {
-    body = (
-      <>
-        <BootDocTitle />
-        <BootStatsCards />
-        <BootStatsTable />
-      </>
-    );
+  } else if (shape === "hero") {
+    body = <BootHero />;
   } else if (shape === "doc") {
     body = (
       <>
@@ -272,21 +208,23 @@ function PageFallback({
   );
 }
 
-/** Which payloads can open as a drawer panel (URL unchanged). Panel chrome
-    and plumbing live in features/overlay; the page selection stays here
-    where the routing lives. Returns null for non-panel-able pages. */
-function renderOverlayPanel(data: AnyPageData, hint?: string) {
+/** Which payloads open as a drawer panel — the ONLY shell these pages have
+    (a drawer page's address resolves to home + the drawer, see the router).
+    Panel chrome and plumbing live in features/overlay; the page selection
+    stays here where the routing lives. Returns null for non-panel-able
+    pages. */
+function renderOverlayPanel(data: AnyPageData) {
   if (isPreferencesPageData(data)) {
-    return <PreferencesPage data={data} embedded />;
+    return <PreferencesPage data={data} />;
   }
   if (isStatsPageData(data)) {
-    return <StatsPage data={data} embedded />;
+    return <StatsPage data={data} />;
   }
   if (isInfoPageData(data)) {
-    return <InfoPage data={data} embedded initialPagename={hint} />;
+    return <InfoPage data={data} />;
   }
   if (isKnowledgePageData(data)) {
-    return <KnowledgePage data={data} embedded />;
+    return <KnowledgePage />;
   }
   return null;
 }

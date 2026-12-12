@@ -628,3 +628,15 @@ export function isAiDebugPageData(data: AnyPageData): data is AiDebugPageData {
 export function isKnowledgePageData(data: AnyPageData): data is KnowledgePageData {
   return data.globals.page === "knowledge";
 }
+
+/** A drawer page's payload: knowledge / preferences / stats / info open as
+ *  the slide-in panel and have no standalone page design — their addresses
+ *  resolve to the home page with the drawer open (RouterProvider). */
+export function isPanelPageData(
+  data: AnyPageData | null,
+): data is KnowledgePageData | PreferencesPageData | StatsPageData | InfoPageData {
+  return (
+    data !== null &&
+    (isKnowledgePageData(data) || isPreferencesPageData(data) || isStatsPageData(data) || isInfoPageData(data))
+  );
+}
