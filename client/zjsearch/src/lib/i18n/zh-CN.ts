@@ -747,7 +747,7 @@ export const ZH_CN: Record<StringKey, string> = {
   plugin_tracker_url_remover: "跟踪参数清理",
   plugin_tracker_url_remover_desc: "移除结果链接中的跟踪参数",
   plugin_tor_check: "Tor 检测",
-  plugin_tor_check_desc: "检测当前请求是否经由 Tor 出口节点并告知用户，类似 check.torproject.org",
+  plugin_tor_check_desc: "检测本实例的出口是否经由 Tor 出口节点，类似 check.torproject.org",
   plugin_hash_plugin: "哈希计算",
   plugin_hash_plugin_desc: "计算字符串的哈希摘要",
   plugin_unit_converter: "单位换算",

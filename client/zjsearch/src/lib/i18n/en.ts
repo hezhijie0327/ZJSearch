@@ -757,7 +757,7 @@ export const EN = {
   plugin_tracker_url_remover: "Tracker URL remover",
   plugin_tracker_url_remover_desc: "Remove trackers arguments from the returned URL",
   plugin_tor_check: "Tor check",
-  plugin_tor_check_desc: "Detects Tor exit-node traffic",
+  plugin_tor_check_desc: "Checks whether this instance reaches the web through a Tor exit-node",
   plugin_hash_plugin: "Hash",
   plugin_hash_plugin_desc: "Compute string hash digests",
   plugin_unit_converter: "Unit converter",
