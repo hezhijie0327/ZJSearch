@@ -145,6 +145,7 @@ export function EngineTooltip({
 }) {
   const t = useT();
   const [desc, setDesc] = useState<{ text: string; source: string } | null>(null);
+  const [descLoaded, setDescLoaded] = useState(false);
   const [anchorBox, setAnchorBox] = useState<{ height: number; left: number; top: number; width: number } | null>(null);
   useEffect(() => {
     void loadEngineDescriptions().then((map) => {
@@ -152,6 +153,7 @@ export function EngineTooltip({
       if (entry) {
         setDesc({ text: entry[0], source: entry[1] });
       }
+      setDescLoaded(true);
     });
   }, [engine.name]);
 
@@ -177,7 +179,9 @@ export function EngineTooltip({
     };
   }, [open, anchorRef]);
 
-  if (!open) {
+  // the panel measures once per open; gate it on the description so the
+  // async text never grows an already-placed card past the viewport
+  if (!open || !descLoaded) {
     return null;
   }
   return createPortal(
