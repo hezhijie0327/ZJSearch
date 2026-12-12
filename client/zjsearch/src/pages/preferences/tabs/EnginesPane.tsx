@@ -1,11 +1,9 @@
-import { Card, SectionLabel, SettingRow, TabButton } from "@hezhijie0327/zjdesign";
-import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
-import { Globe } from "lucide-react";
-
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Card, SectionLabel, SettingRow, TabButton } from "@hezhijie0327/zjdesign";
+import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
 import { OUTLINE_PILL } from "@hezhijie0327/zjdesign/styles";
-import { Check, Key, LayoutGrid, X } from "lucide-react";
+import { Check, Globe, Key, LayoutGrid, X } from "lucide-react";
 import { categoryLabel } from "@/lib/categories.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { CATEGORY_GRID } from "@/lib/styles.ts";

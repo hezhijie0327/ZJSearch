@@ -1,6 +1,6 @@
-import { Card } from "@hezhijie0327/zjdesign";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Card } from "@hezhijie0327/zjdesign";
 import { ChartColumn, Info, Scale, Search, Server } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "@/components/Link.tsx";

@@ -1,14 +1,13 @@
-import { Card, SectionLabel, SettingRow, Switch, TabButton } from "@hezhijie0327/zjdesign";
-import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
-import { Globe } from "lucide-react";
-import { Select } from "@/pages/preferences/parts.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Card, SectionLabel, SettingRow, Switch, TabButton } from "@hezhijie0327/zjdesign";
+import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
 import { SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE, SEGMENT_TOUCH_SM } from "@hezhijie0327/zjdesign/styles";
 import {
   ArrowLeftRight,
   Book,
   ExternalLink,
+  Globe,
   Image,
   Keyboard,
   Languages,
@@ -22,6 +21,7 @@ import { categoryLabel } from "@/lib/categories.ts";
 import { languageOptions, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { CATEGORY_GRID } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
+import { Select } from "@/pages/preferences/parts.tsx";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
 
 export function GeneralTab({

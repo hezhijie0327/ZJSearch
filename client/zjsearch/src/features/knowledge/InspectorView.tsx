@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
+
 import { Card, SectionLabel } from "@hezhijie0327/zjdesign";
 import {
   AiRunFooter,

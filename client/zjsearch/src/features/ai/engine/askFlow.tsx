@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
+
 import { Modal, RunHeader } from "@hezhijie0327/zjdesign";
 import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";

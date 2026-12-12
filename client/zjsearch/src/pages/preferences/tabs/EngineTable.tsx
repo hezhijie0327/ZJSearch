@@ -1,4 +1,3 @@
-import { EngineTooltip } from "@/pages/preferences/parts.tsx";
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Meter, reliabilityColor, SortHeader, type SortState, Switch, useSortState } from "@hezhijie0327/zjdesign";
@@ -10,6 +9,7 @@ import { collateFor } from "@/lib/collate.ts";
 import { loadEngineDescriptions } from "@/lib/engineDescriptions.ts";
 import { useLocale, useT } from "@/lib/i18n/instance.ts";
 import type { EngineEntry, PreferencesPageData } from "@/lib/types.ts";
+import { EngineTooltip } from "@/pages/preferences/parts.tsx";
 
 type EngineSortKey = "allow" | "name" | "safesearch" | "time_range" | "weight" | "time" | "timeout" | "reliability";
 

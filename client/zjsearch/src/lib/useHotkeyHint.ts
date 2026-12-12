@@ -15,7 +15,7 @@ export function hintHidden(): boolean {
   return window.localStorage.getItem(KEY) === "1";
 }
 
-export function setHintHidden(hidden: boolean): void {
+function setHintHidden(hidden: boolean): void {
   if (hidden) {
     window.localStorage.setItem(KEY, "1");
   } else {

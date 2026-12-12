@@ -237,7 +237,7 @@ Weights: `font-extrabold` brand only, `font-semibold` headings,
 
 ### Colour & surface rules
 
-- Only the `--*` custom properties from `styles/tokens.css`. Every ink
+- Only the `--*` custom properties from ``@hezhijie0327/zjdesign/tokens/tokens.css``. Every ink
   token keeps ≥4.5:1 contrast against every surface in all three
   palettes (light / `.dark` / `.black` OLED).
 - `accent` is the light-mode *text* accent; `accent-strong` is a

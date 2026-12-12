@@ -1,8 +1,6 @@
-import { Card, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
-import { PluginRow, pluginLabels } from "@/pages/preferences/parts.tsx";
-
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Card, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import { SiTorbrowser } from "@icons-pack/react-simple-icons";
 import {
@@ -28,6 +26,7 @@ import { Fragment, type ReactNode } from "react";
 import { collateFor } from "@/lib/collate.ts";
 import { type StringKey, useLocale, useT } from "@/lib/i18n/instance.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
+import { PluginRow, pluginLabels } from "@/pages/preferences/parts.tsx";
 import type { PreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
 
 /** One dedicated icon per plugin — the old rows all shared Sparkle and read

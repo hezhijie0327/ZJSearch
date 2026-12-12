@@ -260,7 +260,7 @@ let seededBackfill = false;
     title yields no tokens is MARKED (empty tags stand) rather than
     re-selected -- an unmarked empty seed would re-match forever and
     wedge the write queue. */
-export function backfillSeedTags(): void {
+function backfillSeedTags(): void {
   if (seededBackfill) {
     return;
   }

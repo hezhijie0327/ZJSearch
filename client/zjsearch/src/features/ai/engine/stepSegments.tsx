@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
+
 import { Collapse } from "@hezhijie0327/zjdesign";
 import { ThinkScroll } from "@hezhijie0327/zjdesign/ai";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";

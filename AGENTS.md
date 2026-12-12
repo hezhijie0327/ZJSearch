@@ -973,7 +973,7 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   script tag (`get_client_settings()` in webapp.py). Note: its `theme_static_path`
   is hardcoded to the simple theme; ZJSearch resolves its own assets from the
   theme root and does not use that field.
-- i18n is theme-owned: `client/zjsearch/src/lib/i18n.ts` is the runtime (context,
+- i18n is theme-owned: `client/zjsearch/src/lib/i18n/instance.ts` is the runtime (context,
   `useT()`, locale fallback) and `src/lib/i18n/` holds one catalog file per
   locale — `en.ts` is the source and defines the `StringKey` union, `zh-CN.ts`
   must implement it fully; every other locale falls back to English.  The
@@ -1344,7 +1344,7 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   `scroll-behavior` alike no-op — the scroll never happens at all; this
   broke citation jumps, hotkeys and BackToTop in the ZCode in-app browser).
   Every programmatic scroll goes through `animateScroll` /
-  `scrollIntoViewAnimated` (`src/lib/motion.ts`), which tween instant
+  `scrollIntoViewAnimated` (`the package motion`), which tween instant
   scrolls per frame (works everywhere, one easing/duration across browsers,
   cancels on user wheel/touch/key input, instant under reduced motion).
   Never call `scrollIntoView`/`scrollTo` with `behavior: "smooth"` in theme
@@ -1361,7 +1361,7 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   hover states of dark media chips (`hover:bg-accent-strong
   hover:text-accent-contrast`) — `hover:text-ink` breaks in dark/black.
 - Modal dialogs (overlay drawer, image lightbox, help modal) mount through
-  `useDialogFocus` (`src/lib/dialogFocus.ts`): focus moves to the element
+  `useDialogFocus` (`the package `hooks/useDialogFocus``): focus moves to the element
   marked `data-dialog-close` on open, Tab is trapped inside, focus returns
   to the trigger on close. A dialog rendered by an always-mounted provider
   (the overlay drawer) must pass its open flag as the hook's `active`
@@ -1792,7 +1792,7 @@ raw-args debug — sits on the boxed machine-voice ground (`READ_PANE` /
 `HOVER_CHIP` in `lib/styles.ts`: surface-2/50 rounded, 12px ink-3/ink-2);
 the ANSWER sits on the plain ground in the family EDITORIAL voice (the
 §4 fluid long-form scale, the ZJBlog prose rhythm — `MD` in
-`lib/markdownParts.ts` is the one
+the package markdown pipeline is the one
 shared element recipe, consumed by `MarkdownAnswer`, the report
 `DocumentView` and the knowledge `InspectorMarkdown`; amber quote bars,
 hairline tables, accent inline code).  A web_reader row
@@ -1857,7 +1857,7 @@ Motion & disclosure:
   immediately (LCP); list rows beyond the first 12 (infinite-scroll
   appends) run `animate-fade-in`, and the preferences tab panel fades on
   every tab switch (`key={tab}` remount). Dismissals play an exit animation
-  through `useExitPresence` (`src/lib/useExitPresence.ts`): the surface
+  through `useExitPresence` (`the package `hooks/useExitPresence``): the surface
   stays mounted for its `-out` animation with `closing` → `inert` +
   short-circuited handlers (the lightbox must not take a second
   `history.back()` mid-fade); the unmount timer is the doc-mandated timeout
@@ -1900,8 +1900,8 @@ Shared style & logic tokens (import, never re-type):
   button ground, `.marker-strip` keyword marker, `.paper-chapter` hand-drawn
   separator, `.hollow-text` ghost outline text, `.paper-postmark` round
   filing stamp) + the `PAPER_STRIP` / `TAPE`
-  fragments in `lib/styles.ts`, `components/Tape.tsx` and the
-  `components/PaperEmpty.tsx` notice-paper empty state (its optional
+  fragments in `lib/styles.ts`, the package `paper/Tape` and the
+  the package `EmptyState` notice-paper empty state (its optional
   `headingTag="h1"` serves pages whose ONLY heading lives on the note).
   Consumers: the
   empty states + 404 + the thread-not-found page (NoResults and
@@ -1955,18 +1955,18 @@ Shared style & logic tokens (import, never re-type):
   live at the bottom of `PreferencesPage`.
 - `Meter`, `CopyButton`, `ClickToCopy`, `NotFound` (404 + thread-not-found),
   `Footer`, `BackToTop`, `Wordmark`, `ClampReveal`, `Collapse`, `Modal`,
-  `Table`, `LightboxViewer`, and `MarkdownEditor` all ship from
+  `Table`, `LightboxViewer`, and `TipTapEditor` all ship from
   `@hezhijie0327/zjdesign`; `useCopyToast` (`lib/clipboard.ts`) rides
   package `copyText`.
-- Cap-and-expand chip rows ("show 3 + N") pair `lib/useCapExpand.ts` (owns
-  the visibility state machine) with `components/CapChip.tsx` (renders the
+- Cap-and-expand chip rows ("show 3 + N") pair the package `useCapExpand` (owns
+  the visibility state machine) with the package `CapList` (renders the
   one "+N ⇄ ‹ show less" chip, `aria-expanded` included) — EnginesLine,
   paper/package tags and weather sources all consume both; never hand-type
   the toggle again (the four hand-rolled copies had already drifted, one
   losing its `aria-expanded`).
 - Clamp-and-reveal (long content shown as a fixed preview + gradient +
   full-width expand pill: infobox abstract, AI overview) goes through
-  `components/ClampReveal.tsx` — it owns the ResizeObserver measurement
+  the package `ClampReveal` — it owns the ResizeObserver measurement
   (+1 sub-pixel guard), the max-height dance (expand animates to the
   measured height then lifts the cap so late growth never sits under a
   stale one; collapse re-applies the cap before easing down), the gradient
@@ -2181,7 +2181,7 @@ inline-code badges -- deliberate marks, not broken citations; they join
 no tail and take no click.  PDF is
 the browser's own dialog, not a jsPDF
 dependency (CJK font embedding would torpedo the no-webfont budget): the
-📄 action calls `lib/print.ts`'s
+📄 action calls the package `./print`'s
 `printDocument({title, fileTag, heading, source, sources, closeLabel})` -- the shared
 pipeline (wordmark, injected heading, cloned rendered content with chrome
 stripped, numbered sources at the tail, dark-mermaid light re-renders,
@@ -2827,7 +2827,7 @@ callouts, ```mermaid xychart, `<!-- ... -->` speaker notes; FORBIDDEN:
 raw HTML, markdown images, front-matter, `<!-- _class -->` style
 directives, a document-level title (the cover is client-minted from the
 outline).  The renderer compiles model content with `html: false`
-(`lib/deck/compile.ts`) — an injected tag renders as visible escaped
+(the package `./deck` / `./markdown` compile path) — an injected tag renders as visible escaped
 text, which IS the prompt-injection trust model; marpit's directive
 comments and speaker-note comments still parse under html:false
 (verified against the real kernel).
@@ -2927,7 +2927,7 @@ columns back ALREADY-PARSED: decoding must type-dispatch, not
 `JSON.parse` blindly (parsing an object yields "[object Object]" and
 loses the event -- shipped bug).
 
-- STORE: `src/lib/knowledgeStore.ts` is the facade -- `appendRunEvents`
+- STORE: `src/lib/kb/*` is the facade -- `appendRunEvents`
   (buffered ~1.5s; the flush is ONE multi-row INSERT into run_event --
   atomic, a crashed tab has the batch or not), `startRun` (the run row +
   the thread's directory entry land AT RUN START, status "streaming" --
@@ -3220,7 +3220,7 @@ redundant, both fused into ONE post-run extractor:
   markdown images, PlantUML, Shiki.
 - **SETTLE HALTS ARE MACHINE KEYS**: the server emits
   `stopped_by_user` / `wrap_grace_ended` (loop `_STOP_HALT`/`_WRAP_HALT`)
-  and the client's `ai/render/halts.ts` renders them through i18n
+  and the client's the package `ai/render/halts` renders them through i18n
   (unknown halt strings stay verbatim -- legacy stored threads keep
   reading).  The GUARD-caused early ends ride `halt_reason` instead
   (closed set `stalled | time_budget | round_budget | loop_detected` --
