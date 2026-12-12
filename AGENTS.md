@@ -761,8 +761,6 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   too, under the same fold discipline as every other lane).
   SUBAGENT rows address by `turn` (`calls`/`call` carry it): the
   delegation pump (`_interleave`) overwrites the child events' ids with
-  SUBAGENT rows address by `turn` (`calls`/`call` carry it): the
-  delegation pump (`_interleave`) overwrites the child events' ids with
   the sub row's permanent gid — which only ROUTES them into the row —
   and keeps the child's per-turn entry id as `turn`, offset by the
   handle's pass high-water mark (a follow-up's loop restarts its entry
@@ -1706,8 +1704,9 @@ states) is deliberately lowercase sentence-fragments; body TITLE lines
 are sentences.  zh punctuation is full-width (，。：；？！), ellipsis
 is `…` (never `...`), the interpunct separator is `·` everywhere.
 Key parity + placeholder parity between en.ts and zh-CN.ts are exact
-(a scripted sweep is the audit; the catalogs currently hold 864 keys
-each, zero mismatches).
+(a scripted sweep is the audit — the two catalogs carry the same key set
+with zero mismatches; the count is deliberately not pinned here, it moves
+with every key that lands).
 
 THINK vs CONTENT (the AI timeline's one visual rule): machine-produced
 material — reasoning streams, web_reader reading panes, MCP payloads,
