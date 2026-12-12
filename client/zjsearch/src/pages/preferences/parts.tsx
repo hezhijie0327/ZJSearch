@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Dropdown, type DropdownOption, SettingRow, Switch } from "@hezhijie0327/zjdesign";
+import { Dropdown, type DropdownOption, Popover, SettingRow, Switch } from "@hezhijie0327/zjdesign";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import { AlertTriangle, ExternalLink, Sparkle } from "lucide-react";
-import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@/components/Link.tsx";
 import { loadEngineDescriptions } from "@/lib/engineDescriptions.ts";
@@ -125,26 +125,27 @@ export function PluginRow({
 
 // ------------------------------------------------------------------ engines
 
-/** The engine info card, portal-rendered at document.body with fixed
-    positioning: the engine table's overflow-x-auto wrapper computes
-    overflow-y:auto, so an absolutely positioned card extending past the
-    last row was clipped against it (the tooltip "stuck at the bottom" on
-    single-row tables).  Opens below the anchor, flips above when the
-    viewport has no room, and re-places itself on every scroll/resize while
-    open.  Hover/focus/pin state is the row's (EngineTable). */
+/** The engine info card rides the package Popover (rich content, Escape +
+    outside-click dismissal, focus return, viewport clamping).  The portal
+    wrapper stays: the engine table's overflow-auto container would clip an
+    absolutely positioned panel extending past the last row (the tooltip
+    "stuck at the bottom" on single-row tables), so the panel attaches to a
+    fixed anchor-sized box at document.body and follows the anchor on every
+    scroll/resize.  Hover/focus/pin state is the row's (EngineTable). */
 export function EngineTooltip({
   anchorRef,
   engine,
+  onClose,
   open,
 }: {
   anchorRef: RefObject<HTMLButtonElement | null>;
   engine: EngineEntry;
+  onClose: () => void;
   open: boolean;
 }) {
   const t = useT();
   const [desc, setDesc] = useState<{ text: string; source: string } | null>(null);
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [anchorBox, setAnchorBox] = useState<{ height: number; left: number; top: number; width: number } | null>(null);
   useEffect(() => {
     void loadEngineDescriptions().then((map) => {
       const entry = map[engine.name];
@@ -154,112 +155,105 @@ export function EngineTooltip({
     });
   }, [engine.name]);
 
-  const place = useCallback(() => {
-    const anchor = anchorRef.current;
-    const panel = panelRef.current;
-    if (!anchor || !panel) {
-      return;
-    }
-    const a = anchor.getBoundingClientRect();
-    const gap = 6;
-    const spaceBelow = window.innerHeight - a.bottom;
-    const flip = panel.offsetHeight + gap > spaceBelow && a.top > spaceBelow;
-    const left = Math.min(Math.max(8, a.left), window.innerWidth - panel.offsetWidth - 8);
-    setPos({ left, top: flip ? a.top - panel.offsetHeight - gap : a.bottom + gap });
-  }, [anchorRef]);
-
-  // settle before the first paint (no flicker)
+  // settle before the first paint (no flicker) and track the anchor while open
   useLayoutEffect(() => {
-    if (open) {
-      place();
-    }
-  }, [open, place]);
-  // the async description changes the panel height — re-place on it
-  useLayoutEffect(() => {
-    if (open && desc) {
-      place();
-    }
-  }, [open, desc, place]);
-
-  useEffect(() => {
     if (!open) {
       return;
     }
-    const reposition = () => place();
-    window.addEventListener("scroll", reposition, true);
-    window.addEventListener("resize", reposition);
-    return () => {
-      window.removeEventListener("scroll", reposition, true);
-      window.removeEventListener("resize", reposition);
+    const place = () => {
+      const anchor = anchorRef.current;
+      if (!anchor) {
+        return;
+      }
+      const rect = anchor.getBoundingClientRect();
+      setAnchorBox({ height: rect.height, left: rect.left, top: rect.top, width: rect.width });
     };
-  }, [open, place]);
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [open, anchorRef]);
 
   if (!open) {
     return null;
   }
   return createPortal(
     <div
-      className={`pointer-events-none fixed z-90 w-80 rounded-xl border border-line bg-surface p-3 text-xs shadow-pop ${pos ? "" : "invisible"}`}
-      ref={panelRef}
-      style={pos ? { left: pos.left, top: pos.top } : undefined}
+      className={`pointer-events-none fixed z-90 ${anchorBox ? "" : "invisible"}`}
+      style={
+        anchorBox
+          ? { height: anchorBox.height, left: anchorBox.left, top: anchorBox.top, width: anchorBox.width }
+          : undefined
+      }
     >
-      {desc ? (
-        <p className="text-ink-2">
-          {desc.text}{" "}
-          <i className="text-ink-3">
-            ({t("source")}: {desc.source})
-          </i>
+      <Popover
+        align="start"
+        anchorRef={anchorRef}
+        className="pointer-events-auto p-3 text-xs"
+        onClose={onClose}
+        open={open}
+      >
+        {desc ? (
+          <p className="text-ink-2">
+            {desc.text}{" "}
+            <i className="text-ink-3">
+              ({t("source")}: {desc.source})
+            </i>
+          </p>
+        ) : (
+          <p className="text-ink-3">…</p>
+        )}
+        {engine.website ? (
+          <p className="mt-1.5 truncate">
+            <a
+              className="inline-flex items-center gap-1 text-accent hover:underline"
+              href={engine.website}
+              rel="noreferrer"
+              target="_blank"
+            >
+              {engine.website}
+              <ExternalLink className="size-3" />
+            </a>
+          </p>
+        ) : null}
+        {engine.wikidata_id ? (
+          <p className="mt-1.5 truncate">
+            <a
+              className="inline-flex items-center gap-1 text-accent hover:underline"
+              dir="ltr"
+              href={`https://www.wikidata.org/wiki/${engine.wikidata_id}`}
+              rel="noreferrer"
+              target="_blank"
+            >
+              wikidata.org/wiki/{engine.wikidata_id}
+              <ExternalLink className="size-3" />
+            </a>
+          </p>
+        ) : null}
+        {engine.enable_http ? (
+          <p className="mt-1.5 inline-flex items-center gap-1 text-warning">
+            <AlertTriangle className="size-3.5" /> {t("no_https")}
+          </p>
+        ) : null}
+        <p className="mt-1.5 flex flex-wrap gap-1">
+          <span className="text-ink-3">{t("bang")}:</span>
+          {[engine.name, engine.shortcut].map((bang) => (
+            <code className={CODE_CHIP} key={bang}>
+              !{bang.replaceAll(" ", "_")}
+            </code>
+          ))}
         </p>
-      ) : (
-        <p className="text-ink-3">…</p>
-      )}
-      {engine.website ? (
-        <p className="mt-1.5 truncate">
-          <a
-            className="inline-flex items-center gap-1 text-accent hover:underline"
-            href={engine.website}
-            rel="noreferrer"
-            target="_blank"
-          >
-            {engine.website}
-            <ExternalLink className="size-3" />
-          </a>
-        </p>
-      ) : null}
-      {engine.wikidata_id ? (
-        <p className="mt-1.5 truncate">
-          <a
-            className="inline-flex items-center gap-1 text-accent hover:underline"
-            dir="ltr"
-            href={`https://www.wikidata.org/wiki/${engine.wikidata_id}`}
-            rel="noreferrer"
-            target="_blank"
-          >
-            wikidata.org/wiki/{engine.wikidata_id}
-            <ExternalLink className="size-3" />
-          </a>
-        </p>
-      ) : null}
-      {engine.enable_http ? (
-        <p className="mt-1.5 inline-flex items-center gap-1 text-warning">
-          <AlertTriangle className="size-3.5" /> {t("no_https")}
-        </p>
-      ) : null}
-      <p className="mt-1.5 flex flex-wrap gap-1">
-        <span className="text-ink-3">{t("bang")}:</span>
-        {[engine.name, engine.shortcut].map((bang) => (
-          <code className={CODE_CHIP} key={bang}>
-            !{bang.replaceAll(" ", "_")}
-          </code>
-        ))}
-      </p>
-      {engine.errors.length > 0 ? (
-        <p className="mt-1.5">
-          <Link className="text-accent hover:underline" href={`/stats?engine=${encodeURIComponent(engine.name)}`}>
-            {t("view_error_logs")}
-          </Link>
-        </p>
-      ) : null}
+        {engine.errors.length > 0 ? (
+          <p className="mt-1.5">
+            <Link className="text-accent hover:underline" href={`/stats?engine=${encodeURIComponent(engine.name)}`}>
+              {t("view_error_logs")}
+            </Link>
+          </p>
+        ) : null}
+      </Popover>
     </div>,
     document.body,
   );

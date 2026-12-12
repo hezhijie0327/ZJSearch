@@ -90,6 +90,7 @@ function EngineRow({
   const [pinned, setPinned] = useState(false);
   const [hovered, setHovered] = useState(false);
   const nameButtonRef = useRef<HTMLButtonElement | null>(null);
+  const infoOpen = hovered || pinned;
   return (
     <tr className="border-t border-line transition-colors hover:bg-surface-2/40" key={engineKey}>
       <td className="px-3 py-3">
@@ -106,7 +107,7 @@ function EngineRow({
               hover) reveals the tooltip */}
         <div>
           <button
-            aria-expanded={pinned}
+            aria-expanded={infoOpen}
             aria-label={`${t("show_engine_info")}: ${engine.name}`}
             className="flex items-center gap-1 truncate font-medium text-ink"
             onBlur={() => setHovered(false)}
@@ -131,7 +132,15 @@ function EngineRow({
               {engine.language ? ` (${engine.language})` : ""}
             </span>
           </button>
-          <EngineTooltip anchorRef={nameButtonRef} engine={engine} open={hovered || pinned} />
+          <EngineTooltip
+            anchorRef={nameButtonRef}
+            engine={engine}
+            onClose={() => {
+              setHovered(false);
+              setPinned(false);
+            }}
+            open={infoOpen}
+          />
         </div>
       </td>
       <td className="px-4 py-3">
