@@ -140,22 +140,24 @@ export function HelpModal({
           <X className="size-4.5" />
         </button>
       </div>
-      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-        {columns.map((column) => (
-          <section key={column.title}>
-            <h3 className="mb-2 border-b border-line pb-2 text-base font-semibold text-ink">{column.title}</h3>
-            <dl className="space-y-2">
-              {column.rows.map(([keys, description]) => (
-                <div className="grid grid-cols-[6rem_1fr] items-baseline gap-3 sm:grid-cols-[7.5rem_1fr]" key={keys}>
-                  <dt className="text-right font-mono text-xs font-semibold text-accent">
-                    <Kbd>{keys}</Kbd>
-                  </dt>
-                  <dd className="text-[13px] leading-relaxed text-ink-2">{description}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
+      <div className="@container">
+        <div className="grid gap-8 @md:grid-cols-2 @4xl:grid-cols-4">
+          {columns.map((column) => (
+            <section key={column.title}>
+              <h3 className="mb-2 border-b border-line pb-2 text-base font-semibold text-ink">{column.title}</h3>
+              <dl className="space-y-2">
+                {column.rows.map(([keys, description]) => (
+                  <div className="grid grid-cols-[6rem_1fr] items-baseline gap-3 sm:grid-cols-[7.5rem_1fr]" key={keys}>
+                    <dt className="text-right font-mono text-xs font-semibold text-accent">
+                      <Kbd>{keys}</Kbd>
+                    </dt>
+                    <dd className="text-[13px] leading-relaxed text-ink-2">{description}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </div>
       </div>
       {hintHidden ? (
         <div className="mt-6 flex justify-end border-t border-line pt-3">

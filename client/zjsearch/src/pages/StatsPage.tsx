@@ -170,27 +170,29 @@ export function StatsContent({ data }: { data: StatsPageData }) {
         <EmptyState icon={<ChartColumn />} line={t("no_data_available")} title={t("no_results_found")} />
       ) : (
         <>
-          <div className="mb-4 grid gap-4 sm:grid-cols-2">
-            <Card>
-              <div className="px-5 py-4">
-                <p className="mb-3 font-mono text-xs font-medium text-ink-3">{t("stats_time_slowest")}</p>
-                {/* capped: deployments with many engines must not stretch the card */}
-                <div className="max-h-56 overflow-y-auto">
-                  <BarList items={slowest} />
+          <div className="@container mb-4">
+            <div className="grid gap-4 @sm:grid-cols-2">
+              <Card>
+                <div className="px-5 py-4">
+                  <p className="mb-3 font-mono text-xs font-medium text-ink-3">{t("stats_time_slowest")}</p>
+                  {/* capped: deployments with many engines must not stretch the card */}
+                  <div className="max-h-56 overflow-y-auto">
+                    <BarList items={slowest} />
+                  </div>
                 </div>
-              </div>
-            </Card>
-            <Card>
-              <div className="px-5 py-4">
-                <p className="mb-3 font-mono text-xs font-medium text-ink-3">{t("stats_rel_label")}</p>
-                <DonutChart
-                  centerLabel={t("engines")}
-                  centerValue={String(engines.length)}
-                  data={reliabilityMix}
-                  label={t("stats_rel_label")}
-                />
-              </div>
-            </Card>
+              </Card>
+              <Card>
+                <div className="px-5 py-4">
+                  <p className="mb-3 font-mono text-xs font-medium text-ink-3">{t("stats_rel_label")}</p>
+                  <DonutChart
+                    centerLabel={t("engines")}
+                    centerValue={String(engines.length)}
+                    data={reliabilityMix}
+                    label={t("stats_rel_label")}
+                  />
+                </div>
+              </Card>
+            </div>
           </div>
           <Card>
             <SectionLabel label={t("stats_engines_n", { n: String(engines.length) })} />

@@ -1,6 +1,6 @@
 import { Card, SectionLabel, SettingRow, TabButton } from "@hezhijie0327/zjdesign";
+import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
 import { Globe } from "lucide-react";
-import { CATEGORY_ICONS } from "@/components/CategoryIcon.tsx";
 
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 

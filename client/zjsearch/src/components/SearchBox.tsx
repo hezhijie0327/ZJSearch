@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Kbd } from "@hezhijie0327/zjdesign";
 import type { SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
 import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
 import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
@@ -731,15 +732,11 @@ export function SearchBox({
                 {t("suggest_ask_ai", { q: askText })}
               </span>
               <span className="flex shrink-0 items-center gap-1">
-                <kbd className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
-                  {ASK_AI_KEYS[0]}
-                </kbd>
-                <span aria-hidden="true" className="text-[10px] text-ink-3">
+                <Kbd>{ASK_AI_KEYS[0]}</Kbd>
+                <span aria-hidden="true" className="text-xs text-ink-3">
                   +
                 </span>
-                <kbd className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
-                  {ASK_AI_KEYS[1]}
-                </kbd>
+                <Kbd>{ASK_AI_KEYS[1]}</Kbd>
               </span>
             </button>
           ) : null}

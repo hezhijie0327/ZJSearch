@@ -49,12 +49,12 @@ export function AttachmentPreview({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${closing ? "animate-fade-out" : ""}`}
+      className={`fixed inset-0 z-100 flex items-center justify-center p-4 ${closing ? "animate-fade-out" : ""}`}
       inert={closing || undefined}
     >
       <div
         aria-hidden="true"
-        className="absolute inset-0 animate-fade-in bg-ink/60 backdrop-blur-[2px]"
+        className="absolute inset-0 animate-fade-in bg-scrim/60 backdrop-blur-[2px]"
         onClick={onClose}
       />
       <div

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { CompactPager, Dropdown, SearchBox, toast } from "@hezhijie0327/zjdesign";
-import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { CompactPager, Dropdown, Modal, SearchBox, toast } from "@hezhijie0327/zjdesign";
 import {
   CHIP_DANGER,
   CHIP_GHOST,
@@ -780,44 +779,14 @@ function ConfirmDialog({
   title: string;
 }) {
   const t = useT();
-  const { render, closing } = useExitPresence(open, 140);
-  const ref = useDialogFocus<HTMLDivElement>(open && !closing);
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") cancel();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [cancel, open]);
-
-  if (!render) {
-    return null;
-  }
+  // the family Modal owns the scrim, Escape and the exit window
   return (
-    <div
-      className={`fixed inset-0 z-[60] flex items-center justify-center p-4 ${closing ? "pointer-events-none" : ""}`}
-    >
-      <div
-        aria-hidden="true"
-        className={`absolute inset-0 bg-black/60 ${closing ? "animate-fade-out" : "animate-fade-in"}`}
-      />
-      <div
-        aria-label={title}
-        aria-modal="true"
-        className={`relative z-10 w-full max-w-md rounded-2xl border border-line bg-surface p-5 ${
-          closing ? "animate-fade-out" : "animate-fade-up"
-        }`}
-        inert={closing || undefined}
-        ref={ref}
-        role="dialog"
-      >
+    <Modal className="max-w-md" label={title} onClose={cancel} open={open}>
+      <div className="p-5">
         <h3 className="text-base font-semibold text-ink">{title}</h3>
         <p className="mt-2 break-words text-sm leading-relaxed text-ink-2">{message}</p>
         <div className="mt-4 flex items-center justify-end gap-2">
-          <button className={CHIP_GHOST} data-dialog-close="" onClick={cancel} type="button">
+          <button className={CHIP_GHOST} onClick={cancel} type="button">
             {t("ai_delete_cancel")}
           </button>
           <button className={CHIP_DANGER} onClick={onConfirm} type="button">
@@ -825,6 +794,6 @@ function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
