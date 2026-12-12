@@ -1235,10 +1235,16 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
         suggestions:
           providers: [google, duckduckgo]   # any searx autocomplete backend
           top: 10                           # ranked rows returned
+          min: 0                            # chars before the providers fire
           # timeout: 1.2                    # fan-out budget (seconds)
 
   With no `providers` the endpoint answers the user's own `autocomplete`
-  preference (the classic single backend, plain rows).
+  preference (the classic single backend, plain rows).  `min` (default 0
+  — answer from the first character) REPLACES the stock
+  `autocomplete_min` floor for the theme: the server enforces it, and the
+  boot script carries the value as the `suggest_min` attribute (a Jinja
+  GLOBAL, not a context processor — the streamed shell renders raw
+  Jinja), so the client does not fetch below it either.
 - THE ASK CARDS ARE `features/ai/engine/AskCard.tsx` (the homepage hero
   — the landing ask; the results page answers with the app bar's query
   pill, the Google shape):

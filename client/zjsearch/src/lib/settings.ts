@@ -10,7 +10,12 @@ import { createContext, useContext } from "react";
 export interface ClientSettings {
   plugins: string[];
   autocomplete: string;
+  /** the stock blob's floor — NOT used by the theme's own suggestions
+      (they gate on `suggest_min`, the deployment's zjsearch.suggestions
+      knob, read from the boot script's `suggest_min` attribute) */
   autocomplete_min: number;
+  /** the min chars before the theme's suggestions fire (default 0) */
+  suggest_min: number;
   method: "GET" | "POST";
   translations: Record<string, string>;
   search_on_category_select: boolean;
@@ -29,6 +34,7 @@ export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
   plugins: [],
   autocomplete: "",
   autocomplete_min: 2,
+  suggest_min: 0,
   method: "GET",
   translations: {},
   search_on_category_select: true,

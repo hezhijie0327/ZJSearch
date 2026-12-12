@@ -76,7 +76,7 @@ module script tag.  See ``client/zjsearch/`` for the UI implementation. -#}
     </main>
   </noscript>
   <script id="page-data" type="application/json">{% block page_data %}{}{% endblock %}</script>
-  <script type="module" src="{{ url_for('static', filename='zjsearch.min.js') }}" client_settings="{{ client_settings }}" data-cfasync="false"></script>
+  <script type="module" src="{{ url_for('static', filename='zjsearch.min.js') }}" client_settings="{{ client_settings }}" suggest_min="{{ zjs_suggest_min|default(0) }}" data-cfasync="false"></script>
   {%- endblock %}
 </body>
 </html>

@@ -221,7 +221,9 @@ export function SearchBox({
       return;
     }
     const trimmed = typed.trim();
-    if (trimmed.length < (settings.autocomplete_min || 2)) {
+    // the theme's own floor (zjsearch.suggestions.min, default 0): the
+    // stock autocomplete_min does not gate this endpoint
+    if (!trimmed || trimmed.length < settings.suggest_min) {
       setSuggestions([]);
       return;
     }
@@ -240,7 +242,7 @@ export function SearchBox({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [typed, settings.autocomplete, settings.autocomplete_min, disableAutocomplete]);
+  }, [typed, settings.autocomplete, settings.suggest_min, disableAutocomplete]);
 
   // close the dropdown on outside clicks
   useEffect(() => {

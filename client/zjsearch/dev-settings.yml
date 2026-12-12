@@ -290,6 +290,9 @@ zjsearch:
     # searx autocomplete backend (duckduckgo, bing, brave, ...)
     providers: [google, brave, bing, baidu, wikipedia, toutiao, sina, bilibili]
     top: 10
+    # the chars before the providers are asked (0 = from the first char;
+    # the theme's own knob -- the stock autocomplete_min does not apply)
+    min: 0
     # timeout: 1.2   # the fan-out budget in seconds
   llm:
     enabled: true

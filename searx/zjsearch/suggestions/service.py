@@ -42,6 +42,11 @@ logger = logging.getLogger(__name__)
 TOP_ROWS = 10
 """Default ``top``: the rows the ranked answer keeps."""
 
+MIN_CHARS = 0
+"""Default ``min``: the query chars before the providers are asked.  0 =
+the theme answers from the first character (the stock ``autocomplete_min``
+floor does not apply -- this block IS the theme's own knob)."""
+
 FANOUT_TIMEOUT = 1.2
 """Default ``timeout``: the seconds the request waits for the providers --
 the dropdown answers with what arrived, a slow provider is left behind."""
@@ -72,10 +77,15 @@ def cfg() -> dict[str, t.Any]:
         timeout = float(block.get("timeout") or FANOUT_TIMEOUT)
     except (TypeError, ValueError):
         timeout = FANOUT_TIMEOUT
+    try:
+        min_chars = int(block.get("min") or MIN_CHARS)
+    except (TypeError, ValueError):
+        min_chars = MIN_CHARS
     return {
         "providers": [str(name).strip() for name in names if str(name).strip()][:MAX_PROVIDERS],
         "top": max(1, min(top, 25)),
         "timeout": max(0.2, min(timeout, 5.0)),
+        "min": max(0, min(min_chars, 10)),
     }
 
 
@@ -159,6 +169,9 @@ def suggest(query: str) -> dict[str, t.Any]:
         }
 
     config = cfg()
+    if len(prefix) < config["min"]:
+        # the deployment's own floor (default 0: answer from the first char)
+        return {"q": prefix, "items": []}
     names = config["providers"] or [str(prefs.get_value("autocomplete") or "")]
     names = [name for name in names if name]
     if not names:

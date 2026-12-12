@@ -28,7 +28,10 @@ import flask
 
 def install(app: flask.Flask) -> None:
     """Register the endpoint (chained from the package install; the route
-    is public like /autocompleter)."""
-    from searx.zjsearch.suggestions import route  # pylint: disable=import-outside-toplevel
+    is public like /autocompleter) and expose the min-char knob to the
+    boot script (a Jinja GLOBAL, so the streamed shell's raw render sees
+    it too -- Flask context processors only reach render_template)."""
+    from searx.zjsearch.suggestions import route, service  # pylint: disable=import-outside-toplevel
 
     route.install(app)
+    app.jinja_env.globals["zjs_suggest_min"] = service.cfg()["min"]

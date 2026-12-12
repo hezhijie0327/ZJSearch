@@ -85,14 +85,22 @@ export function extractBootPageData(html: string): AnyPageData | null {
 
 export function parseClientSettings(): ClientSettings {
   const el = document.querySelector("script[client_settings]");
+  // the theme's own knob rides a sibling attribute: the stock blob is
+  // server-owned, the suggestions min belongs to zjsearch.suggestions
+  const rawMin = el?.getAttribute("suggest_min");
+  const suggestMin = rawMin === null || rawMin === undefined ? Number.NaN : Number(rawMin);
+  const base: ClientSettings = {
+    ...DEFAULT_CLIENT_SETTINGS,
+    suggest_min: Number.isFinite(suggestMin) ? Math.max(0, suggestMin) : DEFAULT_CLIENT_SETTINGS.suggest_min,
+  };
   const raw = el?.getAttribute("client_settings");
   if (!raw) {
-    return { ...DEFAULT_CLIENT_SETTINGS };
+    return base;
   }
   try {
     const parsed = JSON.parse(atob(raw)) as Partial<ClientSettings>;
-    return { ...DEFAULT_CLIENT_SETTINGS, ...parsed };
+    return { ...base, ...parsed, suggest_min: base.suggest_min };
   } catch {
-    return { ...DEFAULT_CLIENT_SETTINGS };
+    return base;
   }
 }
