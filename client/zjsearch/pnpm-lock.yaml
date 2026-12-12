@@ -172,14 +172,14 @@ importers:
   .:
     dependencies:
       '@electric-sql/pglite':
-        specifier: ^0.5.16
-        version: 0.5.17
+        specifier: ^0.6.3
+        version: 0.6.3
       '@electric-sql/pglite-pg_textsearch':
-        specifier: ^0.0.18
-        version: 0.0.18(@electric-sql/pglite@0.5.17)
+        specifier: ^0.1.3
+        version: 0.1.3(@electric-sql/pglite@0.6.3)
       '@electric-sql/pglite-pgvector':
-        specifier: ^0.0.17
-        version: 0.0.17(@electric-sql/pglite@0.5.17)
+        specifier: ^0.1.3
+        version: 0.1.3(@electric-sql/pglite@0.6.3)
       '@hezhijie0327/zjdesign':
         specifier: latest
         version: 0.3.0-d8e7c8a(@floating-ui/dom@1.8.0)(@tiptap/extension-list@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))(@tiptap/extensions@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(lucide-react@1.91.0(@types/react@19.3.3)(react@19.3.1))(mermaid@12.4.1)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
@@ -346,18 +346,18 @@ packages:
     peerDependencies:
       postcss-selector-parser: ^7.0.0
 
-  '@electric-sql/pglite-pg_textsearch@0.0.18':
-    resolution: {integrity: sha512-Fb7Aw8H+XsiwfojJsXSMHBX4lWANU8M2aHKe5hQkEUzm56DZYnMhKTJjDx84lmmRw4wb4MbZMQOa4dT32EbGAQ==}
+  '@electric-sql/pglite-pg_textsearch@0.1.3':
+    resolution: {integrity: sha512-LOaQw7grnAOmDFj8/gv5BK9dXgDhOftayjIx/3RmIfpKV1IWm/EoTlcYawZ+hINYZDxBAdyeoTOsro0Kn42BHw==}
     peerDependencies:
-      '@electric-sql/pglite': 0.5.16
+      '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite-pgvector@0.0.17':
-    resolution: {integrity: sha512-tOFBigmwl+6qqZ5y2wOUeDngKeO22lLslSQjmaZri5WAh7V3bDUQaxxlT9MJLSPmdwPjR0NRHqk2V5yFtgLUYQ==}
+  '@electric-sql/pglite-pgvector@0.1.3':
+    resolution: {integrity: sha512-hxFqzgE982AEBa/WPfMKkYGam32cVGmkHU8SkDPySCKqy6EThis9haBSSCC2jMJRYMViWnLe9hiOj6kCOpa+3Q==}
     peerDependencies:
-      '@electric-sql/pglite': 0.5.16
+      '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite@0.5.17':
-    resolution: {integrity: sha512-8SvKjiUjaU+0O0dbxjOfN+jXz14TEqDWbwDkYOW1aQ11y/ph2JvFVI27ABBo5nfw+ZfSqy4hKCNlbnbB1TDE+g==}
+  '@electric-sql/pglite@0.6.3':
+    resolution: {integrity: sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ==}
 
   '@floating-ui/core@1.8.0':
     resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
@@ -2871,15 +2871,15 @@ snapshots:
     dependencies:
       postcss-selector-parser: 7.2.1
 
-  '@electric-sql/pglite-pg_textsearch@0.0.18(@electric-sql/pglite@0.5.17)':
+  '@electric-sql/pglite-pg_textsearch@0.1.3(@electric-sql/pglite@0.6.3)':
     dependencies:
-      '@electric-sql/pglite': 0.5.17
+      '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite-pgvector@0.0.17(@electric-sql/pglite@0.5.17)':
+  '@electric-sql/pglite-pgvector@0.1.3(@electric-sql/pglite@0.6.3)':
     dependencies:
-      '@electric-sql/pglite': 0.5.17
+      '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite@0.5.17': {}
+  '@electric-sql/pglite@0.6.3': {}
 
   '@floating-ui/core@1.8.0':
     dependencies:

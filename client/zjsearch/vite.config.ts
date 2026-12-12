@@ -99,6 +99,9 @@ export default {
     // source maps are a debugging aid only — keep the ~1.5 MB of .map files
     // out of the deployed static folder unless they are explicitly requested
     sourcemap: process.env.ZJSEARCH_SOURCEMAP === "1",
+    // one stylesheet: assetFileNames pins the CSS name for base.html, so
+    // split CSS chunks would collide and be renamed past the entry link
+    cssCodeSplit: false,
     rollupOptions: {
       // the package's optional STL peer — no zjsearch surface renders 3D, so
       // the dynamic import stays unresolved-at-rest
