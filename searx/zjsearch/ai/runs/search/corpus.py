@@ -17,7 +17,7 @@ import typing as t
 
 import bm25s
 
-from searx.plugins.bm25_reranker import cjk_tokenize
+from searx.zjsearch.ranking import cjk_tokenize
 from searx.zjsearch.ai.llm import embed as embed_service
 from searx.zjsearch.ai.llm import rerank as rerank_service
 

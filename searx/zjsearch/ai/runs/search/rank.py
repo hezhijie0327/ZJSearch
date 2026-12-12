@@ -18,11 +18,9 @@ this module is the strategy."""
 import logging
 import typing as t
 
-import bm25s
-
-from searx.plugins.bm25_reranker import RRF_K, _doc_text, _field, _rrf, cjk_tokenize
 from searx.zjsearch.ai.llm import embed as embed_service
 from searx.zjsearch.ai.llm import rerank as rerank_service
+from searx.zjsearch.ranking import bm25_rank, doc_tokens, result_field
 
 logger = logging.getLogger(__name__)
 
@@ -39,47 +37,43 @@ will read)."""
 
 
 def bm25_order(query: str, results: list[t.Any]) -> list[int] | None:
-    """The BM25 leg: ``results`` ranked by bm25s text relevance, RRF-fused
-    with the engine order (BM25 dominates 1.0 vs 0.25 -- the plugin's own
-    weights).  Returns a FULL permutation (text-less results keep their
-    engine order at the tail) or ``None`` when there is nothing to rank:
-    fewer than two documents with text, no query tokens, zero signal."""
+    """The BM25 leg: ``results`` ranked by text relevance through the
+    shared ranking core (:py:mod:`searx.zjsearch.ranking`), RRF-fused with
+    the engine order.  Returns a FULL permutation (text-less results keep
+    their engine order at the tail) or ``None`` when there is nothing to
+    rank: fewer than two documents with text, no query tokens, zero
+    signal."""
     if len(results) < 2:
         return None
-    query_tokens = cjk_tokenize(query)
-    if not query_tokens:
-        return None
-    corpus_tokens = [cjk_tokenize(_doc_text(result)) for result in results]
-    non_empty = [i for i, tokens in enumerate(corpus_tokens) if tokens]
-    if len(non_empty) < 2:
-        return None
-    retriever = bm25s.BM25()
-    retriever.index(corpus_tokens)
-    scores = retriever.get_scores(query_tokens)
-    # no query term matches any result: BM25 has no signal and the
-    # engines' order stands (rewriting on noise would shuffle)
-    if float(scores.max()) <= 0:
-        return None
-    bm25_ranking = sorted(non_empty, key=lambda i: float(scores[i]), reverse=True)
+    corpus_tokens = [
+        doc_tokens(str(result_field(result, "title", "")), str(result_field(result, "content", ""))) for result in results
+    ]
     # the engines' own score as a THIRD RRF leg (a cheap authority prior:
     # searx aggregates engine weights into result.score -- text relevance
     # still dominates, the prior only breaks text ties toward the engines'
-    # consensus).  Fail-open: results without scores simply don't join.
-    scored = [i for i in non_empty if float(_field(results[i], "score", 0) or 0) > 0]
-    legs: list[list[int]] = [bm25_ranking, list(non_empty)]
-    weights = [1.0, 0.25]
+    # consensus).  Fail-open: results without scores (or without text)
+    # simply don't join.
+    scored = [
+        index
+        for index, tokens in enumerate(corpus_tokens)
+        if tokens and float(result_field(results[index], "score", 0) or 0) > 0
+    ]
+    extra_legs: list[list[int]] = []
+    extra_weights: list[float] = []
     if len(scored) >= 2:
-        legs.append(sorted(scored, key=lambda i: -float(_field(results[i], "score", 0) or 0)))
-        weights.append(0.4)
-    fused = _rrf(legs, weights, RRF_K)
+        extra_legs.append(sorted(scored, key=lambda index: -float(result_field(results[index], "score", 0) or 0)))
+        extra_weights.append(0.4)
+    fused = bm25_rank(query, corpus_tokens, extra_legs, extra_weights)
+    if fused is None:
+        return None
     ranked = set(fused)
-    return fused + [i for i in range(len(results)) if i not in ranked]
+    return fused + [index for index in range(len(results)) if index not in ranked]
 
 
 def rerank_doc(result: t.Any) -> str:
     """One result's document text for the rerank model."""
-    title = str(_field(result, "title", "") or "")
-    content = str(_field(result, "content", "") or "")
+    title = str(result_field(result, "title", "") or "")
+    content = str(result_field(result, "content", "") or "")
     return f"{title} - {content[:RERANK_SNIPPET_CHARS]}"
 
 
