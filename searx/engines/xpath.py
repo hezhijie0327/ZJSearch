@@ -16,6 +16,7 @@ Request:
 - :py:obj:`request_body`
 - :py:obj:`cookies`
 - :py:obj:`headers`
+- :py:obj:`impersonate`
 
 Paging:
 
@@ -157,6 +158,10 @@ headers = {}
 '''Some engines might offer different result based headers.  Possible use-case:
 To set header to moderate.'''
 
+impersonate = ''
+'''curl_cffi impersonation target (e.g. ``firefox``) for engines behind a
+client-fingerprint gate; empty keeps the network default.'''
+
 method = 'GET'
 '''Some engines might require to do POST requests for search.'''
 
@@ -270,6 +275,9 @@ def request(query, params):
 
     params['soft_max_redirects'] = soft_max_redirects
     params['raise_for_httperror'] = False
+
+    if impersonate:
+        params['impersonate'] = impersonate
 
     return params
 
