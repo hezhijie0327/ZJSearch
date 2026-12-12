@@ -233,8 +233,10 @@ export function EngineTable({
   const ariaSort = (key: EngineSortKey) => (sort.key === key ? (sort.asc ? "ascending" : "descending") : undefined);
 
   return (
-    /* no own border — the enclosing preferences Card frames the table */
-    <div className="overflow-x-auto">
+    /* no own border — the enclosing preferences Card frames the table;
+       capped like the stats engine table: a deployment with many engines
+       must not stretch the drawer into a wall */
+    <div className="max-h-[26rem] overflow-auto">
       <table className="w-full min-w-[680px] text-left text-xs">
         <thead className="bg-surface-2 text-ink-3">
           <tr>
