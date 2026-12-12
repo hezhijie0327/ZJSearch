@@ -7,13 +7,13 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { Card, EmptyState, formatDate, SectionLabel } from "@hezhijie0327/zjdesign";
+import { Card, EmptyState, FaviconMark, formatDate, SectionLabel } from "@hezhijie0327/zjdesign";
 import { useHostFavicon } from "@hezhijie0327/zjdesign/ai";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, CHIP_SOLID } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
-import { Check, FileDown, FileText, Globe, Search, Sparkles } from "lucide-react";
+import { Check, FileDown, FileText, Search, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { Link } from "@/components/Link.tsx";
@@ -278,18 +278,18 @@ function displayUrl(url: string | null): string {
 }
 
 /** The source row's favicon cell: the row's stored url first, then the
-    classic channel (the resolver-backed server route) -- the Globe
-    glyph stays the fallback. */
+    classic channel (the resolver-backed server route) -- a hidden-service
+    row falls back to the Tor glyph, everything else to the Globe. */
 function RowFavicon({ item }: { item: KnowledgeItem }) {
   const stored = item.meta?.favicon as string | undefined;
-  const fetched = useHostFavicon(rowHost(item) || null);
+  const host = rowHost(item);
+  const fetched = useHostFavicon(host || null);
   const src = stored || fetched || "";
-  const [failed, markFailed] = useImgFallback(src);
-  return failed ? (
-    <Globe aria-hidden="true" className="size-4 shrink-0 text-ink-3" />
-  ) : (
-    <img alt="" className="size-4 shrink-0 rounded-sm object-contain" onError={markFailed} src={src} />
-  );
+  const [failed, markFailed, ref] = useImgFallback(src, { graceMs: 8000 });
+  if (failed) {
+    return <FaviconMark address={host} className="size-4 shrink-0 text-ink-3" />;
+  }
+  return <img alt="" className="size-4 shrink-0 rounded-sm object-contain" onError={markFailed} ref={ref} src={src} />;
 }
 
 /** The row's flat actions -- star (pin), rename, trash (confirm-backed
