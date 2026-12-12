@@ -7,7 +7,16 @@ import { cn, ICON_BTN, MENU, MENU_ROW } from "@hezhijie0327/zjdesign/styles";
 import { Search, Sparkles, X } from "lucide-react";
 // SubmitEvent is React's own (the DOM global of the same name is shadowed):
 // FormEvent is the deprecated React-19 placeholder
-import { type KeyboardEvent, type SubmitEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type SubmitEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { fetchJson, fetchStreamed } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { useSettings } from "@/lib/settings.ts";
@@ -64,6 +73,10 @@ function parseClassicSuggestions(payload: unknown): Suggestion[] {
   const items = Array.isArray(payload[1]) ? (payload[1] as unknown[]) : payload;
   return items.filter((item): item is string => typeof item === "string").map((text) => ({ text }));
 }
+
+/** The suggestion panel's default height cap: 24rem, about seven rich
+    rows — the screen-height limit can only make it shorter. */
+const PANEL_MAX = 384;
 
 /** The ask-AI row's shortcut hint: Option on Apple keyboards (whose key
     is RETURN), Alt+Enter elsewhere. */
@@ -401,6 +414,35 @@ export function SearchBox({
   // close fade (a fresh query with zero rows must not flash the previous
   // query's list while the ask-AI row holds the panel open)
   const panelSuggestions = suggestClosing ? exitSuggestions : suggestions;
+  // The panel's height follows the viewport: a fixed 20rem cap let a
+  // low-sitting anchor (the centered hero card) hang the list's tail off
+  // screen.  The panel always opens BELOW its anchor (no upward float) and
+  // scrolls inside the space actually left to the viewport's bottom edge,
+  // so the visible row count follows the screen height.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelMax, setPanelMax] = useState(PANEL_MAX);
+  useLayoutEffect(() => {
+    if (!showDropdown) {
+      return;
+    }
+    const measure = () => {
+      const panel = panelRef.current;
+      const anchor = (panel?.offsetParent ?? null) as HTMLElement | null;
+      if (!panel || !anchor) {
+        return;
+      }
+      const rect = anchor.getBoundingClientRect();
+      // the default cap, tightened to the space between the anchor's
+      // bottom and the viewport's bottom (the 24px leaves the 8px gap and
+      // a little breathing room)
+      setPanelMax(Math.max(96, Math.min(PANEL_MAX, window.innerHeight - rect.bottom - 24)));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+    };
+  }, [showDropdown]);
 
   return (
     // the bare (ask-card) root deliberately stays static: its suggestion
@@ -570,15 +612,18 @@ export function SearchBox({
       {renderSuggest && (panelSuggestions.length > 0 || showAskRow) ? (
         <div
           className={cn(
-            "absolute inset-x-0 top-full z-30 mt-2 overflow-hidden",
+            "absolute inset-x-0 top-full z-30 flex flex-col overflow-hidden",
+            "mt-2",
             MENU,
             suggestClosing ? "pointer-events-none animate-fade-out" : "animate-fade-in",
           )}
+          ref={panelRef}
+          style={{ maxHeight: panelMax }}
         >
           {panelSuggestions.length > 0 ? (
             <ul
               aria-label={t("search_suggestions")}
-              className="max-h-[min(20rem,40dvh)] overflow-auto"
+              className="min-h-0 flex-1 overflow-auto"
               id={listboxId}
               inert={suggestClosing || undefined}
               role="listbox"
@@ -639,7 +684,7 @@ export function SearchBox({
             // the AI hop's row: the typed query rides into the AI research
             // mode (the pill's retired [classic|AI] switch's replacement)
             <button
-              className={cn(MENU_ROW, "gap-3 border-t border-line/70 py-2")}
+              className={cn(MENU_ROW, "shrink-0 gap-3 border-t border-line/70 py-2")}
               onMouseDown={(event) => {
                 // prevent blur before the hop
                 event.preventDefault();
