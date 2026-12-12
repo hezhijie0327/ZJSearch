@@ -909,12 +909,11 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                 rows render at, so every box in the column shares the left AND
                 right edge.  The ask-card's focus language, X + the hero's
                 [classic|AI] switch at the trailing edge, Enter submits.  The
-                autocomplete list is off on this page -- the dropdown would
-                cover the category tabs and the first results. */}
+                autocomplete dropdown keeps the homepage's Google contract
+                (opens under the pill, over the tabs). */}
             {!aiMode ? (
               <>
                 <SearchBox
-                  disableAutocomplete
                   initialQuery={data.q}
                   onSubmitQuery={submitAsk}
                   trailing={aiSearchCap ? <AiModeSwitch ai={askAi} inset={true} onChange={setAskAi} /> : undefined}

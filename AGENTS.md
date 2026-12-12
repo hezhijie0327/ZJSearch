@@ -1198,9 +1198,8 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   the editor's OnChange echo of the programmatic import must not clear
   the suggestion selection — the host's `onChange` gates on
   `value === query`.  The dropdown itself is surface-gated: the homepage
-  hero keeps it, the AI hero disables it (`disableAutocomplete` — an ask
-  is not a keyword query) and so does the results page's pill (the
-  dropdown would cover the category tabs and the first results).
+  hero and the results page's pill keep it, and the AI hero disables it
+  (`disableAutocomplete` — an ask is not a keyword query).
 - THE ASK CARDS ARE `features/ai/engine/AskCard.tsx` (the homepage hero
   — the landing ask; the results page answers with the app bar's query
   pill, the Google shape):
@@ -1234,9 +1233,8 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   behaviors.css) so the answer text lands on it too instead of one
   padding deeper.  Boxes keep the column edge; only the ink shares the
   line — a new row/panel in the column must carry the same 1rem inset.
-  The results-page pill opts OUT of autocomplete (`disableAutocomplete`:
-  the dropdown would cover the category tabs and the first results); the
-  homepage hero keeps it.  From `sm` up the strip is sticky; below `sm`
+  The results-page pill keeps the homepage's autocomplete contract (the
+  dropdown opens under the pill, over the tabs — the Google shape).  From `sm` up the strip is sticky; below `sm`
   it scrolls away with the page (a sticky strip eats a phone's results;
   the AI strip stays sticky at every width).  Flipping the recessed
   switch and submitting hops the page into the takeover at the balanced
