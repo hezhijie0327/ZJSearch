@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { toast } from "@hezhijie0327/zjdesign";
-import { cn, SEGMENT_TOUCH, SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE } from "@hezhijie0327/zjdesign/styles";
 import { AlertTriangle, Cookie, Info, LayoutGrid, Palette, Puzzle, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/components/Link.tsx";
+import { TabStrip } from "@/components/TabStrip.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
-import { TABLIST } from "@/lib/styles.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import { AboutTab } from "@/pages/preferences/tabs/AboutTab.tsx";
 import { CookieTab } from "@/pages/preferences/tabs/CookieTab.tsx";
@@ -66,46 +65,18 @@ export function PreferencesPage({ data }: { data: PreferencesPageData }) {
         </div>
       ) : null}
 
-      <div className={cn(TABLIST, "mb-6")} role="tablist">
-        {tabs.map((item) => (
-          <button
-            aria-controls={`prefs-panel-${item.id}`}
-            aria-selected={tab === item.id}
-            className={`${SEGMENT_TOUCH} flex-1 whitespace-nowrap ${tab === item.id ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
-            id={`prefs-tab-${item.id}`}
-            key={item.id}
-            onClick={() => {
-              setTab(item.id);
-            }}
-            onKeyDown={(event) => {
-              // the ARIA tabs keyboard pattern: arrows walk + select
-              // (roving focus), matching the info page's tablist
-              const dir =
-                event.key === "ArrowRight" || event.key === "ArrowDown"
-                  ? 1
-                  : event.key === "ArrowLeft" || event.key === "ArrowUp"
-                    ? -1
-                    : 0;
-              if (!dir) {
-                return;
-              }
-              event.preventDefault();
-              const target = tabs[(tabs.indexOf(item) + dir + tabs.length) % tabs.length];
-              if (!target) {
-                return;
-              }
-              setTab(target.id);
-              document.getElementById(`prefs-tab-${target.id}`)?.focus();
-            }}
-            role="tab"
-            tabIndex={tab === item.id ? 0 : -1}
-            type="button"
-          >
-            {item.icon}
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </div>
+      <TabStrip
+        active={tab}
+        className="mb-6"
+        idPrefix="prefs-tab"
+        items={tabs.map((item) => ({
+          controls: `prefs-panel-${item.id}`,
+          icon: item.icon,
+          id: item.id,
+          label: item.label,
+        }))}
+        onSelect={setTab}
+      />
 
       <div
         aria-labelledby={`prefs-tab-${tab}`}

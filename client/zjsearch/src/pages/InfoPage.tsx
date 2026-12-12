@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import {
-  cn,
-  ICON_TILE_SOFT,
-  SEGMENT_TOUCH,
-  SEGMENT_TOUCH_ACTIVE,
-  SEGMENT_TOUCH_IDLE,
-} from "@hezhijie0327/zjdesign/styles";
+import { cn, ICON_TILE_SOFT } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
@@ -25,10 +19,10 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { BootDocTitle, BootProse } from "@/components/BootGhosts.tsx";
+import { TabStrip } from "@/components/TabStrip.tsx";
 import { fetchJson, fetchText } from "@/lib/http.ts";
 import { type StringKey, useT } from "@/lib/i18n/instance.ts";
 import { extractPageData } from "@/lib/pageData.ts";
-import { TABLIST } from "@/lib/styles.ts";
 
 import { type GlobalData, type InfoPageData, isInfoPageData } from "@/lib/types.ts";
 
@@ -328,50 +322,29 @@ export function InfoPage({ data }: { data: InfoPageData }) {
   const panelId = useId();
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 sm:px-6">
-      <nav aria-label={t("info_pages")} className={cn(TABLIST, "mb-6 mt-5")} role="tablist">
-        {nav.map((entry) => {
-          const isActive = entry.pagename === active.pagename;
+      <TabStrip
+        active={active.pagename}
+        ariaLabel={t("info_pages")}
+        as="nav"
+        className="mb-6 mt-5"
+        idPrefix="info-tab"
+        items={nav.map((entry) => {
           const Icon = entry.icon;
-          return (
-            <button
-              aria-controls={panelId}
-              aria-selected={isActive}
-              className={`${SEGMENT_TOUCH} flex-1 whitespace-nowrap ${isActive ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
-              id={`info-tab-${entry.pagename}`}
-              key={entry.kind === "server" ? `${entry.locale}/${entry.pagename}` : entry.pagename}
-              onClick={() => {
-                openPage(entry);
-              }}
-              onKeyDown={(event) => {
-                // the ARIA tabs keyboard pattern: arrows walk the tabs
-                // and select (roving focus), Home/End jump to the ends
-                const dir =
-                  event.key === "ArrowRight" || event.key === "ArrowDown"
-                    ? 1
-                    : event.key === "ArrowLeft" || event.key === "ArrowUp"
-                      ? -1
-                      : 0;
-                if (!dir) {
-                  return;
-                }
-                event.preventDefault();
-                const target = nav[(nav.indexOf(entry) + dir + nav.length) % nav.length];
-                if (!target) {
-                  return;
-                }
-                openPage(target);
-                document.getElementById(`info-tab-${target.pagename}`)?.focus();
-              }}
-              role="tab"
-              tabIndex={isActive ? 0 : -1}
-              type="button"
-            >
-              <Icon className="size-3.5" />
-              <span>{entry.title}</span>
-            </button>
-          );
+          return {
+            controls: panelId,
+            icon: <Icon className="size-3.5" />,
+            id: entry.pagename,
+            key: entry.kind === "server" ? `${entry.locale}/${entry.pagename}` : entry.pagename,
+            label: entry.title,
+          };
         })}
-      </nav>
+        onSelect={(pagename) => {
+          const target = nav.find((entry) => entry.pagename === pagename);
+          if (target) {
+            openPage(target);
+          }
+        }}
+      />
       <div aria-labelledby={`info-tab-${active.pagename}`} id={panelId} key={active.pagename} role="tabpanel">
         {switching ? (
           // the drawer's own doc ghost (title + prose bars), not a lone

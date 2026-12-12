@@ -7,13 +7,11 @@ import {
   CHIP_OUTLINE,
   CHIP_OUTLINE_ACTIVE,
   CHIP_OUTLINE_IDLE,
-  SEGMENT_TOUCH,
-  SEGMENT_TOUCH_ACTIVE,
-  SEGMENT_TOUCH_IDLE,
 } from "@hezhijie0327/zjdesign/styles";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
+import { TabStrip } from "@/components/TabStrip.tsx";
 import { AdminView } from "@/features/knowledge/AdminView.tsx";
 import { InspectorView } from "@/features/knowledge/InspectorView.tsx";
 import { MemorySection } from "@/features/knowledge/MemorySection.tsx";
@@ -39,7 +37,6 @@ import { type KnowledgeItem, threadUrl } from "@/lib/kb/shared.ts";
 import { exportSnapshot, importSnapshot, SNAPSHOT_VERSION, totalImported } from "@/lib/kb/snapshot.ts";
 import { type KnowledgeStats, knowledgeStats } from "@/lib/kb/stats.ts";
 import { useRouter } from "@/lib/router.tsx";
-import { TABLIST } from "@/lib/styles.ts";
 
 import { TemplateManagerPanel } from "@/pages/TemplateManager.tsx";
 
@@ -527,44 +524,17 @@ export function KnowledgePage() {
         ) : (
           <>
             {/* ── kind tabs (the preference-page segmented language) ── */}
-            <div className={TABLIST} role="tablist">
-              {viewTabs.map((tab) => (
-                <button
-                  aria-controls="knowledge-panel"
-                  aria-selected={kind === tab.id}
-                  className={`${SEGMENT_TOUCH} flex-1 whitespace-nowrap ${kind === tab.id ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
-                  id={`knowledge-tab-${tab.id}`}
-                  key={tab.id}
-                  onClick={() => setKind(tab.id)}
-                  onKeyDown={(event) => {
-                    // the ARIA tabs keyboard pattern: arrows walk + select
-                    // (roving focus), matching the info page's tablist
-                    const dir =
-                      event.key === "ArrowRight" || event.key === "ArrowDown"
-                        ? 1
-                        : event.key === "ArrowLeft" || event.key === "ArrowUp"
-                          ? -1
-                          : 0;
-                    if (!dir) {
-                      return;
-                    }
-                    event.preventDefault();
-                    const target = viewTabs[(viewTabs.indexOf(tab) + dir + viewTabs.length) % viewTabs.length];
-                    if (!target) {
-                      return;
-                    }
-                    setKind(target.id);
-                    document.getElementById(`knowledge-tab-${target.id}`)?.focus();
-                  }}
-                  role="tab"
-                  tabIndex={kind === tab.id ? 0 : -1}
-                  type="button"
-                >
-                  {tab.icon}
-                  <span>{tab.label}</span>
-                </button>
-              ))}
-            </div>
+            <TabStrip
+              active={kind}
+              idPrefix="knowledge-tab"
+              items={viewTabs.map((tab) => ({
+                controls: "knowledge-panel",
+                icon: tab.icon,
+                id: tab.id,
+                label: tab.label,
+              }))}
+              onSelect={setKind}
+            />
 
             {/* ── search ── */}
             {contentTab ? (
