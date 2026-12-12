@@ -23,9 +23,9 @@ def _view() -> flask.Response:
             mimetype="application/x-ndjson",
         )
         resp.headers["X-Accel-Buffering"] = "no"
-        resp.headers["Cache-Control"] = "no-cache"
-        return resp
-    resp = flask.jsonify(service.suggest(query))
+    else:
+        resp = flask.jsonify(service.suggest(query))
+    # both lanes: suggestions are per-query, never cached
     resp.headers["Cache-Control"] = "no-cache"
     return resp
 
