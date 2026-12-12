@@ -1,41 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0 */
 
-/* Document-level behaviors: the native details height animation, the global
-   reduced-motion guard, the palette cross-fade with
-   its stand-down window, and the hero scroll lock.  These rules are
-   unlayered on purpose — keep this file after the layered partials. */
-
-/* Native <details> disclosures (sidebar boxes, dictionary definitions, help
-   sections) get the same height animation as the JS Collapse component where
-   the browser supports it (Chromium 131+; elsewhere the chevron rotation
-   alone marks the toggle — graceful degradation). */
-@supports selector(details::details-content) {
-  /* let block-size interpolate to `auto` (the details-open height) */
-  :root {
-    interpolate-size: allow-keywords;
-  }
-  details::details-content {
-    block-size: 0;
-    overflow: hidden;
-    transition:
-      block-size 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-      content-visibility 0.3s allow-discrete;
-  }
-  details[open]::details-content {
-    block-size: auto;
-  }
-}
-
-/* The global reduced-motion guard (the 0.01ms `*` sweep) and the palette
-   cross-fade with its stand-down window ship from the package tokens
-   (tokens/behaviors.css); this file keeps only the details-content rule
-   the generic sweep cannot reach (::details-content is not a ::before /
-   ::after pseudo) and the app-only behaviors. */
-@media (prefers-reduced-motion: reduce) {
-  details::details-content {
-    transition-duration: 0.01ms !important;
-  }
-}
+/* App-only document behaviors. The family document rules (native details
+   animation, the reduced-motion gate, the palette cross-fade with its
+   stand-down window) ship from @hezhijie0327/zjdesign/tokens/behaviors.css
+   — this file keeps only what is ZJSearch's own. Unlayered on purpose;
+   keep it after the layered partials. */
 
 /* results width: the results column stays a readable 80rem measure, centered
    at every width (a wider text line is not more information) — the top bar

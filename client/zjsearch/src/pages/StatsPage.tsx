@@ -6,6 +6,7 @@ import {
   DonutChart,
   EmptyState,
   Meter,
+  reliabilityColor,
   round1,
   SectionLabel,
   SortHeader,
@@ -16,7 +17,6 @@ import { ChartColumn, ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "@/components/Link.tsx";
 import { useLocale, useT } from "@/lib/i18n/instance.ts";
-import { reliabilityColor } from "@/lib/styles.ts";
 import type { EngineStat, StatsPageData } from "@/lib/types.ts";
 
 type SortKey = "name" | "score" | "result_count" | "time" | "reliability";
