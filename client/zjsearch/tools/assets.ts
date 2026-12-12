@@ -12,7 +12,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { brotliCompressSync, gzipSync, constants as zlibConstants } from "node:zlib";
 
-export function plgAssets(PATH: { brand: string; dist: string; root: string }): import("vite").Plugin {
+export function plgAssets(PATH: { dist: string; root: string }): import("vite").Plugin {
   return {
     name: "zjsearch-assets",
     apply: "build",
@@ -39,7 +39,6 @@ export function plgAssets(PATH: { brand: string; dist: string; root: string }): 
       );
       const suite = path.join(favicons, "png", "search");
       await fs.copyFile(path.join(favicons, "search.svg"), path.join(imgDir, "favicon.svg"));
-      await fs.copyFile(path.resolve(PATH.brand, "empty_favicon.svg"), path.join(imgDir, "empty_favicon.svg"));
       await fs.copyFile(path.join(suite, "icon-512.png"), path.join(imgDir, "favicon.png"));
       await fs.copyFile(path.join(suite, "icon-192.png"), path.join(imgDir, "192.png"));
       await fs.copyFile(path.join(suite, "icon-512.png"), path.join(imgDir, "512.png"));
