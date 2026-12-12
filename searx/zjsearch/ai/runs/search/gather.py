@@ -13,6 +13,8 @@ import logging
 import time
 import typing as t
 
+from msgspec import to_builtins
+
 from searx.extended_types import sxng_request
 from searx.search import SearchWithPlugins
 from searx.utils import html_to_text
@@ -165,11 +167,57 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
         ms = int((time.monotonic() - started) * 1000)
         try:
             container, raw, head_vectors, quality = fut.result()
-            plugin_answers = [
-                " ".join(str(answer.answer or "").split())
-                for answer in container.answers
-                if str(getattr(answer, "answer", "") or "").strip()
-            ]
+            # The answers travel in ONE shape to both AI surfaces (the
+            # research wire and the overview context): kind + text + engine,
+            # so the client renders the same answer with the same surface on
+            # either side, only the layout size differs.
+            answers_wire: list[dict[str, str]] = []
+            plugin_answers: list[str] = []
+            for answer in container.answers:
+                text = " ".join(str(getattr(answer, "answer", "") or "").split())
+                if not text:
+                    continue
+                plugin_answers.append(text)
+                if len(answers_wire) < _ANSWER_FEED_MAX:
+                    template = str(getattr(answer, "template", "") or "")
+                    payload = getattr(answer, "data", None)
+                    kind = ""
+                    data: dict[str, t.Any] | None = None
+                    # weather / translations carry their payload as template
+                    # FIELDS, not under .data: lift both into the one wire
+                    # shape so either AI surface can draw the same component
+                    # the classic page does.
+                    if template == "answer/weather.html":
+                        kind = "weather"
+                        try:
+                            data = {
+                                "service": str(getattr(answer, "service", "") or ""),
+                                "current": to_builtins(getattr(answer, "current")),
+                                "forecasts": [to_builtins(item) for item in (getattr(answer, "forecasts", None) or [])][:8],
+                            }
+                        except (TypeError, AttributeError):
+                            data = None
+                    elif template == "answer/translations.html":
+                        kind = "translations"
+                        try:
+                            data = {
+                                "translations": [
+                                    to_builtins(item) for item in (getattr(answer, "translations", None) or [])
+                                ][:4]
+                            }
+                        except (TypeError, AttributeError):
+                            data = None
+                    elif isinstance(payload, dict) and payload:
+                        kind = str(payload.get("kind") or "")
+                        data = payload
+                    answers_wire.append(
+                        {
+                            "kind": kind,
+                            "text": text[:_ANSWER_FEED_CHARS],
+                            "engine": str(getattr(answer, "engine", "") or ""),
+                            **({"data": data} if data else {}),
+                        }
+                    )
             # the ENGINES' entity infoboxes (wikipedia summaries, attributes):
             # upstream routes them to container.infoboxes -- they never enter
             # get_ordered_results(), so without this lane neither the model
@@ -357,11 +405,7 @@ approach from another angle or change language)"""
                 # the visible lanes: the plugin answers and the entity
                 # infoboxes the feed carried (the client's answer box
                 # renders exactly what the model was given)
-                **(
-                    {"direct_answers": [text[:_ANSWER_FEED_CHARS] for text in plugin_answers[:_ANSWER_FEED_MAX]]}
-                    if plugin_answers
-                    else {}
-                ),
+                **({"direct_answers": answers_wire} if answers_wire else {}),
                 **({"infoboxes": infoboxes_wire} if infoboxes_wire else {}),
             },
         )

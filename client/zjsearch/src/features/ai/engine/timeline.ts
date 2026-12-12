@@ -537,9 +537,14 @@ export function applyEvent(
               // answer box renders exactly what the model's feed carried)
               ...(Array.isArray(event.direct_answers)
                 ? {
-                    direct_answers: (event.direct_answers as unknown[])
-                      .map((a) => String(a ?? "").trim())
-                      .filter(Boolean),
+                    direct_answers: (event.direct_answers as Array<Record<string, unknown>>)
+                      .map((a) => ({
+                        kind: String(a?.kind ?? "").trim(),
+                        text: String(a?.text ?? "").trim(),
+                        engine: String(a?.engine ?? "").trim(),
+                        ...(a?.data && typeof a.data === "object" ? { data: a.data as Record<string, unknown> } : {}),
+                      }))
+                      .filter((a) => a.text),
                   }
                 : {}),
               ...(Array.isArray(event.infoboxes)

@@ -25,7 +25,42 @@ export const DONE_STAGE: DebugScenario = {
       call(2, "search_web", "纸张重量 滑翔 距离", { query: "纸张重量 滑翔 距离" }),
     ]),
     S.join({ round: 1, id: 1 }, "weight"),
-    { e: "call", id: 1, call: 1, status: "ok", n: 4, ms: 1420, feed: `plan: 5 deep lines ${S.cite("weight")}` },
+    {
+      e: "call",
+      id: 1,
+      call: 1,
+      status: "ok",
+      n: 4,
+      ms: 1420,
+      feed: `plan: 5 deep lines ${S.cite("weight")}`,
+      // the direct-answers lane, one example per surface family: the live
+      // clock, the IP check and the hash fingerprint blocks — the same
+      // AnswerSurface the results page draws, at the compact size
+      direct_answers: [
+        {
+          kind: "time",
+          engine: "plugin: time_zone",
+          text: "The current time in Asia/Tokyo is 12:00:00 JST.",
+          data: { zone: "Asia/Tokyo", time: "12:00:00", abbr: "JST" },
+        },
+        {
+          kind: "self",
+          engine: "plugin: self_info",
+          text: "Your IP is: 127.0.0.1",
+          data: { label: "Your IP is: ", value: "127.0.0.1" },
+        },
+        {
+          kind: "hash",
+          engine: "plugin: hash_plugin",
+          text: "SHA-256 of hello is 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          data: {
+            kind: "hash",
+            algo: "SHA-256",
+            digest: "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          },
+        },
+      ],
+    },
     {
       e: "call",
       id: 1,
