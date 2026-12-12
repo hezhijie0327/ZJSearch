@@ -37,10 +37,12 @@
   }
 }
 
-/* results width: the top bar and the results column share the family NavBar
-   container (80rem) — one edge for both at every width */
+/* results width: the results column stays a readable 80rem measure, centered
+   at every width (a wider text line is not more information) — the top bar
+   rides the family page frame (--frame-measure, the package tokens) like
+   every family NavBar, so brand and actions follow the frame's edges */
 .zjs-results-header-row {
-  max-width: 80rem;
+  max-width: var(--frame-measure);
 }
 
 .zjs-results-main {

@@ -851,23 +851,35 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     <Shell globals={globals} hideTopNav>
       {/* Google-shaped app bar for the classic mode: brand + the query pill
           (the ask-card's focus language, the hero's [classic|AI] switch at the
-          trailing circle, Enter submits) + actions.  The AI takeover keeps
-          the slim strip -- the takeover's composer lives in the column. */}
-      <header className="zjs-appbar sticky top-0 z-50 h-14 border-b border-line/80 bg-bg/80 backdrop-blur-md">
+          trailing circle, Enter submits) + actions.  Below sm the classic bar
+          FOLDS INTO TWO rows -- brand + actions on top, the pill full-width
+          under them (one row cannot give the pill a readable width next to
+          both below ~560px) -- and SCROLLS AWAY with the page (the
+          Google-mobile shape: a 100px sticky bar eats a phone's results);
+          from sm up it is one sticky row.  The bar rides the family page
+          frame while the results column keeps its 80rem measure
+          (.zjs-results-header-row / -main); from xl up, where the frame
+          outgrows that column, the pill CENTERS between the brand and the
+          actions instead of hugging the frame's left edge.  The AI takeover
+          keeps the slim strip -- sticky at every width; the takeover's
+          composer lives in the column. */}
+      <header
+        className={`zjs-appbar z-50 border-b border-line/80 bg-bg/80 backdrop-blur-md ${aiMode ? "sticky top-0 h-14" : "min-h-14 sm:sticky sm:top-0 sm:h-14"}`}
+      >
         <h1 className="sr-only">{data.q}</h1>
         {!aiMode ? (
-          <div className="zjs-results-header-row mx-auto flex h-full w-full items-center gap-4 px-4">
-            <div className="hidden min-[480px]:block">
+          <div className="zjs-results-header-row mx-auto flex min-h-14 w-full flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5 sm:h-full sm:flex-nowrap sm:gap-4 sm:py-0">
+            <div className="max-w-[calc(100%-12.5rem)] shrink-0 sm:max-w-none">
               <Link
                 ariaLabel={globals.instance_name}
-                className="shrink-0 select-none"
+                className="block shrink-0 truncate select-none"
                 href="/"
                 title={globals.instance_name}
               >
-                <Wordmark className="text-2xl">{globals.instance_name}</Wordmark>
+                <Wordmark className="text-xl sm:text-2xl">{globals.instance_name}</Wordmark>
               </Link>
             </div>
-            <div className="min-w-0 flex-1 max-w-2xl">
+            <div className="order-3 min-w-0 flex-1 basis-full max-w-2xl sm:order-none sm:basis-0 xl:mx-auto">
               {/* the Google-shaped pill: query, then X + the hero's
                   [classic|AI] switch at the trailing edge — Enter submits
                   (the pill has no dedicated submit control) */}
@@ -877,7 +889,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                 trailing={aiSearchCap ? <AiModeSwitch ai={askAi} inset={true} onChange={setAskAi} /> : undefined}
               />
             </div>
-            <div className="ms-auto">
+            <div className="order-2 ms-auto sm:order-none xl:ms-0">
               <HeaderActions globals={globals} />
             </div>
           </div>
