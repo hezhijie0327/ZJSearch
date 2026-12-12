@@ -4,7 +4,7 @@ import type { SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { CARD_GLASS, cn } from "@hezhijie0327/zjdesign/styles";
-import { Search, Send, Sparkles } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { SearchBox } from "@/components/SearchBox.tsx";
 import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
@@ -204,7 +204,7 @@ export function AskCard({
                 title={t("search")}
                 type="button"
               >
-                <Send aria-hidden="true" className="size-3.5" />
+                <Search aria-hidden="true" className="size-3.5" />
               </button>
             )}
           </div>

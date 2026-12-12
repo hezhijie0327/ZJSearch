@@ -56,7 +56,7 @@ export function MemorySection({
       <div className="flex items-center gap-2 border-b border-line px-5 py-2.5 sm:px-6">
         <Plus aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" />
         <input
-          className="h-6 min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3"
+          className="h-6 min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-accent/40"
           dir="auto"
           maxLength={300}
           onChange={(event) => setDraft(event.target.value)}

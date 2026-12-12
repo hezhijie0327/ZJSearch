@@ -11,7 +11,7 @@ import { Card, EmptyState, FaviconMark, formatDate, SectionLabel } from "@hezhij
 import { useHostFavicon } from "@hezhijie0327/zjdesign/ai";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
-import { CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, CHIP_SOLID } from "@hezhijie0327/zjdesign/styles";
+import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, CHIP_SOLID } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import { Check, FileDown, FileText, Search, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -56,7 +56,7 @@ function RenameForm({
       }}
     >
       <input
-        className="h-8 min-w-0 flex-1 rounded-lg border border-accent-strong bg-surface px-2 text-[13px] text-ink outline-none"
+        className="h-8 min-w-0 flex-1 rounded-lg border border-accent-strong bg-surface px-2 text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
         onChange={(event) => {
           setDraft(event.target.value);
         }}
@@ -137,7 +137,7 @@ export function ThreadRows({
       {threads.some((thread) => thread.reports > 0) ? (
         <div className="flex items-center gap-2 px-5 pt-4 sm:px-6">
           <button
-            className={`inline-flex items-center ${reportsOnly ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE}`}
+            className={`${CHIP_OUTLINE} ${reportsOnly ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE}`}
             onClick={() => {
               setReportsOnly((on) => !on);
             }}

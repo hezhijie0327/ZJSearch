@@ -641,7 +641,7 @@ export function SearchBox({
       {renderSuggest && (panelSuggestions.length > 0 || showAskRow) ? (
         <div
           className={cn(
-            "absolute inset-x-0 top-full z-30 flex flex-col overflow-hidden",
+            "absolute inset-x-0 top-full z-90 flex flex-col overflow-hidden",
             "mt-2",
             MENU,
             suggestClosing ? "pointer-events-none animate-fade-out" : "animate-fade-in",

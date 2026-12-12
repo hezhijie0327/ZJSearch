@@ -34,7 +34,8 @@ const LAYOUT_H = 700;
 /** The label font scale the draw pass renders with (the collision pass and
     the hit test share it — one formula or the estimates drift apart). */
 function usesScale(uses: number, maxUses: number): number {
-  return 0.72 + (uses / maxUses) * 0.9;
+  // never below 0.92: 13px * 0.92 = 12px, the informational floor
+  return 0.92 + (uses / maxUses) * 0.7;
 }
 
 /** Half-width of a rendered label — the node IS its text, so the collision
@@ -711,7 +712,7 @@ export function TagGraphView({
         variant="panel"
       />
       {search.trim() ? (
-        <div className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop">
+        <div className="absolute inset-x-0 top-full z-90 mt-1 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop">
           {(() => {
             const q = search.trim().toLowerCase();
             const hits = (graph?.nodes ?? []).filter((node) => node.tag.toLowerCase().includes(q)).slice(0, 6);
@@ -768,7 +769,7 @@ export function TagGraphView({
           />
           {/* the locate panel: the content carrying the selected tag */}
           {selected ? (
-            <div className="absolute bottom-3 end-3 top-3 z-10 flex w-72 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
+            <div className="absolute bottom-3 end-3 top-3 z-90 flex w-72 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
               <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
                 <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-accent">{selected}</span>
                 <button

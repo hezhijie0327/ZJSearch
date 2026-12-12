@@ -314,7 +314,7 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
               return (
                 <button
                   aria-pressed={active}
-                  className={`inline-flex items-center gap-1 ${active ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE}`}
+                  className={`${CHIP_OUTLINE} ${active ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE}`}
                   key={filter.value}
                   onClick={() => {
                     setShapeFilter(filter.value);

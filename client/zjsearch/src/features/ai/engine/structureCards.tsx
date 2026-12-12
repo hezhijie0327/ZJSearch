@@ -358,7 +358,7 @@ export function OutputStructureCard({
         {open ? (
           <div
             aria-label={t("ai_output_structure")}
-            className="absolute inset-x-0 top-full z-20 mt-1.5 max-h-72 animate-fade-in space-y-1 overflow-y-auto rounded-lg border border-line bg-surface p-1.5 shadow-pop"
+            className="absolute inset-x-0 top-full z-90 mt-1.5 max-h-72 animate-fade-in space-y-1 overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-pop"
             role="listbox"
           >
             {options.map((option) => {
