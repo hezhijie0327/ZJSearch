@@ -890,6 +890,21 @@ export function applyEvent(
           engines: Array.isArray(item.engines) ? item.engines.map((e) => String(e)).slice(0, 4) : undefined,
           score: typeof item.score === "number" ? item.score : undefined,
           meta: String(item.meta ?? "") || undefined,
+          // the per-type presentation fields -- the source's own card (the
+          // image tile's resolution, the video's runtime and embed, the
+          // file's name/size/type, a torrent's links).  Absent on old
+          // records; every card degrades to the text anatomy.
+          resolution: String(item.resolution ?? "") || undefined,
+          img_format: String(item.img_format ?? "") || undefined,
+          filesize: String(item.filesize ?? "") || undefined,
+          length_display: String(item.length_display ?? "") || undefined,
+          length_seconds: typeof item.length_seconds === "number" ? item.length_seconds : undefined,
+          filename: String(item.filename ?? "") || undefined,
+          mimetype: String(item.mimetype ?? "") || undefined,
+          iframe_src: String(item.iframe_src ?? "") || undefined,
+          audio_src: String(item.audio_src ?? "") || undefined,
+          magnetlink: String(item.magnetlink ?? "") || undefined,
+          torrentfile: String(item.torrentfile ?? "") || undefined,
         });
       }
       if (!fresh.length) {
@@ -908,6 +923,18 @@ export function applyEvent(
             crawled: existing.crawled || source.crawled,
             browser: existing.browser || source.browser,
             img: existing.img ?? source.img,
+            // the type fields ride the newest serialization only
+            resolution: existing.resolution ?? source.resolution,
+            img_format: existing.img_format ?? source.img_format,
+            filesize: existing.filesize ?? source.filesize,
+            length_display: existing.length_display ?? source.length_display,
+            length_seconds: existing.length_seconds ?? source.length_seconds,
+            filename: existing.filename ?? source.filename,
+            mimetype: existing.mimetype ?? source.mimetype,
+            iframe_src: existing.iframe_src ?? source.iframe_src,
+            audio_src: existing.audio_src ?? source.audio_src,
+            magnetlink: existing.magnetlink ?? source.magnetlink,
+            torrentfile: existing.torrentfile ?? source.torrentfile,
           };
         } else {
           merged.push(source);
