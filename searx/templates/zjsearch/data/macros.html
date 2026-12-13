@@ -261,6 +261,11 @@ pipeline features without any Python changes. -#}
     the wire shape stays defined in this one place. -#}
 {% macro result_data(result) -%}{{ _result_data(result) }}{%- endmacro %}
 
+{#- One weather item, the same public-wrapper reason: the AI executor
+    renders it through this macro so the wire's weather payload is the
+    classic page's exact shape (temp_c/location_name/...). -#}
+{% macro weather_item(data, answer) -%}{{ _weather_item(data, answer) }}{%- endmacro %}
+
 {#- Answers (legacy text, translations, weather). -#}
 {% macro _weather_item(data, answer) -%}
 {

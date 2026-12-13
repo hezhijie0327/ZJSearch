@@ -9,6 +9,7 @@ wire protocol.  The browse tool is the serialized session lane
 (open -> read) -- it never rides this pool."""
 
 import concurrent.futures
+import json
 import logging
 import time
 import typing as t
@@ -40,8 +41,11 @@ from searx.zjsearch.ai.runs.search.rank import (
 logger = logging.getLogger(__name__)
 
 
-_ANSWER_FEED_MAX = 3
-"""Plugin instant answers per search carried into the feed."""
+_ANSWER_FEED_MAX = 8
+"""Plugin instant answers per search carried into the feed and the wire:
+EVERY answer the classic page shows enters the lane -- rich widgets
+(weather, translations) included.  The cap is a pathological-run guard,
+not a product decision."""
 
 _ANSWER_FEED_CHARS = 600
 """One plugin answer's feed cap (the stock card's text form fits)."""
@@ -53,9 +57,10 @@ must read the values it is asked to cite, not only the summary text.
 Chart series (ranges/range_bounds) stay out; they are the widget's, not
 facts."""
 
-_FACT_SKIP_KEYS = frozenset({"kind", "ranges", "range_bounds"})
+_FACT_SKIP_KEYS = frozenset({"kind", "ranges", "range_bounds", "symbol"})
 """Payload keys that never ride the flattened facts: the lane kind (the
-line already carries it) and the chart series."""
+line already carries it), the chart series and the weather symbol (a
+data-URL icon, not a value)."""
 
 
 def _answer_facts(data: t.Any) -> str:
@@ -78,7 +83,67 @@ def _answer_facts(data: t.Any) -> str:
                 parts.append(f"{key}={text[:80]}")
         elif isinstance(value, list) and value and all(isinstance(item, (str, int, float)) for item in value):
             parts.append(f"{key}=" + "/".join(str(item) for item in value[:6]))
+        elif isinstance(value, dict):
+            # ONE nested level: the weather payload's current.* values
+            # (temp/feels_like/humidity/...) are panel facts, not a
+            # widget-private blob; deeper structures (forecasts, chart
+            # series) stay out
+            for sub_key, sub_value in value.items():
+                if sub_key in _FACT_SKIP_KEYS or sub_value is None:
+                    continue
+                if isinstance(sub_value, bool):
+                    parts.append(f"{key}.{sub_key}={'yes' if sub_value else 'no'}")
+                elif isinstance(sub_value, (int, float)):
+                    parts.append(f"{key}.{sub_key}={sub_value}")
+                elif isinstance(sub_value, str):
+                    sub_text = " ".join(sub_value.split())
+                    if sub_text:
+                        parts.append(f"{key}.{sub_key}={sub_text[:80]}")
     return ", ".join(parts)[:_ANSWER_FACTS_CHARS]
+
+
+_WEATHER_ITEM_TEMPLATE = (
+    '{%- from "zjsearch/data/macros.html" import weather_item with context -%}'
+    "{{ weather_item(item, answer) }}"
+)
+"""One weather item through the classic page's OWN serialization
+(macros.html's ``_weather_item``): the client's WeatherAnswer reads
+temp_c/location_name/..., so the AI wire must not use raw
+``to_builtins`` (the upstream structs carry temperature.value objects)."""
+
+
+def _weather_item(item: t.Any, answer: t.Any) -> dict[str, t.Any]:
+    # import-outside-toplevel: flask is only needed at settlement time
+    # (the caller already holds the cloned request context)
+    import flask  # pylint: disable=import-outside-toplevel
+
+    rendered = flask.render_template_string(_WEATHER_ITEM_TEMPLATE, item=item, answer=answer)
+    return json.loads(rendered)
+
+
+def _translations_text(data: dict[str, t.Any]) -> str:
+    """The compact translations card's content as one line: the first
+    translation plus the definitions/synonyms/examples it leads with."""
+    items = data.get("translations") or []
+    if not items:
+        return ""
+    first = items[0] or {}
+    text = " ".join(str(first.get("text") or "").split())
+    if not text:
+        return ""
+    parts = [text]
+    if first.get("transliteration"):
+        parts.append(f"({first['transliteration']})")
+    definitions = [str(item) for item in (first.get("definitions") or [])[:4] if str(item).strip()]
+    if definitions:
+        parts.append("definitions: " + " / ".join(definitions))
+    synonyms = [str(item) for item in (first.get("synonyms") or [])[:6] if str(item).strip()]
+    if synonyms:
+        parts.append("synonyms: " + ", ".join(synonyms))
+    examples = [str(item) for item in (first.get("examples") or [])[:2] if str(item).strip()]
+    if examples:
+        parts.append("examples: " + " | ".join(examples))
+    return " ".join(parts)
 
 
 _INFOBOX_FEED_MAX = 2
@@ -210,42 +275,62 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
             answers_wire: list[dict[str, t.Any]] = []
             plugin_answers: list[str] = []
             for answer in container.answers:
+                template = str(getattr(answer, "template", "") or "")
+                payload = getattr(answer, "data", None)
+                kind = ""
+                data: dict[str, t.Any] | None = None
+                # weather / translations carry their payload as template
+                # FIELDS, not under .data: lift both into the one wire shape
+                # (weather through the classic page's OWN macro -- the client
+                # reads temp_c/location_name/...) so either AI surface draws
+                # the same component the results page does.
+                if template == "answer/weather.html":
+                    kind = "weather"
+                    try:
+                        data = {
+                            "service": str(getattr(answer, "service", "") or ""),
+                            "current": _weather_item(getattr(answer, "current"), answer),
+                            "forecasts": [
+                                _weather_item(item, answer) for item in (getattr(answer, "forecasts", None) or [])
+                            ][:8],
+                        }
+                    except (TypeError, AttributeError, ValueError):
+                        data = None
+                elif template == "answer/translations.html":
+                    kind = "translations"
+                    try:
+                        data = {
+                            "translations": [
+                                to_builtins(item) for item in (getattr(answer, "translations", None) or [])
+                            ][:4]
+                        }
+                    except (TypeError, AttributeError):
+                        data = None
+                elif isinstance(payload, dict) and payload:
+                    kind = str(payload.get("kind") or "")
+                    data = payload
+                # EVERY answer enters the lane, text field or not: a rich
+                # widget without one (weather, translations) gets the same
+                # summary its compact panel leads with.
                 text = " ".join(str(getattr(answer, "answer", "") or "").split())
+                if not text and kind == "weather" and data:
+                    current = data.get("current") or {}
+                    text = " ".join(str(current.get("summary") or "").split())
+                    if not text:
+                        bits = [
+                            str(current.get("location_name") or ""),
+                            f"{current.get('temp_c')}°C" if current.get("temp_c") is not None else "",
+                            str(current.get("condition") or ""),
+                        ]
+                        text = " ".join(bit for bit in bits if bit)
+                elif not text and kind == "translations" and data:
+                    text = _translations_text(data)
+                elif not text and data:
+                    text = _answer_facts(data)
                 if not text:
                     continue
                 plugin_answers.append(text)
                 if len(answers_wire) < _ANSWER_FEED_MAX:
-                    template = str(getattr(answer, "template", "") or "")
-                    payload = getattr(answer, "data", None)
-                    kind = ""
-                    data: dict[str, t.Any] | None = None
-                    # weather / translations carry their payload as template
-                    # FIELDS, not under .data: lift both into the one wire
-                    # shape so either AI surface can draw the same component
-                    # the classic page does.
-                    if template == "answer/weather.html":
-                        kind = "weather"
-                        try:
-                            data = {
-                                "service": str(getattr(answer, "service", "") or ""),
-                                "current": to_builtins(getattr(answer, "current")),
-                                "forecasts": [to_builtins(item) for item in (getattr(answer, "forecasts", None) or [])][:8],
-                            }
-                        except (TypeError, AttributeError):
-                            data = None
-                    elif template == "answer/translations.html":
-                        kind = "translations"
-                        try:
-                            data = {
-                                "translations": [
-                                    to_builtins(item) for item in (getattr(answer, "translations", None) or [])
-                                ][:4]
-                            }
-                        except (TypeError, AttributeError):
-                            data = None
-                    elif isinstance(payload, dict) and payload:
-                        kind = str(payload.get("kind") or "")
-                        data = payload
                     answers_wire.append(
                         {
                             "kind": kind,
