@@ -180,8 +180,8 @@ pipeline features without any Python changes. -#}
     {%- if result.geojson %}"geojson": {{ result.geojson|tojson }},{% endif %}
   {%- elif result.template == 'paper.html' %}
     {%- if result.comments %}"comments": {{ result.comments|tojson }},{% endif %}
-    {%- if result.tags %}"tags": {{ result.tags|tojson }},{% endif %}
-    {%- if result.authors %}"authors": {{ result.authors|tojson }},{% endif %}
+    {%- if result.tags %}"tags": {{ result.tags|list|tojson }},{% endif %}
+    {%- if result.authors %}"authors": {{ result.authors|list|tojson }},{% endif %}
     {%- if result.editor %}"editor": {{ result.editor|tojson }},{% endif %}
     {%- if result.publisher %}"publisher": {{ result.publisher|tojson }},{% endif %}
     {%- if result.journal %}"journal": {{ result.journal|tojson }},{% endif %}
@@ -197,7 +197,7 @@ pipeline features without any Python changes. -#}
     {%- if result.package_name %}"package_name": {{ result.package_name|tojson }},{% endif %}
     {%- if result.version %}"version": {{ result.version|tojson }},{% endif %}
     {%- if result.maintainer %}"maintainer": {{ result.maintainer|tojson }},{% endif %}
-    {%- if result.tags %}"tags": {{ result.tags|tojson }},{% endif %}
+    {%- if result.tags %}"tags": {{ result.tags|list|tojson }},{% endif %}
     {%- if result.popularity %}"popularity": {{ result.popularity|tojson }},{% endif %}
     {%- if result.license_name %}"license_name": {{ result.license_name|tojson }},{% endif %}
     {%- if result.license_url %}"license_url": {{ result.license_url|tojson }},{% endif %}

@@ -214,7 +214,6 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
 
   const settings = useSettings();
   const [helpOpen, setHelpOpen] = useState(false);
-  const [collapsedBlocks, setCollapsedBlocks] = useState<Record<string, boolean>>({});
   const [hotkeysSelected, setHotkeysSelected] = useState(-1);
   const listRef = useRef<HTMLDivElement | null>(null);
   // identity anchors for the per-run cumulative citation meta (see
@@ -960,12 +959,6 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     () => detectResultsLayout(data, selectedCategories, allResults),
     [data, selectedCategories, allResults],
   );
-  // stable identity: ResultsView is memoized against the AI stream's
-  // per-chunk re-renders, an inline closure would break the memo
-  const onToggleBlock = useCallback((key: string) => {
-    setCollapsedBlocks((prev) => ({ ...prev, [key]: !prev[key] }));
-  }, []);
-
   // client-side calculator answer (server plugin "calculator" enabled)
   const calc = useMemo(() => {
     if (!hasPlugin("calculator")) {
@@ -1332,21 +1325,13 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                   // meta line — nothing further down for it
                   <CacheUrlProvider cacheUrl={globals.cache_url}>
                     <ResultsSettingsProvider settings={{ resultsOnNewTab: settings.results_on_new_tab }}>
-                      <ResultsView
-                        collapsedBlocks={collapsedBlocks}
-                        globals={globals}
-                        layout={layout}
-                        onToggleBlock={onToggleBlock}
-                        results={allResults}
-                        selected={hotkeysSelected}
-                      />
+                      <ResultsView globals={globals} layout={layout} results={allResults} selected={hotkeysSelected} />
                     </ResultsSettingsProvider>
                   </CacheUrlProvider>
                 )}
 
                 {infiniteScroll &&
                 allResults.length > 0 &&
-                !collapsedBlocks.general &&
                 appendState !== "done" &&
                 (data.paging || appended.length > 0) ? (
                   <InfiniteScrollSentinel
