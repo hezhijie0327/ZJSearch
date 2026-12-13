@@ -133,6 +133,41 @@ _TYPE_FIELDS = (
     "length_seconds",
     "filename",
     "mimetype",
+    # the playable/watchable pieces: the rail's video embeds and audio
+    # players are the classic cards' own
+    "iframe_src",
+    "audio_src",
+    "magnetlink",
+    "torrentfile",
+    # the paper card (science)
+    "authors",
+    "journal",
+    "volume",
+    "pages",
+    "doi",
+    "pdf_url",
+    "html_url",
+    "comments",
+    # the package card
+    "package_name",
+    "version",
+    "license_name",
+    "maintainer",
+    "popularity",
+    # the product card
+    "price",
+    "shipping",
+    "source_country",
+    # the code card
+    "repository",
+    "code_html",
+    # the torrent card
+    "seed",
+    "leech",
+    "files",
+    # the map card's address
+    "latitude",
+    "longitude",
 )
 """The per-type presentation fields a source card may carry (images: the
 resolution, videos: the runtime, files: the name/size/type) -- the rail
@@ -241,7 +276,7 @@ def build_search_feed(  # pylint: disable=too-many-locals
                 **{
                     key: item[key]
                     for key in _TYPE_FIELDS
-                    if isinstance(item.get(key), (str, int, float)) and item.get(key)
+                    if isinstance(item.get(key), (str, int, float, list)) and item.get(key)
                 },
                 "engines": [str(e) for e in (item.get("engines") or [])][:4],
                 "score": item.get("score"),
