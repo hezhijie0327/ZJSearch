@@ -952,15 +952,18 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
 
     def gallery_validator(body: str) -> list[dict[str, t.Any]]:
         """The zjs-images fence body -> validated gallery items: every URL
-        must be verbatim from the run's image registry (the writer's
-        prompt says never invent one; this is the enforcement)."""
+        must resolve to the run's image registry -- verbatim, or as the raw
+        image the pooled proxy key wraps (the writer copies the clean URL;
+        see :meth:`SourcesRegistry.gallery_match`).  An unseen URL is
+        dropped: the prompt says never invent one, this is the
+        enforcement."""
         value = parse_fence_json(body)
         urls = value if isinstance(value, list) else []
         items: list[dict[str, t.Any]] = []
         for url in urls[:4]:
-            n = state.reg.gallery_pool.get(str(url or ""))
-            if n is not None:
-                items.append({"u": str(url), "n": n})
+            match = state.reg.gallery_match(str(url or ""))
+            if match is not None:
+                items.append({"u": match[0], "n": match[1]})
         return items
 
     # THE RUN HOST: the handle exists BEFORE the loop generator (the

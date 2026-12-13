@@ -10,6 +10,7 @@ the model actually saw.
 """
 
 import threading
+from urllib.parse import unquote_plus
 
 _GALLERY_POOL_MAX = 40
 """Image URLs the writer may embed (the validated whitelist of the
@@ -99,6 +100,38 @@ class SourcesRegistry:
         with self._lock:
             if len(self.gallery_pool) < _GALLERY_POOL_MAX:
                 self.gallery_pool.setdefault(img, n)
+
+    def gallery_match(self, img: str) -> tuple[str, int] | None:
+        """The pool entry a ``zjs-images`` fence URL names -> (the pool's
+        canonical URL, its [n]), or ``None``.
+
+        The writer tends to copy the CLEAN image URL out of the feed's
+        proxied ``img=/image?url=...&h=...`` token (the percent-encoded
+        proxy form is ugly; models "normalize" it).  The underlying URL
+        is the same image the model actually saw -- the proxy's query
+        carries it verbatim -- so a raw copy resolves through the pooled
+        key, and the PROXIED form is what the client loads.  Everything
+        the pool never saw still misses (the fence's whitelist)."""
+        with self._lock:
+            n = self.gallery_pool.get(img)
+            if n is not None:
+                return img, n
+            if not img.startswith(("http://", "https://")):
+                return None
+            for key, key_n in self.gallery_pool.items():
+                if key.partition("?")[2] and self._proxied_raw(key) == img:
+                    return key, key_n
+        return None
+
+    @staticmethod
+    def _proxied_raw(key: str) -> str:
+        """The original image URL a proxied pool key wraps (``""`` for a
+        raw/unproxied key or a query without ``url``)."""
+        for part in key.partition("?")[2].split("&"):
+            name, _, value = part.partition("=")
+            if name == "url":
+                return unquote_plus(value)
+        return ""
 
     def note_meta(self, norm_url: str, title: str, snippet: str) -> None:
         if norm_url:
