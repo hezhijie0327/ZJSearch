@@ -29,10 +29,12 @@
  * | clarify gate (awaiting) | `awaiting` |
  * | pasted long brief (clamped run title) | `longtext` |
  * | single-write done · answer/infobox source cards (lane kinds · the mini AnswerSurface panel · cited frames) | `done` |
+ * | source cards of EVERY type: image · video (in-place player) · audio · file · torrent · paper · package · code · map · dictionary | `all-types` |
  * | stopped by the user | `stopped` |
  * | failed settle (receipt + continue) | `failed` |
  */
 
+import { ALL_TYPES_STAGE } from "@/features/ai/engine/debug/allTypes.ts";
 import { AWAITING_STAGE } from "@/features/ai/engine/debug/awaiting.ts";
 import { BATCH_READ_STAGE } from "@/features/ai/engine/debug/batchRead.ts";
 import { BROWSER_STAGE } from "@/features/ai/engine/debug/browser.ts";
@@ -72,6 +74,7 @@ export const DEBUG_SCENARIOS: DebugScenario[] = [
   AWAITING_STAGE,
   LONGTEXT_STAGE,
   DONE_STAGE,
+  ALL_TYPES_STAGE,
   STOPPED_STAGE,
   FAILED_STAGE,
 ];
