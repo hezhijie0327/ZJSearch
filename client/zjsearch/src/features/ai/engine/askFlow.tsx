@@ -218,8 +218,9 @@ export function AskArchiveCard({ clarify }: { clarify: string }) {
       <RunHeader count={items.length} icon={MessageCircleQuestion} title={t("ai_clarify_summary")} />
       {/* the confirmed direction pinned as a torn note (DESIGN.md §7): two
           tape corners as SIBLINGS of the clipped note (a child would be cut
-          by the torn edge), the micro-tilt is fixed, never random */}
-      <div className="relative mt-5 -rotate-[0.35deg]">
+          by the torn edge); the note sits STRAIGHT — content cards leave
+          the micro-tilt to the notice papers (the owner's call 2026-12) */}
+      <div className="relative mt-5">
         <Tape className="w-16 bg-accent-soft/80" corner="start" seed={`${items[0]?.q ?? "archive"}-a`} />
         <Tape className="w-14 bg-accent-soft/60" corner="end" seed={`${items[0]?.q ?? "archive"}-b`} />
         <ul className="paper-note space-y-1.5 px-4 py-3">

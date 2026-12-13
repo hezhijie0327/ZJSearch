@@ -1920,8 +1920,11 @@ Shared style & logic tokens (import, never re-type):
   question rows scroll — pinned by two tapes, dialog semantics on the
   note, the confirm action the one gold `PAPER_STRIP`), the classic
   results' two content cards (the AI Overview card and the infobox: one
-  tape corner + alternating ±0.35° tilt, the tape `zjs-print-hide` —
-  print keeps the box, loses the tape), the report's filing postmark
+  tape corner, the cards sit STRAIGHT — content surfaces leave the
+  micro-tilt to the notice papers, the owner's call 2026-12; the clarify
+  archive's confirmed-direction note follows the same straight rule; the
+  tape `zjs-print-hide` — print keeps the box, loses the tape), the
+  report's filing postmark
   (`.paper-postmark`
   at the DocumentView tail on settle: local YYYY-MM-DD + i18n label, real
   meta so NOT aria-hidden, in flow so it prints with the paper; the
