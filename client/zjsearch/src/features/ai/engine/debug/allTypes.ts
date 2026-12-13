@@ -11,13 +11,14 @@ const THUMB = GALLERY_IMAGE;
     (poster + in-place player), a file (name/size/type), a torrent
     (seeders/leechers + magnet), music (audio player), a paper
     (date/authors/venue + PDF/HTML/DOI), a package (version/license), a
-    code hit (highlighted block), a map point (OSM preview) and a dictionary
-    entry.  The QA surface for the rail's per-type cards. */
+    code hit (highlighted block), a map point (OSM preview), a movie (2:3
+    poster cell) and a dictionary entry.  The QA surface for the rail's
+    per-type cards. */
 export const ALL_TYPES_STAGE: DebugScenario = {
   id: "all-types",
   name: "全类型来源",
   label:
-    "source cards of every type (image · video · audio · file · torrent · paper · package · code · map · dictionary)",
+    "source cards of every type (image · video · audio · file · torrent · paper · package · code · map · movie · dictionary)",
   q: QUESTION,
   mode: "balanced",
   events: [
@@ -129,6 +130,7 @@ export const ALL_TYPES_STAGE: DebugScenario = {
           netloc: "example.org",
           favicon: "",
           category: "music",
+          img: THUMB,
           audio_src: "https://example.org/music/paper-plane-theme.mp3",
           content: "社团每年比赛开场放的那首歌。",
           engines: ["example music"],
@@ -219,6 +221,22 @@ export const ALL_TYPES_STAGE: DebugScenario = {
           engines: ["wiktionary"],
           score: 0.1,
         },
+        // a MOVIE (the 2:3 poster cell -- never the 16:9 crop)
+        {
+          n: 12,
+          round: 1,
+          id: 1,
+          title: "纸飞机 (2026)",
+          url: "https://www.themoviedb.org/movie/demo",
+          netloc: "www.themoviedb.org",
+          favicon: "",
+          category: "movies",
+          img: THUMB,
+          published_date: "2026-03-14",
+          content: "一部关于社团纸飞机比赛的纪录长片,海报是竖版。",
+          engines: ["tmdb"],
+          score: 0.1,
+        },
       ],
     },
     {
@@ -235,7 +253,7 @@ export const ALL_TYPES_STAGE: DebugScenario = {
     { e: "phase", name: "write" },
     {
       e: "answer",
-      t: "每种类型都在来源栏里各就各位:图片带分辨率[2]、视频在封面里就能播[3]、文件与种子分得开[4][5]、音乐直接放[6]、论文带 PDF/HTML/DOI[7]、包看版本许可证[8]、代码是代码块[9]、地图是真实坐标[10]。",
+      t: "每种类型都在来源栏里各就各位:图片带分辨率[2]、视频在封面里就能播[3]、文件与种子分得开[4][5]、音乐直接放[6]、论文带 PDF/HTML/DOI[7]、包看版本许可证[8]、代码是代码块[9]、地图是真实坐标[10]、电影海报保持 2:3 竖版[12]。",
     },
     { e: "close", id: 2 },
     settled(usage(5210, 210, 240, 2048)),
