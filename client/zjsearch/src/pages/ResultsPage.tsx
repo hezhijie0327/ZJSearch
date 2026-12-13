@@ -4,6 +4,7 @@ import { NumberPager } from "@hezhijie0327/zjdesign";
 import {
   type AiSourceMeta,
   aiSourceMeta,
+  answerFacts,
   buildAiContext,
   citedSourceNumbers,
   collectAiImages,
@@ -61,7 +62,7 @@ import { threadUrl } from "@/lib/kb/shared.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { fetchSearchPage, parseSearchUrl, shareableSearchUrl } from "@/lib/searchParams.ts";
 import { useHasPlugin, useSettings } from "@/lib/settings.ts";
-import type { ResultItem, SearchPageData } from "@/lib/types.ts";
+import type { AnswerData, ResultItem, SearchPageData } from "@/lib/types.ts";
 import { useSendKeyBehavior, useSendKeyLabels } from "@/lib/useSendKey.ts";
 
 /** stable empty set: the derived aiCited must not churn the apply effect
@@ -71,6 +72,62 @@ const EMPTY_AI_CITED: ReadonlySet<number> = new Set();
 /** stable empty citation meta: the `?? []` fallback of the per-run meta
     must keep its identity or the section memo would defeat itself */
 const EMPTY_META: AiSourceMeta[] = [];
+
+/** A structured answer's compact-panel content as the overview's context
+    text: weather, translations and any future third-party payload carry
+    no `answer` field, but the model must read what the card shows --
+    the generic fallback flattens whatever scalar values the payload has. */
+function overviewAnswerText(entry: AnswerData): { text: string; data?: Record<string, unknown> } | null {
+  if ("answer" in entry && entry.answer.trim()) {
+    return {
+      text: entry.answer,
+      data: "data" in entry && entry.data ? (entry.data as Record<string, unknown>) : undefined,
+    };
+  }
+  if (entry.template === "answer/weather.html") {
+    const current = entry.current;
+    const condition =
+      current.summary ||
+      [current.temp_c != null ? `${current.temp_c}°C` : "", current.condition].filter(Boolean).join(", ");
+    const bits = [
+      current.location_name,
+      condition,
+      current.feels_like != null ? `feels_like ${current.feels_like}°C` : "",
+      current.wind ? `wind ${current.wind}${current.wind_speed != null ? ` ${current.wind_speed} km/h` : ""}` : "",
+      current.humidity != null ? `humidity ${current.humidity}%` : "",
+      current.pressure != null ? `pressure ${current.pressure} hPa` : "",
+    ];
+    return {
+      text: bits.filter(Boolean).join(" "),
+      data: { service: entry.service, current, forecasts: entry.forecasts.slice(0, 8) } as Record<string, unknown>,
+    };
+  }
+  if (entry.template === "answer/translations.html") {
+    const first = entry.translations[0];
+    if (!first) {
+      return null;
+    }
+    const parts = [first.text];
+    if (first.transliteration) {
+      parts.push(`(${first.transliteration})`);
+    }
+    if (first.definitions.length > 0) {
+      parts.push(`definitions: ${first.definitions.slice(0, 4).join(" / ")}`);
+    }
+    if (first.synonyms.length > 0) {
+      parts.push(`synonyms: ${first.synonyms.slice(0, 6).join(", ")}`);
+    }
+    if (first.examples.length > 0) {
+      parts.push(`examples: ${first.examples.slice(0, 2).join(" | ")}`);
+    }
+    return { text: parts.join(" "), data: { translations: entry.translations.slice(0, 4) } as Record<string, unknown> };
+  }
+  if ("data" in entry && entry.data) {
+    const facts = answerFacts(entry.data as Record<string, unknown>);
+    return facts ? { text: facts, data: entry.data as Record<string, unknown> } : null;
+  }
+  return null;
+}
 
 export function ResultsPage({ data }: { data: SearchPageData }) {
   const t = useT();
@@ -686,24 +743,36 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   // the direct-answers lane fed to the overview: the SAME list the page
   // renders (slot = the answer's index in the payload, the card's locate
   // key) and the SAME list the context numbers -- one source of truth
-  const overviewAnswers = useMemo(
-    () =>
-      data.answers.flatMap((entry, index) =>
-        "answer" in entry && entry.answer.trim()
-          ? [
-              {
-                answer: entry.answer,
-                engine: entry.engine,
-                slot: index,
-                // the panel's structured values ride the context too: the
-                // overview must read open/high/low, not only the text line
-                data: "data" in entry && entry.data ? (entry.data as Record<string, unknown>) : undefined,
-              },
-            ]
-          : [],
-      ),
-    [data.answers],
-  );
+  const overviewAnswers = useMemo(() => {
+    // EVERY answer enters the overview's context, text field or not; the
+    // page renders ONE merged weather card (the longest coverage), so the
+    // context numbers that same card once -- a second weather engine's
+    // slot would have no card to land on
+    const weather: Array<{ entry: Extract<AnswerData, { template: "answer/weather.html" }>; index: number }> = [];
+    data.answers.forEach((entry, index) => {
+      if (entry.template === "answer/weather.html") {
+        weather.push({ entry, index });
+      }
+    });
+    let longest = weather[0];
+    for (const row of weather) {
+      if (longest === undefined || row.entry.forecasts.length > longest.entry.forecasts.length) {
+        longest = row;
+      }
+    }
+    const out: Array<{ answer: string; engine?: string; slot: number; data?: Record<string, unknown> }> = [];
+    data.answers.forEach((entry, index) => {
+      if (entry.template === "answer/weather.html" && index !== longest?.index) {
+        return;
+      }
+      const built = overviewAnswerText(entry);
+      if (!built?.text.trim()) {
+        return;
+      }
+      out.push({ answer: built.text, engine: entry.engine, slot: index, data: built.data });
+    });
+    return out;
+  }, [data.answers]);
   const aiMeta = useMemo(
     () => aiSourceMeta(allResults, 20, aiRecall, data.infoboxes, overviewAnswers),
     [allResults, aiRecall, data.infoboxes, overviewAnswers],
