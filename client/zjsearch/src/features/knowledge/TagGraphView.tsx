@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { EmptyState, formatDate, SearchBox } from "@hezhijie0327/zjdesign";
-import { CARD, CHIP_BTN, CHIP_HOVER, CHIP_TOUCH, cn } from "@hezhijie0327/zjdesign/styles";
+import {
+  CARD,
+  CHIP_BTN,
+  CHIP_OUTLINE,
+  CHIP_OUTLINE_IDLE,
+  CHIP_SOLID_SM,
+  cn,
+  SCROLLBAR_NONE,
+} from "@hezhijie0327/zjdesign/styles";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
+import { KNOWLEDGE_KIND_ICONS, META_CHIP } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import { itemsByTag } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
@@ -767,23 +775,36 @@ export function TagGraphView({
             ref={canvasRef}
             style={{ height: "420px", width: "100%" }}
           />
-          {/* the locate panel: the content carrying the selected tag */}
+          {/* the locate panel: the content carrying the selected tag.  The
+              panel speaks the knowledge LIST's language -- serif titles, the
+              mono date + outlined meta chips, the filter-chip tier for the
+              neighbors, the band label above the rows -- so a tag's little
+              directory reads like the page it belongs to. */}
           {selected ? (
-            <div className="absolute bottom-3 end-3 top-3 z-90 flex w-72 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
-              <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
-                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-accent">{selected}</span>
-                <button
-                  className="shrink-0 rounded-full bg-accent-strong px-2.5 py-1 text-[13px] font-medium text-accent-contrast transition-colors hover:bg-accent-strong-hover"
-                  onClick={() => onSelectTag(selected)}
-                  type="button"
+            <div
+              className={cn(CARD, "absolute bottom-3 end-3 top-3 z-90 flex w-72 flex-col overflow-hidden shadow-pop")}
+            >
+              <div className="flex items-center gap-1.5 border-b border-line px-4 py-2.5">
+                <span
+                  className="min-w-0 flex-1 truncate font-serif text-[15px] font-semibold text-ink"
+                  dir="auto"
+                  title={selected}
                 >
+                  {selected}
+                </span>
+                <button className={CHIP_SOLID_SM} onClick={() => onSelectTag(selected)} type="button">
                   {t("knowledge_graph_filter")}
                 </button>
-                <button aria-label={t("close")} className={CHIP_BTN} onClick={() => select(null)} type="button">
+                <button
+                  aria-label={t("close")}
+                  className={cn(CHIP_BTN, "-me-1 shrink-0 text-ink-3")}
+                  onClick={() => select(null)}
+                  type="button"
+                >
                   <X aria-hidden="true" className="size-4" />
                 </button>
               </div>
-              <div className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2">
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-4 py-2.5">
                 {graph.edges
                   .filter((edge) => edge.a === selected || edge.b === selected)
                   .slice(0, 8)
@@ -791,7 +812,7 @@ export function TagGraphView({
                     const neighbor = edge.a === selected ? edge.b : edge.a;
                     return (
                       <button
-                        className={`${CHIP_TOUCH} ${CHIP_HOVER}`}
+                        className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`}
                         key={neighbor}
                         onClick={() => select(neighbor)}
                         type="button"
@@ -801,16 +822,24 @@ export function TagGraphView({
                     );
                   })}
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                <p className="px-3 pb-1 pt-2 text-xs text-ink-3">{t("knowledge_graph_items")}</p>
+              <div className="bg-surface-2/60 px-4 py-2">
+                <p className="text-xs font-medium text-ink-3">{t("knowledge_graph_items")}</p>
+              </div>
+              <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLLBAR_NONE)}>
                 {selectedItems === null ? (
-                  <p className="px-3 py-3 text-[13px] text-ink-3">…</p>
+                  // the ghost rows: a lone ellipsis is not a loading state
+                  // (the skeleton-coverage contract)
+                  <div className="space-y-2 px-4 py-3">
+                    {Array.from({ length: 3 }, (_, i) => (
+                      <span className="zjs-skeleton block h-9 rounded-lg" key={i} />
+                    ))}
+                  </div>
                 ) : selectedItems.length === 0 ? (
-                  <p className="px-3 py-3 text-[13px] text-ink-3">{t("knowledge_kind_empty")}</p>
+                  <p className="px-4 py-3 text-[13px] text-ink-3">{t("knowledge_kind_empty")}</p>
                 ) : (
                   selectedItems.map((item) => (
                     <button
-                      className="flex w-full flex-col gap-0.5 border-b border-line px-3 py-2 text-start transition-colors hover:bg-surface-2"
+                      className="flex w-full flex-col gap-1 border-b border-line/70 px-4 py-3 text-start transition-colors last:border-b-0 hover:bg-surface-2/40"
                       key={item.id}
                       onClick={() => {
                         if (item.kind === "source" || item.kind === "document") {
@@ -823,13 +852,16 @@ export function TagGraphView({
                       }}
                       type="button"
                     >
-                      <span className="line-clamp-2 text-[13px] font-medium leading-snug text-ink">
+                      <span
+                        className="line-clamp-2 font-serif text-[15px] font-semibold leading-snug text-ink"
+                        dir="auto"
+                      >
                         {item.title || item.body.slice(0, 60) || item.url}
                       </span>
-                      <span className="text-xs text-ink-3">
-                        {t(KIND_LABEL[item.kind] ?? "knowledge_kind_source")}
-                        {" · "}
-                        {formatDate(new Date(item.updated).toISOString())}
+                      <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
+                        <span className="shrink-0 font-mono">{formatDate(new Date(item.updated).toISOString())}</span>
+                        <span className={META_CHIP}>{t(KIND_LABEL[item.kind] ?? "knowledge_kind_source")}</span>
+                        {item.host ? <span className={META_CHIP}>{item.host}</span> : null}
                       </span>
                     </button>
                   ))
