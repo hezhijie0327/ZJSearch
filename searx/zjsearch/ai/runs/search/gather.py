@@ -12,6 +12,7 @@ import concurrent.futures
 import logging
 import time
 import typing as t
+from urllib.parse import urlsplit
 
 from msgspec import to_builtins
 
@@ -171,7 +172,7 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
             # research wire and the overview context): kind + text + engine,
             # so the client renders the same answer with the same surface on
             # either side, only the layout size differs.
-            answers_wire: list[dict[str, str]] = []
+            answers_wire: list[dict[str, t.Any]] = []
             plugin_answers: list[str] = []
             for answer in container.answers:
                 text = " ".join(str(getattr(answer, "answer", "") or "").split())
@@ -222,7 +223,7 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
             # upstream routes them to container.infoboxes -- they never enter
             # get_ordered_results(), so without this lane neither the model
             # nor the client ever saw them
-            infoboxes_wire: list[dict[str, str]] = []
+            infoboxes_wire: list[dict[str, t.Any]] = []
             for box in container.infoboxes[:_INFOBOX_FEED_MAX]:
                 title = " ".join(str(box.get("infobox") or "").split())[:200]
                 body = " ".join(html_to_text(str(box.get("content") or "")).split())[:_ANSWER_FEED_CHARS]
@@ -267,6 +268,26 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
                     "threshold": float(decision_features("diversity").get("cosine", 0.92)),
                     "dropped": [],
                 }
+            # THE AUTHORITATIVE LANES ARE SOURCES: every direct answer and
+            # entity infobox mints (or re-finds, by its text identity) its
+            # own [n] -- the model cites them like any result, and the
+            # client's rail lists them as cards.  Lanes mint BEFORE this
+            # search's results so the feed's lead lines read in number
+            # order; a re-search of the same fact reuses its [n].
+            for answer in answers_wire:
+                key = "answer:" + str(answer["text"])[:200]
+                lane_n = self.reg.known_lane(key)
+                if lane_n is None:
+                    lane_n = self.reg.mint()
+                    self.reg.note_lane(key, lane_n)
+                answer["n"] = lane_n
+            for box in infoboxes_wire:
+                key = "infobox:" + str(box["title"] or box["content"])[:200]
+                lane_n = self.reg.known_lane(key)
+                if lane_n is None:
+                    lane_n = self.reg.mint()
+                    self.reg.note_lane(key, lane_n)
+                box["n"] = lane_n
             items = serialize_results(raw, query)
             feed_block, entries = build_search_feed(self.reg, query, category, items, dup_gate=dup_gate)
             # the SOURCE NOTES lane: the host-bound facts (source
@@ -280,7 +301,7 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
             # at the query layer): a no-signal or duplicate-dominated search
             # tells the model to REPHRASE instead of repeating the angle --
             # the cascade's own statistics are the referee's evidence here
-            if not items and not plugin_answers:
+            if not items and not plugin_answers and not infoboxes_wire:
                 # the explicit ZERO verdict, distinct from the no-signal
                 # note below (which also fires for results without textual
                 # signal): the model must know the engine found NOTHING so
@@ -311,13 +332,22 @@ approach from another angle or change language)"""
             # BOTH lanes ride the settle's wire fields too -- everything
             # the model receives, the client renders
             lead_lines: list[str] = []
-            if plugin_answers:
-                lead_lines.append("Direct answers (from this instance's plugins -- authoritative, cite the query):")
-                lead_lines += [f"- {text[:_ANSWER_FEED_CHARS]}" for text in plugin_answers[:_ANSWER_FEED_MAX]]
-            if infoboxes_wire:
-                lead_lines.append("Entity infoboxes (from this instance's engines -- authoritative, cite the query):")
+            if answers_wire:
+                lead_lines.append(
+                    "Direct answers (from this instance's plugins -- authoritative facts, cite their [n]):"
+                )
                 lead_lines += [
-                    f"- {box['title']}: {box['content']}" if box["title"] else f"- {box['content']}"
+                    f"[{answer['n']}] "
+                    + (f"({answer['engine']}) " if answer.get("engine") else "")
+                    + str(answer["text"])[:_ANSWER_FEED_CHARS]
+                    for answer in answers_wire
+                ]
+            if infoboxes_wire:
+                lead_lines.append(
+                    "Entity infoboxes (from this instance's engines -- authoritative facts, cite their [n]):"
+                )
+                lead_lines += [
+                    f"[{box['n']}] " + (f"{box['title']}: " if box["title"] else "") + str(box["content"])
                     for box in infoboxes_wire
                 ]
             if lead_lines:
@@ -371,6 +401,24 @@ approach from another angle or change language)"""
                 url=str(entry.get("url") or ""),
                 kind="result",
             )
+        # the lane facts join the run corpus too: a report section packs
+        # its material from the corpus, so a [n] the writer may cite must
+        # be retrievable there
+        for answer in answers_wire:
+            self.corpus.add(
+                str(answer["text"]),
+                ref_n=int(answer["n"]),
+                title=str(answer.get("engine") or ""),
+                kind="answer",
+            )
+        for box in infoboxes_wire:
+            self.corpus.add(
+                str(box["content"]),
+                ref_n=int(box["n"]),
+                title=str(box["title"] or "")[:160],
+                url=str(box.get("url") or ""),
+                kind="infobox",
+            )
         # the task card's coverage tracking with the REAL titles: the
         # matched subtask goes active/done and the fresh [n] numbers ride
         # it as provenance (the card's per-subtask source count)
@@ -389,6 +437,44 @@ approach from another angle or change language)"""
             # the semantic dup gate's matched [n]s join the exact-url ones:
             # the row expands to where the duplicated stories already live
             dupes = list(dict.fromkeys(list(dupes) + dup_gate["dropped"]))[:12]
+        # the lane cards for the client rail: the same facts the feed's
+        # numbered lead lines carried, one source entry each.  The answer
+        # lane has no url -- the text IS the source; an infobox carries
+        # the first link its box offered when there is one
+        lane_entries: list[dict[str, t.Any]] = []
+        for answer in answers_wire:
+            text = str(answer["text"])
+            lane_entries.append(
+                {
+                    "n": int(answer["n"]),
+                    "round": rnd,
+                    "id": idx,
+                    "agent": getattr(self, "agent_key", "lead"),
+                    "kind": "answer",
+                    "title": text[:200],
+                    "url": "",
+                    "netloc": "",
+                    "favicon": "",
+                    "content": text[:500],
+                    "engines": [str(answer["engine"])] if answer.get("engine") else [],
+                }
+            )
+        for box in infoboxes_wire:
+            url = str(box.get("url") or "")
+            lane_entries.append(
+                {
+                    "n": int(box["n"]),
+                    "round": rnd,
+                    "id": idx,
+                    "agent": getattr(self, "agent_key", "lead"),
+                    "kind": "infobox",
+                    "title": str(box["title"] or box["content"])[:200],
+                    "url": url,
+                    "netloc": urlsplit(url).netloc if url else "",
+                    "favicon": "",
+                    "content": str(box["content"])[:500],
+                }
+            )
         yield (
             "call",
             {
@@ -409,8 +495,8 @@ approach from another angle or change language)"""
                 **({"infoboxes": infoboxes_wire} if infoboxes_wire else {}),
             },
         )
-        if entries:
-            yield ("sources", {"items": entries})
+        if lane_entries or entries:
+            yield ("sources", {"items": lane_entries + entries})
 
     def _run_in_ctx(
         self,

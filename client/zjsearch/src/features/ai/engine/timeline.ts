@@ -835,7 +835,12 @@ export function applyEvent(
       const fresh: AiSearchSource[] = [];
       for (const item of items) {
         const url = String(item.url ?? "");
-        if (!url) {
+        // the AUTHORITATIVE lanes (a plugin's instant answer / an engine's
+        // entity infobox) carry no url of their own -- the kind IS their
+        // identity; every other entry is a page and needs one
+        const kind =
+          item.kind === "answer" || item.kind === "infobox" ? (item.kind as AiSearchSource["kind"]) : undefined;
+        if (!url && !kind) {
           continue;
         }
         fresh.push({
@@ -845,6 +850,7 @@ export function applyEvent(
           callId: Number(item.id) || 0,
           agent: String(item.agent ?? "") || undefined,
           turn,
+          kind,
           title: String(item.title ?? ""),
           url,
           netloc: String(item.netloc ?? ""),

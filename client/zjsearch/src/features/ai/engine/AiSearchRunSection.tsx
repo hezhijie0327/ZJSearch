@@ -827,7 +827,9 @@ function AiSearchRunSectionImpl({
                     sources: citedSourceRows(printMap, run.sources).map((source) => ({
                       n: source.local,
                       title: source.title || source.url,
-                      netloc: source.netloc,
+                      // a URL-less lane source (a direct answer) has no
+                      // site -- its engine names the tail row instead
+                      netloc: source.netloc || source.engines?.[0] || "",
                     })),
                     sourcesLabel: t("knowledge_inspector_sources"),
                     source: clone,

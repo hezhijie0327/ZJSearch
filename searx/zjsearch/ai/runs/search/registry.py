@@ -54,6 +54,11 @@ class SourcesRegistry:
         # feed -- the cross-search semantic dup gate's comparison set
         # (reused diverse_order vectors; zero extra embed calls)
         self.fed_vectors: list[tuple[int, list[float]]] = []
+        # the authoritative lanes have no url to dedup on: a plugin answer
+        # / entity infobox's identity is its text (kind-prefixed) -> the
+        # [n] it already holds, so a re-search of the same fact cites the
+        # SAME source instead of minting a duplicate rail card
+        self.lane_n: dict[str, int] = {}
 
     def mint(self) -> int:
         """The next global [n]."""
@@ -73,6 +78,18 @@ class SourcesRegistry:
         if norm_url:
             with self._lock:
                 self.url_n[norm_url] = n
+
+    def known_lane(self, key: str) -> int | None:
+        """The [n] a direct answer / entity infobox's identity already
+        holds, or ``None``.  The lanes have no url, so their text (kind-
+        prefixed) is the dedup identity -- a re-search of the same fact
+        reuses its number."""
+        with self._lock:
+            return self.lane_n.get(key)
+
+    def note_lane(self, key: str, n: int) -> None:  # pylint: disable=invalid-name
+        with self._lock:
+            self.lane_n.setdefault(key, n)
 
     def note_gallery(self, img: str, n: int) -> None:  # pylint: disable=invalid-name
         """An image url joins the whitelist under its [n] (first come

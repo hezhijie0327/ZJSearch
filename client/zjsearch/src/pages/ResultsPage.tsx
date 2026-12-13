@@ -410,16 +410,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
       return;
     }
     aiOverviewRan.current = true;
-    const overviewBuild = buildAiContext(
-      allResults,
-      data.infoboxes,
-      aiRecall,
-      // the direct-answers lane: the same authoritative facts
-      // the AI-mode search feeds its run
-      data.answers.flatMap((entry) =>
-        "answer" in entry && entry.answer.trim() ? [{ answer: entry.answer, engine: entry.engine }] : [],
-      ),
-    );
+    const overviewBuild = buildAiContext(allResults, data.infoboxes, aiRecall, overviewAnswers);
     overview.toggle(data.q, overviewBuild.context, aiImages, overviewBuild.sources);
   });
   // a hand-crafted ?ai=1 (or the feature switched off mid-session) without
@@ -450,11 +441,15 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
         cumulative = [
           ...cumulative,
           ...run.sources.map((source) => ({
-            domain: source.netloc,
+            // the AUTHORITATIVE lanes have no site of their own: an
+            // instant answer shows its engine, and the chip's lane label
+            // covers the rest; every URL-bearing kind keeps the netloc
+            domain: source.kind === "answer" ? (source.engines?.[0] ?? "") : source.netloc,
             favicon: source.favicon,
             // the global registry n: the document-local citation map
             // matches rows by it (citedSourceRows)
             n: source.n,
+            kind: source.kind,
             t: source.title,
             u: source.url,
           })),
@@ -482,7 +477,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   const onRunCite = useCallback(async (runIndex: number, index: number) => {
     const run = aiSearchRef.current.runs[runIndex];
     const source = aiSearchRef.current.runs.slice(0, runIndex + 1).flatMap((r) => r.sources)[index - 1];
-    if (!run || !source?.url) {
+    if (!run || !source) {
       return;
     }
     // ONE logic for every citation: locate the source card in this run's
@@ -522,7 +517,9 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
       scrollIntoViewAnimated(card, "center");
     }
     if (!card || hrefRef.current !== startHref) {
-      if (hrefRef.current === startHref) {
+      // only a URL-bearing source can open as a fallback -- a direct
+      // answer's card simply has nothing to open when it is missing
+      if (hrefRef.current === startHref && source.url) {
         window.open(source.url, "_blank", "noopener,noreferrer");
       }
       return;
@@ -686,16 +683,30 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
       }
     };
   }, [data.q, data.pending]);
-  const aiMeta = useMemo(() => aiSourceMeta(allResults, 20, aiRecall), [allResults, aiRecall]);
+  // the direct-answers lane fed to the overview: the SAME list the page
+  // renders (slot = the answer's index in the payload, the card's locate
+  // key) and the SAME list the context numbers -- one source of truth
+  const overviewAnswers = useMemo(
+    () =>
+      data.answers.flatMap((entry, index) =>
+        "answer" in entry && entry.answer.trim() ? [{ answer: entry.answer, engine: entry.engine, slot: index }] : [],
+      ),
+    [data.answers],
+  );
+  const aiMeta = useMemo(
+    () => aiSourceMeta(allResults, 20, aiRecall, data.infoboxes, overviewAnswers),
+    [allResults, aiRecall, data.infoboxes, overviewAnswers],
+  );
 
-  // Quick Answer citation [n] → the n-th result of the flat list the answer
-  // context was built from.  The cited indices live in STATE keyed to the
-  // search they were cited in (href): a new search invalidates them in the
-  // same render (no flash of stale frames on the new results), and the
-  // frames re-apply when React recreates a marked card's DOM (category
-  // blocks unmount while folded).
-  const [aiMarks, setAiMarks] = useState<{ href: string; indices: ReadonlySet<number> } | null>(null);
-  const aiCited = aiMarks && aiMarks.href === href ? aiMarks.indices : EMPTY_AI_CITED;
+  // Quick Answer citation [n] → the numbered source the answer context was
+  // built from: a result row, an entity infobox card or a direct-answer
+  // card.  The cited numbers live in STATE keyed to the search they were
+  // cited in (href): a new search invalidates them in the same render (no
+  // flash of stale frames on the new results), and the frames re-apply when
+  // React recreates a marked card's DOM (category blocks unmount while
+  // folded).
+  const [aiMarks, setAiMarks] = useState<{ href: string; numbers: ReadonlySet<number> } | null>(null);
+  const aiCited = aiMarks && aiMarks.href === href ? aiMarks.numbers : EMPTY_AI_CITED;
   const findResultCard = useCallback((index: number, result: ResultItem): HTMLElement | null => {
     const list = listRef.current;
     if (!list) {
@@ -713,14 +724,44 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
 
   const jumpToAiSource = useCallback(
     (index: number): boolean => {
+      const meta = aiMeta[index - 1];
+      // the AUTHORITATIVE lanes number into the same overview context but
+      // have no result row: the citation lands on the page's own card --
+      // the infobox panel / the instant-answer card -- and wears the same
+      // persistent dashed frame and one-shot locate flash
+      if (meta?.kind === "infobox" || meta?.kind === "answer") {
+        if (typeof meta.slot !== "number") {
+          return false;
+        }
+        const selector = `[data-ai-source="${meta.kind}:${meta.slot}"]`;
+        const elements = [...document.querySelectorAll<HTMLElement>(selector)];
+        // the infobox renders twice (the desktop rail + the mobile block):
+        // scroll the one actually on screen
+        const card = elements.find((candidate) => candidate.getClientRects().length > 0) ?? elements[0];
+        if (!card) {
+          return false;
+        }
+        scrollIntoViewAnimated(card, "center");
+        setAiMarks({ href, numbers: new Set(aiCited).add(index) });
+        if (flashTimer.current !== null) {
+          window.clearTimeout(flashTimer.current);
+        }
+        card.removeAttribute("data-ai-flash");
+        void card.offsetWidth;
+        card.setAttribute("data-ai-flash", "");
+        flashTimer.current = window.setTimeout(() => {
+          card.removeAttribute("data-ai-flash");
+          flashTimer.current = null;
+        }, 1900);
+        return true;
+      }
       const result = allResults[index - 1];
       if (!result) {
         // a recalled knowledge-base source (past research, beyond the
         // result list): there is no card to scroll to -- its citation chip
         // opens the page instead
-        const recalled = aiMeta[index - 1];
-        if (recalled?.history && recalled.u) {
-          window.open(recalled.u, "_blank", "noopener");
+        if (meta?.history && meta.u) {
+          window.open(meta.u, "_blank", "noopener");
           return true;
         }
         return false;
@@ -734,9 +775,9 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
         return true;
       }
       scrollIntoViewAnimated(card, "start");
-      // the dashed frame persists — the accumulating set of the results the
+      // the dashed frame persists — the accumulating set of the sources the
       // AI cited; the tint flash below is the one-shot locate highlight
-      setAiMarks({ href, indices: new Set(aiCited).add(index - 1) });
+      setAiMarks({ href, numbers: new Set(aiCited).add(index) });
       if (flashTimer.current !== null) {
         window.clearTimeout(flashTimer.current);
       }
@@ -778,28 +819,41 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     const cited = citedSourceNumbers(answer).filter((n) => n <= limit);
     setAiMarks((prev) => ({
       href: hrefRef.current,
-      indices: new Set([...(prev && prev.href === hrefRef.current ? prev.indices : []), ...cited.map((n) => n - 1)]),
+      numbers: new Set([...(prev && prev.href === hrefRef.current ? prev.numbers : []), ...cited]),
     }));
   }, [overview.phase, overview.text, aiMeta]);
 
-  // (re-)apply the dashed frames to the result cards — idempotent, so it
-  // doubles as the re-marker for cards whose DOM was recreated while folded
+  // (re-)apply the dashed frames to every card a citation landed on --
+  // result rows, the infobox panel and the instant-answer cards alike.
+  // Idempotent, so it doubles as the re-marker for cards whose DOM was
+  // recreated while folded.
   useEffect(() => {
-    const list = listRef.current;
-    if (!list) {
+    // AI mode's own rail cards carry data-ai-cited too (the run's cited
+    // set) -- the classic marks must never strip them
+    if (aiMode) {
       return;
     }
-    for (const el of [...list.querySelectorAll("[data-ai-cited]")]) {
+    for (const el of [...document.querySelectorAll("[data-ai-cited]")]) {
       if (!aiCited.has(Number(el.getAttribute("data-ai-cited")))) {
         el.removeAttribute("data-ai-cited");
       }
     }
-    for (const index of aiCited) {
-      const result = allResults[index];
-      const card = result ? findResultCard(index, result) : null;
-      card?.setAttribute("data-ai-cited", String(index));
+    for (const n of aiCited) {
+      const meta = aiMeta[n - 1];
+      if (meta?.kind === "infobox" || meta?.kind === "answer") {
+        if (typeof meta.slot !== "number") {
+          continue;
+        }
+        for (const el of document.querySelectorAll(`[data-ai-source="${meta.kind}:${meta.slot}"]`)) {
+          el.setAttribute("data-ai-cited", String(n));
+        }
+        continue;
+      }
+      const result = allResults[n - 1];
+      const card = result ? findResultCard(n - 1, result) : null;
+      card?.setAttribute("data-ai-cited", String(n));
     }
-  }, [aiCited, allResults, findResultCard]);
+  }, [aiCited, allResults, findResultCard, aiMeta, aiMode]);
   const layout = useMemo(
     () => detectResultsLayout(data, selectedCategories, allResults),
     [data, selectedCategories, allResults],
@@ -1091,15 +1145,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                                 allResults,
                                 data.infoboxes,
                                 aiRecall,
-                                // the direct-answers lane: the same authoritative facts
-                                // the AI-mode search feeds its run
-                                // only the text-bearing answers join the lane (the
-                                // translations/weather members carry structured data)
-                                data.answers.flatMap((entry) =>
-                                  "answer" in entry && entry.answer.trim()
-                                    ? [{ answer: entry.answer, engine: entry.engine }]
-                                    : [],
-                                ),
+                                overviewAnswers,
                               );
                               overview.toggle(data.q, overviewBuild.context, aiImages, overviewBuild.sources);
                             }}
@@ -1167,8 +1213,14 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                     beside the results instead) */}
                 {!showSkeletons && data.infoboxes.length > 0 ? (
                   <div className="mt-3 flex flex-col gap-5 lg:hidden">
-                    {data.infoboxes.map((infobox) => (
-                      <Infobox globals={globals} infobox={infobox} key={infobox.title} onSearch={submitQuery} />
+                    {data.infoboxes.map((infobox, index) => (
+                      <Infobox
+                        globals={globals}
+                        infobox={infobox}
+                        key={infobox.title}
+                        onSearch={submitQuery}
+                        sourceKey={`infobox:${index}`}
+                      />
                     ))}
                   </div>
                 ) : null}

@@ -339,9 +339,12 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
                 sourceMeta={
                   run.sources.map((source) => ({
                     favicon: source.favicon ?? "",
-                    domain: source.netloc ?? "",
+                    // a direct answer has no site: its engine stands in
+                    // the chip panel's label slot
+                    domain: source.kind === "answer" ? (source.engines?.[0] ?? "") : (source.netloc ?? ""),
                     // the global registry n: citedSourceRows matches by it
                     n: source.n,
+                    kind: source.kind,
                     t: source.title,
                     u: source.url,
                   })) as AiSourceMeta[]
