@@ -127,7 +127,7 @@ export function AiDebugStage() {
       core.sources.map((source) => ({
         favicon: source.favicon,
         domain: source.kind === "answer" ? (source.engines?.[0] ?? "") : source.netloc,
-        kind: source.kind,
+        kind: source.kind === "answer" ? ("answer" as const) : undefined,
         t: source.title,
         u: source.url,
       })),

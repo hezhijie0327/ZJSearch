@@ -525,7 +525,10 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
             // the global registry n: the document-local citation map
             // matches rows by it (citedSourceRows)
             n: source.n,
-            kind: source.kind,
+            // an entity infobox carries a source url -- the chip wears the
+            // result treatment (domain + favicon); only the URL-less direct
+            // answer is a lane chip
+            kind: source.kind === "answer" ? ("answer" as const) : undefined,
             t: source.title,
             u: source.url,
           })),

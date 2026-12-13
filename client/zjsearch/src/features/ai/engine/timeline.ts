@@ -554,6 +554,10 @@ export function applyEvent(
                         title: String(box?.title ?? "").trim(),
                         content: String(box?.content ?? "").trim(),
                         ...(box?.url ? { url: String(box.url).trim() } : {}),
+                        // the result-card identity the row draws: host +
+                        // favicon (the server resolves both)
+                        ...(box?.netloc ? { netloc: String(box.netloc).trim() } : {}),
+                        ...(box?.favicon ? { favicon: String(box.favicon).trim() } : {}),
                       }))
                       .filter((box) => box.title || box.content),
                   }

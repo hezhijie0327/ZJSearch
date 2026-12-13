@@ -389,7 +389,22 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
                     if candidate:
                         url = candidate[:300]
                         break
-                infoboxes_wire.append({"title": title, "content": body, "url": url})
+                netloc = urlsplit(url).netloc if url else ""
+                favicon = ""
+                if netloc:
+                    # pylint: disable=import-outside-toplevel
+                    from searx import webapp
+
+                    favicon = webapp.favicons.favicon_url(netloc) or ""
+                infoboxes_wire.append(
+                    {
+                        "title": title,
+                        "content": body,
+                        "url": url,
+                        "netloc": netloc,
+                        "favicon": favicon,
+                    }
+                )
         except Exception as exc:  # pylint: disable=broad-except
             logger.warning("zjsearch_ask_search: search %d/%d failed: %r", rnd, idx, exc)
             feed_text = "error: the search failed"
@@ -620,7 +635,9 @@ approach from another angle or change language)"""
                 }
             )
         for box in infoboxes_wire:
-            url = str(box.get("url") or "")
+            # the infobox is an ENGINE ANSWER with a source url: its card
+            # reads as a result (favicon + title link + snippet), so the
+            # favicon resolves through the classic channel like a result's
             lane_entries.append(
                 {
                     "n": int(box["n"]),
@@ -629,9 +646,9 @@ approach from another angle or change language)"""
                     "agent": getattr(self, "agent_key", "lead"),
                     "kind": "infobox",
                     "title": str(box["title"] or box["content"])[:200],
-                    "url": url,
-                    "netloc": urlsplit(url).netloc if url else "",
-                    "favicon": "",
+                    "url": str(box.get("url") or ""),
+                    "netloc": str(box.get("netloc") or ""),
+                    "favicon": str(box.get("favicon") or ""),
                     "content": str(box["content"])[:500],
                 }
             )

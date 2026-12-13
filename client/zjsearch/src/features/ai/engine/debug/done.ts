@@ -100,6 +100,8 @@ export const DONE_STAGE: DebugScenario = {
           title: "纸飞机",
           content: "纸飞机是纸折成的玩具飞机，常见于手工课与飞行距离比赛。",
           url: "https://en.wikipedia.org/wiki/Paper_plane",
+          netloc: "en.wikipedia.org",
+          favicon: "",
         },
       ],
     },

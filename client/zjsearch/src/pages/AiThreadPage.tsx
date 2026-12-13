@@ -344,7 +344,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
                     domain: source.kind === "answer" ? (source.engines?.[0] ?? "") : (source.netloc ?? ""),
                     // the global registry n: citedSourceRows matches by it
                     n: source.n,
-                    kind: source.kind,
+                    kind: source.kind === "answer" ? ("answer" as const) : undefined,
                     t: source.title,
                     u: source.url,
                   })) as AiSourceMeta[]
