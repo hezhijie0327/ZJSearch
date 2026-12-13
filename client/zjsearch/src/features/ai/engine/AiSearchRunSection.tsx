@@ -41,6 +41,7 @@ import {
   CHIP_OUTLINE_SM_IDLE,
   cn,
   META_TOGGLE,
+  SCROLLBAR_NONE,
   STATUS_CHIP,
 } from "@hezhijie0327/zjdesign/styles";
 import {
@@ -976,7 +977,13 @@ function AiSearchRunSectionImpl({
             narrow screens (the run hides the slot entirely when it can
             never get content: a settled no-source run) */}
         {run.sources.length > 0 || streaming ? (
-          <aside className="mt-5 w-full lg:sticky lg:top-[calc(3.5rem+env(safe-area-inset-top))] lg:mt-0 lg:flex lg:h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] lg:w-80 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-10 lg:pe-0.5 xl:w-96">
+          <aside
+            className={`mt-5 w-full lg:sticky lg:top-[calc(3.5rem+env(safe-area-inset-top))] lg:mt-0 lg:flex lg:h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] lg:w-80 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-10 lg:pe-0.5 xl:w-96 ${SCROLLBAR_NONE}`}
+          >
+            {/* the rail's own scrollbar is HIDDEN (the drawer's contract):
+                the fixed-height scroller is the cite-locate lane's surface,
+                and the full answer cards make it overflow often -- a
+                visible track beside the paper cards read as page chrome */}
             {/* FIXED-HEIGHT SCROLLER, not a max-h: flex children never
                 shrink below their content, so a capped aside only clips
                 its paint -- the bottom sat unreachable under the floating
