@@ -46,6 +46,41 @@ _ANSWER_FEED_MAX = 3
 _ANSWER_FEED_CHARS = 600
 """One plugin answer's feed cap (the stock card's text form fits)."""
 
+_ANSWER_FACTS_CHARS = 400
+"""One direct answer's STRUCTURED values flattened onto its feed line: the
+panel shows open/high/low, 52-week bounds, market cap, ... -- the model
+must read the values it is asked to cite, not only the summary text.
+Chart series (ranges/range_bounds) stay out; they are the widget's, not
+facts."""
+
+_FACT_SKIP_KEYS = frozenset({"kind", "ranges", "range_bounds"})
+"""Payload keys that never ride the flattened facts: the lane kind (the
+line already carries it) and the chart series."""
+
+
+def _answer_facts(data: t.Any) -> str:
+    """A direct answer's structured payload as one ``key=value`` line: the
+    panel's VALUES, flattened (nested structures skipped -- the widgets'
+    own shape), capped.  Empty for a payload-less answer."""
+    if not isinstance(data, dict):
+        return ""
+    parts: list[str] = []
+    for key, value in data.items():
+        if key in _FACT_SKIP_KEYS or value is None:
+            continue
+        if isinstance(value, bool):
+            parts.append(f"{key}={'yes' if value else 'no'}")
+        elif isinstance(value, (int, float)):
+            parts.append(f"{key}={value}")
+        elif isinstance(value, str):
+            text = " ".join(value.split())
+            if text:
+                parts.append(f"{key}={text[:80]}")
+        elif isinstance(value, list) and value and all(isinstance(item, (str, int, float)) for item in value):
+            parts.append(f"{key}=" + "/".join(str(item) for item in value[:6]))
+    return ", ".join(parts)[:_ANSWER_FACTS_CHARS]
+
+
 _INFOBOX_FEED_MAX = 2
 """Entity infoboxes per search carried into the feed and the wire."""
 
@@ -336,12 +371,14 @@ approach from another angle or change language)"""
                 lead_lines.append(
                     "Direct answers (from this instance's plugins -- authoritative facts, cite their [n]):"
                 )
-                lead_lines += [
-                    f"[{answer['n']}] "
-                    + (f"({answer['engine']}) " if answer.get("engine") else "")
-                    + str(answer["text"])[:_ANSWER_FEED_CHARS]
-                    for answer in answers_wire
-                ]
+                for answer in answers_wire:
+                    facts = _answer_facts(answer.get("data"))
+                    lead_lines.append(
+                        f"[{answer['n']}] "
+                        + (f"({answer['engine']}) " if answer.get("engine") else "")
+                        + str(answer["text"])[:_ANSWER_FEED_CHARS]
+                        + (f" | values: {facts}" if facts else "")
+                    )
             if infoboxes_wire:
                 lead_lines.append(
                     "Entity infoboxes (from this instance's engines -- authoritative facts, cite their [n]):"
@@ -405,8 +442,9 @@ approach from another angle or change language)"""
         # its material from the corpus, so a [n] the writer may cite must
         # be retrievable there
         for answer in answers_wire:
+            facts = _answer_facts(answer.get("data"))
             self.corpus.add(
-                str(answer["text"]),
+                str(answer["text"]) + (f"\nvalues: {facts}" if facts else ""),
                 ref_n=int(answer["n"]),
                 title=str(answer.get("engine") or ""),
                 kind="answer",

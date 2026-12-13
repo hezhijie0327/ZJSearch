@@ -689,7 +689,18 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   const overviewAnswers = useMemo(
     () =>
       data.answers.flatMap((entry, index) =>
-        "answer" in entry && entry.answer.trim() ? [{ answer: entry.answer, engine: entry.engine, slot: index }] : [],
+        "answer" in entry && entry.answer.trim()
+          ? [
+              {
+                answer: entry.answer,
+                engine: entry.engine,
+                slot: index,
+                // the panel's structured values ride the context too: the
+                // overview must read open/high/low, not only the text line
+                data: "data" in entry && entry.data ? (entry.data as Record<string, unknown>) : undefined,
+              },
+            ]
+          : [],
       ),
     [data.answers],
   );
