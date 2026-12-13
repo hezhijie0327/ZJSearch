@@ -1402,8 +1402,15 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   ClampReveal mechanics); the toggle is ONE in-flow row BELOW the preview,
   expand and collapse on the SAME left-aligned seat (ClampReveal's
   language — the old floating end-of-line seat read as a different
-  control from the collapse toggle).  Grid tiles keep their plain clamps
-  (fixed tile anatomy). All text cards share the
+  control from the collapse toggle).  Grid tiles follow the same rule at
+  tile scale: ONE media aspect per family (images crop to 7:5 — the mixed
+  strip's 10.5rem cell and the full image page share the ratio), the title
+  takes its 2-line slot, the meta row its `min-h-5`, and every OPTIONAL
+  content row is a reserved slot (poster synopsis, product price and
+  shipping box, package link row, app blurb) so a row's cells all share
+  one height — single-category pages and the mixed strips render the same
+  collections, so a size rule lives in the collection, never in the strip.
+  All text cards share the
   margin language `mt-1` (title, meta) / `mt-1.5` (snippet, tags) /
   `mt-2` (engines row); PackageCard follows it too — version/license
   live in the meta row, no redundant package_name, secondary links fold
