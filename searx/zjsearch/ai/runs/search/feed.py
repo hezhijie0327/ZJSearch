@@ -125,6 +125,21 @@ def _dup_match(reg: SourcesRegistry, dup_gate: dict[str, t.Any] | None, pos: int
     return None
 
 
+_TYPE_FIELDS = (
+    "resolution",
+    "img_format",
+    "filesize",
+    "length_display",
+    "length_seconds",
+    "filename",
+    "mimetype",
+)
+"""The per-type presentation fields a source card may carry (images: the
+resolution, videos: the runtime, files: the name/size/type) -- the rail
+renders each type with its own card, so these ride the sources event
+alongside the shared fields."""
+
+
 def build_search_feed(  # pylint: disable=too-many-locals
     reg: SourcesRegistry,
     query: str,
@@ -219,6 +234,15 @@ def build_search_feed(  # pylint: disable=too-many-locals
                 "pretty_url": str(item.get("pretty_url") or ""),
                 "published_date": str(item.get("published_date") or ""),
                 "meta": meta,
+                # the RAIL renders a source with its type's own card (the
+                # image tile's resolution, the video's runtime, the file's
+                # name/size/type) -- the same fields the classic cards read,
+                # carried only when the result has them
+                **{
+                    key: item[key]
+                    for key in _TYPE_FIELDS
+                    if isinstance(item.get(key), (str, int, float)) and item.get(key)
+                },
                 "engines": [str(e) for e in (item.get("engines") or [])][:4],
                 "score": item.get("score"),
             }
