@@ -71,6 +71,15 @@
     outline-offset: -2px;
   }
 
+  /* two ADJACENT cited result rows sit frame-to-frame in an unspaced list
+     (the mixed blocks stack their rows with no gap): the inset outlines
+     touch and read as one thick divider.  The ROW wrapper holding the
+     second cited card takes one frame's worth of paper -- the rail's own
+     cards (8px apart already) are matched by neither selector. */
+  :has(> [data-ai-cited]) + :has(> [data-ai-cited]) {
+    margin-block-start: 4px;
+  }
+
   [data-ai-flash] {
     animation: zjs-ai-flash 1.9s ease-out both;
   }
