@@ -97,9 +97,28 @@ function overviewAnswerText(entry: AnswerData): { text: string; data?: Record<st
       current.humidity != null ? `humidity ${current.humidity}%` : "",
       current.pressure != null ? `pressure ${current.pressure} hPa` : "",
     ];
+    // the card's DAILY strip rides the context too: date, condition,
+    // hi/lo -- the model reads the same days the user sees
+    const days = new Map<string, { hi: number; lo: number; condition: string }>();
+    for (const slot of entry.forecasts) {
+      if (!slot.date_iso) {
+        continue;
+      }
+      const row = days.get(slot.date_iso) ?? { hi: slot.temp_c, lo: slot.temp_c, condition: slot.condition };
+      row.hi = Math.max(row.hi, slot.temp_c);
+      row.lo = Math.min(row.lo, slot.temp_c);
+      days.set(slot.date_iso, row);
+    }
+    if (days.size > 0) {
+      bits.push(
+        `forecast: ${[...days]
+          .map(([date, row]) => `${date} ${row.condition} ${Math.round(row.hi)}/${Math.round(row.lo)}°C`)
+          .join("; ")}`,
+      );
+    }
     return {
       text: bits.filter(Boolean).join(" "),
-      data: { service: entry.service, current, forecasts: entry.forecasts.slice(0, 8) } as Record<string, unknown>,
+      data: { service: entry.service, current, forecasts: entry.forecasts } as Record<string, unknown>,
     };
   }
   if (entry.template === "answer/translations.html") {
@@ -120,7 +139,7 @@ function overviewAnswerText(entry: AnswerData): { text: string; data?: Record<st
     if (first.examples.length > 0) {
       parts.push(`examples: ${first.examples.slice(0, 2).join(" | ")}`);
     }
-    return { text: parts.join(" "), data: { translations: entry.translations.slice(0, 4) } as Record<string, unknown> };
+    return { text: parts.join(" "), data: { translations: entry.translations } as Record<string, unknown> };
   }
   if ("data" in entry && entry.data) {
     const facts = answerFacts(entry.data as Record<string, unknown>);

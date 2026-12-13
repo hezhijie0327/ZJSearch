@@ -121,6 +121,32 @@ def _weather_item(item: t.Any, answer: t.Any) -> dict[str, t.Any]:
     return json.loads(rendered)
 
 
+def _weather_forecast_text(forecasts: list[t.Any]) -> str:
+    """The card's DAILY strip as one line (date, condition, hi/lo): the
+    full weather card shows many days, and the model must read the same
+    days the user sees.  Hourly slots fold into their date."""
+    days: dict[str, dict[str, t.Any]] = {}
+    for item in forecasts:
+        if not isinstance(item, dict):
+            continue
+        date = str(item.get("date_iso") or "")
+        if not date:
+            continue
+        row = days.setdefault(date, {"hi": None, "lo": None, "condition": ""})
+        temp = item.get("temp_c")
+        if isinstance(temp, (int, float)):
+            row["hi"] = temp if row["hi"] is None else max(row["hi"], temp)
+            row["lo"] = temp if row["lo"] is None else min(row["lo"], temp)
+        if not row["condition"]:
+            row["condition"] = str(item.get("condition") or "")
+    parts = []
+    for date, row in days.items():
+        hi = f"{round(row['hi'])}" if row["hi"] is not None else "?"
+        lo = f"{round(row['lo'])}" if row["lo"] is not None else "?"
+        parts.append(f"{date} {row['condition']} {hi}/{lo}°C".strip())
+    return "; ".join(parts)[:400]
+
+
 def _translations_text(data: dict[str, t.Any]) -> str:
     """The compact translations card's content as one line: the first
     translation plus the definitions/synonyms/examples it leads with."""
@@ -290,19 +316,24 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
                         data = {
                             "service": str(getattr(answer, "service", "") or ""),
                             "current": _weather_item(getattr(answer, "current"), answer),
+                            # the classic card's forecast strip is built
+                            # from EVERY forecast -- no wire cap (the
+                            # full card must keep its days)
                             "forecasts": [
                                 _weather_item(item, answer) for item in (getattr(answer, "forecasts", None) or [])
-                            ][:8],
+                            ],
                         }
                     except (TypeError, AttributeError, ValueError):
                         data = None
                 elif template == "answer/translations.html":
                     kind = "translations"
                     try:
+                        # every translation rides: the full card lists them
+                        # all (definitions/examples included)
                         data = {
                             "translations": [
                                 to_builtins(item) for item in (getattr(answer, "translations", None) or [])
-                            ][:4]
+                            ]
                         }
                     except (TypeError, AttributeError):
                         data = None
@@ -323,6 +354,9 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
                             str(current.get("condition") or ""),
                         ]
                         text = " ".join(bit for bit in bits if bit)
+                    days = _weather_forecast_text(data.get("forecasts") or [])
+                    if days:
+                        text = f"{text} | forecast: {days}"
                 elif not text and kind == "translations" and data:
                     text = _translations_text(data)
                 elif not text and data:
