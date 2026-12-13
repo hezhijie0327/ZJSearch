@@ -1385,23 +1385,25 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   silently disabled centered alignment). Conditional HTML fragments in
   templates must use `{% if %}` blocks, never inline-`if` string literals.
 - Plain-str python functions interpolated inside the data macros are AUTOESCAPED (macros.html is a .html template) — `image_proxify(url)` emitted `&amp;h=` into the JSON page-data, nothing decodes that back, and EVERY proxied image 400'd (`amp;h` is not the signature param). Macro calls themselves are immune (their output is Markup) and `X|tojson` filters the raw value before any escaping — the dangerous shape is a bare `{{ plain_str_fn() }}` inside a macro. Anything URL-shaped or structured that enters the JSON payload from a plain-str function needs `|safe` (tojson handles the script-tag escaping; `noscript.html`/`rss.xsl` are genuine HTML/XML contexts where autoescaping stays correct).
-- Text result cards keep fixed height slots so every card in a list is the
-  same height: pretty URL 1 line, title `line-clamp-1`, snippet in a FIXED
-  2-line slot (`min-h-[3.25em]` on the collapsed clamp — a short snippet
-  holds its slot so one-line and two-line cards render the SAME height;
-  the owner's call, replacing the old no-empty-slot rule), engines row
-  capped at 1 lead pill + "+N". Cards grow only for real content extras
-  (publishedDate meta row, thumbnails, embedded media) — do not reserve
-  empty slots for those. The snippet is the one sanctioned user-driven
-  growth: `Snippet` (ClampReveal) renders the 2-line clamp with the
-  ellipsis, gates the expand toggle on ACTUAL overflow (measured,
-  re-checked on reflow), and animates the height (max-height pin -> ease
-  -> cap lifted / re-clamped at the end, ClampReveal mechanics). The
-  toggle is ONE in-flow row BELOW the preview, expand and collapse on the
-  SAME left-aligned seat (ClampReveal's language — the old floating
-  end-of-line seat read as a different control from the collapse toggle;
-  the owner's call, 2026-12 — overflowing cards grow one toggle row). Grid
-  tiles keep their plain clamps (fixed tile anatomy). All text cards share the
+- Text result cards are STRICTLY equal height — every slot is fixed, empty
+  or not (the owner's call, 2026-12, replacing "grow for real content"):
+  pretty URL 1 line, title `line-clamp-1`, the META row's `min-h-5` slot
+  (`MetaLine` renders it even when the result carries no date/author),
+  snippet in a FIXED 2-line slot (`min-h-[3.25em]` on the collapsed
+  clamp), the snippet toggle's `min-h-6` row, engines row capped at 1
+  lead pill + "+N".  `ResultSkeleton` and the server boot skeleton
+  (`.zjs-boot-meta` / `.zjs-boot-toggle` in boot.css, `skeleton.html`)
+  carry the same two reserved rows so the skeleton→card swap never
+  shifts.  A card grows ONLY for real media (thumbnail, embedded
+  player): those are content, not slots.  `Snippet` (ClampReveal) renders
+  the 2-line clamp with the ellipsis, gates the expand toggle on ACTUAL
+  overflow (measured, re-checked on reflow), and animates the height
+  (max-height pin -> ease -> cap lifted / re-clamped at the end,
+  ClampReveal mechanics); the toggle is ONE in-flow row BELOW the preview,
+  expand and collapse on the SAME left-aligned seat (ClampReveal's
+  language — the old floating end-of-line seat read as a different
+  control from the collapse toggle).  Grid tiles keep their plain clamps
+  (fixed tile anatomy). All text cards share the
   margin language `mt-1` (title, meta) / `mt-1.5` (snippet, tags) /
   `mt-2` (engines row); PackageCard follows it too — version/license
   live in the meta row, no redundant package_name, secondary links fold
