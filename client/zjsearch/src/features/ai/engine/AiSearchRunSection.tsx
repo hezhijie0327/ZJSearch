@@ -81,7 +81,7 @@ import {
   RunDeleteButton,
   StructureIdentityCard,
 } from "@/features/ai/engine/structureCards.tsx";
-import type { AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
+import type { AiSearchCall, AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 
 const RUN_TITLE_PREVIEW_PX = 113;
@@ -301,6 +301,47 @@ function AiSearchRunSectionImpl({
   // the sources the ANSWER actually cites wear the same dashed frame the
   // AI Overview draws on the classic page (data-ai-cited in base.css)
   const citedSet = useMemo(() => new Set(citedSourceNumbers(run.answer)), [run.answer]);
+  // THE ANSWER LANES' STRUCTURED PAYLOADS: a direct-answer source card
+  // draws the SAME panel the search row shows -- every value included --
+  // joined back through the call's direct_answers[slot] so the payload
+  // rides the wire once (the settlement), never duplicated per source
+  const answerPanels = useMemo(() => {
+    const panels = new Map<number, { kind?: string; text: string; data?: Record<string, unknown> }>();
+    if (!run.sources.some((source) => source.kind === "answer")) {
+      return panels;
+    }
+    const calls: Array<{ call: AiSearchCall; entry?: number; round: number }> = [];
+    for (const step of run.steps) {
+      if (step.kind === "calls") {
+        for (const call of step.calls) {
+          calls.push({ call, entry: step.entry, round: step.round });
+        }
+      } else if (step.kind === "sub") {
+        for (const inner of step.inner) {
+          if (inner.kind === "calls") {
+            for (const call of inner.calls) {
+              calls.push({ call, entry: inner.entry, round: inner.round });
+            }
+          }
+        }
+      }
+    }
+    for (const source of run.sources) {
+      if (source.kind !== "answer" || typeof source.slot !== "number") {
+        continue;
+      }
+      const hit =
+        calls.find(
+          ({ call, entry, round }) =>
+            call.id === source.callId && (source.turn !== undefined ? entry === source.turn : round === source.round),
+        ) ?? calls.find(({ call }) => call.id === source.callId);
+      const answer = hit?.call.direct_answers?.[source.slot];
+      if (answer) {
+        panels.set(source.n, { kind: answer.kind, text: answer.text, data: answer.data });
+      }
+    }
+    return panels;
+  }, [run.sources, run.steps]);
   const totalCalls = run.steps.reduce((sum, step) => sum + (step.kind === "calls" ? step.calls.length : 0), 0);
   // the round counter (round N): the executed steps' count -- while a
   // round streams, its calls step already exists, so N names the round
@@ -1044,6 +1085,7 @@ function AiSearchRunSectionImpl({
             ) : null}
             {run.sources.length > 0 ? (
               <AiSearchSources
+                answers={answerPanels}
                 cited={citedSet}
                 expanded={sourcesExpanded}
                 locateN={locate?.n ?? null}

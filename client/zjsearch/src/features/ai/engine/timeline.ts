@@ -851,6 +851,8 @@ export function applyEvent(
           agent: String(item.agent ?? "") || undefined,
           turn,
           kind,
+          // slot 0 is a real position -- never coerce it away
+          slot: typeof item.slot === "number" ? item.slot : undefined,
           title: String(item.title ?? ""),
           url,
           netloc: String(item.netloc ?? ""),

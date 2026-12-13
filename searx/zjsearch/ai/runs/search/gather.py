@@ -442,7 +442,7 @@ approach from another angle or change language)"""
         # lane has no url -- the text IS the source; an infobox carries
         # the first link its box offered when there is one
         lane_entries: list[dict[str, t.Any]] = []
-        for answer in answers_wire:
+        for slot, answer in enumerate(answers_wire):
             text = str(answer["text"])
             lane_entries.append(
                 {
@@ -451,6 +451,9 @@ approach from another angle or change language)"""
                     "id": idx,
                     "agent": getattr(self, "agent_key", "lead"),
                     "kind": "answer",
+                    # the answer's position in the call's direct_answers lane
+                    # -- the client joins the card back to the full payload
+                    "slot": slot,
                     "title": text[:200],
                     "url": "",
                     "netloc": "",
