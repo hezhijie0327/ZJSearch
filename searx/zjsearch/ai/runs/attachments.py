@@ -75,6 +75,23 @@ def _proxied_original(url: str) -> str | None:
     return parse_qs(parsed.query).get("url", [None])[0]
 
 
+def feed_image_url(url: str) -> str:
+    """The public image URL behind a feed ``img=`` token -- the SAME image
+    the model saw, in the shape the image network can fetch.  A raw
+    http(s) URL passes through, and the deployment's same-origin
+    ``/image?url=<raw>&h=<sig>`` proxy link resolves to its embedded
+    original (the feed carries that shape whenever ``image_proxy`` is on --
+    the tools used to reject it and tell the model to copy the very token
+    they refused).  ``""`` when the token is neither shape."""
+    token = str(url or "").strip()[:2000]
+    original = _proxied_original(token)
+    if original and original.startswith(("http://", "https://")):
+        return original
+    if token.startswith(("http://", "https://", "data:image/")):
+        return token
+    return ""
+
+
 def _check_url(url: str) -> bool:
     """Literal-level gate for server-fetched URLs -- the shared
     public-address gate (:py:mod:`core.guard`) as a boolean.  Same-origin

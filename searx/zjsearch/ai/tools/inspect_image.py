@@ -11,6 +11,7 @@ model calls it only when a chart/diagram actually matters."""
 
 import typing as t
 from searx.zjsearch.ai.core.text import raw_args
+from searx.zjsearch.ai.runs import attachments as uploads_fetch
 
 INSPECT_IMAGE_TOOL = "inspect_image"
 
@@ -52,8 +53,10 @@ def parse_inspect_image_call(call: dict[str, t.Any]) -> tuple[str, int]:
     scheme gate; the SSRF check happens at fetch time); ``n`` is 0 when
     absent (the injection label falls back to the URL)."""
     args = raw_args(call)
-    url = str(args.get("url") or "").strip()[:2000]
-    if not url.startswith(("http://", "https://", "data:image/")):
+    # the feed's img= token may be the deployment's /image proxy link --
+    # resolve it to the raw public image the image network fetches
+    url = uploads_fetch.feed_image_url(str(args.get("url") or ""))
+    if not url:
         return "", 0
     try:
         n = int(args.get("n") or 0)

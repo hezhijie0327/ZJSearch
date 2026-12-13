@@ -43,10 +43,9 @@ def parse_decode_code_call(call: dict[str, t.Any]) -> str:
     """The tool call's sanitized image URL (length + scheme gate; the
     SSRF check happens at fetch time)."""
     args = raw_args(call)
-    url = str(args.get("url") or "").strip()[:2000]
-    if not url.startswith(("http://", "https://")):
-        return ""
-    return url
+    # the feed's img= token may be the deployment's /image proxy link --
+    # resolve it to the raw public image the image network fetches
+    return uploads_fetch.feed_image_url(str(args.get("url") or ""))
 
 
 def run_call(url: str) -> str:
