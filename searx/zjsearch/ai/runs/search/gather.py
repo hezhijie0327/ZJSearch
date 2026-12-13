@@ -27,6 +27,7 @@ from searx.zjsearch.ai.runs.search.feed import (
     FEED_DEEP,
     RESULTS_CAP,
     build_search_feed,
+    display_only_results,
     serialize_results,
 )
 from searx.zjsearch.ai.llm.decision import features as decision_features
@@ -459,6 +460,9 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
                 box["n"] = lane_n
             items = serialize_results(raw, query)
             feed_block, entries = build_search_feed(self.reg, query, category, items, dup_gate=dup_gate)
+            # the hits past the feed window: DISPLAY-ONLY for the client's
+            # result strip -- no [n], never fed, never citable
+            more_results = display_only_results(self.reg, items)
             # the SOURCE NOTES lane: the host-bound facts (source
             # credibility / usage judgments) for the hosts this search
             # actually touched -- once per run per note, the conversation
@@ -670,6 +674,9 @@ approach from another angle or change language)"""
                 # renders exactly what the model was given)
                 **({"direct_answers": answers_wire} if answers_wire else {}),
                 **({"infoboxes": infoboxes_wire} if infoboxes_wire else {}),
+                # the whole result set the count names: everything past the
+                # feed window rides the settlement for the row's strip
+                **({"more_results": more_results} if more_results else {}),
             },
         )
         if lane_entries or entries:

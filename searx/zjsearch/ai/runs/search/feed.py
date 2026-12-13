@@ -32,6 +32,39 @@ head) + 5 shallow (title only), numbered with the global [n] registry."""
 RESULTS_CAP = 30
 """Results per search sent to the client (the model only sees the feed)."""
 
+_DISPLAY_ONLY_CHARS = 500
+"""The display-only tail's snippet cap: the same 500 chars the fed source
+entries carry (the client cell's two-line slot)."""
+
+
+def display_only_results(reg: SourcesRegistry, items: list[dict[str, t.Any]]) -> list[dict[str, t.Any]]:
+    """The hits PAST the feed window, as display data for the client's
+    result strip and its view-all grid.  The model never reads them, so
+    they carry no ``[n]`` and can never be cited -- they exist so the
+    reader sees the whole result set the settlement's count names.
+    An exact repeat of an already-numbered url is skipped: the strip
+    already renders that page."""
+    out: list[dict[str, t.Any]] = []
+    for item in items[FEED_DEEP + FEED_SHALLOW :]:
+        url = str(item.get("url") or "")
+        norm = reader.normalize_url(url) if url else ""
+        if norm and reg.known(norm) is not None:
+            continue
+        title = str(item.get("title_text") or "")
+        if not title and not url:
+            continue
+        out.append(
+            {
+                "title": title[:200],
+                "url": url,
+                "netloc": str(item.get("netloc") or ""),
+                "favicon": str(item.get("favicon") or ""),
+                "content": str(item.get("content_text") or "")[:_DISPLAY_ONLY_CHARS],
+            }
+        )
+    return out
+
+
 _RESULT_TEMPLATE = (
     '{%- from "zjsearch/data/macros.html" import result_data with context -%}'
     # the separator is a block-if ON PURPOSE: inline-if string literals come

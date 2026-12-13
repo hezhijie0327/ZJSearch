@@ -41,8 +41,10 @@ export const ToolRow = memo(function ToolRow({ call, results }: { call: AiSearch
   const custom = view.Content?.(props) ?? null;
   const defaultBody = call.text ? (
     <CallContent call={call} />
-  ) : results.length > 0 ? (
-    <CallResults results={results} />
+  ) : results.length > 0 || call.more_results?.length ? (
+    // the display-only tail (hits past the model's feed window) rides
+    // beside the fed cells: the strip shows the whole set the count names
+    <CallResults more={call.more_results} results={results} />
   ) : null;
   const body = custom ?? defaultBody;
   const expandable = view.expandable ? view.expandable(props) : body !== null;

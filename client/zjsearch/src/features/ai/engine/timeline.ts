@@ -562,6 +562,22 @@ export function applyEvent(
                       .filter((box) => box.title || box.content),
                   }
                 : {}),
+              // search_web's display-only tail: the hits past the feed
+              // window (no [n], never fed) -- the row's strip and its
+              // view-all grid render them beside the fed cells
+              ...(Array.isArray(event.more_results)
+                ? {
+                    more_results: (event.more_results as Array<Record<string, unknown>>)
+                      .map((item) => ({
+                        title: String(item?.title ?? "").trim(),
+                        url: String(item?.url ?? "").trim(),
+                        netloc: String(item?.netloc ?? "").trim(),
+                        favicon: String(item?.favicon ?? "").trim(),
+                        content: String(item?.content ?? "").trim(),
+                      }))
+                      .filter((item) => item.title || item.url),
+                  }
+                : {}),
               ...(event.answers !== undefined && event.answers !== null
                 ? { answers: event.answers as Record<string, unknown> }
                 : {}),
