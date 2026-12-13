@@ -26,6 +26,11 @@ import { useSendKeyLabels } from "@/lib/useSendKey.ts";
  * would let the suggestion dropdown paint under them.
  */
 
+/** The send edge's press feedback: the button sinks while held.  ONE press
+    language for both modes — the classic disc and the AI split pill carry
+    the same classes, so neither mode can drift from the other. */
+const SEND_PRESS = "transition active:scale-95";
+
 /** The [classic|AI] search-mode switch, morphic's icon-only circles: the
     active mode is a raised surface circle with an accent icon, the
     inactive one a muted icon.  Rendered only when the deployment ships
@@ -181,6 +186,7 @@ export function AskCard({
             ) : null}
             {aiMode ? (
               <SendButton
+                className={SEND_PRESS}
                 disabled={!query.trim()}
                 labels={{ send: t("search") }}
                 onSend={() => {
@@ -196,7 +202,7 @@ export function AskCard({
               // to trade against Enter) — the chevron menu makes no sense
               <button
                 aria-label={t("search")}
-                className="grid h-9 w-12 shrink-0 place-items-center rounded-full bg-accent-strong text-accent-contrast transition-colors hover:bg-accent-strong-hover disabled:pointer-events-none disabled:opacity-50"
+                className={`grid h-9 w-12 shrink-0 place-items-center rounded-full bg-accent-strong text-accent-contrast ${SEND_PRESS} hover:bg-accent-strong-hover disabled:pointer-events-none disabled:opacity-50`}
                 disabled={!query.trim()}
                 onClick={() => {
                   submit(query);
