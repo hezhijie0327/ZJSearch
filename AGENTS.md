@@ -762,8 +762,8 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   too, under the same fold discipline as every other lane; it also
   carries `more_results` — the hits PAST the feed window (title/url/
   netloc/favicon/content, no [n], never fed, never citable): the row's
-  result strip lists them beside the fed cells so the count's whole set
-  is reachable, and the strip's trailing toggle opens the full grid).
+  result strip (ONE swipeable row, the whole set -- no view-all fold)
+  lists them beside the fed cells).
   SUBAGENT rows address by `turn` (`calls`/`call` carry it): the
   delegation pump (`_interleave`) overwrites the child events' ids with
   the sub row's permanent gid — which only ROUTES them into the row —
