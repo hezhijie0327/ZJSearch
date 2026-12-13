@@ -26,6 +26,40 @@ export const DONE_STAGE: DebugScenario = {
     ]),
     S.join({ round: 1, id: 1 }, "weight"),
     {
+      // the AUTHORITATIVE LANES as sources: an engine infobox and a
+      // direct answer, both numbered like results -- the rail's lane
+      // cards (the AnswerSurface mini panel included) sit beside the
+      // result card, and the answer's [n] chips land on them
+      e: "sources",
+      items: [
+        {
+          n: 2,
+          round: 1,
+          id: 1,
+          kind: "infobox",
+          title: "纸飞机",
+          url: "https://en.wikipedia.org/wiki/Paper_plane",
+          netloc: "en.wikipedia.org",
+          favicon: "",
+          content: "纸飞机是纸折成的玩具飞机，常见于手工课与飞行距离比赛。",
+          engines: ["wikipedia"],
+        },
+        {
+          n: 3,
+          round: 1,
+          id: 1,
+          kind: "answer",
+          slot: 0,
+          title: "The current time in Asia/Tokyo is 12:00:00 JST.",
+          url: "",
+          netloc: "",
+          favicon: "",
+          content: "The current time in Asia/Tokyo is 12:00:00 JST.",
+          engines: ["plugin: time_zone"],
+        },
+      ],
+    },
+    {
       e: "call",
       id: 1,
       call: 1,
@@ -60,6 +94,14 @@ export const DONE_STAGE: DebugScenario = {
           },
         },
       ],
+      // the entity infobox lane, the same shape the settlement carries
+      infoboxes: [
+        {
+          title: "纸飞机",
+          content: "纸飞机是纸折成的玩具飞机，常见于手工课与飞行距离比赛。",
+          url: "https://en.wikipedia.org/wiki/Paper_plane",
+        },
+      ],
     },
     {
       e: "call",
@@ -76,7 +118,7 @@ export const DONE_STAGE: DebugScenario = {
     { e: "think", id: 2, t: "只有一条实测来源,直接给数字并标明条件。" },
     {
       e: "answer",
-      t: `在社团的实测里,**80g 的 A4 纸**飞得最远:同样折成滑翔形,比 70g 纸平均多飞 **1.8 米**(15.8 米对 14.0 米),滞空也多 0.8 秒${S.cite("weight")}。`,
+      t: `在社团的实测里,**80g 的 A4 纸**飞得最远:同样折成滑翔形,比 70g 纸平均多飞 **1.8 米**(15.8 米对 14.0 米),滞空也多 0.8 秒${S.cite("weight")}。测试时钟见[3],纸飞机的定义见[2]。`,
     },
     { e: "close", id: 2 },
     settled(usage(4210, 186, 220, 2048)),

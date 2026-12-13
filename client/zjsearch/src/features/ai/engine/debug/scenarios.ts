@@ -28,7 +28,7 @@
  * | paid-engine hold → ask_user → approved re-run | `paid` |
  * | clarify gate (awaiting) | `awaiting` |
  * | pasted long brief (clamped run title) | `longtext` |
- * | single-write done | `done` |
+ * | single-write done · answer/infobox source cards (lane kinds · the mini AnswerSurface panel · cited frames) | `done` |
  * | stopped by the user | `stopped` |
  * | failed settle (receipt + continue) | `failed` |
  */
