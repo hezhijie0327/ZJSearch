@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Card, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
+import { SettingsCard, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import { SiTorbrowser } from "@icons-pack/react-simple-icons";
 import {
@@ -133,7 +133,7 @@ export function PluginsTab({ data, form }: { data: PreferencesPageData; form: Pr
   };
 
   return (
-    <Card>
+    <SettingsCard>
       {PLUGIN_GROUPS.map((group) => {
         const rows: Array<Row> = group.plugins.flatMap((id) => {
           const plugin = byId.get(id);
@@ -220,6 +220,6 @@ export function PluginsTab({ data, form }: { data: PreferencesPageData; form: Pr
             ))}
         </Fragment>
       ) : null}
-    </Card>
+    </SettingsCard>
   );
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Card, SectionLabel, SettingRow, TabButton } from "@hezhijie0327/zjdesign";
+import { SettingsCard, SectionLabel, SettingRow, TabButton } from "@hezhijie0327/zjdesign";
 import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
 import { OUTLINE_PILL } from "@hezhijie0327/zjdesign/styles";
 import { Check, Globe, Key, LayoutGrid, X } from "lucide-react";
@@ -33,7 +33,7 @@ export function EnginesPane({
       )
     : [];
   return (
-    <Card>
+    <SettingsCard>
       <SectionLabel label={t("engines_group_list")} />
       {/* access tokens unlock private engines — kept first so they are found
           without scrolling past the tables */}
@@ -103,6 +103,6 @@ export function EnginesPane({
           toggleEngine={form.toggleEngine}
         />
       ) : null}
-    </Card>
+    </SettingsCard>
   );
 }

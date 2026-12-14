@@ -7,7 +7,7 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { Card, EmptyState, formatDate, InlineEdit } from "@hezhijie0327/zjdesign";
+import { SettingsCard, EmptyState, formatDate, InlineEdit } from "@hezhijie0327/zjdesign";
 import { CHIP_BTN, CHIP_SOLID_SM, cn } from "@hezhijie0327/zjdesign/styles";
 import { Check, MemoryStick, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
@@ -52,7 +52,7 @@ export function MemorySection({
     setDraft("");
   };
   return (
-    <Card>
+    <SettingsCard>
       <div className="flex items-center gap-2 border-b border-line px-5 py-2.5 sm:px-6">
         <Plus aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" />
         <input
@@ -98,7 +98,7 @@ export function MemorySection({
           ))}
         </div>
       )}
-    </Card>
+    </SettingsCard>
   );
 }
 

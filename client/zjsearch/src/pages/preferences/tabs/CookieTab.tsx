@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Card, ClickToCopy, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
+import { SettingsCard, ClickToCopy, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
 import { OUTLINE_PILL } from "@hezhijie0327/zjdesign/styles";
 import { Cookie, ExternalLink, Key, Link as LinkIcon, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "@/components/Link.tsx";
@@ -17,7 +17,7 @@ export function CookieTab({ data, form }: { data: PreferencesPageData; form: Pre
   const searchUrl = `${shareOrigin}/?preferences=${data.preferences_url_params}&q=%s`;
   const restoreUrl = `${shareOrigin}/preferences?preferences=${data.preferences_url_params}`;
   return (
-    <Card>
+    <SettingsCard>
       <SectionLabel label={t("cookie_group_stored")} />
       <SettingRow description={t("cookies_list_desc")} icon={<Cookie className="size-4.5" />} title={t("cookies")} />
       {data.cookies.length > 0 ? (
@@ -114,6 +114,6 @@ export function CookieTab({ data, form }: { data: PreferencesPageData; form: Pre
           {t("reset_defaults")}
         </Link>
       </SettingRow>
-    </Card>
+    </SettingsCard>
   );
 }

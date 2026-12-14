@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Card, capitalize, SectionLabel, SettingRow, Switch } from "@hezhijie0327/zjdesign";
+import { SettingsCard, capitalize, SectionLabel, SettingRow, Switch } from "@hezhijie0327/zjdesign";
 import { Globe, Link as LinkIcon, Monitor, Tag } from "lucide-react";
 import { Fragment } from "react";
 import { useT } from "@/lib/i18n/instance.ts";
@@ -26,7 +26,7 @@ export function UiTab({
   const showLook = !locked.has("theme");
   const showDisplay = !locked.has("favicon_resolver") || !locked.has("urlformatting") || !locked.has("query_in_title");
   return (
-    <Card>
+    <SettingsCard>
       {showLook ? (
         <Fragment>
           <SectionLabel label={t("ui_group_look")} />
@@ -94,6 +94,6 @@ export function UiTab({
           ) : null}
         </Fragment>
       ) : null}
-    </Card>
+    </SettingsCard>
   );
 }

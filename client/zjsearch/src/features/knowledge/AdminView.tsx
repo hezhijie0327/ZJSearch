@@ -7,7 +7,7 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { Card, formatFilesize } from "@hezhijie0327/zjdesign";
+import { SettingsCard, formatFilesize } from "@hezhijie0327/zjdesign";
 import type { LucideIcon } from "lucide-react";
 import { ArrowDown, ArrowUp, Brain, Database, DatabaseZap, FileDown, FileUp, Gauge, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -97,7 +97,7 @@ export function AdminView({
             ).filter(([, value]) => value !== 0)
           : [];
         return (
-          <Card>
+          <SettingsCard>
             <div className="px-5 py-5 sm:px-6">
               <AdminHeader icon={Gauge} title={t("knowledge_admin_usage_title")} />
               {llmTiles.length > 0 ? (
@@ -192,10 +192,10 @@ export function AdminView({
                 <p className="mt-4 text-[13px] text-ink-3">{t("knowledge_usage_empty")}</p>
               ) : null}
             </div>
-          </Card>
+          </SettingsCard>
         );
       })()}
-      <Card>
+      <SettingsCard>
         <div className="px-5 py-5 sm:px-6">
           <AdminHeader icon={Database} title={t("knowledge_admin_title")} />
           <dl className="mt-4 grid grid-cols-2 gap-2">
@@ -259,7 +259,7 @@ export function AdminView({
           </button>
           <p className="text-xs leading-relaxed text-ink-3">{t("knowledge_admin_reset_desc")}</p>
         </div>
-      </Card>
+      </SettingsCard>
     </div>
   );
 }

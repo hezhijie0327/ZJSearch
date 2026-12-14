@@ -7,7 +7,7 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { Card, EmptyState, FaviconMark, formatDate, SectionLabel } from "@hezhijie0327/zjdesign";
+import { SettingsCard, EmptyState, FaviconMark, formatDate, SectionLabel } from "@hezhijie0327/zjdesign";
 import { newTabLinkProps, useHostFavicon } from "@hezhijie0327/zjdesign/ai";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
@@ -132,7 +132,7 @@ export function ThreadRows({
     );
   }
   return (
-    <Card>
+    <SettingsCard>
       {threads.some((thread) => thread.reports > 0) ? (
         <div className="flex items-center gap-2 px-5 pt-4 sm:px-6">
           <button
@@ -216,7 +216,7 @@ export function ThreadRows({
           </div>
         </div>
       ))}
-    </Card>
+    </SettingsCard>
   );
 }
 
@@ -344,7 +344,7 @@ export function SearchResults({
       {[...groups.entries()].map(([kind, items]) => {
         const labelKey = KIND_LABEL_KEYS[kind] ?? "knowledge_kind_source";
         return (
-          <Card key={kind}>
+          <SettingsCard key={kind}>
             <SectionLabel label={`${t(labelKey)} · ${items.length}`} />
             {items.map((item) => (
               <div
@@ -384,7 +384,7 @@ export function SearchResults({
                 <RowActions onRemove={() => onRemove(item)} />
               </div>
             ))}
-          </Card>
+          </SettingsCard>
         );
       })}
     </div>
@@ -427,7 +427,7 @@ export function KindItemRows({
     );
   }
   return (
-    <Card>
+    <SettingsCard>
       {label ? <SectionLabel label={label} /> : null}
       {items.map((item) => {
         const isSource = item.kind === "source";
@@ -495,7 +495,7 @@ export function KindItemRows({
           </div>
         );
       })}
-    </Card>
+    </SettingsCard>
   );
 }
 

@@ -2,7 +2,6 @@
 
 import {
   BarList,
-  Card,
   DonutChart,
   EmptyState,
   Meter,
@@ -173,7 +172,7 @@ export function StatsContent({ data }: { data: StatsPageData }) {
         <>
           <div className="@container mb-4">
             <div className="grid gap-4 @sm:grid-cols-2">
-              <Card>
+              <SettingsCard>
                 <div className="px-5 py-4">
                   <p className="mb-3 font-mono text-xs font-medium text-ink-3">{t("stats_time_slowest")}</p>
                   {/* capped: deployments with many engines must not stretch the card */}
@@ -181,8 +180,8 @@ export function StatsContent({ data }: { data: StatsPageData }) {
                     <BarList items={slowest} />
                   </div>
                 </div>
-              </Card>
-              <Card>
+              </SettingsCard>
+              <SettingsCard>
                 <div className="px-5 py-4">
                   <p className="mb-3 font-mono text-xs font-medium text-ink-3">{t("stats_rel_label")}</p>
                   <DonutChart
@@ -192,10 +191,10 @@ export function StatsContent({ data }: { data: StatsPageData }) {
                     label={t("stats_rel_label")}
                   />
                 </div>
-              </Card>
+              </SettingsCard>
             </div>
           </div>
-          <Card>
+          <SettingsCard>
             <SectionLabel label={t("stats_engines_n", { n: String(engines.length) })} />
             <div className="max-h-[26rem] overflow-y-auto">
               <table className="w-full min-w-[680px] text-left text-sm">
@@ -268,7 +267,7 @@ export function StatsContent({ data }: { data: StatsPageData }) {
                 </tbody>
               </table>
             </div>
-          </Card>
+          </SettingsCard>
         </>
       )}
 

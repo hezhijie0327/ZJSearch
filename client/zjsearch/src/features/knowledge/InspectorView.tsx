@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Card, SectionLabel } from "@hezhijie0327/zjdesign";
+import { SettingsCard, SectionLabel } from "@hezhijie0327/zjdesign";
 import {
   AiRunFooter,
   type AiSourceMeta,
@@ -310,7 +310,7 @@ export function InspectorView({
           ) : null}
         </div>
       </div>
-      <Card>
+      <SettingsCard>
         <div className="px-5 py-4 sm:px-6" ref={bodyCardRef}>
           {/* the item's question/title is this reading pane's PAGE HEADING --
               the AI thread page's own h2 language (text-2xl medium), not a
@@ -475,9 +475,9 @@ export function InspectorView({
             }
           />
         </div>
-      </Card>
+      </SettingsCard>
       {sources.length > 0 ? (
-        <Card>
+        <SettingsCard>
           <SectionLabel label={t("knowledge_inspector_sources")} />
           {/* the cited set in the document's OWN local numbers (first-
               citation order) -- the tail agrees with the body; a row the
@@ -516,7 +516,7 @@ export function InspectorView({
               {source.host ? <span className="shrink-0 text-xs text-ink-3">{source.host}</span> : null}
             </a>
           ))}
-        </Card>
+        </SettingsCard>
       ) : null}
     </div>
   );

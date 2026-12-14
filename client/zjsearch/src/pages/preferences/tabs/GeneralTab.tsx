@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Card, SectionLabel, SettingRow, Switch, TabButton } from "@hezhijie0327/zjdesign";
+import { SettingsCard, SectionLabel, SettingRow, Switch, TabButton } from "@hezhijie0327/zjdesign";
 import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
 import { SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE, SEGMENT_TOUCH_SM } from "@hezhijie0327/zjdesign/styles";
 import {
@@ -54,7 +54,7 @@ export function GeneralTab({
     !locked.has("image_proxy") ||
     !locked.has("doi_resolver");
   return (
-    <Card>
+    <SettingsCard>
       {showSearch ? (
         <Fragment>
           <SectionLabel label={t("general_group_search")} />
@@ -222,6 +222,6 @@ export function GeneralTab({
           ) : null}
         </Fragment>
       ) : null}
-    </Card>
+    </SettingsCard>
   );
 }

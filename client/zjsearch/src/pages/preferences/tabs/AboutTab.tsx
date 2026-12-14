@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Card } from "@hezhijie0327/zjdesign";
+import { SettingsCard } from "@hezhijie0327/zjdesign";
 import { ChartColumn, Info, Scale, Search, Server } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "@/components/Link.tsx";
@@ -105,11 +105,11 @@ export function AboutTab({ data }: { data: PreferencesPageData }) {
           <Server aria-hidden="true" className="size-4.5 shrink-0 text-accent" />
           {t("about_instance")}
         </h2>
-        <Card>
+        <SettingsCard>
           <div className="p-5">
             <InstancePage globals={globals} />
           </div>
-        </Card>
+        </SettingsCard>
       </section>
       {wantsStats ? (
         <section className="mb-8">
@@ -140,7 +140,7 @@ export function AboutTab({ data }: { data: PreferencesPageData }) {
               <Info aria-hidden="true" className="size-4.5 shrink-0 text-accent" />
               {t("about")}
             </h2>
-            <Card>
+            <SettingsCard>
               {aboutData ? (
                 <article
                   className="prose-basic animate-fade-in p-5"
@@ -157,14 +157,14 @@ export function AboutTab({ data }: { data: PreferencesPageData }) {
               ) : (
                 <PaneSkeleton />
               )}
-            </Card>
+            </SettingsCard>
           </section>
           <section className="mt-8">
             <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
               <Search aria-hidden="true" className="size-4.5 shrink-0 text-accent" />
               {t("page_search_syntax")}
             </h2>
-            <Card>
+            <SettingsCard>
               {syntaxData ? (
                 <article
                   className="prose-basic animate-fade-in p-5"
@@ -181,18 +181,18 @@ export function AboutTab({ data }: { data: PreferencesPageData }) {
               ) : (
                 <PaneSkeleton />
               )}
-            </Card>
+            </SettingsCard>
           </section>
           <section className="mt-8">
             <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
               <Scale aria-hidden="true" className="size-4.5 shrink-0 text-accent" />
               {t("license")}
             </h2>
-            <Card>
+            <SettingsCard>
               <div className="p-5">
                 <LicenseContent />
               </div>
-            </Card>
+            </SettingsCard>
           </section>
         </>
       ) : null}

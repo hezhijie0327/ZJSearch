@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Card, EmptyState, SectionLabel } from "@hezhijie0327/zjdesign";
+import { SettingsCard, EmptyState, SectionLabel } from "@hezhijie0327/zjdesign";
 import {
   CHIP_OUTLINE,
   CHIP_OUTLINE_ACTIVE,
@@ -121,7 +121,7 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
   if (editing) {
     return (
       <div className="space-y-6 animate-fade-in">
-        <Card>
+        <SettingsCard>
           {/* the band carries the actions: a long form keeps the save action
               reachable without scrolling to its tail */}
           <div className="flex items-center gap-2 bg-surface-2/60 px-5 py-2.5 sm:px-6">
@@ -272,7 +272,7 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
             </button>
             {error ? <p className="text-xs text-danger">{error}</p> : null}
           </div>
-        </Card>
+        </SettingsCard>
       </div>
     );
   }
@@ -294,7 +294,7 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
   ];
   return (
     <div className="space-y-6 animate-fade-in">
-      <Card>
+      <SettingsCard>
         {/* the ONE band language: a "templates · N" label band with the
             action at its right edge -- same anatomy as the memory tab's
             band */}
@@ -407,7 +407,7 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
             );
           })
         )}
-      </Card>
+      </SettingsCard>
     </div>
   );
 }
