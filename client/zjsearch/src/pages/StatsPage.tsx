@@ -8,6 +8,7 @@ import {
   reliabilityColor,
   round1,
   SectionLabel,
+  SettingsCard,
   SortHeader,
   useSortState,
 } from "@hezhijie0327/zjdesign";

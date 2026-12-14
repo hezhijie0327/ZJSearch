@@ -75,13 +75,17 @@ export function plgAssets(PATH: { dist: string; root: string }): import("vite").
       // (the "page unresponsive" jam).  REBUILT from scratch like chunk/: a hash
       // change must not leave stale artifacts at the static root.
       const workerArtifact = /^(pglite|initdb|vector|pg_trgm|pg_textsearch).*\.(wasm|data|gz|br)$/;
+      // the worker bundle is `pglite.worker-<hash>.js` (the module is
+      // src/lib/pglite.worker.ts) — the old pg.worker name must keep
+      // matching in the cleanup so stale artifacts can't linger
+      const workerBundle = /^(pg\.worker|pglite\.worker).*\.js(\.(gz|br))?$/;
       for (const file of await fs.readdir(rootStatic)) {
-        if (workerArtifact.test(file) || /^pg\.worker.*\.js(\.(gz|br))?$/.test(file)) {
+        if (workerArtifact.test(file) || workerBundle.test(file)) {
           await fs.rm(path.join(rootStatic, file), { force: true });
         }
       }
       for (const file of await fs.readdir(PATH.dist)) {
-        if (workerArtifact.test(file) || /^pg\.worker.*\.js$/.test(file)) {
+        if (workerArtifact.test(file) || /^(pg\.worker|pglite\.worker).*\.js$/.test(file)) {
           await fs.copyFile(path.join(PATH.dist, file), path.join(rootStatic, file));
         }
       }
