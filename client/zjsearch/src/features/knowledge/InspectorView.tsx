@@ -640,9 +640,7 @@ export function InspectorView({
                   <div className="hidden lg:block">
                     <AnswerToc markdown={outlineText} />
                   </div>
-                  <div className="lg:hidden">
-                    <AnswerToc markdown={outlineText} variant="floating" />
-                  </div>
+                  <AnswerToc className="lg:hidden" markdown={outlineText} variant="floating" />
                 </>
               ) : null}
               {railSources.length > 0 ? (

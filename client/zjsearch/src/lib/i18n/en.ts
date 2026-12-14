@@ -375,6 +375,7 @@ export const EN = {
   knowledge_usage_decision: "Decision Model",
   knowledge_source_crawled: "Full text saved",
   knowledge_source_unread: "Not read",
+  knowledge_copy_excerpt: "Copy excerpt",
   knowledge_open_original: "Open original",
   knowledge_full_text: "Full text",
   pager_next: "Next page",

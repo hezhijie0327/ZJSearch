@@ -7,7 +7,7 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { EmptyState, FaviconMark, formatDate } from "@hezhijie0327/zjdesign";
+import { EmptyState, FaviconMark, formatDate, Snippet } from "@hezhijie0327/zjdesign";
 import { newTabLinkProps, useHostFavicon } from "@hezhijie0327/zjdesign/ai";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
@@ -487,28 +487,30 @@ export function KindItemRows({
                   <span className="line-clamp-1 font-serif text-base font-semibold leading-snug text-ink">
                     {item.title || item.url}
                   </span>
-                  {item.body ? (
-                    // the body is markdown (crawled pages ride markitdown): the
-                    // link/url strip stays, the inline markers render -- the
-                    // thread directory's preview contract
-                    <span
-                      className="mt-0.5 line-clamp-2 block text-[13px] leading-relaxed text-ink-3"
-                      dangerouslySetInnerHTML={{ __html: listingBodyHtml(item.body) }}
-                    />
-                  ) : null}
-                  <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-3">
-                    <span className="shrink-0 font-mono">{formatDate(new Date(item.updated).toISOString())}</span>
-                    {item.cited > 0 ? <span>{t("knowledge_source_cited", { n: String(item.cited) })}</span> : null}
-                    {isSource && item.meta?.crawled ? (
-                      <span className="inline-flex items-center gap-1">
-                        <FileDown aria-hidden="true" className="size-3" />
-                        {t("knowledge_source_crawled")}
-                      </span>
-                    ) : null}
-                  </span>
                 </button>
+                {item.body ? (
+                  // the engine excerpt, on its own line so its clamp can
+                  // EXPAND (the toggle is a control; it must not nest in the
+                  // open-inspector button above)
+                  <Snippet
+                    className="mt-0.5"
+                    contentHtml={listingBodyHtml(item.body)}
+                    reserveSpace={false}
+                    textClass="text-xs leading-relaxed text-ink-3"
+                  />
+                ) : null}
+                <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-3">
+                  <span className="shrink-0 font-mono">{formatDate(new Date(item.updated).toISOString())}</span>
+                  {item.cited > 0 ? <span>{t("knowledge_source_cited", { n: String(item.cited) })}</span> : null}
+                  {isSource && item.meta?.crawled ? (
+                    <span className="inline-flex items-center gap-1">
+                      <FileDown aria-hidden="true" className="size-3" />
+                      {t("knowledge_source_crawled")}
+                    </span>
+                  ) : null}
+                </span>
               </div>
-              <RowActions onRemove={() => onRemove(item)} />
+              <RowActions onCopy={item.body ? () => item.body ?? "" : undefined} onRemove={() => onRemove(item)} />
             </div>
           );
         })}

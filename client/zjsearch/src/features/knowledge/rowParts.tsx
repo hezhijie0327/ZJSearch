@@ -7,9 +7,12 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
+import { useCopy } from "@hezhijie0327/zjdesign/hooks";
 import { CHIP_BTN, CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, cn } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import {
+  Check,
+  Copy,
   Database,
   FileText,
   Gauge,
@@ -93,20 +96,42 @@ export const META_CHIP = cn(CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, "px-2");
     imperative focus-on-mount pattern -- no autoFocus attribute). */
 
 export function RowActions({
+  onCopy,
   onRemove,
   onRename,
   reveal = true,
 }: {
+  /** the row's excerpt text (renders the copy seat when present) */
+  onCopy?: () => string;
   onRemove: () => void;
   onRename?: () => void;
   reveal?: boolean;
 }) {
   const t = useT();
+  const { copied, copy } = useCopy(1600);
 
   return (
     <div
       className={`flex shrink-0 items-center gap-0.5 ${reveal ? "opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100" : ""}`}
     >
+      {onCopy ? (
+        <button
+          aria-label={t("knowledge_copy_excerpt")}
+          className={cn(CHIP_BTN, copied ? "text-ok" : "text-ink-3")}
+          onClick={(event) => {
+            event.stopPropagation();
+            void copy(onCopy);
+          }}
+          title={t("knowledge_copy_excerpt")}
+          type="button"
+        >
+          {copied ? (
+            <Check aria-hidden="true" className="size-3.5" />
+          ) : (
+            <Copy aria-hidden="true" className="size-3.5" />
+          )}
+        </button>
+      ) : null}
       {onRename ? (
         <button
           aria-label={t("knowledge_rename")}

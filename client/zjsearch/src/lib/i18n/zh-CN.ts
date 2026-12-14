@@ -378,6 +378,7 @@ export const ZH_CN: Record<StringKey, string> = {
   knowledge_usage_decision: "决策模型",
   knowledge_source_crawled: "全文已存",
   knowledge_source_unread: "未读全文",
+  knowledge_copy_excerpt: "复制摘要",
   knowledge_open_original: "打开原网页",
   knowledge_full_text: "全文",
   pager_next: "下一页",
