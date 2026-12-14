@@ -32,6 +32,9 @@ export interface AiOverviewDebugScenario {
   chunks: string[];
   /** favicon + domain + title per citation, in [n] order */
   sources: Array<{ favicon: string; domain: string; t: string; u: string }>;
+  /** the research steps riding the card's process toggle (the `calls` /
+      `call` wire events; absent = no research record) */
+  steps?: Array<{ id: number; tool: string; label: string; status: string }>;
   /** the terminal phase once every chunk has streamed */
   phase: "done" | "error";
   /** the transport error message when phase === "error" */

@@ -336,7 +336,7 @@ export function AiOverviewDebugStage() {
     query: scenario.q,
     text,
     threadId: "",
-    steps: [],
+    steps: scenario.steps ?? [],
     open: true,
     error: phase === "error" ? (scenario.error ?? "error") : null,
     start: () => {

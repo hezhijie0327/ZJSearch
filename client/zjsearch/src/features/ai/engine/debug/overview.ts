@@ -31,6 +31,11 @@ export const OVERVIEW_STREAMED: AiOverviewDebugScenario = {
     META,
   ],
   sources: SOURCES,
+  steps: [
+    { id: 1, tool: "search_web", label: "纸飞机 飞得远 折法", status: "done" },
+    { id: 2, tool: "search_web", label: "纸飞机 滑翔形 80g", status: "done" },
+    { id: 3, tool: "browse", label: "https://example.com/folds", status: "done" },
+  ],
   phase: "done",
 };
 
@@ -56,6 +61,12 @@ export const OVERVIEW_ERROR: AiOverviewDebugScenario = {
   q: "AI 回答失败了长什么样",
   chunks: ["<think>正在整理来源…"],
   sources: [],
+  // the research was mid-flight when the transport died: the settled step
+  // keeps its check, the in-flight one wears the interrupted minus
+  steps: [
+    { id: 1, tool: "search_web", label: "纸飞机 折法", status: "done" },
+    { id: 2, tool: "browse", label: "https://example.com/folds", status: "pending" },
+  ],
   phase: "error",
   error: "HTTP 502: the AI stream was cut before any content",
 };
