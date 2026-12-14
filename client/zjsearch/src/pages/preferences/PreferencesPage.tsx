@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { toast } from "@hezhijie0327/zjdesign";
-import { AlertTriangle, Cookie, Info, LayoutGrid, Palette, Puzzle, SlidersHorizontal } from "lucide-react";
+import { AlertTriangle, Check, Cookie, Info, LayoutGrid, Palette, Puzzle, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { cn } from "@hezhijie0327/zjdesign/styles";
 import { Link } from "@/components/Link.tsx";
 import { TabStrip } from "@/components/TabStrip.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
@@ -25,14 +25,18 @@ export function PreferencesPage({ data }: { data: PreferencesPageData }) {
   const [tab, setTab] = useState<PrefsTab>("general");
   const [engineTab, setEngineTab] = useState(0);
 
-  // transient save confirmation in the shared floating-toast language —
-  // nothing in flow, so its appearance never shifts the form
+  // transient save confirmation, anchored INSIDE the drawer (top-right of
+  // the tab strip) — a global floating toast straddled the drawer's edge
+  // over the scrim; the inline chip never leaves the drawer's own canvas
   const savedAt = form.savedAt;
+  const [savedFlash, setSavedFlash] = useState(false);
   useEffect(() => {
     if (savedAt > 0) {
-      toast(t("saved"), "ok");
+      setSavedFlash(true);
+      const timer = window.setTimeout(() => setSavedFlash(false), 1800);
+      return () => window.clearTimeout(timer);
     }
-  }, [savedAt, t]);
+  }, [savedAt]);
 
   const isPreview = new URLSearchParams(window.location.search).get("preferences_preview_only") === "true";
 
@@ -65,18 +69,29 @@ export function PreferencesPage({ data }: { data: PreferencesPageData }) {
         </div>
       ) : null}
 
-      <TabStrip
-        active={tab}
-        className="mb-6"
-        idPrefix="prefs-tab"
-        items={tabs.map((item) => ({
-          controls: `prefs-panel-${item.id}`,
-          icon: item.icon,
-          id: item.id,
-          label: item.label,
-        }))}
-        onSelect={setTab}
-      />
+      <div className="relative mb-6">
+        <TabStrip
+          active={tab}
+          idPrefix="prefs-tab"
+          items={tabs.map((item) => ({
+            controls: `prefs-tab-${item.id}`,
+            icon: item.icon,
+            id: item.id,
+            label: item.label,
+          }))}
+          onSelect={setTab}
+        />
+        <span
+          aria-live="polite"
+          className={cn(
+            "absolute end-0 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-opacity",
+            savedFlash ? "animate-fade-in border-ok/40 bg-ok/10 text-ok opacity-100" : "pointer-events-none opacity-0",
+          )}
+        >
+          <Check aria-hidden="true" className="size-3.5" />
+          {t("saved")}
+        </span>
+      </div>
 
       <div
         aria-labelledby={`prefs-tab-${tab}`}
