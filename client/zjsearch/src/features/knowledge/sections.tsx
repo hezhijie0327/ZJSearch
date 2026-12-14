@@ -263,13 +263,19 @@ function listingExcerpt(text: string): string {
 }
 
 /** The listing body line's html: the link/url strip of listingExcerpt
-    MINUS the marker stripping -- the inline pass renders bold and code
-    (the thread preview's contract at listing scale). */
+    MINUS the bold/code markers, which the inline pass renders.
+    Structural marks do not survive a two-line preview (heading hashes,
+    quote/list bullets, lone emphasis asterisks) -- they would read as
+    raw syntax; the inspector renders the full markdown. */
 function listingBodyHtml(text: string): string {
   const stripped = text
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/https?:\/\/\S+/g, " ")
+    .replace(/#{1,6}\s+/g, " ")
+    .replace(/^\s*[-*+]\s+/gm, "")
+    .replace(/^\s*>\s?/gm, "")
+    .replace(/(?<!\*)\*(?!\*)/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   return inlineMdHtml(stripped);

@@ -17,15 +17,18 @@ import {
   DeckView,
   DocumentView,
   extractRunMeta,
+  newTabLinkProps,
 } from "@hezhijie0327/zjdesign/ai";
 import { scrollIntoViewAnimated, useCopy } from "@hezhijie0327/zjdesign/hooks";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
 import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import {
+  BookOpen,
   Check,
   ChevronLeft,
   Copy,
   ExternalLink,
+  FileDown,
   ListTree,
   MessageCircleQuestion,
   Network,
@@ -37,6 +40,18 @@ import { KIND_LABEL_KEYS, META_CHIP, MODE_GEAR, RowActions } from "@/features/kn
 import { useT } from "@/lib/i18n/instance.ts";
 import type { OverviewUsage } from "@/lib/kb/projections.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
+
+/** The excerpt's markdown, minus page-chrome images: engine snippets carry
+ *  the source page's icons / tracking pixels as `![](…)` — noise at lead
+ *  scale (they belong to the archived full text). Everything else rides
+ *  the one markdown engine, so the excerpt and the reader share a voice. */
+function snippetText(text: string): string {
+  return text
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/!\[[^\]]*\]（[^）]*）/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+}
 
 /** The knowledge inspector as THE ANSWER READING SURFACE (the research
     page's composition, replayed over stored records): the pane's question
@@ -419,6 +434,22 @@ export function InspectorView({
             })()}
             <span className="shrink-0 font-mono">{formatDate(new Date(item.updated).toISOString())}</span>
             {item.host ? <span className={META_CHIP}>{item.host}</span> : null}
+            {/* read state, always explicit on sources: the archive chip when
+                the page was collected, the unread chip when only the engine
+                excerpt exists (the body anatomy below follows the chip) */}
+            {item.kind === "source" ? (
+              item.meta?.crawled ? (
+                <span className={META_CHIP}>
+                  <FileDown aria-hidden="true" className="size-3" />
+                  {t("knowledge_source_crawled")}
+                </span>
+              ) : (
+                <span className={META_CHIP}>
+                  <BookOpen aria-hidden="true" className="size-3" />
+                  {t("knowledge_source_unread")}
+                </span>
+              )
+            ) : null}
             {item.cited > 0 ? (
               <span className={META_CHIP}>{t("knowledge_source_cited", { n: String(item.cited) })}</span>
             ) : null}
@@ -486,9 +517,10 @@ export function InspectorView({
             ) : isCrawledSource ? (
               <>
                 {snippetLine ? (
-                  <div className="rounded-lg bg-surface-2/40 px-3 py-2.5 text-[13px] leading-relaxed text-ink-2">
-                    {snippetLine}
-                  </div>
+                  // the engine's excerpt is markdown like everything else —
+                  // it renders through the SAME engine as the archive below
+                  // (no gray box: one voice, the archive's lead paragraph)
+                  <InspectorMarkdown text={snippetText(snippetLine)} />
                 ) : null}
                 {body === null ? (
                   <div aria-busy="true" className="space-y-3">
@@ -511,8 +543,23 @@ export function InspectorView({
             ) : !isDocument ? (
               item.body ? (
                 <>
-                  <pre className="whitespace-pre-wrap break-words">{item.body}</pre>
-                  <p className="mt-3 text-xs text-ink-3">{t("knowledge_inspector_not_read")}</p>
+                  {/* unread source: the excerpt IS the content available —
+                      it renders through the same markdown engine, and the
+                      state line tells the reader what is MISSING (the
+                      archive), with the way out as a real link */}
+                  <InspectorMarkdown text={snippetText(item.body)} />
+                  <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
+                    {t("knowledge_inspector_not_read")}
+                    {item.url ? (
+                      <a
+                        className="text-accent transition-colors hover:underline"
+                        href={item.url}
+                        {...newTabLinkProps(true)}
+                      >
+                        {t("knowledge_open_original")}
+                      </a>
+                    ) : null}
+                  </p>
                 </>
               ) : (
                 <p className="text-sm text-ink-3">{t("knowledge_inspector_not_read")}</p>
@@ -594,7 +641,7 @@ export function InspectorView({
                     <AnswerToc markdown={outlineText} />
                   </div>
                   <div className="lg:hidden">
-                    <AnswerToc variant="floating" markdown={outlineText} />
+                    <AnswerToc markdown={outlineText} variant="floating" />
                   </div>
                 </>
               ) : null}
