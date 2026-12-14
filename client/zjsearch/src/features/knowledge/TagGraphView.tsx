@@ -749,7 +749,7 @@ export function TagGraphView({
             }
             return hits.map((node) => (
               <button
-                className="block w-full truncate px-3 py-1.5 text-start text-[13px] text-ink transition-colors hover:bg-surface-2"
+                className="block w-full truncate rounded-lg px-3 py-1.5 text-start text-[13px] text-ink transition-colors hover:bg-surface-2"
                 key={node.tag}
                 onClick={() => {
                   focusNode(node.tag);
@@ -861,7 +861,7 @@ export function TagGraphView({
                   ) : (
                     selectedItems.map((item) => (
                       <button
-                        className="flex w-full flex-col gap-1 border-b border-line/70 px-4 py-3 text-start transition-colors last:border-b-0 hover:bg-surface-2/40"
+                        className="flex w-full flex-col gap-1 rounded-xl px-4 py-3 text-start transition-colors hover:bg-surface-2/40"
                         key={item.id}
                         onClick={() => {
                           if (item.kind === "source" || item.kind === "document") {

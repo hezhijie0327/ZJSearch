@@ -145,7 +145,7 @@ function MemoryCard({
     );
   }
   return (
-    <div className="group flex items-start rounded-lg px-3 py-2.5 transition-colors hover:bg-surface-2/60">
+    <div className="group flex items-start rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-2/60">
       <div className="min-w-0 flex-1">
         <p className="text-sm leading-relaxed text-ink" dir="auto">
           {memory.content}

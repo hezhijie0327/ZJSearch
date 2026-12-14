@@ -174,10 +174,10 @@ export function ThreadRows({
           title={t("no_results_found")}
         />
       ) : (
-        <div className="divide-y divide-line/70">
+        <div className="space-y-0.5">
           {shown.map((thread) => (
             <div
-              className="group relative flex flex-col gap-1.5 px-2 py-5 transition-colors hover:bg-surface-2/40"
+              className="group relative flex flex-col gap-1.5 rounded-xl px-2 py-5 transition-colors hover:bg-surface-2/40"
               key={thread.id}
             >
               <div className="relative flex items-start justify-between gap-3">
@@ -363,7 +363,7 @@ export function SearchResults({
             <div className="divide-y divide-line/70">
               {items.map((item) => (
                 <div
-                  className="group flex items-start gap-3 px-2 py-4 transition-colors hover:bg-surface-2/40"
+                  className="group flex items-start gap-3 rounded-xl px-2 py-4 transition-colors hover:bg-surface-2/40"
                   key={item.id}
                 >
                   <button
@@ -450,7 +450,7 @@ export function KindItemRows({
           const isSource = item.kind === "source";
           return (
             <div
-              className="group flex items-start gap-3 px-2 py-4 transition-colors hover:bg-surface-2/40"
+              className="group flex items-start gap-3 rounded-xl px-2 py-4 transition-colors hover:bg-surface-2/40"
               key={item.id}
             >
               <div className="min-w-0 flex-1">

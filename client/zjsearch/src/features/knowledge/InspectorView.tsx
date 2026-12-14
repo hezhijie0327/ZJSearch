@@ -19,7 +19,7 @@ import {
   extractRunMeta,
   newTabLinkProps,
 } from "@hezhijie0327/zjdesign/ai";
-import { scrollIntoViewAnimated, useCopy } from "@hezhijie0327/zjdesign/hooks";
+import { useCopy } from "@hezhijie0327/zjdesign/hooks";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
 import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import {
@@ -29,7 +29,6 @@ import {
   Copy,
   ExternalLink,
   FileDown,
-  ListTree,
   MessageCircleQuestion,
   Network,
   Printer,
@@ -64,39 +63,6 @@ function snippetText(text: string): string {
     reader sits directly on the drawer's paper ground (DESIGN.md §10 --
     paper is the content substrate), the renderers are the exact family
     answer pipeline. */
-
-/** The report document's rail TOC (the AnswerToc card at the report's own
-    anchors -- DocumentView stamps `zjs-report-{runNo}-{section.id}`, not
-    markdown slugs, so the shared AnswerToc cannot jump it). */
-function ReportToc({ runNo, sections }: { runNo: number; sections: Array<{ id: string; title: string }> }) {
-  const t = useT();
-  return (
-    <section aria-label={t("ai_report_toc")}>
-      <p className={cn(EYEBROW, "mb-2 flex items-center gap-1.5")}>
-        <ListTree aria-hidden="true" className="size-3.5" />
-        {t("ai_report_toc")}
-      </p>
-      <ul className="space-y-0.5 border-l border-line">
-        {sections.map((section) => (
-          <li key={section.id}>
-            <button
-              className="-ml-px block w-full cursor-pointer border-l border-transparent py-1 pl-4 text-start text-sm text-ink-3 transition-colors hover:border-accent hover:text-ink"
-              onClick={() => {
-                const heading = document.getElementById(`zjs-report-${runNo}-${section.id}`);
-                if (heading) {
-                  scrollIntoViewAnimated(heading);
-                }
-              }}
-              type="button"
-            >
-              {section.title}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 function BackRow({ onClick }: { onClick: () => void }) {
   const t = useT();
@@ -296,6 +262,7 @@ export function InspectorView({
       dropSelectors: ["[data-zjs-pane-title]"],
     });
   };
+  const answerScopeRef = useRef<HTMLDivElement | null>(null);
   const bodyColumnRef = useRef<HTMLDivElement>(null);
 
   // ── the rail: the run page's furniture over the stored record ────────
@@ -402,8 +369,8 @@ export function InspectorView({
           prose keeps its reading measure on the left, the document's
           furniture rides a sticky rail on the right (stacked below lg,
           the run section's order) */}
-      <div className="relative mt-5 lg:flex lg:items-start lg:justify-between lg:gap-10">
-        <div className="min-w-0 flex-1 space-y-5 lg:max-w-3xl" ref={bodyColumnRef}>
+      <div className="relative mt-5">
+        <div className="min-w-0 space-y-5" ref={bodyColumnRef}>
           {showPaneTitle ? (
             // the item's question/title is this reading pane's PAGE HEADING
             // -- the run section's title tier (the takeover page's run
@@ -457,7 +424,7 @@ export function InspectorView({
           {/* zjs-answer-body: the CONTENT tier -- the family editorial
               voice (DESIGN.md §5.1), the exact root the run section
               renders its answers in */}
-          <div className="zjs-answer-body zjs-prose text-ink">
+          <div className="zjs-answer-body zjs-prose text-ink" ref={answerScopeRef}>
             {item.kind === "run" && reportDoc && reportDoc.deck ? (
               // THE SAME slide view the research page used -- the stored
               // slide-markdown chapters re-render through the family compile
@@ -602,8 +569,8 @@ export function InspectorView({
         {hasRail ? (
           // the document's furniture rail: sticky inside the drawer's own
           // scroll from lg, stacked after the column below it
-          <aside className={cn("mt-8 w-full lg:mt-0 lg:w-72 lg:shrink-0 lg:self-start xl:w-80", SCROLLBAR_NONE)}>
-            <div className="space-y-6 lg:sticky lg:top-2 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-4">
+          <aside className={cn("mt-8 w-full border-t border-line/70 pt-6", SCROLLBAR_NONE)}>
+            <div className="space-y-6">
               {hasTags ? (
                 <section>
                   <p className={cn(EYEBROW, "mb-2 flex items-center gap-1.5")}>
@@ -624,25 +591,11 @@ export function InspectorView({
                   </div>
                 </section>
               ) : null}
-              {/* desktop: the rail keeps the outline cards (below-lg they stack
-                  after the column — the report's own anchor scheme rides the
-                  local ReportToc). The plain-answer case gets the floating
-                  phones' trigger (run-section grammar, 0.4.0-4e932bc). */}
-              {reportDoc && !reportDoc.deck ? (
-                <>
-                  <div className="hidden lg:block">
-                    <ReportToc runNo={runNo} sections={reportDoc.sections} />
-                  </div>
-                </>
-              ) : null}
-              {!reportDoc && outlineText.trim() !== "" ? (
-                <>
-                  <div className="hidden lg:block">
-                    <AnswerToc markdown={outlineText} />
-                  </div>
-                  <AnswerToc className="lg:hidden" markdown={outlineText} variant="floating" />
-                </>
-              ) : null}
+              {/* the outline rides the floating trigger at EVERY width: the
+                  drawer stacks its furniture below the answer now, so a card
+                  in that stack would sit after a full screen of report. The
+                  scope-driven collection covers report documents too. */}
+              <AnswerToc markdown={outlineText} scopeRef={answerScopeRef} variant="floating" />
               {railSources.length > 0 ? (
                 <AiSearchSources
                   cited={citedSet}
