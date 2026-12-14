@@ -2,17 +2,18 @@
 
 import { EmptyState, formatDate, SearchBox } from "@hezhijie0327/zjdesign";
 import {
-  CARD,
+  CARD_GLASS,
   CHIP_BTN,
   CHIP_OUTLINE,
   CHIP_OUTLINE_IDLE,
   CHIP_SOLID_SM,
   cn,
+  EYEBROW,
   SCROLLBAR_NONE,
 } from "@hezhijie0327/zjdesign/styles";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KNOWLEDGE_KIND_ICONS, META_CHIP } from "@/features/knowledge/rowParts.tsx";
+import { KIND_LABEL_KEYS, KNOWLEDGE_KIND_ICONS, META_CHIP } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import { itemsByTag } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
@@ -74,24 +75,20 @@ interface SimNode {
   cy: number;
 }
 
-const KIND_LABEL: Record<
-  string,
-  "knowledge_kind_run" | "knowledge_kind_source" | "knowledge_kind_document" | "knowledge_kind_memory"
-> = {
-  run: "knowledge_kind_run",
-  source: "knowledge_kind_source",
-  document: "knowledge_kind_document",
-  memory: "knowledge_kind_memory",
-};
-
 export function TagGraphView({
   onSelectTag,
   onOpenInspector,
   onOpenThread,
+  /** a tag handed over from elsewhere in the drawer (the inspector's tag
+      chips): focus the node + open its locate panel once, then hand back */
+  focusTag = null,
+  onFocusConsumed,
 }: {
   onSelectTag: (tag: string) => void;
   onOpenInspector: (item: KnowledgeItem) => void;
   onOpenThread: (id: string) => void;
+  focusTag?: string | null;
+  onFocusConsumed?: () => void;
 }) {
   const t = useT();
   const [graph, setGraph] = useState<TagGraph | null>(null);
@@ -166,18 +163,41 @@ export function TagGraphView({
     (tag: string) => {
       const node = simRef.current.find((n) => n.tag === tag);
       const canvas = canvasRef.current;
-      if (!node || !canvas) {
+      if (!canvas) {
         return;
       }
-      wakeRef.current();
-      const cw = canvas.clientWidth || 700;
-      const ch = canvas.clientHeight || 420;
-      const zoom = Math.max(viewRef.current.zoom, 0.9);
-      viewRef.current = { zoom, panX: cw / 2 - node.x * zoom, panY: ch / 2 - node.y * zoom };
+      if (node) {
+        wakeRef.current();
+        const cw = canvas.clientWidth || 700;
+        const ch = canvas.clientHeight || 420;
+        const zoom = Math.max(viewRef.current.zoom, 0.9);
+        viewRef.current = { zoom, panX: cw / 2 - node.x * zoom, panY: ch / 2 - node.y * zoom };
+      }
+      // a tag outside the snapshot's top-40 has no node to center on -- it
+      // still selects (the locate panel's own itemsByTag query works
+      // without a node)
       select(tag);
     },
     [select],
   );
+
+  // the handover tag (the inspector's tag chips): focus + open the locate
+  // panel once the graph landed AND the layout effect initialized the
+  // nodes -- the layout effect resets the selection itself, so the
+  // handover must run after it (a timer, not rAF -- the settle work runs
+  // synchronously inside the effect, the timer fires after the effects)
+  useEffect(() => {
+    if (!focusTag || !graph) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      focusNode(focusTag);
+      onFocusConsumed?.();
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [focusTag, graph, focusNode, onFocusConsumed]);
 
   // ── the simulation + render loop ─────────────────────────────────────
   useEffect(() => {
@@ -745,9 +765,11 @@ export function TagGraphView({
         </div>
       ) : null}
       {error ? (
-        <div className={cn(CARD, "mt-3 px-4 py-10 text-center text-sm text-ink-3")}>{t("knowledge_graph_error")}</div>
+        <div className={cn("mt-2 rounded-2xl border border-line px-4 py-10 text-center text-sm text-ink-3")}>
+          {t("knowledge_graph_error")}
+        </div>
       ) : !graph ? (
-        <div className={cn(CARD, "mt-3 h-[420px] space-y-3 p-4")}>
+        <div className="mt-2 h-[420px] space-y-3 rounded-2xl border border-line p-4">
           {Array.from({ length: 5 }, (_, i) => (
             <span className="zjs-skeleton block h-6 rounded-lg" key={i} />
           ))}
@@ -756,120 +778,121 @@ export function TagGraphView({
         // the ONE empty-state language (the AGENTS.md contract): icon disc
         // + title + guidance on the torn note -- not a bare paragraph
         <EmptyState
-          className="mt-3"
+          className="mt-2"
           icon={<KNOWLEDGE_KIND_ICONS.graph />}
           line={t("knowledge_graph_empty_line")}
           title={t("knowledge_graph_empty")}
         />
       ) : (
-        <div className={cn(CARD, "relative mt-3 animate-fade-up overflow-hidden")}>
-          {/* the ONE band language: a "graph · N" label band over the canvas
-              (the tabs' bodies all open with a labeled band) */}
-          <div className="flex items-center gap-2 bg-surface-2/60 px-5 py-2.5 sm:px-6">
-            <p className="text-xs font-medium text-ink-3">
-              {t("knowledge_graph")} · {graph.nodes.length}
-            </p>
-          </div>
-          <canvas
-            className="block h-[420px] w-full touch-none"
-            ref={canvasRef}
-            style={{ height: "420px", width: "100%" }}
-          />
-          {/* the locate panel: the content carrying the selected tag.  The
-              panel speaks the knowledge LIST's language -- serif titles, the
-              mono date + outlined meta chips, the filter-chip tier for the
-              neighbors, the band label above the rows -- so a tag's little
-              directory reads like the page it belongs to. */}
-          {selected ? (
-            <div
-              className={cn(CARD, "absolute bottom-3 end-3 top-3 z-90 flex w-72 flex-col overflow-hidden shadow-pop")}
-            >
-              <div className="flex items-center gap-1.5 border-b border-line px-4 py-2.5">
-                <span
-                  className="min-w-0 flex-1 truncate font-serif text-[15px] font-semibold text-ink"
-                  dir="auto"
-                  title={selected}
-                >
-                  {selected}
-                </span>
-                <button className={CHIP_SOLID_SM} onClick={() => onSelectTag(selected)} type="button">
-                  {t("knowledge_graph_filter")}
-                </button>
-                <button
-                  aria-label={t("close")}
-                  className={cn(CHIP_BTN, "-me-1 shrink-0 text-ink-3")}
-                  onClick={() => select(null)}
-                  type="button"
-                >
-                  <X aria-hidden="true" className="size-4" />
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-4 py-2.5">
-                {graph.edges
-                  .filter((edge) => edge.a === selected || edge.b === selected)
-                  .slice(0, 8)
-                  .map((edge) => {
-                    const neighbor = edge.a === selected ? edge.b : edge.a;
-                    return (
+        <>
+          <p className={cn(EYEBROW, "px-2 pb-2 pt-3")}>
+            {t("knowledge_graph")} · {graph.nodes.length}
+          </p>
+          <div className="relative animate-fade-up rounded-2xl border border-line">
+            <canvas
+              className="block h-[420px] w-full touch-none"
+              ref={canvasRef}
+              style={{ height: "420px", width: "100%" }}
+            />
+            {/* the locate panel: the content carrying the selected tag.  The
+                panel speaks the knowledge LIST's language -- serif titles, the
+                mono date + outlined meta chips, the filter-chip tier for the
+                neighbors -- on GLASS (it floats OVER the canvas, the materials
+                doctrine's chrome tier). */}
+            {selected ? (
+              <div
+                className={cn(
+                  CARD_GLASS,
+                  "absolute bottom-3 end-3 top-3 z-90 flex w-72 flex-col overflow-hidden shadow-pop",
+                )}
+              >
+                <div className="flex items-center gap-1.5 border-b border-glass-line px-4 py-2.5">
+                  <span
+                    className="min-w-0 flex-1 truncate font-serif text-[15px] font-semibold text-ink"
+                    dir="auto"
+                    title={selected}
+                  >
+                    {selected}
+                  </span>
+                  <button className={CHIP_SOLID_SM} onClick={() => onSelectTag(selected)} type="button">
+                    {t("knowledge_graph_filter")}
+                  </button>
+                  <button
+                    aria-label={t("close")}
+                    className={cn(CHIP_BTN, "-me-1 shrink-0 text-ink-3")}
+                    onClick={() => select(null)}
+                    type="button"
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 border-b border-glass-line px-4 py-2.5">
+                  {graph.edges
+                    .filter((edge) => edge.a === selected || edge.b === selected)
+                    .slice(0, 8)
+                    .map((edge) => {
+                      const neighbor = edge.a === selected ? edge.b : edge.a;
+                      return (
+                        <button
+                          className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`}
+                          key={neighbor}
+                          onClick={() => select(neighbor)}
+                          type="button"
+                        >
+                          {neighbor}
+                        </button>
+                      );
+                    })}
+                </div>
+                <div className="border-b border-glass-line px-4 py-2">
+                  <p className={EYEBROW}>{t("knowledge_graph_items")}</p>
+                </div>
+                <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLLBAR_NONE)}>
+                  {selectedItems === null ? (
+                    // the ghost rows: a lone ellipsis is not a loading state
+                    // (the skeleton-coverage contract)
+                    <div className="space-y-2 px-4 py-3">
+                      {Array.from({ length: 3 }, (_, i) => (
+                        <span className="zjs-skeleton block h-9 rounded-lg" key={i} />
+                      ))}
+                    </div>
+                  ) : selectedItems.length === 0 ? (
+                    <p className="px-4 py-3 text-[13px] text-ink-3">{t("knowledge_kind_empty")}</p>
+                  ) : (
+                    selectedItems.map((item) => (
                       <button
-                        className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`}
-                        key={neighbor}
-                        onClick={() => select(neighbor)}
+                        className="flex w-full flex-col gap-1 border-b border-line/70 px-4 py-3 text-start transition-colors last:border-b-0 hover:bg-surface-2/40"
+                        key={item.id}
+                        onClick={() => {
+                          if (item.kind === "source" || item.kind === "document") {
+                            onOpenInspector(item);
+                            return;
+                          }
+                          if (item.threadId) {
+                            onOpenThread(item.threadId);
+                          }
+                        }}
                         type="button"
                       >
-                        {neighbor}
+                        <span
+                          className="line-clamp-2 font-serif text-[15px] font-semibold leading-snug text-ink"
+                          dir="auto"
+                        >
+                          {item.title || item.body.slice(0, 60) || item.url}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
+                          <span className="shrink-0 font-mono">{formatDate(new Date(item.updated).toISOString())}</span>
+                          <span className={META_CHIP}>{t(KIND_LABEL_KEYS[item.kind] ?? "knowledge_kind_source")}</span>
+                          {item.host ? <span className={META_CHIP}>{item.host}</span> : null}
+                        </span>
                       </button>
-                    );
-                  })}
+                    ))
+                  )}
+                </div>
               </div>
-              <div className="bg-surface-2/60 px-4 py-2">
-                <p className="text-xs font-medium text-ink-3">{t("knowledge_graph_items")}</p>
-              </div>
-              <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLLBAR_NONE)}>
-                {selectedItems === null ? (
-                  // the ghost rows: a lone ellipsis is not a loading state
-                  // (the skeleton-coverage contract)
-                  <div className="space-y-2 px-4 py-3">
-                    {Array.from({ length: 3 }, (_, i) => (
-                      <span className="zjs-skeleton block h-9 rounded-lg" key={i} />
-                    ))}
-                  </div>
-                ) : selectedItems.length === 0 ? (
-                  <p className="px-4 py-3 text-[13px] text-ink-3">{t("knowledge_kind_empty")}</p>
-                ) : (
-                  selectedItems.map((item) => (
-                    <button
-                      className="flex w-full flex-col gap-1 border-b border-line/70 px-4 py-3 text-start transition-colors last:border-b-0 hover:bg-surface-2/40"
-                      key={item.id}
-                      onClick={() => {
-                        if (item.kind === "source" || item.kind === "document") {
-                          onOpenInspector(item);
-                          return;
-                        }
-                        if (item.threadId) {
-                          onOpenThread(item.threadId);
-                        }
-                      }}
-                      type="button"
-                    >
-                      <span
-                        className="line-clamp-2 font-serif text-[15px] font-semibold leading-snug text-ink"
-                        dir="auto"
-                      >
-                        {item.title || item.body.slice(0, 60) || item.url}
-                      </span>
-                      <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
-                        <span className="shrink-0 font-mono">{formatDate(new Date(item.updated).toISOString())}</span>
-                        <span className={META_CHIP}>{t(KIND_LABEL[item.kind] ?? "knowledge_kind_source")}</span>
-                        {item.host ? <span className={META_CHIP}>{item.host}</span> : null}
-                      </span>
-                    </button>
-                  ))
-                )}
-              </div>
-            </div>
-          ) : null}
-        </div>
+            ) : null}
+          </div>
+        </>
       )}
     </div>
   );

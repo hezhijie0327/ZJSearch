@@ -403,6 +403,7 @@ export const EN = {
   knowledge_inspector_not_read: "This source has no archived full text -- open it in a new tab.",
   knowledge_back: "Back",
   knowledge_open_research: "Open research",
+  knowledge_tags: "Tags",
   knowledge_source_refs: "seen in {n} runs",
   knowledge_source_cited: "cited {n}×",
   stats_engines_n: "{n} engines",

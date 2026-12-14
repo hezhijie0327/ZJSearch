@@ -21,7 +21,7 @@ import { TagGraphView } from "@/features/knowledge/TagGraphView.tsx";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import { loadItemBody, loadThreadAnswer, type ThreadAnswer } from "@/lib/kb/inspector.ts";
-import { listReading, listThreadModes, type ThreadSummary } from "@/lib/kb/listings.ts";
+import { listReading, listThreadModes, listThreadTags, type ThreadSummary } from "@/lib/kb/listings.ts";
 import { type StoreSubscription, subscribeMemories, subscribeThreads } from "@/lib/kb/live.ts";
 import {
   confirmProcedure,
@@ -235,6 +235,9 @@ export function KnowledgePage() {
   // ── panel views: the inspector is an in-panel view over whatever tab is
   // open (the panel NAVIGATES, it never stacks a second drawer) ──────────
   const [view, setView] = useState<"library" | KnowledgeItem>("library");
+  // the graph handover: the inspector's tag chips jump to the graph tab
+  // with that tag selected (the network behind the result)
+  const [graphFocus, setGraphFocus] = useState<string | null>(null);
   const inspected = view === "library" ? null : view;
   const [inspectedBody, setInspectedBody] = useState<string | null>(null);
   const [inspectedExtras, setInspectedExtras] = useState<{
@@ -308,6 +311,23 @@ export function KnowledgePage() {
       })
       .catch(() => {
         if (!cancelled) setModesById({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [threadsLen, listingBump]);
+  // the directory's concept tags (the inspector's tag chips -- the network
+  // behind the result): same out-of-band refresh as the modes
+  const [tagsById, setTagsById] = useState<Record<string, string[]>>({});
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the tags refresh on the same bumps as the directory listing
+  useEffect(() => {
+    let cancelled = false;
+    listThreadTags()
+      .then((value) => {
+        if (!cancelled) setTagsById(value);
+      })
+      .catch(() => {
+        if (!cancelled) setTagsById({});
       });
     return () => {
       cancelled = true;
@@ -426,7 +446,9 @@ export function KnowledgePage() {
   };
 
   /** A thread's inspector item: the answer loads from the evt log and the
-      view-research pill jumps to the full thread page. */
+      view-research pill jumps to the full thread page.  The thread's
+      concept tags and its mode tier ride along (the gear marker + the
+      inspector's tag chips -- the network behind the result). */
   const openThreadInspector = (threadId: string, title: string) => {
     setView({
       body: "",
@@ -434,12 +456,12 @@ export function KnowledgePage() {
       host: null,
       id: `thread:${threadId}`,
       kind: "run",
-      meta: {},
+      meta: { mode: modesById[threadId]?.[0] ?? "" },
       n: null,
       refs: 0,
       runId: null,
       status: "done",
-      tags: [],
+      tags: tagsById[threadId] ?? [],
       threadId,
       title,
       updated: Date.now(),
@@ -518,6 +540,14 @@ export function KnowledgePage() {
             extras={inspectedExtras}
             item={inspected}
             onBack={() => setView("library")}
+            onOpenGraph={(tag) => {
+              // the inspector REPLACES the tab body while an item is open --
+              // the handover leaves the reading pane first, then the graph
+              // tab mounts with the tag focused
+              setGraphFocus(tag);
+              setView("library");
+              setKind("graph");
+            }}
             onOpenThread={navigateThread}
             onRemove={(item) => removeItem(item, () => setView("library"))}
           />
@@ -628,6 +658,8 @@ export function KnowledgePage() {
                 // list tabs' 12px search position (the body wraps at mt-5)
                 <div className="-mt-2">
                   <TagGraphView
+                    focusTag={graphFocus}
+                    onFocusConsumed={() => setGraphFocus(null)}
                     onOpenInspector={setView}
                     onOpenThread={(id) => openThreadInspector(id, t("knowledge_kind_run"))}
                     onSelectTag={(tag) => {

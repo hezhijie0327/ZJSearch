@@ -1,35 +1,87 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { SettingsCard, SectionLabel } from "@hezhijie0327/zjdesign";
+import { formatDate } from "@hezhijie0327/zjdesign";
 import {
   AiRunFooter,
+  type AiSearchSource,
+  AiSearchSources,
   type AiSourceMeta,
   type AiUsage,
+  AnswerToc,
   buildAnswerMarkdown,
   buildCitationMap,
   buildDeckMarkdown,
   buildReportMarkdown,
+  citedSourceNumbers,
   citedSourceRows,
   DeckView,
   DocumentView,
   extractRunMeta,
-  ReadMarkdown,
 } from "@hezhijie0327/zjdesign/ai";
-import { useCopy } from "@hezhijie0327/zjdesign/hooks";
+import { scrollIntoViewAnimated, useCopy } from "@hezhijie0327/zjdesign/hooks";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
-import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE } from "@hezhijie0327/zjdesign/styles";
-import { Check, ChevronLeft, Copy, ExternalLink, MessageCircleQuestion, Printer } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
+import {
+  Check,
+  ChevronLeft,
+  Copy,
+  ExternalLink,
+  ListTree,
+  MessageCircleQuestion,
+  Network,
+  Printer,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { InspectorMarkdown } from "@/features/knowledge/InspectorMarkdown.tsx";
-import { RowActions } from "@/features/knowledge/rowParts.tsx";
+import { KIND_LABEL_KEYS, META_CHIP, MODE_GEAR, RowActions } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { OverviewUsage } from "@/lib/kb/projections.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 
-/** The ONE glyph identity per knowledge surface: the segment tab, the kind
-    directory's empty note and each view's own empty state wear the same
-    icon -- one map, so they cannot drift apart again (the Layers-era
-    empties once disagreed with every tab they lived under). */
+/** The knowledge inspector as THE ANSWER READING SURFACE (the research
+    page's composition, replayed over stored records): the pane's question
+    heading leads, the answer column keeps the reading measure, and the
+    document's own furniture rides a sticky rail from lg -- the SAME rail
+    grammar AiSearchRunSection composes (AnswerToc / report outline for
+    navigation, AiSearchSources for the evidence, tag chips into the
+    graph).  Below lg the rail stacks after the column -- the research
+    page's stacked order.  The white SettingsCard shell is gone: the
+    reader sits directly on the drawer's paper ground (DESIGN.md §10 --
+    paper is the content substrate), the renderers are the exact family
+    answer pipeline. */
+
+/** The report document's rail TOC (the AnswerToc card at the report's own
+    anchors -- DocumentView stamps `zjs-report-{runNo}-{section.id}`, not
+    markdown slugs, so the shared AnswerToc cannot jump it). */
+function ReportToc({ runNo, sections }: { runNo: number; sections: Array<{ id: string; title: string }> }) {
+  const t = useT();
+  return (
+    <section aria-label={t("ai_report_toc")}>
+      <p className={cn(EYEBROW, "mb-2 flex items-center gap-1.5")}>
+        <ListTree aria-hidden="true" className="size-3.5" />
+        {t("ai_report_toc")}
+      </p>
+      <ul className="space-y-0.5 border-l border-line">
+        {sections.map((section) => (
+          <li key={section.id}>
+            <button
+              className="-ml-px block w-full cursor-pointer border-l border-transparent py-1 pl-4 text-start text-sm text-ink-3 transition-colors hover:border-accent hover:text-ink"
+              onClick={() => {
+                const heading = document.getElementById(`zjs-report-${runNo}-${section.id}`);
+                if (heading) {
+                  scrollIntoViewAnimated(heading);
+                }
+              }}
+              type="button"
+            >
+              {section.title}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function BackRow({ onClick }: { onClick: () => void }) {
   const t = useT();
@@ -50,20 +102,12 @@ function BackRow({ onClick }: { onClick: () => void }) {
   );
 }
 
-// ------------------------------------------------------------------ rows
-
-/** The inline rename form (one thread at a time): the input focuses on
-    mount through the imperative pattern (no autoFocus attribute), Enter
-    saves, Escape cancels. */
-
-/** The url line's text: host + path + query, protocol and any trailing
-    slash dropped -- the same shape the classic results' pretty url wears. */
-
 export function InspectorView({
   body,
   extras,
   item,
   onBack,
+  onOpenGraph,
   onOpenThread,
   onRemove,
 }: {
@@ -72,7 +116,7 @@ export function InspectorView({
       report document's outline + per-section texts when the run was a
       report -- the inspector re-renders the SAME DocumentView) */
   extras: {
-    sources: Array<{ n: number; url: string; title: string; host: string; favicon: string }>;
+    sources: Array<{ n: number; url: string; title: string; host: string; favicon: string; content: string }>;
     usage: OverviewUsage | null;
     report?: {
       title: string;
@@ -87,6 +131,9 @@ export function InspectorView({
   } | null;
   item: KnowledgeItem;
   onBack: () => void;
+  /** a tag chip was picked: the drawer switches to the graph tab with the
+      tag selected (the network behind this result) */
+  onOpenGraph?: (tag: string) => void;
   onOpenThread: (id: string) => void;
   onRemove: (item: KnowledgeItem) => void;
 }) {
@@ -110,19 +157,7 @@ export function InspectorView({
         }));
   const usage: OverviewUsage | null =
     item.kind === "run" ? (extras?.usage ?? null) : ((item.meta?.usage as OverviewUsage | undefined) ?? null);
-  // the REPORT document's shape (settled into run.meta.report) -- the
-  // inspector renders it as a reading TOC above the glued answer
-  const reportToc = (() => {
-    if (item.kind !== "run") {
-      return null;
-    }
-    const report = item.meta?.report as
-      | { title?: string; sections?: Array<{ id?: string; title?: string }> }
-      | undefined;
-    const sections = (report?.sections ?? []).filter((section) => section.title);
-    return sections.length >= 2 ? { title: report?.title ?? "", sections } : null;
-  })();
-  // the REPORT DOCUMENT (the research page's own renderer): outline +
+  // THE REPORT DOCUMENT (the research page's own renderer): outline +
   // per-section texts stored at settle -- present for every post-v5.2
   // report run; the fallback for older rows stays the glued answer
   const reportDoc = (() => {
@@ -149,9 +184,8 @@ export function InspectorView({
       : null;
   })();
   // THE DOCUMENT-LOCAL citation map (the run page's contract): bodies read
-  // [1..N] in first-citation order -- InspectorMarkdown's chips, the
-  // sources card below and the print tail share this one map; the
-  // report/deck
+  // [1..N] in first-citation order -- InspectorMarkdown's chips, the rail's
+  // source cards and the print tail share this one map; the report/deck
   // renderers build their own from the same texts.
   // OLD overview rows recorded the wire's trailing meta sentinel inside
   // the stored answer (splitAnswerStream never stripped it) -- the
@@ -218,7 +252,7 @@ export function InspectorView({
     void copyTextToClipboard(exportMarkdown());
   };
   const printCard = () => {
-    const card = bodyCardRef.current;
+    const card = bodyColumnRef.current;
     if (!card) {
       return;
     }
@@ -247,9 +281,48 @@ export function InspectorView({
       dropSelectors: ["[data-zjs-pane-title]"],
     });
   };
-  const bodyCardRef = useRef<HTMLDivElement>(null);
+  const bodyColumnRef = useRef<HTMLDivElement>(null);
+
+  // ── the rail: the run page's furniture over the stored record ────────
+  // the outline text the navigation cards read: the report's own sections,
+  // otherwise the answer/full text itself (the family slug rule stamps
+  // ids inside every renderer, so AnswerToc jumps all of them)
+  const outlineText = reportDoc ? "" : (bodyText ?? item.body);
+  // the [n]s the answer document ACTUALLY cites (the rail's cited filter
+  // reads them -- the report joins its sections first)
+  const citedText = reportDoc ? docTexts.join("\n\n") : outlineText;
+  const citedSet = useMemo(() => new Set(citedSourceNumbers(citedText)), [citedText]);
+  const [sourcesExpanded, setSourcesExpanded] = useState(false);
+  // the run page's SourceCard shape over the stored citation rows (the
+  // card degrades to the text anatomy when snippet/thumb fields are absent)
+  const railSources: AiSearchSource[] = useMemo(
+    () =>
+      sources.map((source) => ({
+        callId: 0,
+        content: String((extras?.sources ?? []).find((s) => s.n === source.n)?.content ?? ""),
+        favicon: String((extras?.sources ?? []).find((s) => s.n === source.n)?.favicon ?? ""),
+        n: source.n,
+        netloc: source.host || source.url,
+        round: 1,
+        runNo: 1,
+        title: source.title || source.url,
+        url: source.url,
+      })),
+    [sources, extras],
+  );
+  const runNo = Number(item.id.split(":").pop()) || 1;
+  const hasToc = reportDoc ? !reportDoc.deck : outlineText.trim() !== "";
+  const hasTags = item.tags.length > 0 && onOpenGraph !== undefined;
+  const hasRail = hasToc || railSources.length > 0 || hasTags;
+  // the report documents carry their own cover/H1 -- the pane heading
+  // would print the title twice.  Archived documents ride markitdown and
+  // almost always open with their own H1 too: when the stored body starts
+  // with a heading, the body's own title leads instead.
+  const documentBodyHasHeading = isDocument && /^\s*#{1,3}\s/.test((body ?? item.body ?? "").trimStart());
+  const showPaneTitle = !reportDoc && !documentBodyHasHeading;
+
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="animate-fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BackRow onClick={onBack} />
         <div className="flex items-center gap-1">
@@ -310,65 +383,92 @@ export function InspectorView({
           ) : null}
         </div>
       </div>
-      <SettingsCard>
-        <div className="px-5 py-4 sm:px-6" ref={bodyCardRef}>
-          {/* the item's question/title is this reading pane's PAGE HEADING --
-              the AI thread page's own h2 language (text-2xl medium), not a
-              caption; the detail view never clamps it away */}
-          <h2
-            className="mb-4 break-words border-b border-line pb-3 font-semibold leading-tight text-ink text-lg"
-            data-zjs-pane-title
-            dir="auto"
-          >
-            {item.title || item.url}
-          </h2>
-          <div className="text-[13px] leading-relaxed text-ink-2">
+      {/* answer + rail: THE RESEARCH PAGE'S TWO-COLUMN COMPOSITION -- the
+          prose keeps its reading measure on the left, the document's
+          furniture rides a sticky rail on the right (stacked below lg,
+          the run section's order) */}
+      <div className="relative mt-5 lg:flex lg:items-start lg:justify-between lg:gap-10">
+        <div className="min-w-0 flex-1 space-y-5 lg:max-w-3xl" ref={bodyColumnRef}>
+          {showPaneTitle ? (
+            // the item's question/title is this reading pane's PAGE HEADING
+            // -- the run section's title tier (the takeover page's run
+            // title); the detail view never clamps it away
+            <h2 className="break-words font-medium leading-tight text-ink text-3xl" data-zjs-pane-title dir="auto">
+              {item.title || item.url}
+            </h2>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-3">
+            {(() => {
+              // the ONE gear marker: a run wears its tier chip (icon + label,
+              // the run section's assignment and chip tier); every other kind
+              // keeps the plain kind chip
+              if (item.kind === "run") {
+                const mode = String(item.meta?.mode ?? "");
+                const gear = mode ? MODE_GEAR[mode] : undefined;
+                if (gear) {
+                  const Glyph = gear.icon;
+                  return (
+                    <span className={META_CHIP}>
+                      <Glyph aria-hidden="true" className="size-3" />
+                      {t(gear.label)}
+                    </span>
+                  );
+                }
+              }
+              return <span className={META_CHIP}>{t(KIND_LABEL_KEYS[item.kind] ?? "knowledge_kind_source")}</span>;
+            })()}
+            <span className="shrink-0 font-mono">{formatDate(new Date(item.updated).toISOString())}</span>
+            {item.host ? <span className={META_CHIP}>{item.host}</span> : null}
+            {item.cited > 0 ? (
+              <span className={META_CHIP}>{t("knowledge_source_cited", { n: String(item.cited) })}</span>
+            ) : null}
+          </div>
+          {/* zjs-answer-body: the CONTENT tier -- the family editorial
+              voice (DESIGN.md §5.1), the exact root the run section
+              renders its answers in */}
+          <div className="zjs-answer-body zjs-prose text-ink">
             {item.kind === "run" && reportDoc && reportDoc.deck ? (
               // THE SAME slide view the research page used -- the stored
               // slide-markdown chapters re-render through the family compile
               // (citation chips open the source in a new tab here)
-              <div className="text-sm leading-relaxed text-ink">
-                <DeckView
-                  meta={citationMeta}
-                  onCite={onCite}
-                  outline={{
-                    title: reportDoc.title,
-                    subtitle: reportDoc.subtitle,
-                    sections: reportDoc.sections.map(({ id, title, status }) => ({ id, title, status })),
-                  }}
-                  sections={Object.fromEntries(reportDoc.sections.map((section) => [section.id, section.text]))}
-                  settled
-                />
-              </div>
+              <DeckView
+                meta={citationMeta}
+                onCite={onCite}
+                outline={{
+                  title: reportDoc.title,
+                  subtitle: reportDoc.subtitle,
+                  sections: reportDoc.sections.map(({ id, title, status }) => ({ id, title, status })),
+                }}
+                sections={Object.fromEntries(reportDoc.sections.map((section) => [section.id, section.text]))}
+                settled
+              />
             ) : item.kind === "run" && reportDoc ? (
               // THE SAME renderer the research page used -- identical
               // syntax and layout (cover header, clickable TOC, per-section
               // headings, citation chips, tables, mermaid, the filing
               // postmark); DocumentView carries its own long-form root
-              <div>
-                <DocumentView
-                  meta={citationMeta}
-                  onCite={onCite}
-                  run={{
-                    galleries: [],
-                    outline: {
-                      title: reportDoc.title,
-                      subtitle: reportDoc.subtitle,
-                      sections: reportDoc.sections.map(({ id, title, status }) => ({ id, title, status })),
-                    },
-                    // DocumentView reads runNo ONLY for its scroll-spy
-                    // anchor prefix -- the inspector shows one document at a
-                    // time; the run row's own tail number keeps prefixes unique
-                    runNo: Number(item.id.split(":").pop()) || 1,
-                    sections: Object.fromEntries(reportDoc.sections.map((section) => [section.id, section.text])),
-                    // the retained per-section reasoning (the archived
-                    // evt log's think-marked section deltas re-fold here)
-                    sectionThink: extras?.sectionThink ?? undefined,
-                  }}
-                  settled
-                  stamp={item.updated}
-                />
-              </div>
+              <DocumentView
+                meta={citationMeta}
+                onCite={onCite}
+                run={{
+                  galleries: [],
+                  outline: {
+                    title: reportDoc.title,
+                    subtitle: reportDoc.subtitle,
+                    sections: reportDoc.sections.map(({ id, title, status }) => ({ id, title, status })),
+                  },
+                  // DocumentView reads runNo ONLY for its scroll-spy
+                  // anchor prefix -- the inspector shows one document at a
+                  // time; the run row's own tail number keeps prefixes unique
+                  runNo,
+                  sections: Object.fromEntries(reportDoc.sections.map((section) => [section.id, section.text])),
+                  // the retained per-section reasoning (the archived
+                  // evt log's think-marked section deltas re-fold here)
+                  sectionThink: extras?.sectionThink ?? undefined,
+                }}
+                settled
+                stamp={item.updated}
+              />
             ) : item.kind === "run" ? (
               body === null ? (
                 // the run's answer is still loading off the evt log -- the
@@ -379,38 +479,14 @@ export function InspectorView({
                   <span className="zjs-skeleton block h-4 w-[70%]" />
                 </div>
               ) : body === "" ? (
-                <p className="text-[13px] text-ink-3">{t("knowledge_inspector_not_read")}</p>
+                <p className="text-sm text-ink-3">{t("knowledge_inspector_not_read")}</p>
               ) : (
-                <>
-                  {reportToc ? (
-                    <nav aria-label={t("ai_report_toc")} className="mb-4 rounded-xl bg-surface-2/40 px-3 py-2.5">
-                      <p className="px-1.5 pb-1 text-xs font-medium uppercase tracking-wide text-ink-3">
-                        {String(reportToc.title || t("ai_report_toc"))}
-                      </p>
-                      <ol className="space-y-0.5">
-                        {reportToc.sections.map((section, index) => (
-                          <li
-                            className="flex items-center gap-2 px-1.5 py-0.5 text-[13px] text-ink-2"
-                            key={section.id ?? String(index)}
-                          >
-                            <span className="w-4 shrink-0 text-end font-mono text-xs tabular-nums text-ink-3">
-                              {index + 1}
-                            </span>
-                            <span className="min-w-0 flex-1 truncate" dir="auto">
-                              {section.title}
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
-                    </nav>
-                  ) : null}
-                  <InspectorMarkdown map={citationMap} meta={citationMeta} onCite={onCite} text={bodyText ?? ""} />
-                </>
+                <InspectorMarkdown map={citationMap} meta={citationMeta} onCite={onCite} text={bodyText ?? ""} />
               )
             ) : isCrawledSource ? (
               <>
                 {snippetLine ? (
-                  <div className="mb-4 rounded-lg bg-surface-2/40 px-3 py-2.5 text-[13px] leading-relaxed text-ink-2">
+                  <div className="rounded-lg bg-surface-2/40 px-3 py-2.5 text-[13px] leading-relaxed text-ink-2">
                     {snippetLine}
                   </div>
                 ) : null}
@@ -421,13 +497,14 @@ export function InspectorView({
                     <span className="zjs-skeleton block h-4 w-[70%]" />
                   </div>
                 ) : body === "" ? (
-                  <p className="text-[13px] text-ink-3">{t("knowledge_inspector_not_read")}</p>
+                  <p className="text-sm text-ink-3">{t("knowledge_inspector_not_read")}</p>
                 ) : (
                   <>
-                    <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-3">
-                      {t("knowledge_full_text")}
-                    </p>
-                    <ReadMarkdown className="relative max-h-[32rem] overflow-y-auto overscroll-contain" text={body} />
+                    <p className={cn(EYEBROW, "mb-1.5")}>{t("knowledge_full_text")}</p>
+                    {/* the collected page flows on the drawer's paper through
+                        the ONE markdown engine (MarkdownAnswer) -- no inner
+                        box, no capped scroll: the drawer is the scroll */}
+                    <InspectorMarkdown text={bodyText ?? ""} />
                   </>
                 )}
               </>
@@ -438,24 +515,24 @@ export function InspectorView({
                   <p className="mt-3 text-xs text-ink-3">{t("knowledge_inspector_not_read")}</p>
                 </>
               ) : (
-                <p className="text-[13px] text-ink-3">{t("knowledge_inspector_not_read")}</p>
+                <p className="text-sm text-ink-3">{t("knowledge_inspector_not_read")}</p>
               )
             ) : body === null ? (
-              // the run's answer is still loading off the evt log — prose
-              // ghosts, not a lone ellipsis
+              // the document's full text is still loading -- prose ghosts,
+              // not a lone ellipsis
               <div aria-busy="true" className="space-y-3">
                 <span className="zjs-skeleton block h-4 w-full" />
                 <span className="zjs-skeleton block h-4 w-[93%]" />
                 <span className="zjs-skeleton block h-4 w-[70%]" />
               </div>
             ) : body === "" ? (
-              <p className="text-[13px] text-ink-3">{t("knowledge_inspector_not_read")}</p>
+              <p className="text-sm text-ink-3">{t("knowledge_inspector_not_read")}</p>
             ) : (
               <InspectorMarkdown map={citationMap} meta={citationMeta} onCite={onCite} text={bodyText ?? ""} />
             )}
           </div>
           {/* the SAME meta line the thread page's answer card ends with --
-              pinned to the card's foot */}
+              pinned to the column's foot */}
           <AiRunFooter
             finish={usage?.finish ?? null}
             model={usage?.model ?? null}
@@ -475,49 +552,45 @@ export function InspectorView({
             }
           />
         </div>
-      </SettingsCard>
-      {sources.length > 0 ? (
-        <SettingsCard>
-          <SectionLabel label={t("knowledge_inspector_sources")} />
-          {/* the cited set in the document's OWN local numbers (first-
-              citation order) -- the tail agrees with the body; a row the
-              document never cited stays out (the full registry lives in
-              the sources tab) */}
-          {(citedRows.length > 0
-            ? citedRows.map((source) => ({
-                key: `${source.n}:${source.url}`,
-                label: source.local,
-                url: source.url,
-                title: source.title,
-                host: source.host,
-              }))
-            : sources.map((source) => ({
-                key: `${source.n}:${source.url}`,
-                label: source.n,
-                url: source.url,
-                title: source.title,
-                host: source.host,
-              }))
-          ).map((source) => (
-            <a
-              className="group flex items-baseline gap-2 px-5 py-2.5 transition-colors hover:bg-surface-2/40 sm:px-6"
-              href={source.url}
-              key={source.key}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <span className="shrink-0 font-mono text-xs text-accent">[{source.label}]</span>
-              <span
-                className="min-w-0 flex-1 truncate text-[13px] text-ink-2 transition-colors group-hover:text-ink"
-                dir="auto"
-              >
-                {source.title || source.url}
-              </span>
-              {source.host ? <span className="shrink-0 text-xs text-ink-3">{source.host}</span> : null}
-            </a>
-          ))}
-        </SettingsCard>
-      ) : null}
+        {hasRail ? (
+          // the document's furniture rail: sticky inside the drawer's own
+          // scroll from lg, stacked after the column below it
+          <aside className={cn("mt-8 w-full lg:mt-0 lg:w-72 lg:shrink-0 lg:self-start xl:w-80", SCROLLBAR_NONE)}>
+            <div className="space-y-6 lg:sticky lg:top-2 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-4">
+              {hasTags ? (
+                <section>
+                  <p className={cn(EYEBROW, "mb-2 flex items-center gap-1.5")}>
+                    <Network aria-hidden="true" className="size-3.5" />
+                    {t("knowledge_tags")}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {item.tags.map((tag) => (
+                      <button
+                        className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`}
+                        key={tag}
+                        onClick={() => onOpenGraph?.(tag)}
+                        type="button"
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+              {reportDoc && !reportDoc.deck ? <ReportToc runNo={runNo} sections={reportDoc.sections} /> : null}
+              {!reportDoc && outlineText.trim() !== "" ? <AnswerToc markdown={outlineText} /> : null}
+              {railSources.length > 0 ? (
+                <AiSearchSources
+                  cited={citedSet}
+                  expanded={sourcesExpanded}
+                  onToggleExpanded={setSourcesExpanded}
+                  sources={railSources}
+                />
+              ) : null}
+            </div>
+          </aside>
+        ) : null}
+      </div>
     </div>
   );
 }

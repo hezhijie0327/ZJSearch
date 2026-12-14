@@ -14,7 +14,7 @@ import { pg, pgQuery } from "@/lib/pglite.ts";
 export interface ThreadAnswer {
   answer: string;
   /** the run's cited sources in citation order (the inspector's Sources tail) */
-  sources: Array<{ n: number; url: string; title: string; host: string; favicon: string }>;
+  sources: Array<{ n: number; url: string; title: string; host: string; favicon: string; content: string }>;
   /** the run's token usage (the run_summary rollup) */
   usage: OverviewUsage | null;
   /** the REPORT document's outline (the run row's meta.report) -- the
@@ -73,12 +73,21 @@ export async function loadThreadAnswer(threadId: string): Promise<ThreadAnswer> 
             .map((section) => ({ id: String(section.id ?? ""), title: String(section.title ?? "") })),
         }
       : null;
-  const sources = await pgQuery<{ n: number; url: string; title: string; host: string; favicon: string | null }>(
-    `SELECT n, url, title, host, COALESCE(meta->>'favicon', '') AS favicon
-     FROM knowledge
-     WHERE kind = 'source_ref' AND thread_id = $1
-       AND run_id = (SELECT run_id FROM knowledge WHERE thread_id = $1 AND kind = 'run' ORDER BY n DESC LIMIT 1)
-     ORDER BY n`,
+  const sources = await pgQuery<{
+    n: number;
+    url: string;
+    title: string;
+    host: string;
+    favicon: string | null;
+    content: string;
+  }>(
+    `SELECT r.n, r.url, r.title, r.host, COALESCE(r.meta->>'favicon', '') AS favicon,
+       COALESCE((SELECT left(s.body, 400) FROM knowledge s
+                 WHERE s.kind = 'source' AND s.url_hash = r.url_hash LIMIT 1), '') AS content
+     FROM knowledge r
+     WHERE r.kind = 'source_ref' AND r.thread_id = $1
+       AND r.run_id = (SELECT run_id FROM knowledge WHERE thread_id = $1 AND kind = 'run' ORDER BY n DESC LIMIT 1)
+     ORDER BY r.n`,
     [threadId],
   );
   const row = rows?.[0];
@@ -117,6 +126,9 @@ export async function loadThreadAnswer(threadId: string): Promise<ThreadAnswer> 
       title: String(source.title ?? ""),
       host: String(source.host ?? ""),
       favicon: String(source.favicon ?? ""),
+      // the read-in-full source's archived opening (the rail card's
+      // snippet face -- the research page shows the same text)
+      content: String(source.content ?? ""),
     })),
     usage,
   };

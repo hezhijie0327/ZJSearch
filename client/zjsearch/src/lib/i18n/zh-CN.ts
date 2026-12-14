@@ -406,6 +406,7 @@ export const ZH_CN: Record<StringKey, string> = {
   knowledge_inspector_not_read: "该来源还没有文献存档——在新标签页打开原网页。",
   knowledge_back: "返回",
   knowledge_open_research: "查看研究",
+  knowledge_tags: "标签",
   knowledge_source_refs: "见于 {n} 次研究",
   knowledge_source_cited: "被引 {n} 次",
   ai_delete_title: "确认删除",

@@ -7,7 +7,8 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { SettingsCard, EmptyState, formatDate, InlineEdit } from "@hezhijie0327/zjdesign";
+import { EmptyState, formatDate, InlineEdit } from "@hezhijie0327/zjdesign";
+import { NoteSheet } from "@hezhijie0327/zjdesign/paper";
 import { CHIP_BTN, CHIP_SOLID_SM, cn } from "@hezhijie0327/zjdesign/styles";
 import { Check, MemoryStick, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
@@ -52,8 +53,8 @@ export function MemorySection({
     setDraft("");
   };
   return (
-    <SettingsCard>
-      <div className="flex items-center gap-2 border-b border-line px-5 py-2.5 sm:px-6">
+    <div>
+      <div className="flex items-center gap-2 border-b border-line px-2 pb-3 pt-1">
         <Plus aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" />
         <input
           className="h-6 min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-accent/40"
@@ -79,26 +80,30 @@ export function MemorySection({
       </div>
       {memories.length === 0 ? (
         <EmptyState
-          className="py-6"
+          className="mt-4"
           icon={<MemoryStick />}
           line={t("knowledge_memory_empty_line")}
           title={t("knowledge_kind_empty")}
         />
       ) : (
-        <div className="space-y-0.5">
-          {memories.map((memory) => (
-            <MemoryCard
-              key={memory.id}
-              memory={memory}
-              onConfirm={onConfirm}
-              onDismiss={onDismiss}
-              onForget={onForget}
-              onSave={onSave}
-            />
-          ))}
-        </div>
+        // the durable facts as the §7 paper idiom: one taped note sheet the
+        // memories pin to (the metaphor is a note, so the ground is paper)
+        <NoteSheet className="mt-4" list tape={{ seed: "knowledge-memory-sheet" }}>
+          <div className="px-1 py-1">
+            {memories.map((memory) => (
+              <MemoryCard
+                key={memory.id}
+                memory={memory}
+                onConfirm={onConfirm}
+                onDismiss={onDismiss}
+                onForget={onForget}
+                onSave={onSave}
+              />
+            ))}
+          </div>
+        </NoteSheet>
       )}
-    </SettingsCard>
+    </div>
   );
 }
 
@@ -140,7 +145,7 @@ function MemoryCard({
     );
   }
   return (
-    <div className="group flex items-start rounded-xl px-2 py-2.5 transition-colors hover:bg-surface-2">
+    <div className="group flex items-start rounded-lg px-3 py-2.5 transition-colors hover:bg-surface-2/60">
       <div className="min-w-0 flex-1">
         <p className="text-sm leading-relaxed text-ink" dir="auto">
           {memory.content}

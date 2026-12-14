@@ -8,16 +8,21 @@
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
 import { CHIP_BTN, CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, cn } from "@hezhijie0327/zjdesign/styles";
+import type { LucideIcon } from "lucide-react";
 import {
   Database,
   FileText,
+  Gauge,
   Globe,
   LayoutTemplate,
   MemoryStick,
   MessageCircleQuestion,
   Network,
   Pencil,
+  Sparkles,
+  Telescope,
   Trash2,
+  Zap,
 } from "lucide-react";
 import { useT } from "@/lib/i18n/instance.ts";
 
@@ -36,6 +41,45 @@ export const KNOWLEDGE_KIND_ICONS = {
   templates: LayoutTemplate,
   admin: Database,
 } as const;
+
+/** The mode tiers' ONE gear marker (icon + label key): the same assignment
+    the AI run section renders beside a run's title (Zap speed, Gauge
+    balance, Sparkles overview, Telescope research) -- every surface that
+    shows a report wears exactly one of these chips. */
+export const MODE_GEAR: Record<
+  string,
+  { icon: LucideIcon; label: "mode_speed" | "mode_balanced" | "mode_overview" | "mode_deep" }
+> = {
+  speed: { icon: Zap, label: "mode_speed" },
+  balanced: { icon: Gauge, label: "mode_balanced" },
+  overview: { icon: Sparkles, label: "mode_overview" },
+  deep: { icon: Telescope, label: "mode_deep" },
+};
+
+/** The marker's pick order across a thread's DISTINCT run modes (a mixed
+    thread names its richest tier first). */
+export const MODE_ORDER: readonly string[] = ["overview", "deep", "balanced", "speed"];
+
+/** The kind → i18n label map (the row groups' band labels and the
+    inspector's kind chip wear the same names the tabs do). */
+export const KIND_LABEL_KEYS: Record<
+  string,
+  | "knowledge_kind_run"
+  | "knowledge_kind_source"
+  | "knowledge_kind_document"
+  | "knowledge_kind_memory"
+  | "knowledge_kind_call"
+  | "knowledge_kind_task"
+  | "knowledge_kind_clarify"
+> = {
+  run: "knowledge_kind_run",
+  source: "knowledge_kind_source",
+  document: "knowledge_kind_document",
+  memory: "knowledge_kind_memory",
+  call: "knowledge_kind_call",
+  task: "knowledge_kind_task",
+  clarify: "knowledge_kind_clarify",
+};
 
 /** The knowledge META chip: a 12px bordered chip for row meta and hero
     stats (the lib CHIP_OUTLINE is the 13px CLICKABLE control tier -- a

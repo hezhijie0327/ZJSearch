@@ -83,6 +83,24 @@ export async function listThreadModes(): Promise<Record<string, string[]>> {
   return out;
 }
 
+/** Every thread's DISTINCT concept tags (the inspector's tag chips -- the
+    network behind the result), one shot over the same rows the tag graph
+    reads.  Out-of-band for the same reason as listThreadModes. */
+export async function listThreadTags(): Promise<Record<string, string[]>> {
+  await pg();
+  const rows = await pgQuery<{ thread_id: string; tags: unknown }>(
+    "SELECT thread_id, json_agg(DISTINCT tag) AS tags FROM (SELECT thread_id, jsonb_array_elements_text(tags) AS tag FROM knowledge WHERE kind IN ('run', 'source', 'document') AND thread_id IS NOT NULL AND tags <> '[]'::jsonb) t GROUP BY thread_id",
+  );
+  const out: Record<string, string[]> = {};
+  for (const row of rows ?? []) {
+    const tags = typeof row.tags === "string" ? safeParse(row.tags) : row.tags;
+    if (Array.isArray(tags)) {
+      out[String(row.thread_id)] = tags.map(String).filter(Boolean);
+    }
+  }
+  return out;
+}
+
 /** The reading materials: the sources the research cited + the full
     texts archived from the reader -- one directory, newest first. */
 export async function listReading(limit = 40): Promise<KnowledgeItem[]> {
