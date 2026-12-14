@@ -577,8 +577,27 @@ export function InspectorView({
                   </div>
                 </section>
               ) : null}
-              {reportDoc && !reportDoc.deck ? <ReportToc runNo={runNo} sections={reportDoc.sections} /> : null}
-              {!reportDoc && outlineText.trim() !== "" ? <AnswerToc markdown={outlineText} /> : null}
+              {/* desktop: the rail keeps the outline cards (below-lg they stack
+                  after the column — the report's own anchor scheme rides the
+                  local ReportToc). The plain-answer case gets the floating
+                  phones' trigger (run-section grammar, 0.4.0-4e932bc). */}
+              {reportDoc && !reportDoc.deck ? (
+                <>
+                  <div className="hidden lg:block">
+                    <ReportToc runNo={runNo} sections={reportDoc.sections} />
+                  </div>
+                </>
+              ) : null}
+              {!reportDoc && outlineText.trim() !== "" ? (
+                <>
+                  <div className="hidden lg:block">
+                    <AnswerToc markdown={outlineText} />
+                  </div>
+                  <div className="lg:hidden">
+                    <AnswerToc variant="floating" markdown={outlineText} />
+                  </div>
+                </>
+              ) : null}
               {railSources.length > 0 ? (
                 <AiSearchSources
                   cited={citedSet}
