@@ -14,6 +14,7 @@ import {
   citedSourceNumbers,
   citedSourceRows,
   citeToLinks,
+  AnswerToc,
   DecisionsCard,
   DeckView,
   DocumentView,
@@ -995,6 +996,9 @@ function AiSearchRunSectionImpl({
                 run.browser ?? Object.values(run.browserSessions ?? {}).find((item) => item.img) ?? null;
               return mirror ? <BrowserMirrorSection sessions={run.browserSessions} view={mirror} /> : null;
             })()}
+            {/* the settled report's outline: rail navigation for the long
+                answer (the deck face has no longform markdown to outline) */}
+            {!run.deck && run.answer ? <AnswerToc markdown={run.answer} /> : null}
             {/* the output-structure card lives through EVERY run's whole
                 life now (all three tiers can flip the deliverable -- the
                 model's set_deliverable and the reader's pick share one

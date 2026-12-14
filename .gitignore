@@ -47,6 +47,7 @@ utils/lib_sxng_vite.sh
 /searx/static/zjsearch2.min.css
 /searx/static/zjsearch3.min.css
 /searx/static/pg.worker-*.js
+/searx/static/pglite.worker-*.js
 /searx/static/pglite-*.wasm
 /searx/static/pglite-*.data
 /searx/static/initdb-*.wasm
