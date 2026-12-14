@@ -998,7 +998,19 @@ function AiSearchRunSectionImpl({
             })()}
             {/* the settled report's outline: rail navigation for the long
                 answer (the deck face has no longform markdown to outline) */}
-            {!run.deck && run.answer ? <AnswerToc markdown={run.answer} /> : null}
+            {!run.deck && run.answer ? (
+              <>
+                {/* desktop: the rail card. phones: the floating trigger —
+                    the rail stacks below a full screen of report and would
+                    bury the outline after the body. */}
+                <div className="hidden lg:block">
+                  <AnswerToc markdown={run.answer} />
+                </div>
+                <div className="lg:hidden">
+                  <AnswerToc variant="floating" markdown={run.answer} />
+                </div>
+              </>
+            ) : null}
             {/* the output-structure card lives through EVERY run's whole
                 life now (all three tiers can flip the deliverable -- the
                 model's set_deliverable and the reader's pick share one
