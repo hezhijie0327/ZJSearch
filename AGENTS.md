@@ -1082,59 +1082,12 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
 - **Static-root publishing contract**: the served bundle URLs live at the
   static root (`/static/zjsearch.min.js`) because `webapp.custom_url_for`
   only maps filenames that exist in `searx/static/`. `tools/assets.ts`
-  closeBundle therefore publishes EVERY root-level `zjsearch*.min.{js,css}`
-  artifact plus `assets/` (KaTeX fonts, the main-thread chunk imports'
-  pglite copies) and `chunk/` there — AND the PGlite worker side: vite
-  emits `pg.worker-*.js` AND its Emscripten bundles (`pglite-*.wasm`,
-  `pglite-*.data`, `initdb-*.wasm`, the three extension tars) at the dist
-  root, and the worker resolves every one against `self.location` — the
-  static root.  A missing FS bundle is not graceful: the size check throws
-  INSIDE the worker (`Invalid FS bundle size`), `PGliteWorker.create`
-  never resolves, and boot() falls back to the MAIN-THREAD engine — the
-  live run's 1.5s evt flush then runs WASM Postgres + the IndexedDB fsync
-  on the main thread and the research page locks up (~1s freezes — the
-  「页面没有响应」 (page unresponsive) jam; LoAF names it `IDBRequest.onsuccess`; the failed
-  script case now rejects fast via the Worker's error event, `lib/pglite.ts`).
-  Vite emits extra root-level CSS chunks (zjsearch2/3.min.css) whose
-  preload helpers resolve them as SIBLINGS of the JS bundles — a missing
-  one 404s and main.tsx's `await import(ResultsPage)` never settles, so
-  the streamed search page boots into the skeleton FOREVER (homepage SPA
-  navigation still works, which misdirects the debugging; see Debugging
-  notes for the recipe).  THE GZIP SIBLINGS: the build ends with a
-  `gzipPublished` pass over the static root — WhiteNoise NEVER compresses
-  on the fly, it only serves on-disk `.gz`/`.br` siblings (Accept-Encoding
-  negotiation, `Vary` added, smallest alternative wins; verified against
-  whitenoise 6.12), so without
-  them the PGLite engine's ~16.6MB cold-boot payload (`pglite-*.wasm` +
-  `pglite-*.data` + `pg.worker-*.js` + initdb) and the whole chunk graph
-  rode the wire UNCOMPRESSED — and a cold session's first store boot
-  (now OFF the submit path: the 提交即 POST budget races the pre-send
-  metadata reads and the run POSTs immediately, live recall serves the
-  model mid-run) paid it before the first recording flush.  gzip-9 +
-  brotli-9 at build time:
-  ~16.6MB → ~5.4MB gz / ~4.3MB br (brotli wins on the FS data bundle:
-  6.0MB → 1.2MB).  The Docker image's own precompression step
-  (`client/zjsearch/Dockerfile`) covers what this pass doesn't (html/eot,
-  the simple theme) and re-brotlis at --best — it carries `-f` on both
-  compressors, because the host-built siblings ride the context and gzip
-  without `-f` exits 1 on "already exists" (find swallows that exit, so a
-  stale sibling would sail through unnoticed).  A fresh sibling takes
-  effect only after the instance restart
-  (WhiteNoise indexes files once at import — the same rule the bundles
-  already follow); the worker-artifact cleanup regex consumes stale
-  `pg.worker-*.js.gz`/`.br` too.  THE DIST DEDUP: the built worker bakes
-  ONLY the hashed static-root URLs (`pglite-<hash>.wasm` … via
-  `new URL(…, self.location)`, grep-verified — `assets/` appears nowhere
-  in `pg.worker-*.js`), so the theme dir's own copies die at publish:
-  the hashed artifacts are deleted from the dist when UNLINKED
-  (`st.nlink === 1` — nlink > 1 means the Windows local-verification
-  hardlinks share the inode and deletion would strand their sources).
-  The UNHASHED emscripten twins (`assets/pglite.wasm`/`pglite.data`/
-  `initdb.wasm` + the three plain tars) are PUBLISHED to the static
-  root's `assets/` and kept — the main-thread fallback engine resolves
-  them there when the worker lane is unavailable (53363eb brought the
-  packages back; the dist copies stay for the Windows local flow).
-  `dist/chunk/` stays: it is a junction target on that Windows flow.
+  closeBundle publishes EVERY root-level `zjsearch*.min.{js,css}` artifact
+  plus `assets/` (KaTeX fonts and any other Vite asset) and `chunk/` there.
+  There is NO worker artifact any more: the knowledge store moved to the
+  server (`searx/zjsearch/knowledge/`, SQLite + zvec), so no WASM/FS
+  bundles ship with the frontend. `dist/chunk/` stays: it is a junction
+  target on the Windows local flow.
 - The streamed search page fails SAFE: a late-chunk serialization error
   (a malformed result field reaching a macro) makes `searx.zjsearch.stream`
   emit a recovery `page_error` payload (a leading `</script>` closes a
@@ -1534,8 +1487,7 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   the stale bundle — wait the 30 s out or reload twice before concluding a
   change "didn't work". Template edits additionally need an instance
   restart (Jinja caches compiled templates).  THE IMMUTABLE CARVE-OUT:
-  the content-hashed PGLite artifacts (`pglite-*`/`initdb-*`/`pg.worker-*`
-  and the three extension tars) get `max-age=31536000, immutable` from
+  the content-hashed static assets get `max-age=31536000, immutable` from
   `searx/zjsearch/static_cache.py` — a WSGI wrapper around the WhiteNoise
   chain installed through the theme hook (webapp.py itself stays
   untouched, upstream-conflict-free); a rebuild changes their URL, so
@@ -1586,33 +1538,15 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   `#page-data` unconsumed and NO 404 in the resource table. `curl` the
   chunk and `cmp` it against disk; if they differ, RESTART the instance —
   the restart-after-rebuild rule is not Windows-only.
-- A research page that LOCKS UP during a live run (clicks queue, Chrome's
-  「页面没有响应」) with NO loop in sight is the main-thread PGlite
-  fallback: LoAF attribution (`PerformanceObserver` type
-  `long-animation-frame`) names the long tasks `IDBRequest.onsuccess` —
-  the store's 1.5s evt flush running WASM Postgres + the IndexedDB fsync
-  on the main thread, growing with the event rows until the thread is
-  saturated. The companion symptom: the FIRST store touch on any page
-  stalls ~10s (the doomed worker's readiness race). Check
-  `performance.getEntriesByType("resource")`: no `pg.worker` entry and
-  `pglite.wasm` on the MAIN thread = the fallback ran (the worker URL
-  404s — see the static-root publishing contract; `curl
-  /static/pg.worker-*.js` vs the built hash). The fix ships the worker;
-  on genuinely worker-less webviews the fallback is the by-design
-  degradation, not a bug.
 - THE PRINT-JAM SIGNATURE (2026-10-14, live-diagnosed in the ZCode
   in-app browser): `window.print()` is a SYNCHRONOUS API — it blocks the
   calling renderer until the dialog is dismissed, and the print
   contract's flow (paper mounts → print() rides right after) is
   human-centric by design. In an automation/unattended webview nobody dismisses
-  the dialog, so the tab freezes forever — and the freeze propagates:
-  the page's pglite WORKER is a separate thread that print does NOT
-  block, so it keeps running, keeps the `pglite-election-lock:*` Web
-  Lock held (or keeps re-acquiring it after a steal), and EVERY other
-  tab's store boot stalls waiting for the election (`navigator.locks
-  .query()` names the holder; the stuck tab's own reads answer 「Leader
-  changed, pending operation in indeterminate state」 once leadership
-  flips). Recovery: kill the orphaned renderer — close/reopen the whole
+  the dialog, so the tab freezes forever.  The knowledge store no
+  longer lives in the browser (server-side SQLite + zvec), so the old
+  PGlite election-lock cascade is gone; the renderer freeze itself
+  remains. Recovery: kill the orphaned renderer — close/reopen the whole
   browser pane (a tab.close() cannot finish: the blocked main thread
   never runs its unload). `navigator.locks.request(name, {steal: true})`
   from a live tab only flips leadership between workers; the orphan's
@@ -2890,306 +2824,50 @@ through the same DeckView, and its 复制为 Markdown emits
 `buildDeckMarkdown` (gray-matter head + `deck: true`: a drop-in ZJBlog
 deck post the blog re-renders with the SAME kernel).
 
-## Knowledge base (the event-sourced browser-local research memory)
+## Knowledge base (server-side: SQLite + zvec)
 
-The PGlite store IS the theme's research memory; schema v5 (v4's
-split plus `run_summary`/`stats`/`attachment` + the bytes/head triggers,
-marked by the `run_summary` table) splits the
-wire log into its OWN table (`run_event`, PK (run_id, n), DDL in
-`src/lib/pglite.ts`) and keeps the queryable surfaces as PROJECTIONS in ONE
-`knowledge` table -- every scan, aggregate and work queue costs
-O(projections), never O(projections + events).  Projections written at
-settle: `run` (its meta carries a 600-char answer head --
-  the thread rows' inline preview) / `source` (canonical url identity
-+ ref/cited counters) / `source_ref` (the (run, source) join AS a kind)
-/ `document` (web_reader full texts) / `memory` / `call` (the agent's
-search words -- the exploration trail) / `task` / `clarify`.
-THE TAG-GRAPH SEED LAYER (2026-10-13): the graph reads the `tags`
-column over kinds source/answer/document/memory/run, so an untagged row
-is an INVISIBLE one -- `run` rows carried the extractor's concept tags
-(the late `tags` event) with `deriveTags` as the mechanical fallback,
-but sources inserted with `tags = []`, crawled documents wore only
-their HOST tag (doubly invisible: hosts are banned tags since the
-host-cloud revert, and the graph's node query filters dotted tokens
-with `position('.' IN t) = 0`), and memories inserted empty.  Every
-kind now seeds the mechanical layer from its own text (`seedTags`:
-`segmentKeywords` tokens -- sources and crawled documents from the
-TITLE, memories from the CONTENT, the attachment documents' filename
-tokens unchanged) and the debounced normalize pass
-(`scheduleTagNormalize` → `/zjsearch/knowledge/tags`, 24 rows per batch, one
-small structured completion folding raw seeds into concept tags) takes
-over from there; `archiveDocument`/`saveMemory` schedule it too.  The
-STORE BACKFILL (`backfillSeedTags` in recall.ts, one sweep per session
-at the first graph view -- the `sweepStaleRuns` pattern) seeds the
-pre-existing empty/host-tagged rows so old corpora join the graph.
-`answer` is the AI OVERVIEW archive: the classic search page's overview
-saves itself at settle (`saveOverview` from ResultsPage's settle effect
--- the knowledge base's bridge to the classic page; id = query hash,
-re-asking refreshes) and the 答案 (Answer) tab reads it.  The sources the
-overview actually CITES join the 来源 corpus (`ref:ovw:*` source_ref per
-(query, source) + the canonical source row, the settleRun identity
-pattern -- only cited [n], never the whole context).  Run answers are
-deliberately NOT projected -- they only duplicated the thread's 研究 (research)
-row; they replay from the event log like every other wire event.
-Answer-kind rows open the inspector (there is no thread page behind an
-overview).  Replay
-and retrieval are separate executions of ONE reducer:
-`applyEvent` (useAiSearch, exported) folds a live stream in the hook
-and folds `loadThreadEvents` rows in `resume` -- a stored run and a
-live run hit the same renderers.  Client events (`client.start` /
-`client.clarify` / `client.retry` / `client.stop`) are recorded into
-the same log so a replay is self-contained.  PGlite hands jsonb
-columns back ALREADY-PARSED: decoding must type-dispatch, not
-`JSON.parse` blindly (parsing an object yields "[object Object]" and
-loses the event -- shipped bug).
+The research memory is a SERVER store now (`searx/zjsearch/knowledge/`,
+opt-in via the `zjsearch.knowledge` settings block): SQLite (`store.db`,
+WAL, one writer lock) owns the relational truth — `threads`, `runs`,
+`run_events`, `items` (source/document/call/task/clarify/template),
+`citations` (run→source), `memories`, `attachments` (metadata; bytes on
+disk), `run_resume`, `usage_events`, `meta` — and zvec owns the two
+retrieval indexes (`vectors/items`, `vectors/memories`) with BM25
+(jieba) + cosine vectors.  ONE FOLDER, ONE LIBRARY: `<path>/store.db`,
+`<path>/vectors/`, `<path>/attachments/`; backup, migration or wipe is a
+directory operation.
 
-- STORE: `src/lib/kb/*` is the facade -- `appendRunEvents`
-  (buffered ~1.5s; the flush is ONE multi-row INSERT into run_event --
-  atomic, a crashed tab has the batch or not), `startRun` (the run row +
-  the thread's directory entry land AT RUN START, status "streaming" --
-  a killed run stays visible and replayable; the continue path's
-  storage), `settleRun` (ONE transaction: flush + projections +
-  `thread_head`; then the embed pass + tag normalization trail outside
-  it), the live subscriptions (PGlite `live` plugin), and the read APIs.
-  There is deliberately NO in-memory mirror anymore: every surface
-  reads the same table the writes land in.  The ordered write queue
-  warns on failure (fire-and-forget callers would swallow a broken
-  write into "the feature is broken").
-- THREAD_HEAD: the thread directory is a settle-maintained projection
-  (`thread_head`: title = the FIRST run's question, preview = the
-  latest run's answer head, runs/sources counters, updated, pinned).
-  The v3 GROUP BY + correlated-subqueries aggregate re-fired on EVERY
-  evt flush; the projection is a 40-row indexed listing whose live
-  subscription re-fires at settles/pins/deletes only.  Counters advance
-  only on the run row's FIRST insert (`RETURNING (xmax = 0)` -- a
-  re-settle stays idempotent and only refreshes preview/recency).
-- RECALL: `recallCorpus` (writer-phase corpus) and `recallPages`
-  (recall_history index) fuse THREE dimensions (`fuseRecall`) -- hybrid
-  BM25+vector RRF (trigram rescue on zero signal) at 1.0, the TAG GRAPH
-  (query matched against the tag vocabulary, shared-tag rows ranked)
-  at 0.6, and the HIT-TAG ONE-HOP EXPANSION (`expandByHitTags`: the
-  hybrid hits' OWN tags seed one more `tags ?|` GIN query -- a related
-  tag the query never named still recalls its rows; the 感冒→退烧药 (cold→fever medicine)
-  effect in tag space) at 0.4 -- then the RERANK TIER re-scores the
-  fused head (16, ≥4 candidates) through `POST /zjsearch/knowledge/rerank`:
-  the expansion widens recall, the cross-encoder restores precision,
-  any skip/failure keeps the fused order; the classic page's eager
-  `recallPages(q, 2)` passes `{rerank: false}` (the hover prewarm spends
-  nothing beyond the fusion), and the knowledge page's `searchKnowledge`
-  rides the same fusion rerank-free (the drawer's debounce budget stays
-  model-free).  The recall
-  rerank's input tokens land in the knowledge table's `usage:rerank`
-  row; the model-stats card's 重排 (rerank) tile sums BOTH pools (the runs'
-  cascade spend from run meta + this row).  THE RED LINE stands: recall
-  reaches the writer phase or the UI only, never the researcher's
-  feed.  `answer` rows are corpus too ("you researched this before").
-- TAGS, three layers: the mechanical derive (query tokens + hosts +
-  mode + task titles) at settle; the post-run extractor
-  (`extract_insights` in ai/tools/memory.py -- ONE completion
-  returns {facts, tags}); and `POST /zjsearch/knowledge/tags`
-  (api/tags_route.py, the AI Search token, embed-route shape) which
-  folds batches of raw tags into 2-6 concept tags per row (language
-  merge, host/noise drop).  Rows carry `meta.tnormed`; a failed
-  normalization keeps raw tags.  Tags are a jsonb column + segmented
-  into search_text; the GRAPH is a query, not a table --
-  `graphSnapshot` aggregates nodes (tag uses) and co-occurrence edges
-  on demand.
-- PANEL: the header LibraryBig button opens `/zjsearch/knowledge` as a
-  slide-in panel, the same way as about / stats / preferences
-  (`renderOverlayPanel` in app.tsx renders `KnowledgePage`; the drawer is
-  its only shell — the address resolves to home + the open drawer, see the
-  drawer-page contract under Architecture).  The panel NAVIGATES, it
-  never stacks: admin (manage/stats/reset) and the inspector reading
-  pane are IN-PANEL VIEWS swapped through one `view` state (each with a
-  back row that takes the focus on swap) -- a second drawer inside the
-  drawer was tried and removed as off-design.  The one real nested
-  dialog is the ConfirmDialog (centered modal): the drawer's Escape
-  (OverlayProvider) and Tab trap (useDialogFocus) stand down while the
-  focus sits in the deeper `[role=dialog]` -- Escape closes it first, a
-  second Escape closes the drawer.  Opening a thread CLOSES the panel
-  and SPA-navigates the main view (a thread is a work surface, not a
-  panel page).  Vane's Library shape (hero stats, thread rows; the
-  detail lives on the AI thread page), morphic's interactions (flat
-  row actions -- star/trash icons on every row kind and in the
-  inspector, confirm-backed deletes, inspector reading pane for
-  document hits), LobeHub's memory surface (timeline/cards + tag
-  chips, per-card edit), the cross-kind
-  hybrid search, the `TagGraphView` (hand-rolled force layout on canvas
-  -- no graph dependency), and the AdminPanel's duties (per-kind stats,
-  clear studies, the database reset -- the old preferences PgliteTab's
-  duties; that tab is gone).  The old KnowledgeDrawer is deleted.
-- CLASSIC SEARCH HISTORY IS GONE: the `searches` table, the
-  ResultsPage recording effect and every read path were removed (the
-  knowledge base is AI-runs-only).  `recordClassicResults`' corpus
-  feed died with it -- the sources corpus grows from AI runs only.
-- BOOT: schema v4's upgrade is IN PLACE and v5 rides the `run_summary`
-  marker (a database without it dies WHOLESALE -- v5 now holds real user
-  data, so a future v6 needs a real `schema_meta` migration seam, not
-  another drop); the v3 evt rows copy into
-  run_event with one idempotent INSERT..SELECT -- crash-resumable --
-  then leave `knowledge`; the dead `parent_id` column drops).  Legacy
-  v2 tables still die wholesale (CASCADE -- the old live-query
-  views/bm25 internals can hold dependencies a plain drop trips over; a
-  wedged legacy drop once silently failed EVERY store write for the
-  session).  Relational furniture v4 puts to work: a GIN index on tags
-  (`graphRecall`/`itemsByTag` ride `?`/`?|`), partial indexes for the
-  two work queues (the idle probes were full scans that found nothing,
-  twice per settle), and a GiST trgm index serving the rescue as a KNN
-  `title <-> query` ordering (gist_trgm_ops missing in a pglite build
-  degrades the rescue to its rare seq scan).  The 2026-10 round's index
-  discipline: a partial index whose PREDICATE changes needs DROP-first
-  (`CREATE IF NOT EXISTS` keeps the stale definition); the embed-pending
-  predicate EXCLUDES `source_ref` (they carry search_text but are never
-  embedded -- the polluted index made the idle probe walk every ref row
-  per settle); `knowledge_kind` is the TWO-key sort `(kind, pinned
-  DESC, updated DESC)`; `thread_head` carries its listing index;
-  `hybridRecall` OVER-FETCHES (`limit*8`, min 64 -- the index legs rank
-  across ALL kinds and a narrow kind-set starves); the trigram rescue
-  is the index-served `title %> $1 ORDER BY title <-> $1` (a
-  `word_similarity()` call could never use the index).  DELETES CASCADE:
-  `deleteItem(run)` sweeps the run's evt rows + (run, source) ref rows
-  (stepping the sources' counters down); `deleteThread`/reset sweep
-  `attachment` (the data-URL bytes survived a nuclear reset once).  A
-  FAILED evt flush RESTORES its buffer -- a rolled-back settle
-  transaction must not eat the batch (a crashed TAB loses at most one
-  batch; a broken DB loses none).
-  RESET drops the three tables CASCADE and re-runs the schema DDL ON THE
-  SAME LIVE CONNECTION (`createSchema`) — the old close-and-reopen dance
-  raced PGlite's IndexedDB flush (a reopened database served the
-  pre-drop state back: "the reset did nothing") and wedged the live
-  subscriptions; the reset also clears the localStorage embedding-usage
-  totals (`zjs-embed-usage` — a reset that leaves them reads broken).
-  `createSchema` runs on EVERY page load, so its DDL must be IDEMPOTENT
-  end to end: `CREATE OR REPLACE FUNCTION` + `DROP TRIGGER IF EXISTS`
-  before each `CREATE TRIGGER` — a bare `CREATE FUNCTION`/`CREATE
-  TRIGGER` fails the SECOND boot with "already exists", the rejected
-  pgPromise takes every store read AND write down for the session, and
-  the knowledge base reads as EMPTY (shipped bug, caught by the 2026-10
-  browser audit).
-- ENV keys: `ZJSEARCH_AI_KEY` / `ZJSEARCH_EMBEDDING_KEY` /
-  `ZJSEARCH_RERANK_KEY` (api_key stays "" in
-  dev-settings.yml -- the rerank key NEVER lives in the file).
-- USAGE STATS: the admin panel sums the runs' + overviews'
-  `meta.usage` (input/output/thoughts/cached) from the knowledge table;
-  the inspector shows the same per card.  `usage.rerank` (the ranking
-  cascade's endpoint spend: calls + prompt tokens — score endpoints are
-  input-only, so prompt_tokens IS the total; shown as 重排输入/重排调用 (rerank input/rerank calls))
-  shares ONE row with the embedding totals (嵌入 (embedding) first) on the 模型统计 (model stats)
-  card and rides AiRunFooter per run.  The EMBEDDING calls never land
-  in the table -- the route passes the SDK's usage through (openai:
-  `prompt_tokens`; gemini has NO token usage for embed_content, only the
-  enterprise `billable_character_count`, passed when present) and the
-  client accumulates it in localStorage (`zjs-embed-usage`), shown under
-  the AI usage card.
-- WhiteNoise serves the bundle bytes captured at INSTANCE START: after
-  every build, RESTART the dev instance or the browser keeps executing
-  the stale bundle (this masked three real bugs during the knowledge
-  work; the debugging note below the fold repeats it).
+- **Account scoping**: every table and both zvec collections carry
+  `account_id`; `db.current_account()` returns `"anonymous"` today.  The
+  authentication layer replaces that value; writes already stamp it.
+- **Retrieval**: the service issues the zvec legs (BM25 + vector), fuses
+  them with the existing RRF recipe (`searx/zjsearch/ranking.py`), and
+  optionally reranks the head via `ai/llm/rerank.py`; embeddings come
+  from `ai/llm/embed.py` on the server — no client embedding, no 16MB
+  engine download.
+- **Client**: `client/zjsearch/src/lib/kb/*` speaks five coarse
+  endpoints (`/zjsearch/knowledge/{list,search,recall,ingest,delete}`,
+  HMAC-gated by the page-data token); `live.ts` polls every 2s.  The
+  Library header icon shows a danger dot when `/health` is down.
+- **Single-writer deployment**: granian runs ONE worker by default and
+  zvec takes a process-wide lock; never set `GRANIAN_WORKERS > 1`
+  against a local store directory.
+- **Reset**: `/delete reset` clears the current account's rows, the zvec
+  indexes and the attachments; the AdminView's 重置数据库 calls it.
+- **The browser engine is GONE**: `lib/pglite*`, the worker, the boot
+  status card and the PGlite download no longer exist; the text policy
+  (`segment_keywords` / `url_hash` / `body_segments`) lives in
+  `searx/zjsearch/knowledge/text.py`.
+## User memory (server-side durable facts)
 
-How runs consume the corpus (the client recalls BEFORE every AI-search
-POST; the server stays stateless):
-
-- `memory` — ONE tool, TWO actions, both the model's choice:
-  `search` (the read path) and `save` (flowing back as the `memory` wire
-  event).  LIVE (2026-10-15): with `live_recall` the snapshot no longer
-  rides the pre-send nor injects into the researcher prompt — the
-  prompt renders a tool-first block (WHEN to consult: the user
-  references prior context or a standing preference could shape the
-  plan — ideally before planning), and the first `memory` call of
-  a run (search OR save) pulls the store's list through the recall
-  slot (`kind: "memory"`; pull-once per run via
-  `state.memories_pulled`).  Both actions and the save near-dup gate
-  (embedding nearest-neighbour above the cosine floor — a lens, not a
-  dependency) read the PULLED list; a save arriving before any search
-  still dedups against the real stored facts.  Without the flag the
-  pre-sent snapshot injects exactly as before.
-- `history_sources` — corpus hits (sources + past answers): WRITER-phase
-  only (numbered after the live feed; a url the researcher already
-  numbered keeps ITS number).  THE RED LINE: recalled material never
-  seeds the researcher's feed — ready-made answers kill the
-  live-search incentive.
-- `recall_history` — the RAG TOOL index: document entries carry
-  ~1500-char heads, source entries identity only (the tool's feed then
-  points at web_reader for a live re-read); registered only when
-  non-empty.  UPLOADED FILES ride the same index as url-less FILE
-  entries (the attachment documents): their text head IS the content
-  (nothing can re-fetch a local file), they mint no [n] (not web
-  sources — they join the researcher's feed as named
-  `<user_file>` blocks AND the WRITER's `<context>` via `state.feed`,
-  without which the writer answers "取不到" (cannot retrieve it) over material the run just
-  recalled), and their titles join `history_topics` so the
-  outline gate sees the user's standing material.  The RESEARCH GATE
-  routes recall-intent questions ("从我上传的框架里找 X" — find X in the framework I uploaded) into the
-  loop — the recall tools live there; and the NO-RESEARCH write path
-  passes recalled file heads to the writer as `<attached_file>`
-  material (request attachments win when present), so a mis-gated
-  recall request still reaches the user's own files.  LIVE RECALL
-  (2026-10-15): with `live_recall: true` in the run body the
-  full-text index stays home — the model's `recall_history` call
-  yields a `recall` wire event (`{id, q}`, the model's OWN query),
-  the client searches its live store and answers through
-  `POST /zjsearch/ask/run/recall` (the slot registry
-  `runs/search/recall.py`: random per-call id = the capability,
-  consumed on first answer or the 6s ceiling, FAIL-OPEN to the
-  no-matches line — a closed tab or a still-booting store costs the
-  run nothing but this one pull), so the model searches the LIVE
-  knowledge base with its own query terms instead of judging inside a
-  client-prefiltered snapshot (no 12-entry cap, no pre-send semantic
-  bias).  The client's pre-send index shrinks to the url-less FILE
-  heads (the no-research writer path's only reader); a client without
-  the flag keeps the old snapshot shape and a server without it
-  ignores the flag — both directions degrade to the index path.
-- THE ATTACHMENT→KB LOOP: the attachment table keeps the raw bytes
-  (thread replay only); the KNOWLEDGE row is what makes an upload
-  useful.  The server converts (markitdown), echoes the markdown back
-  as the storage-only `attachment` wire event, and the client upserts
-  it as a `document` row (`doc:att:<namehash>` — name-addressed,
-  never colliding with the url hashes `deleteSource` cascades by,
-  `meta.origin: "attachment"`): searchable, embedded by the regular
-  embed pass, tagged into the graph vocabulary from the file name,
-  listed in the 全文 (full text) directory, and recalled by every later run —
-  re-attaching the same file is no longer the only way a framework
-  reaches a new research.
-- `user_memories` — the full snapshot (see the next section).
-- The `pastRefs` cross-session badge reads the PRE-run recall's
-  ref counts — the run's own increment must never badge itself.
-
-AI OVERVIEW accuracy levers: the classic page recalls up to 2
-document rows EAGERLY (a click-time recall would stall the first
-paint on an embedding round trip) via `recallPages` and trails them as
-labeled [n] context lines; server-side, `overview._ordered_context`
-cosine-reorders the numbered lines past 12k chars (the 16k cap cuts at
-a LINE boundary) — both silent when `zjsearch.embedding` is off.
-
-## User memory (browser-local durable facts)
-
-The `memory` kind (rows in the knowledge table) stores durable facts
-about the user — one flat layer of self-contained sentences, deliberately
-NOT LobeHub's five-layer taxonomy.  Two write paths, deliberately
-redundant, both fused into ONE post-run extractor:
-
-- READ: the run pre-sends every stored fact (`user_memories`, the
-  content list) and the researcher prompt injects them in a
-  `<memory>` block — ALWAYS rendered (the empty state carries the
-  save guidance; small models never call the tool unprompted).
-- WRITE: the `memory` tool (action=save yields a `memory` wire
-  event), AND `extract_insights` (ai/tools/memory.py): one
-  json_completion after the settle returns BOTH durable facts and
-  concept tags -- the belt-and-braces for small models that never call
-  the save tool.  The `memory` / `tags` wire events trail `end` and
-  pass the client's late-event gate (like `related`).  json_gate note:
-  models answer "return a list" prompts with a BARE array -- `_parsed`
-  wraps it into the schema's single array property.
-- THE NEAR-DUP GATE (`features.memory_dedup`, cosine 0.92 shared):
-  both write paths check against the stored snapshot PLUS this run's
-  accepted saves (`state.saved_memories` -- a within-run repeat reads
-  as duplicate too).  A save that rephrases a stored fact settles a
-  `duplicate` row teaching the model to correct wording instead of
-  re-saving; the extractor's facts filter in ONE batch embed (the
-  small model rephrasing one fact three ways is the failure it stops).
-  Fail-open everywhere: embedding unconfigured means saves behave
-  exactly as before.
-
+The `memories` table in the server knowledge store holds durable facts
+about the user — one flat layer of self-contained sentences.  The wire
+events are unchanged: the `memory` tool / post-run extractor trail the
+settle and the client folds them into `memory_save` / `memory_update` /
+`memory_reinforce` / `memory_forget` ingest ops.  The near-duplicate
+gate and the embedding backfill live server-side (body hash + cosine),
+so a small model rephrasing the same fact still settles a duplicate
+instead of a second row.
 ## vNext batch 1 (2026-10-09): deliverable entities, living plan, markdown v2
 
 - **THE DELIVERABLE-ENTITY HEURISTIC** (the Cytiva fix): a request like
@@ -3293,7 +2971,7 @@ redundant, both fused into ONE post-run extractor:
   below); the card is SHAPE-AWARE (templatesForShape: the run's shape
   filters presets AND user rows; the free option reads 智能报告 (smart report) /
   智能PPT (smart PPT) per shape).
-- **PGlite**: `RunSnapshot.outline` settles into `run.meta.report`
+- **The knowledge store**: `RunSnapshot.outline` settles into `run.meta.report`
   (title/subtitle/section statuses) -- the knowledge base knows the
   document's shape without replaying the event log.
 - **OVERVIEW → DEEP REPORT**: the AI Overview card's done-state cluster
@@ -3326,7 +3004,7 @@ redundant, both fused into ONE post-run extractor:
 
 ## vNext finishers (2026-10-09): user templates, live structure control, report face
 
-- **USER-DEFINED TEMPLATES** live as PGlite `kind='template'` rows
+- **USER-DEFINED TEMPLATES** live as server `items` rows of kind `template`
   (lib/kb/templates.ts -- the same store as the research memory, the
   owner's call over a localStorage sketch; the body JSON is
   `{shape, sections}` -- a legacy BARE array reads as "report").

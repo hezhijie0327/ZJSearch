@@ -114,10 +114,10 @@ additive-first policy — AI search threads (three depth tiers — speed /
 balanced / deep, the AI Overview being the fixed quick task — with
 report and deck output shapes), the AI Overview card on classic results,
 a run host that decouples runs from client connections (detach /
-reattach / steering), subagents, a browser-local knowledge base
-(PGlite — research history never leaves the browser — that doubles as
-the researcher's memory: facts, procedures, lessons, open gaps, site
-recipes), an MCP tool bridge and a built-in anti-detect render engine
+reattach / steering), subagents, a server-side knowledge base
+(SQLite + zvec — the researcher's memory: facts, procedures, lessons,
+open gaps, site recipes; one public account today, account-scoped rows
+throughout), an MCP tool bridge and a built-in anti-detect render engine
 (Camoufox):
 
 ```mermaid
@@ -188,7 +188,7 @@ client/zjsearch/
 ├── make-patch.sh / .ps1   # exports the whole theme delta as zjsearch-theme.patch
 ├── vite.config.ts         # build → searx/static/themes/zjsearch, dev proxy, @ alias
 ├── tools/assets.ts        # favicon/PWA rasterization, static-root publishing,
-│                          # gzip/brotli siblings, PGlite worker artifacts
+│                          # gzip/brotli siblings, static-root publishing
 └── src/
     ├── main.tsx           # boot: parse page-data + client_settings, mount
     ├── app.tsx            # providers + page switch + overlay panel registry
@@ -196,7 +196,7 @@ client/zjsearch/
     ├── lib/               # app-domain foundations (no UI): types (server contract),
     │                      # pageData, searchParams, router, i18n/, categories,
     │                      # cookies, settings, theme, link, http, clipboard,
-    │                      # styles (results-area fragments), pglite (PGlite store), hotkeys, kb/, exporters
+    │                      # styles (results-area fragments), kb/ (knowledge HTTP client), hotkeys, exporters
     │                      # (format*, cn, markdownParts, compileDeck, printDocument ship from @hezhijie0327/zjdesign)
     ├── components/        # app UI: Shell (HeaderActions: Theme / Language / InstallApp / Knowledge / Preferences),
     │                      # SearchBox, SearchControls, HelpModal, BootGhosts, CategoryIcon, Link, TorIcon
@@ -308,8 +308,9 @@ Gotchas worth knowing before your first rebuild:
 - Template edits need a restart too: Jinja caches compiled templates.
 - The build publishes bundle URLs at the static root
   (`/static/zjsearch.min.js`) plus the gzip/brotli siblings WhiteNoise
-  serves; the PGLite worker's hashed artifacts are content-addressed and
-  immutable.
+  serves.  The knowledge store itself lives on the server (SQLite +
+  zvec; `searx/zjsearch/knowledge/`), so no engine artifacts ship with
+  the frontend.
 
 ### Lighthouse audit (offline quality gate)
 
