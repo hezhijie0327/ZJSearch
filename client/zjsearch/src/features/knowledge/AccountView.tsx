@@ -130,13 +130,15 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
               {(display || "?").trim().charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <p className="truncate text-[15px] font-semibold text-ink">{display || t("me_account_anonymous")}</p>
+              <div className="flex min-w-0 items-center gap-2">
+                <p className="min-w-0 truncate text-[15px] font-semibold text-ink">
+                  {display || t("me_account_anonymous")}
+                </p>
                 <span
                   className={
                     me.admin
-                      ? "rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"
-                      : "rounded-full border border-line px-2 py-0.5 text-xs text-ink-3"
+                      ? "shrink-0 whitespace-nowrap rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"
+                      : "shrink-0 whitespace-nowrap rounded-full border border-line px-2 py-0.5 text-xs text-ink-3"
                   }
                 >
                   {me.admin ? t("me_role_admin") : t("me_role_user")}
@@ -475,7 +477,7 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
     <SettingsCard>
       <div className="px-5 py-5 sm:px-6">
         <AdminHeader badge={String(keys.length)} icon={KeyRound} title={t("me_keys_title")} />
-        <p className="mt-2 text-xs leading-relaxed text-ink-3">{t("me_keys_desc")}</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-ink-3">{t("me_keys_desc")}</p>
         {minted ? (
           <div className="mt-3 rounded-xl border border-accent/40 bg-accent/5 px-3 py-2.5">
             <p className="text-xs font-medium text-ink-3">{t("me_keys_minted")}</p>
