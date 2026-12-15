@@ -23,14 +23,16 @@ from searx.zjsearch.ai.core.text import query_terms, raw_args
 RECALL_HISTORY_TOOL = "recall_history"
 
 INSTRUCTIONS = """\
-Use it when a past page plausibly holds the missing detail -- the user
-references "what we found last time" / "the page I saw earlier", or a
-prior topic recurs -- or when the question should be judged against a
-framework or document the user uploaded before.  Past content may be
-OUTDATED: it supplements, never replaces, live search -- keep searching
-when the memory is thin, and prefer fresh sources for anything
-time-sensitive.  A source-only match is an identity, not evidence:
-re-read that page (browse read) before relying on its details."""
+An INLINE tool: call it directly by name -- never look for it through
+the mcp inventory.  Use it when a past page plausibly holds the missing
+detail -- the user references "what we found last time" / "the page I
+saw earlier", or a prior topic recurs -- or when the question should be
+judged against a framework or document the user uploaded before.  Past
+content may be OUTDATED: it supplements, never replaces, live search --
+keep searching when the memory is thin, and prefer fresh sources for
+anything time-sensitive.  A source-only match is an identity, not
+evidence: re-read that page (browse read) before relying on its
+details."""
 
 MAX_ENTRIES = 12
 """Index entries per request -- pages carry a ~1500-char text head."""
@@ -46,8 +48,9 @@ def recall_history_spec() -> dict[str, t.Any]:
     return {
         "name": RECALL_HISTORY_TOOL,
         "description": """\
-Search the user's research library with this question (the ZJSearch
-knowledge base on this server): pages earlier runs read in full, sources
+Call THIS tool directly (it is one of your inline instruments, never an
+mcp-discovered one) to search the user's research library -- the ZJSearch
+knowledge base on this server: pages earlier runs read in full, sources
 past runs already touched, and files the user uploaded (frameworks,
 reports, data).  Full-text matches return their content head as numbered
 [n] sources you can cite; source-only matches return their identity;

@@ -66,10 +66,13 @@ def discovery_spec(mcp_count: int, mcp_servers: list[str], internal_names: list[
             " descriptions; it covers "
             + " and ".join(coverage)
             + ").  Returns each matching tool's NAME and FULL parameter"
-            " schema -- call the tool by its returned name afterwards.  Try"
-            " a few broad keywords (route, weather, geo, engines, evaluate,"
-            " judge, past research...) when the first search matches"
-            " nothing."
+            " schema -- call the tool by its returned name afterwards.  A"
+            " tool you ALREADY carry inline (search_web, recall_history,"
+            " memory, record_findings, calculate, clock, calendar, ask_user"
+            " ...) is NOT in this inventory: invoke it directly instead of"
+            " searching for it here.  Try a few broad keywords (route,"
+            " weather, geo, translate, summarize...) when the first search"
+            " matches nothing."
         ),  # dynamic coverage composition -- assembly code, not a doc blob
         "inputSchema": {
             "type": "object",
