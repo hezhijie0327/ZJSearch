@@ -1004,12 +1004,12 @@ function AiSearchRunSectionImpl({
                     the rail stacks below a full screen of report and would
                     bury the outline after the body. */}
                 <div className="hidden lg:block">
-                  <AnswerToc markdown={run.answer} />
+                  <AnswerToc markdown={run.answer} scopeRef={answerBodyRef} />
                 </div>
                 {/* the floating variant portals to the body — the desktop
                     hiding rides ITS className, not a wrapper (a portaled
                     node escapes hidden ancestors) */}
-                <AnswerToc className="lg:hidden" markdown={run.answer} variant="floating" />
+                <AnswerToc className="lg:hidden" markdown={run.answer} scopeRef={answerBodyRef} variant="floating" />
               </>
             ) : null}
             {/* the output-structure card lives through EVERY run's whole
