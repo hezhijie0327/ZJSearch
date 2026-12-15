@@ -3,7 +3,7 @@
 import { Collapse } from "@hezhijie0327/zjdesign";
 import { CARD, CHIP_BTN, cn } from "@hezhijie0327/zjdesign/styles";
 import { Lightbulb, SlidersHorizontal, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HelpModal } from "@/components/HelpModal.tsx";
 import { CategoryTabs, defaultFilterValues, type FilterValues, SearchFilters } from "@/components/SearchControls.tsx";
 import { Shell } from "@/components/Shell.tsx";
@@ -13,6 +13,7 @@ import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import type { AiSearchMode } from "@/features/ai/engine/useAiSearch.ts";
 import { focusSearchInput, type HotkeyTarget, useHotkeys } from "@/lib/hotkeys.ts";
 import { type StringKey, useT } from "@/lib/i18n/instance.ts";
+import { pg } from "@/lib/pglite.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
 import type { BasicPageData } from "@/lib/types.ts";
@@ -84,6 +85,15 @@ export function IndexPage({ data }: { data: IndexData }) {
   const [hintHidden, setHintHidden] = useHotkeyHint();
   const settings = useSettings();
   const t = useT();
+
+  // the store wakes WITH THE LANDING PAGE: a cold boot downloads the engine
+  // (~16.6 MB) and initialises the IndexedDB file, so letting the knowledge
+  // drawer (or the first AI run) trigger it made the user pay that wait on
+  // the surface they actually entered.  Fire-and-forget -- the corner chip
+  // reports the progress without covering the hero.
+  useEffect(() => {
+    void pg().catch(() => {});
+  }, []);
 
   // the hero's greeting: ONE line, by time of day (computed at mount --
   // the hero is a transient landing, nobody needs it to roll over live).

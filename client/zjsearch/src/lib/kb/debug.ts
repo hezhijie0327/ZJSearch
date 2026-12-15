@@ -15,7 +15,7 @@ import { settleRun } from "@/lib/kb/projections.ts";
 import { recallCorpus } from "@/lib/kb/recall.ts";
 import { knowledgeStats } from "@/lib/kb/stats.ts";
 import { graphSnapshot } from "@/lib/kb/tags.ts";
-import { pgIsDegraded, pgQuery } from "@/lib/pglite.ts";
+import { getPgBoot, pgIsDegraded, pgQuery } from "@/lib/pglite.ts";
 
 if (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") {
   (window as unknown as Record<string, unknown>).__zjsKnowledge = {
@@ -30,5 +30,8 @@ if (window.location.hostname === "127.0.0.1" || window.location.hostname === "lo
     /** true = the session runs the IN-MEMORY degradation (the real store
         was unwedgeable -- see lib/pg.ts's boot budget) */
     degraded: pgIsDegraded,
+    /** the live boot snapshot (phase / attempt / download bytes + speed) --
+        the status card's own read, exposed for local QA */
+    boot: getPgBoot,
   };
 }

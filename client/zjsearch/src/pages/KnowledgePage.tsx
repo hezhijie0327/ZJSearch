@@ -16,6 +16,7 @@ import { AdminView } from "@/features/knowledge/AdminView.tsx";
 import { InspectorView } from "@/features/knowledge/InspectorView.tsx";
 import { MemorySection } from "@/features/knowledge/MemorySection.tsx";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
+import { StoreBootStatus } from "@/features/knowledge/StoreBootStatus.tsx";
 import { KindItemRows, SearchResults, ThreadRows } from "@/features/knowledge/sections.tsx";
 import { TagGraphView } from "@/features/knowledge/TagGraphView.tsx";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
@@ -37,6 +38,7 @@ import { type KnowledgeItem, threadUrl } from "@/lib/kb/shared.ts";
 import { exportSnapshot, importSnapshot, SNAPSHOT_VERSION, totalImported } from "@/lib/kb/snapshot.ts";
 import { type KnowledgeStats, knowledgeStats } from "@/lib/kb/stats.ts";
 import { useRouter } from "@/lib/router.tsx";
+import { usePgBoot } from "@/lib/usePgBoot.ts";
 
 import { TemplateManagerPanel } from "@/pages/TemplateManager.tsx";
 
@@ -79,10 +81,15 @@ export function KnowledgePage() {
   const t = useT();
   const { navigate } = useRouter();
   const { closeOverlay } = useOverlay();
+  // the store's boot attempt: a retry from the status card re-runs the
+  // boot, so the live subscriptions below must re-attach to the new handle
+  const boot = usePgBoot();
 
   // ── the thread directory (live) ──────────────────────────────────────
   const [threads, setThreads] = useState<ThreadSummary[] | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: boot.attempt is the re-attach TRIGGER -- a retry replaces the store handle, the subscription itself reads nothing from it
   useEffect(() => {
+    setThreads(null);
     let alive = true;
     const subs: StoreSubscription[] = [];
     subscribeThreads((rows) => {
@@ -99,7 +106,7 @@ export function KnowledgePage() {
       alive = false;
       for (const sub of subs) sub.unsubscribe();
     };
-  }, []);
+  }, [boot.attempt]);
 
   // ── search (debounced cross-kind hybrid) ─────────────────────────────
   const [query, setQuery] = useState("");
@@ -140,10 +147,12 @@ export function KnowledgePage() {
 
   // ── memories (live, fetched for the memory view) ─────────────────────
   const [memories, setMemories] = useState<MemoryRow[] | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: kind gates the view, boot.attempt re-attaches after a store retry
   useEffect(() => {
     if (kind !== "memory") {
       return;
     }
+    setMemories(null);
     let alive = true;
     const subs: StoreSubscription[] = [];
     subscribeMemories((rows) => {
@@ -160,7 +169,7 @@ export function KnowledgePage() {
       alive = false;
       for (const sub of subs) sub.unsubscribe();
     };
-  }, [kind]);
+  }, [kind, boot.attempt]);
 
   // ── stats (mount + focus + after directory/memories changes) ─────────
   const [stats, setStats] = useState<KnowledgeStats | null>(null);
@@ -565,6 +574,11 @@ export function KnowledgePage() {
               }))}
               onSelect={setKind}
             />
+
+            {/* the store's boot is visible here -- the library is the store's
+                own surface: first-use download/init progress, and the
+                degraded/failed verdict with its retry */}
+            <StoreBootStatus />
 
             {/* ── search ── */}
             {contentTab ? (

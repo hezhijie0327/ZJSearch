@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { InstallAppButton, LanguageToggle, NavBar, ProgressBar, ThemeToggle, toast } from "@hezhijie0327/zjdesign";
+import {
+  IconButton,
+  InstallAppButton,
+  LanguageToggle,
+  NavBar,
+  ProgressBar,
+  ThemeToggle,
+  toast,
+} from "@hezhijie0327/zjdesign";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { cookieThemeStorage } from "@hezhijie0327/zjdesign/hooks";
 import { Footer as PackageFooter } from "@hezhijie0327/zjdesign/layout";
@@ -13,8 +21,8 @@ import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { fetchText } from "@/lib/http.ts";
 import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
-
 import type { GlobalData } from "@/lib/types.ts";
+import { usePgBoot } from "@/lib/usePgBoot.ts";
 
 /** The toggle writes the simple_style cookie (the server renders the first
  *  paint from it); one adapter instance keeps useTheme's effect deps stable. */
@@ -58,21 +66,33 @@ function LanguageButton({ onLocale }: { onLocale: (tag: string) => void }) {
 function KnowledgeButton({ globals }: { globals: GlobalData }) {
   const t = useT();
   const { openOverlay } = useOverlay();
+  // the store's boot is a background job of THIS button's surface: a dot
+  // on the icon (pulsing while it runs, danger when it settles badly) and
+  // the state in the title -- the library's own drawer carries the full
+  // progress card and the retry
+  const boot = usePgBoot();
   if (!globals.ai_search && !globals.ai_overview) {
     return null;
   }
+  const busy = boot.phase === "booting" || boot.phase === "schema";
+  const failed = boot.phase === "degraded" || boot.phase === "failed";
+  const title = busy
+    ? `${t("knowledge_open")} · ${t("store_boot_opening")}`
+    : failed
+      ? `${t("knowledge_open")} · ${boot.phase === "failed" ? t("store_boot_failed") : t("store_boot_degraded")}`
+      : t("knowledge_open");
   return (
-    <button
-      aria-label={t("knowledge_open")}
-      className={ICON_BTN}
+    <IconButton
+      dot={busy ? "accent" : failed ? "danger" : undefined}
+      dotPulse={busy}
+      label={t("knowledge_open")}
       onClick={() => {
         openOverlay("/zjsearch/knowledge", t("knowledge_open"));
       }}
-      title={t("knowledge_open")}
-      type="button"
+      title={title}
     >
       <LibraryBig className="size-4.5" />
-    </button>
+    </IconButton>
   );
 }
 
