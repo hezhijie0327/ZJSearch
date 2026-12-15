@@ -247,17 +247,51 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   imports `searx.webapp` for the WHOLE infrastructure bootstrap
   (settings/engines/plugins/limiter/valkey/jinja — zero re-implementation),
   then clears the upstream url_map — the anonymous SearXNG API surface
-  simply does not exist — and declares the ZJSearch routes: borrowed
-  upstream views under their original endpoint names for the UI contract
-  (`index`/`search`/`preferences`/`stats`/`info`/`image`/...), the
-  `/api/v1/*` programmatic surface, and the zjsearch package installs.
+  simply does not exist — and declares the ZJSearch routes in full.
   `searx/webapp.py` carries NO fork changes (running it directly yields
-  the pristine upstream app).  Route naming: `/api/v1/*` for the
-  programmatic API (`search` with `format=json|csv|rss`, `ask`,
-  `run/*`, `decision`, `embed`, `rerank`, `favicon`, `browser`,
-  `knowledge/*`, `suggest`, `config`, `me`, `keys`), prefix-free pages
-  (`/knowledge`, `/thread/<id>`, `/debug/*`, `/login`); upstream page
-  contracts keep their paths.  THE AUTH PACKAGE
+  the pristine upstream app).  THE SURFACE IS CLOSED: paths are NOUNS and
+  the METHOD is the verb; every route below is one we actually serve.
+  - pages: `/` · `/preferences` · `/stats` · `/knowledge` ·
+    `/thread/<id>` · `/debug/{thread,overview,spend}` · `/login` ·
+    `/login/start` · `/login/callback` · `/logout`
+  - documents: `/robots.txt` · `/manifest.json` · `/opensearch.xml` ·
+    `/favicon.ico` · `/sw.js` · `/static/*` (WhiteNoise)
+  - `/api/v1`: `search` (<= the ONE search route: html stream AND
+    `format=json|csv|rss`), `suggest`, `config`, `engines` (descriptions),
+    `me`, `keys` (+ `<id>` DELETE), `preferences` (GET/PATCH/DELETE),
+    `accounts` (+ `<account>` DELETE, admin), `stats` (GET, + DELETE =
+    admin reset), `favicon` (GET signed bytes / POST mint), `image`,
+    `runs` (+ `<key>/{stream,control,keepalive,journal}`), `decision`,
+    `embeddings`, `rerank`, `browser`, `kb/{health,query,search,recall,
+    ingest}` (+ `DELETE /kb/items`, `DELETE /kb`).
+  RETIRED (do not reintroduce): `/search` as a page, `/info/*`,
+  `/healthz`, `/client<token>.css`, `/rss.xsl`, `/clear_cookies`,
+  `/favicon_proxy`, `/image`, `/engine_descriptions.json`,
+  `/autocompleter`, `/config`,
+  `/metrics`, `/stats/errors`, `/logo/*`, `/zjsearch/*` (the client's
+  package routes come from `configureAiRoutes`, see the client section).
+  THE PREFS DOCUMENT LIVES IN THE STORE (`searx/zjsearch/prefs.py`):
+  the upstream Preferences serializer still runs untouched, but the
+  preferences view's `Set-Cookie` output is HARVESTED into the account
+  row and STRIPPED from the response (`oidc` mode; the `anonymous`
+  deployment keeps cookies — one shared row would leak between
+  visitors).  `GET|PATCH|DELETE /api/v1/preferences` is the programmatic
+  twin; PATCH accepts the form grammar (`engine_*`/`plugin_*`/
+  `category_*`, absent booleans false) AND the cookie grammar.  The UI
+  LANGUAGE is NOT a deployment setting: `zjs_ui_locale()` resolves the
+  account's `ui_locale`, else the browser's `Accept-Language` — never
+  `ui.default_locale`.
+  THE ADMIN SURFACE (`searx/zjsearch/admin.py`) owns `GET /api/v1/stats`,
+  `DELETE /api/v1/stats` (re-initializes the metric storages through the
+  public `metrics.initialize()` — a bare `clear()` would drop the
+  configured keys and the next search would raise), `GET
+  /api/v1/accounts` and `DELETE /api/v1/accounts/<account>` (every
+  account wipeable, the shared anonymous one included).
+  THE ENTRYPOINT SERVES: `python -m searx.zjsearch.webapp` runs the
+  upstream dev runner against the hijacked app; the container's CMD is
+  granian (`requirements-server.txt`) — a module without a `__main__`
+  block starts, prints the banner and EXITS, which is a container
+  restart loop.  THE AUTH PACKAGE
   (`searx/zjsearch/auth/`) owns the account contextvar that
   `store/core/db.py::current_account()` resolves — `zjsearch.auth.mode`
   is `anonymous` (one shared public account, today's behaviour) or
