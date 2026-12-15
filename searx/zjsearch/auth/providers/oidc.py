@@ -25,6 +25,7 @@ import typing as t
 import requests
 
 from searx import settings as sxng_settings
+from searx.extended_types import sxng_request
 from searx.zjsearch.auth import service
 
 DISCOVERY_TIMEOUT = 10.0
@@ -35,9 +36,17 @@ _STATE_TTL = 600.0
 
 
 def base_url() -> str:
-    """The instance base url (upstream ``server.base_url``; the redirect
-    URI rides on it)."""
-    return str(sxng_settings.get("server", {}).get("base_url") or "").rstrip("/")
+    """The instance base url (the redirect URI rides on it): the
+    ``server.base_url`` setting first, else the REQUEST's own origin --
+    Cloudflare requires the ABSOLUTE url and it must match one of the
+    application's registered redirect urls."""
+    configured = str(sxng_settings.get("server", {}).get("base_url") or "").strip().rstrip("/")
+    if configured:
+        return configured
+    try:
+        return sxng_request.url_root.rstrip("/")
+    except RuntimeError:  # outside a request (no login flow possible)
+        return ""
 
 
 def redirect_uri() -> str:
@@ -75,30 +84,38 @@ def _check_state(signed: str) -> str | None:
     return value
 
 
-def new_state() -> str:
-    """A signed ``ts.random`` state (CSRF + replay window)."""
-    return _sign_state(f"{int(time.time())}.{secrets.token_urlsafe(16)}")
+def new_state() -> tuple[str, str]:
+    """A signed ``ts.random.verifier`` state envelope plus the PKCE
+    verifier that travels INSIDE it (the signed state is the carrier:
+    the callback can only recover a verifier the server itself minted)."""
+    verifier = secrets.token_urlsafe(48)
+    return _sign_state(f"{int(time.time())}.{secrets.token_urlsafe(16)}.{verifier}"), verifier
 
 
 def authorize_url(state: str) -> str | None:
     """The provider's authorization redirect target (``None`` when the
-    provider block/discovery is unusable)."""
+    provider block/discovery is unusable).  PKCE S256: the challenge is
+    the base64url(SHA256(verifier)) -- Cloudflare Zero Trust requires it."""
     doc = _discovery()
     if doc is None:
         return None
+    verifier = state.rsplit(".", 1)[-1]
     block = service.oidc_cfg()
     scope = str(block.get("scope") or "openid email profile")
-    query = requests.Request(
-        "GET",
-        doc["authorization_endpoint"],
-        params={
-            "client_id": str(block.get("client_id")),
-            "redirect_uri": redirect_uri(),
-            "response_type": "code",
-            "scope": scope,
-            "state": state,
-        },
-    ).prepare().url
+    params: dict[str, str] = {
+        "client_id": str(block.get("client_id")),
+        "redirect_uri": redirect_uri(),
+        "response_type": "code",
+        "scope": scope,
+        "state": state,
+    }
+    if service.oidc_pkce():
+        # S256 by default (Cloudflare Zero Trust requires it); providers
+        # without PKCE support turn it off in the settings block
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+        params["code_challenge"] = challenge
+        params["code_challenge_method"] = "S256"
+    query = requests.Request("GET", doc["authorization_endpoint"], params=params).prepare().url
     return query
 
 
@@ -108,6 +125,7 @@ def exchange(code: str, state: str) -> str | None:
     signed_state = _check_state(state)
     if signed_state is None:
         return None
+    verifier = signed_state.rsplit(".", 1)[-1]
     doc = _discovery()
     if doc is None:
         return None
@@ -121,6 +139,7 @@ def exchange(code: str, state: str) -> str | None:
                 "redirect_uri": redirect_uri(),
                 "client_id": str(block.get("client_id")),
                 "client_secret": str(block.get("client_secret")),
+                **({"code_verifier": verifier} if service.oidc_pkce() else {}),
             },
             timeout=TOKEN_TIMEOUT,
         )
@@ -145,6 +164,3 @@ def exchange(code: str, state: str) -> str | None:
 # own well-known document is the freshness contract)
 __all__ = ["authorize_url", "base_url", "exchange", "new_state", "redirect_uri"]
 
-# keep base64 imported for the state packing future (nonce rides the same
-# signed envelope when the flow grows PKCE)
-_ = base64

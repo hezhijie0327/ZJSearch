@@ -18,10 +18,36 @@ export type ApiKeyRow = {
 
 export type ApiKeyCreated = ApiKeyRow & { key: string };
 
-export type AuthMe = { account: string; mode: "anonymous" | "oidc" };
+export type AuthMe = { account: string; mode: "anonymous" | "oidc"; admin: boolean };
+
+export type AdminAccountUsage = {
+  account: string;
+  threads: number;
+  runs: number;
+  items: number;
+  memories: number;
+  attachments: number;
+  approxBytes: number;
+};
 
 export async function readMe(): Promise<AuthMe> {
   return fetchJson<AuthMe>("/api/v1/me");
+}
+
+/** ADMIN: every account's storage footprint. */
+export async function readAdminAccounts(): Promise<AdminAccountUsage[]> {
+  return (await fetchJson<{ accounts: AdminAccountUsage[] }>("/api/v1/admin/accounts")).accounts;
+}
+
+/** ADMIN: wipe ONE account's rows, index docs and attachment files. */
+export async function wipeAccount(account: string): Promise<number> {
+  return (
+    await fetchJson<{ files: number }>("/api/v1/admin/wipe", {
+      body: JSON.stringify({ account }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    })
+  ).files;
 }
 
 export async function listApiKeys(): Promise<ApiKeyRow[]> {

@@ -18,7 +18,7 @@ import {
   isAiDebugPageData,
   isAiThreadPageData,
   isInfoPageData,
-  isKnowledgePageData,
+  isMePageData,
   isPreferencesPageData,
   isSearchPageData,
   isStatsPageData,
@@ -28,7 +28,7 @@ import {
   AiDebugPage,
   AiThreadPage,
   InfoPage,
-  KnowledgePage,
+  MePage,
   PreferencesPage,
   ResultsPage,
   StatsPage,
@@ -225,8 +225,8 @@ function renderOverlayPanel(data: AnyPageData) {
   if (isInfoPageData(data)) {
     return <InfoPage data={data} />;
   }
-  if (isKnowledgePageData(data)) {
-    return <KnowledgePage />;
+  if (isMePageData(data)) {
+    return <MePage />;
   }
   return null;
 }

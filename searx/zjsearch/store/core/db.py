@@ -119,12 +119,13 @@ def write_tx():
             yield conn
 
 
-def reset() -> None:
-    """The library's nuclear option: every business row goes, the schema
-    and the store identity stay.  The caller rebuilds the retrieval index
-    afterwards (``index.reset()``)."""
+def reset(account: str | None = None) -> None:
+    """The library's nuclear option: every business row of ``account``
+    (default: the current one) goes, the schema and the store identity
+    stay.  The caller rebuilds the retrieval index afterwards
+    (``index.reset_account(account)``)."""
     with write_tx() as conn:
-        account = current_account()
+        account = account or current_account()
         for table in (
             "citations",
             "run_events",

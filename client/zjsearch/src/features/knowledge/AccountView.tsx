@@ -4,7 +4,7 @@
     the grouped search results, the memory surface (LobeHub's timeline +
     cards), the inspector reading pane (morphic), the admin drawer (the
     admin drawer) and the shared confirm dialog.
-    Page-private to KnowledgePage -- nothing here exports beyond it
+    Page-private to MePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
 import { formatFilesize, SettingsCard } from "@hezhijie0327/zjdesign";
@@ -19,12 +19,23 @@ import {
   Gauge,
   KeyRound,
   Plus,
+  ShieldCheck,
   Trash2,
+  Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { type EmbedUsageTotals, readEmbedUsage } from "@/lib/embed.ts";
 import { useT } from "@/lib/i18n/instance.ts";
-import { type ApiKeyRow, createApiKey, listApiKeys, readMe, revokeApiKey } from "@/lib/kb/keys.ts";
+import {
+  type ApiKeyRow,
+  type AuthMe,
+  createApiKey,
+  listApiKeys,
+  readAdminAccounts,
+  readMe,
+  revokeApiKey,
+  wipeAccount,
+} from "@/lib/kb/keys.ts";
 import type { KnowledgeStats } from "@/lib/kb/stats.ts";
 import { type RerankUsageTotals, readRerankUsage } from "@/lib/rerank.ts";
 
@@ -42,7 +53,7 @@ function AdminHeader({ icon: Icon, title }: { icon: LucideIcon; title: string })
   );
 }
 
-export function AdminView({
+export function AccountView({
   onExport,
   onReset,
   stats,
@@ -52,11 +63,17 @@ export function AdminView({
   stats: KnowledgeStats | null;
 }) {
   const t = useT();
+  const [me, setMe] = useState<AuthMe | null>(null);
   const [embedUsage, setEmbedUsage] = useState<EmbedUsageTotals | undefined>(undefined);
   const [rerankUsage, setRerankUsage] = useState<RerankUsageTotals | undefined>(undefined);
   const [busy, setBusy] = useState<"export" | "import" | null>(null);
   useEffect(() => {
     let live = true;
+    void readMe().then((identity) => {
+      if (live) {
+        setMe(identity);
+      }
+    });
     void readEmbedUsage().then((totals) => {
       if (live) {
         setEmbedUsage(totals);
@@ -85,6 +102,25 @@ export function AdminView({
     : [];
   return (
     <div className="space-y-6 animate-fade-in">
+      {me ? (
+        <SettingsCard>
+          <div className="px-5 py-5 sm:px-6">
+            <AdminHeader icon={ShieldCheck} title={t("knowledge_account_title")} />
+            <dl className="mt-4 grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-line bg-surface px-3 py-2.5">
+                <dt className="text-xs text-ink-3">{t("knowledge_account_identity")}</dt>
+                <dd className="mt-0.5 truncate text-sm font-medium text-ink">{me.account}</dd>
+              </div>
+              <div className="rounded-xl border border-line bg-surface px-3 py-2.5">
+                <dt className="text-xs text-ink-3">{t("knowledge_account_role")}</dt>
+                <dd className="mt-0.5 text-sm font-medium text-ink">
+                  {me.admin ? t("knowledge_account_role_admin") : t("knowledge_account_role_user")}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </SettingsCard>
+      ) : null}
       {(() => {
         const embed = embedUsage?.calls ? embedUsage : undefined;
         const llm = stats?.usage;
@@ -207,7 +243,7 @@ export function AdminView({
           </SettingsCard>
         );
       })()}
-      <ApiKeysCard />
+      <ApiKeysCard me={me} />
       <SettingsCard>
         <div className="px-5 py-5 sm:px-6">
           <AdminHeader icon={Database} title={t("knowledge_admin_title")} />
@@ -247,7 +283,74 @@ export function AdminView({
           <p className="text-xs leading-relaxed text-ink-3">{t("knowledge_admin_reset_desc")}</p>
         </div>
       </SettingsCard>
+      {me?.admin ? <AdminStorageCard /> : null}
     </div>
+  );
+}
+
+/** ADMIN: every account's storage footprint with the one-click wipe (the
+    server's storage lever).  A plain window.confirm keeps this card
+    self-contained (the shared confirm dialog is the page's). */
+function AdminStorageCard() {
+  const t = useT();
+  const [accounts, setAccounts] = useState<
+    Array<{
+      account: string;
+      threads: number;
+      runs: number;
+      items: number;
+      memories: number;
+      attachments: number;
+      approxBytes: number;
+    }>
+  >([]);
+  const [wiping, setWiping] = useState<string | null>(null);
+  const reload = () => {
+    void readAdminAccounts().then(setAccounts);
+  };
+  useEffect(reload, []);
+  return (
+    <SettingsCard>
+      <div className="px-5 py-5 sm:px-6">
+        <AdminHeader icon={Users} title={t("knowledge_admin_users_title")} />
+        <p className="mt-2 text-xs leading-relaxed text-ink-3">{t("knowledge_admin_users_desc")}</p>
+        <div className="mt-3 space-y-2">
+          {accounts.map((row) => (
+            <div
+              className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2.5"
+              key={row.account}
+            >
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-medium text-ink">{row.account}</p>
+                <p className="mt-0.5 text-xs text-ink-3">
+                  {formatFilesize(row.approxBytes) ?? "--"} · {row.threads} {t("knowledge_admin_threads")} · {row.runs}{" "}
+                  {t("knowledge_admin_runs")} · {row.items} {t("knowledge_admin_sources")} · {row.memories}{" "}
+                  {t("knowledge_admin_memories")}
+                </p>
+              </div>
+              <button
+                aria-label={t("knowledge_admin_users_wipe")}
+                className="rounded-lg p-1.5 text-ink-3 hover:bg-danger/10 hover:text-danger disabled:opacity-50"
+                disabled={wiping !== null}
+                onClick={() => {
+                  if (!window.confirm(t("knowledge_admin_users_wipe_confirm", { name: row.account }))) {
+                    return;
+                  }
+                  setWiping(row.account);
+                  void wipeAccount(row.account)
+                    .then(reload)
+                    .finally(() => setWiping(null));
+                }}
+                type="button"
+              >
+                <Trash2 aria-hidden="true" className="size-3.5" />
+              </button>
+            </div>
+          ))}
+          {accounts.length === 0 ? <p className="text-[13px] text-ink-3">{t("knowledge_admin_users_empty")}</p> : null}
+        </div>
+      </div>
+    </SettingsCard>
   );
 }
 
@@ -255,32 +358,26 @@ export function AdminView({
     key acts as its owning account's login -- anonymous deployments have
     one shared account, so there is nothing a key would own).  The
     plaintext shows exactly once at creation behind a copy button. */
-function ApiKeysCard() {
+function ApiKeysCard({ me }: { me: AuthMe | null }) {
   const t = useT();
-  const [oidc, setOidc] = useState(false);
   const [keys, setKeys] = useState<ApiKeyRow[]>([]);
   const [minted, setMinted] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   useEffect(() => {
+    if (me?.mode !== "oidc") {
+      return;
+    }
     let live = true;
-    void readMe().then((me) => {
-      if (!live) {
-        return;
-      }
-      if (me.mode === "oidc") {
-        setOidc(true);
-        void listApiKeys().then((rows) => {
-          if (live) {
-            setKeys(rows);
-          }
-        });
+    void listApiKeys().then((rows) => {
+      if (live) {
+        setKeys(rows);
       }
     });
     return () => {
       live = false;
     };
-  }, []);
-  if (!oidc) {
+  }, [me]);
+  if (me?.mode !== "oidc") {
     return null;
   }
   const create = () => {

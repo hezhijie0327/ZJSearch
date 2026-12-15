@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { TabStrip } from "@/components/TabStrip.tsx";
-import { AdminView } from "@/features/knowledge/AdminView.tsx";
+import { AccountView } from "@/features/knowledge/AccountView.tsx";
 import { InspectorView } from "@/features/knowledge/InspectorView.tsx";
 import { MemorySection } from "@/features/knowledge/MemorySection.tsx";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
@@ -75,7 +75,7 @@ type TimeFilter = "any" | "week" | "month";
 const WEEK = 7 * 24 * 3600 * 1000;
 const MONTH = 30 * 24 * 3600 * 1000;
 
-export function KnowledgePage() {
+export function MePage() {
   const t = useT();
   const { navigate } = useRouter();
   const { closeOverlay } = useOverlay();
@@ -340,7 +340,7 @@ export function KnowledgePage() {
   >(null);
   const removeItem = (item: KnowledgeItem, after?: () => void) => {
     setConfirming({
-      label: item.title || item.url || t("knowledge_title"),
+      label: item.title || item.url || t("me_title"),
       run: () => {
         if (item.kind === "source" && item.url) {
           // url identity: the ref rows and the archived full text cascade
@@ -480,7 +480,7 @@ export function KnowledgePage() {
       label: t("knowledge_tab_templates"),
       icon: <KNOWLEDGE_KIND_ICONS.templates className="size-3.5" />,
     },
-    { id: "admin", label: t("knowledge_admin"), icon: <KNOWLEDGE_KIND_ICONS.admin className="size-3.5" /> },
+    { id: "admin", label: t("me_account_tab"), icon: <KNOWLEDGE_KIND_ICONS.admin className="size-3.5" /> },
   ];
   const graphOpen = kind === "graph";
 
@@ -573,7 +573,7 @@ export function KnowledgePage() {
             {/* ── body ── */}
             <div aria-labelledby={`knowledge-tab-${kind}`} className="mt-5" id="knowledge-panel" role="tabpanel">
               {kind === "admin" ? (
-                <AdminView onExport={runExport} onReset={() => setConfirming("reset")} stats={stats} />
+                <AccountView onExport={runExport} onReset={() => setConfirming("reset")} stats={stats} />
               ) : kind === "templates" ? (
                 <TemplateManagerPanel search={debounced} />
               ) : kind === "memory" ? (

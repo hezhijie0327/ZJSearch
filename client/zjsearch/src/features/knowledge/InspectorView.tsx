@@ -225,7 +225,7 @@ export function InspectorView({
             },
             exportLabels,
           )
-        : buildAnswerMarkdown(item.title || item.url || t("knowledge_title"), answerText, exportSources, exportLabels);
+        : buildAnswerMarkdown(item.title || item.url || t("me_title"), answerText, exportSources, exportLabels);
   // copy-as-markdown: the family useCopy hook (1.6s feedback window, the
   // icon is the feedback, a failed write stays silent)
   const { copied, copy: copyTextToClipboard } = useCopy(1600);
@@ -237,7 +237,7 @@ export function InspectorView({
     if (!card) {
       return;
     }
-    const heading = item.title || item.url || t("knowledge_title");
+    const heading = item.title || item.url || t("me_title");
     printDocument({
       brand: "ZJSearch",
       // a deck doc prints on its own 16:9 sheets -- the cover slide is

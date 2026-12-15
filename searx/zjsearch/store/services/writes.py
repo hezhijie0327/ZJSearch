@@ -604,12 +604,19 @@ def delete_run_data(run_id: str) -> None:
 def reset() -> None:
     """The current account's nuclear option: its rows, its index docs and
     its attachment files go; the schema and the store identity stay."""
-    account = db.current_account()
+    reset_account_data(db.current_account())
+
+
+def reset_account_data(account: str) -> int:
+    """ONE account's nuclear option (the admin's storage lever): every
+    row, index doc and attachment file of ``account`` goes.  Returns the
+    number of attachment files removed."""
     rows = db.read("SELECT storage_path FROM attachments WHERE account_id = ?", (account,))
     paths = [str(row["storage_path"] or "") for row in rows if str(row["storage_path"] or "")]
-    db.reset()
+    db.reset(account)
     index.reset_account(account)
     _drop_files(paths)
+    return len(paths)
 
 
 def kick_embedding() -> None:

@@ -69,6 +69,12 @@ def oidc_cfg() -> dict[str, t.Any]:
     return block if isinstance(block, dict) else {}
 
 
+def oidc_pkce() -> bool:
+    """Whether the flow sends PKCE S256 (default TRUE -- Cloudflare Zero
+    Trust requires it; providers without PKCE support turn it off)."""
+    return bool(oidc_cfg().get("pkce", True))
+
+
 def oidc_ready() -> bool:
     """True when the OIDC block carries issuer / client_id / client_secret."""
     block = oidc_cfg()
@@ -180,6 +186,25 @@ def api_key_account(key: str) -> str | None:
             return str(row[0])
     except Exception:  # pylint: disable=broad-exception-caught
         return None
+
+
+def admins() -> list[str]:
+    """The admin account identities (``zjsearch.auth.admins`` -- the IdP
+    subjects/emails, case-insensitive).  Two roles only: user and admin
+    -- an admin sees every account's storage footprint in the "me"
+    drawer and can wipe any account's data."""
+    raw = cfg().get("admins")
+    if not isinstance(raw, list):
+        return []
+    return [str(item).strip().lower() for item in raw if str(item).strip()]
+
+
+def is_admin(account: str) -> bool:
+    """Whether ``account`` carries the admin role (anonymous mode has no
+    roles -- a public shared account is never an admin)."""
+    if mode() != "oidc":
+        return False
+    return account.strip().lower() in admins()
 
 
 def bearer_account() -> str | None:

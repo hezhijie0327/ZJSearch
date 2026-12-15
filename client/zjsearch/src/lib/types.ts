@@ -278,7 +278,7 @@ export function isAiDebugPageData(data: AnyPageData): data is AiDebugPageData {
   return data.globals.page === "ai_overview_debug";
 }
 
-export function isKnowledgePageData(data: AnyPageData): data is KnowledgePageData {
+export function isMePageData(data: AnyPageData): data is KnowledgePageData {
   return data.globals.page === "knowledge";
 }
 
@@ -290,6 +290,6 @@ export function isPanelPageData(
 ): data is KnowledgePageData | PreferencesPageData | StatsPageData | InfoPageData {
   return (
     data !== null &&
-    (isKnowledgePageData(data) || isPreferencesPageData(data) || isStatsPageData(data) || isInfoPageData(data))
+    (isMePageData(data) || isPreferencesPageData(data) || isStatsPageData(data) || isInfoPageData(data))
   );
 }

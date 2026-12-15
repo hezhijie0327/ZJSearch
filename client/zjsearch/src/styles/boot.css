@@ -577,7 +577,7 @@
   }
   .zjs-boot-k-tabs {
     display: flex;
-    /* the real tablist wraps (KnowledgePage/preferences use flex-wrap) --
+    /* the real tablist wraps (MePage/preferences use flex-wrap) --
        the bars carry a min-width so the ghost breaks rows at the same
        narrow widths instead of shrinking onto one line forever */
     flex-wrap: wrap;

@@ -53,7 +53,7 @@ def login() -> t.Any:
         flask.abort(404)
     if service.session_account():
         return flask.redirect("/")
-    authorize = oidc.authorize_url(oidc.new_state())
+    authorize = oidc.authorize_url(oidc.new_state()[0])
     return flask.render_template("zjsearch/login.html", authorize_url=authorize, sso_ready=authorize is not None)
 
 
@@ -61,7 +61,7 @@ def login_start() -> t.Any:
     """The SSO hop: a fresh signed state, then the provider."""
     if service.mode() != "oidc":
         flask.abort(404)
-    url = oidc.authorize_url(oidc.new_state())
+    url = oidc.authorize_url(oidc.new_state()[0])
     if url is None:
         flask.abort(503)
     return flask.redirect(url)
@@ -95,9 +95,44 @@ def logout() -> t.Any:
 
 
 def me() -> flask.Response:
-    """The caller's identity (the whoami of the /api/v1 surface)."""
+    """The caller's identity (the whoami of the /api/v1 surface): the
+    account, the auth mode and the role (user | admin)."""
     account = service.current_account()
-    return flask.jsonify({"account": account, "mode": service.mode()})
+    return flask.jsonify(
+        {
+            "account": account,
+            "mode": service.mode(),
+            "admin": service.is_admin(account),
+        }
+    )
+
+
+def admin_accounts() -> flask.Response:
+    """ADMIN: every account's storage footprint (rows + approximate
+    bytes), so the server's growth is visible and manageable."""
+    account = service.current_account()
+    if not service.is_admin(account):
+        return flask.jsonify({"error": "admin only"}), 403
+    return flask.jsonify({"accounts": keys_store.admin_account_usage()})
+
+
+def admin_wipe() -> flask.Response:
+    """ADMIN: drop ONE account's every row, index doc and attachment
+    file (the server's storage lever).  The admin's own account is
+    wipeable like any other; the shared anonymous account is protected
+    (it is the public instance's whole data set, wiped via the store
+    reset instead)."""
+    account = service.current_account()
+    if not service.is_admin(account):
+        return flask.jsonify({"error": "admin only"}), 403
+    payload = sxng_request.get_json(silent=True) or {}
+    target = str(payload.get("account") or "").strip()
+    if not target or target == service.ANONYMOUS:
+        return flask.jsonify({"error": "account required"}), 422
+    from searx.zjsearch.store.services import writes as store_writes  # pylint: disable=import-outside-toplevel
+
+    files = store_writes.reset_account_data(target)
+    return flask.jsonify({"ok": True, "files": files})
 
 
 def keys_list() -> flask.Response:
@@ -129,4 +164,6 @@ def install(app: flask.Flask) -> None:
     app.add_url_rule("/api/v1/keys", "zjs_auth_keys", keys_list, methods=["GET"])
     app.add_url_rule("/api/v1/keys", "zjs_auth_keys_create", keys_create, methods=["POST"])
     app.add_url_rule("/api/v1/keys", "zjs_auth_keys_revoke", keys_revoke, methods=["DELETE"])
+    app.add_url_rule("/api/v1/admin/accounts", "zjs_admin_accounts", admin_accounts, methods=["GET"])
+    app.add_url_rule("/api/v1/admin/wipe", "zjs_admin_wipe", admin_wipe, methods=["POST"])
     app.before_request(_before_request)

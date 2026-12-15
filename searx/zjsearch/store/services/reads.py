@@ -596,6 +596,44 @@ _STALE_SWEPT_AT = 0.0
 _STALE_RUN_SECONDS = 2 * 60 * 60
 
 
+def admin_account_usage() -> list[dict[str, t.Any]]:
+    """ADMIN: every account's storage footprint in one grouped pass --
+    the row counts that drive the queries and the approximate bytes
+    (items bodies + heads + events + memories + attachment file sizes),
+    so a growing server is visible and wipeable per account.  The
+    shared anonymous account sorts last (it is the public instance's
+    data set, not a person's)."""
+    accounts: dict[str, dict[str, t.Any]] = {}
+    with db.write_tx() as conn:
+        for table, column, stat in (
+            ("threads", "id", "threads"),
+            ("runs", "id", "runs"),
+            ("items", "id", "items"),
+            ("memories", "id", "memories"),
+            ("attachments", "id", "attachments"),
+        ):
+            for row in conn.execute(
+                f"SELECT account_id, count(*) FROM {table} GROUP BY account_id"  # noqa: S608
+            ):
+                entry = accounts.setdefault(row[0], {"account": row[0], "threads": 0, "runs": 0, "items": 0, "memories": 0, "attachments": 0, "approxBytes": 0})
+                entry[stat] = row[1]
+        for row in conn.execute(
+            "SELECT account_id, SUM(LENGTH(COALESCE(body,'')) + LENGTH(COALESCE(head,''))) FROM items GROUP BY account_id"
+        ):
+            accounts.setdefault(row[0], {"account": row[0], "threads": 0, "runs": 0, "items": 0, "memories": 0, "attachments": 0, "approxBytes": 0})["approxBytes"] += row[1] or 0
+        for row in conn.execute(
+            "SELECT account_id, SUM(LENGTH(COALESCE(payload_json,''))) FROM run_events GROUP BY account_id"
+        ):
+            accounts.setdefault(row[0], {"account": row[0], "threads": 0, "runs": 0, "items": 0, "memories": 0, "attachments": 0, "approxBytes": 0})["approxBytes"] += row[1] or 0
+        for row in conn.execute(
+            "SELECT account_id, SUM(COALESCE(bytes,0)) FROM attachments GROUP BY account_id"
+        ):
+            accounts.setdefault(row[0], {"account": row[0], "threads": 0, "runs": 0, "items": 0, "memories": 0, "attachments": 0, "approxBytes": 0})["approxBytes"] += row[1] or 0
+    out = list(accounts.values())
+    out.sort(key=lambda entry: (0 if entry["account"] != "anonymous" else 1, -entry["approxBytes"]))
+    return out
+
+
 def sweep_stale_runs() -> None:
     """A process restart kills in-flight drivers; the store still says
     "streaming".  Correct the lie at most once an hour: runs silent past

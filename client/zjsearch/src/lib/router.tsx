@@ -67,7 +67,7 @@ function pageTitle(data: AnyPageData): string {
     preferences: t("preferences"),
     stats: t("engine_stats"),
     info: t("info"),
-    knowledge: t("knowledge_title"),
+    knowledge: t("me_title"),
     404: t("page_not_found"),
   };
   return `${labels[data.globals.page] ?? name} - ${name}`;

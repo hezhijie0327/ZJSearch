@@ -13,7 +13,7 @@ import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { cookieThemeStorage } from "@hezhijie0327/zjdesign/hooks";
 import { Footer as PackageFooter } from "@hezhijie0327/zjdesign/layout";
 import { ICON_BTN, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
-import { LibraryBig, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Link } from "@/components/Link.tsx";
@@ -79,17 +79,17 @@ function KnowledgeButton({ globals }: { globals: GlobalData }) {
     return null;
   }
   const failed = health === "error";
-  const title = failed ? `${t("knowledge_open")} · ${t("knowledge_unavailable")}` : t("knowledge_open");
+  const title = failed ? `${t("me_open")} · ${t("knowledge_unavailable")}` : t("me_open");
   return (
     <IconButton
       dot={failed ? "danger" : undefined}
-      label={t("knowledge_open")}
+      label={t("me_open")}
       onClick={() => {
-        openOverlay("/knowledge", t("knowledge_open"));
+        openOverlay("/knowledge", t("me_open"));
       }}
       title={title}
     >
-      <LibraryBig className="size-4.5" />
+      <UserRound className="size-4.5" />
     </IconButton>
   );
 }

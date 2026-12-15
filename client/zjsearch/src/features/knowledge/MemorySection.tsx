@@ -4,7 +4,7 @@
     the grouped search results, the memory surface (LobeHub's timeline +
     cards), the inspector reading pane (morphic), the admin drawer (the
     admin drawer) and the shared confirm dialog.
-    Page-private to KnowledgePage -- nothing here exports beyond it
+    Page-private to MePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
 import { EmptyState, formatDate, InlineEdit } from "@hezhijie0327/zjdesign";

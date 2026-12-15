@@ -41,7 +41,7 @@ import { extractPageData } from "@/lib/pageData.ts";
 import { useRouter } from "@/lib/router.tsx";
 
 import type { AnyPageData } from "@/lib/types.ts";
-import { isKnowledgePageData, isPreferencesPageData, isStatsPageData } from "@/lib/types.ts";
+import { isMePageData, isPreferencesPageData, isStatsPageData } from "@/lib/types.ts";
 
 /** Panels the app can render inside the drawer. Returning null means "this
     payload is not panel-able" and shows the fallback with an escape link. */
@@ -294,7 +294,7 @@ function panelTitle(t: Translate, data: AnyPageData): string {
     case "stats":
       return t("engine_stats");
     default:
-      return t("knowledge_title");
+      return t("me_title");
   }
 }
 
@@ -327,7 +327,7 @@ function panelShapeOfData(data: AnyPageData): PanelShape {
   if (isStatsPageData(data)) {
     return "stats";
   }
-  if (isKnowledgePageData(data)) {
+  if (isMePageData(data)) {
     return "knowledge";
   }
   return "doc";
