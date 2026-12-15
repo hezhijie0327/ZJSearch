@@ -85,6 +85,15 @@ BASE_WEIGHT = 0.25
 """The base (caller) order's RRF weight: it breaks BM25 ties and keeps
 multi-source consensus alive in the tail."""
 
+PHRASE_BOOST = 1.05
+"""Score multiplier when the query appears as ONE continuous string in the
+result's title or snippet.  A bag of words cannot see adjacency: English
+``machine learning`` scores the same on "machine learning guide" and
+"machine safety ... learning curve".  The boost is deliberately small --
+a phrase hit is a tie-breaker, not a relevance verdict -- and CJK queries
+already carry PART of this signal through cross-word bigrams (``子计``
+only exists when 量子 and 计算 sit adjacent)."""
+
 FRESHNESS_WEIGHT = 0.08
 """The newest page's score multiplier: its fused score is multiplied by
 ``1 + FRESHNESS_WEIGHT``.  Older pages fade linearly to the multiplier
@@ -143,6 +152,38 @@ def plain_text(text: str) -> str:
     if "<" not in text and "&" not in text:
         return text
     return html_to_text(text)
+
+
+def phrase_pattern(query: str) -> re.Pattern | None:
+    """The compiled pattern for a continuous-match test, or ``None`` for a
+    query too short to be meaningful (one character).  An ASCII query gets
+    lookarounds instead of ``\\b`` (``\\b`` is unreliable at a CJK
+    boundary): ``cat`` must not match inside ``category``.  A CJK query
+    needs no boundary -- the characters themselves are the word."""
+    needle = " ".join(query.split()).casefold()
+    if len(needle) < 2:
+        return None
+    escaped = re.escape(needle)
+    if needle.isascii():
+        return re.compile(r"(?<![0-9a-z])" + escaped + r"(?![0-9a-z])")
+    return re.compile(escaped)
+
+
+def phrase_hits(query: str, texts: t.Sequence[str]) -> dict[int, float]:
+    """``{document index: PHRASE_BOOST}`` for the documents whose text
+    contains the query as one continuous string (markup stripped first --
+    a highlighted ``<b>量子</b>计算`` must still match 量子计算)."""
+    pattern = phrase_pattern(query)
+    if pattern is None:
+        return {}
+    hits: dict[int, float] = {}
+    for index, text in enumerate(texts):
+        # whitespace is normalized on BOTH sides: the query's runs collapse
+        # in phrase_pattern, and a snippet's newline must not break a
+        # phrase the same page could hold on one line
+        if pattern.search(" ".join(plain_text(text).casefold().split())):
+            hits[index] = PHRASE_BOOST
+    return hits
 
 
 def doc_fields(title: str, *body: str) -> tuple[list[str], list[str]]:
@@ -255,6 +296,7 @@ def bm25_rank(
     extra_legs: t.Sequence[t.Sequence[int]] = (),
     extra_weights: t.Sequence[float] = (),
     doc_weights: t.Mapping[int, float] | None = None,
+    texts: t.Sequence[str] | None = None,
 ) -> list[int] | None:
     """The fused order of the documents that carry text, or ``None`` when
     BM25 has no signal (no query token, fewer than two text documents, or
@@ -287,4 +329,15 @@ def bm25_rank(
     bm25_ranking = sorted(non_empty, key=lambda index: combined[index], reverse=True)
     legs: list[t.Sequence[int]] = [bm25_ranking, non_empty, *extra_legs]
     weights: list[float] = [BM25_WEIGHT, BASE_WEIGHT, *extra_weights]
-    return rrf(legs, weights, RRF_K, doc_weights)
+    multipliers: dict[int, float] = dict(doc_weights or {})
+    if texts is not None:
+        for index, boost in phrase_hits(query, texts).items():
+            multipliers[index] = multipliers.get(index, 1.0) * boost
+    # a prior (freshness, phrase) only rides a document the text leg
+    # actually matched: a result that scored zero must not climb on
+    # recency alone -- otherwise a brand-new irrelevant page outranks an
+    # older partial match somewhere in the flat tail of the fusion
+    multipliers = {
+        index: weight for index, weight in multipliers.items() if 0 <= index < len(combined) and combined[index] > 0
+    }
+    return rrf(legs, weights, RRF_K, multipliers or None)

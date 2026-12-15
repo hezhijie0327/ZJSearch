@@ -74,13 +74,17 @@ class SXNGPlugin(Plugin):
         ordered = sorted(results, key=self._engine_score, reverse=True)
         titles: list[list[str]] = []
         bodies: list[list[str]] = []
+        texts: list[str] = []
         for result in ordered:
-            title, body = doc_fields(str(result_field(result, "title", "")), str(result_field(result, "content", "")))
+            title_text = str(result_field(result, "title", "") or "")
+            content_text = str(result_field(result, "content", "") or "")
+            title, body = doc_fields(title_text, content_text)
             titles.append(title)
             bodies.append(body)
+            texts.append(f"{title_text} {content_text}")
         # recency: a continuous multiplier on the fused score -- the
         # newer the page, the higher it rides, capped at a weak bonus
-        fused = bm25_rank(query, titles, bodies, doc_weights=freshness_weights(ordered))
+        fused = bm25_rank(query, titles, bodies, doc_weights=freshness_weights(ordered), texts=texts)
         if fused is None:
             return None
         for new_position, result_index in enumerate(fused, start=1):

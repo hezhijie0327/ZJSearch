@@ -177,7 +177,12 @@ class Corpus:
         signal, and the caller's embedding rescue takes over."""
         bodies = [cjk_tokenize(chunk["text"]) for chunk in self._chunks]
         try:
-            return bm25_rank(query, [[] for _ in bodies], bodies)
+            return bm25_rank(
+                query,
+                [[] for _ in bodies],
+                bodies,
+                texts=[str(chunk["text"]) for chunk in self._chunks],
+            )
         except Exception as exc:  # pylint: disable=broad-except
             logger.warning("zjsearch corpus: bm25 failed: %r", exc)
             return None

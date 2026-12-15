@@ -176,10 +176,12 @@ def _rank_rows(prefix: str, rows: list[providers.Row]) -> list[providers.Row]:
         doc_fields(str(row.get("title") or ""), str(row.get("text") or ""), str(row.get("subtitle") or ""))
         for row in rows
     ]
+    texts = [f"{row.get('title') or ''} {row.get('text') or ''} {row.get('subtitle') or ''}" for row in rows]
     ranked = bm25_rank(
         prefix,
         [title for title, _body in fields],
         [body for _title, body in fields],
+        texts=texts,
     )
     if ranked is None:
         return rows
