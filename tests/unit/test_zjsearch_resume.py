@@ -83,8 +83,8 @@ class ParseResumeTest(unittest.TestCase):
         # the researcher never sees machine keys: the note is sentences,
         # and the only identifiers inside are real tool names
         self.assertIn("Continue it where it stands", RESUME_NOTE)
-        self.assertIn("task_write", RESUME_NOTE)
-        self.assertIn("learnings", RESUME_NOTE)
+        self.assertIn("update_plan", RESUME_NOTE)
+        self.assertIn("record_findings", RESUME_NOTE)
 
 
 class LoopSeedTest(unittest.TestCase):

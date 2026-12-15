@@ -51,7 +51,9 @@ class RunHandleTest(unittest.TestCase):
         self.assertEqual(json.loads(sub.backlog[-1])["e"], "related")
 
     def test_detach_grace(self):
-        handle = run_host.RunHandle("k5", grace_seconds=0.05)
+        # the run-to-completion default (linger) never expires the grace;
+        # the window is a non-linger caller's mechanic
+        handle = run_host.RunHandle("k5", grace_seconds=0.05, linger=False)
         handle.publish({"e": "open", "id": 1, "kind": "research", "round": 1})
         sub = handle.subscribe(0)
         self.assertFalse(handle.grace_expired())
@@ -62,7 +64,7 @@ class RunHandleTest(unittest.TestCase):
         self.assertEqual(handle.directives(), [{"action": "wrap"}])
 
     def test_attach_resets_grace(self):
-        handle = run_host.RunHandle("k6", grace_seconds=0.05)
+        handle = run_host.RunHandle("k6", grace_seconds=0.05, linger=False)
         sub = handle.subscribe(0)
         handle.unsubscribe(sub)
         time.sleep(0.08)
@@ -129,7 +131,9 @@ class ControlBoxTest(unittest.TestCase):
         for number in range(run_host.MAX_PENDING_STEERS):
             self.assertTrue(box.steer(f"m{number}"))
         self.assertFalse(box.steer("overflow"))
-        self.assertEqual(box.poll_steer(), "m0")
+        # the guide lane drains (text, meta) pairs -- meta rides the
+        # steer event's structured half (the direct-answer pick)
+        self.assertEqual(box.poll_steer(), ("m0", None))
         # a drain frees a slot
         self.assertTrue(box.steer("m3"))
 
@@ -150,8 +154,8 @@ class ControlBoxTest(unittest.TestCase):
         box = run_host.ControlBox()
         box.steer("a")
         box.steer("b")
-        self.assertEqual(box.drain_steers(), ["a", "b"])
-        self.assertIsNone(box.poll_steer())
+        self.assertEqual(box.drain_steers(), [("a", None), ("b", None)])
+        self.assertEqual(box.poll_steer(), ("", None))
 
     def test_handle_directives(self):
         handle = run_host.RunHandle("kw")
