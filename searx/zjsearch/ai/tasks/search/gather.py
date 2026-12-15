@@ -31,6 +31,7 @@ from searx.zjsearch.ai.tasks.search.feed import (
     serialize_results,
 )
 from searx.zjsearch.ai.llm.decision import features as decision_features
+from searx.zjsearch.ranking import result_field
 from searx.zjsearch.ai.tasks.search.rank import (
     RERANK_HEAD,
     diverse_order,
@@ -717,12 +718,20 @@ approach from another angle or change language)"""
     def _rank_job(
         self, query: str, container: t.Any
     ) -> tuple[t.Any, list[t.Any], dict[int, list[float]], dict[str, t.Any]]:
-        """The settlement-time ranking stage on the pool worker:
-        ``get_ordered_results`` + the three-stage cascade.  ``get_ordered_results``
-        is pure python (no flask), and every cascade stage fails open --
-        a failure here raises like the engine round itself would (the
+        """The settlement-time ranking stage on the pool worker: the
+        container's raw output, re-ordered by the engines' own score, then
+        the model stages (rank.py).  ``get_ordered_results`` returns the
+        PAGE's order -- score first, then its same-category display
+        clustering -- and that grouping is a block-layout heuristic the
+        feed has no use for: it would let a lower-scored page overtake a
+        higher one, and slicing before the re-sort could drop the true
+        head.  Pure python (no flask), and every stage fails open -- a
+        failure here raises like the engine round itself would (the
         settlement's error path)."""
-        raw = container.get_ordered_results()[:RESULTS_CAP]
+        ordered = container.get_ordered_results()
+        raw = sorted(ordered, key=lambda result: float(result_field(result, "score", 0) or 0), reverse=True)[
+            :RESULTS_CAP
+        ]
         ranked, head_vectors, quality = self._ranked(query, raw)
         return container, ranked, head_vectors, quality
 

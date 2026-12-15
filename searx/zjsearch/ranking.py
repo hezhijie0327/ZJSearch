@@ -32,7 +32,7 @@ from searx.utils import html_to_text
 
 TOKEN_RE = re.compile(r"[\u2e80-\u2fff\u3040-\u9fff]+|[^\W\u2e80-\u2fff\u3040-\u9fff]+")
 """Two token families: CJK runs (``U+3000-303F`` -- the CJK punctuation
-block -- split out on purpose, so ``。，「`` never joins a run) and every
+block -- split out on purpose, so a punctuation mark never joins a run) and every
 other script's word runs (Unicode ``\\w`` minus the CJK ranges).  A CJK
 run is then expanded by :py:func:`cjk_tokenize` into unigrams AND
 bigrams; other scripts stay whole words.  Punctuation (Unicode category
@@ -91,8 +91,9 @@ result's title or snippet.  A bag of words cannot see adjacency: English
 ``machine learning`` scores the same on "machine learning guide" and
 "machine safety ... learning curve".  The boost is deliberately small --
 a phrase hit is a tie-breaker, not a relevance verdict -- and CJK queries
-already carry PART of this signal through cross-word bigrams (``子计``
-only exists when 量子 and 计算 sit adjacent)."""
+already carry PART of this signal through cross-word bigrams: a
+two-character term's cross-word pair only exists when its characters sit
+adjacent."""
 
 FRESHNESS_WEIGHT = 0.08
 """The newest page's score multiplier: its fused score is multiplied by
@@ -128,11 +129,11 @@ def cjk_tokenize(text: str) -> list[str]:
     """The token list of one text (lowercased, CJK-aware).
 
     A CJK run contributes its characters as unigrams AND its adjacent
-    pairs as bigrams -- ``人工智能`` yields ``人 工 智 能 人工 工智 智能``.
-    The unigrams keep recall (any character matches), the bigrams carry
-    the two-character semantics a single han character cannot ("人工"
-    vs "机器"): a lone 人 is nearly meaningless in a bag, 人工 is not.
-    Every other script's run stays one word."""
+    pairs as bigrams -- a four-character term yields its four characters
+    plus its three pairs.  The unigrams keep recall (any character
+    matches), the bigrams carry the two-character semantics a single han
+    character cannot: one lone character is nearly meaningless in a bag,
+    a pair is not.  Every other script's run stays one word."""
     tokens: list[str] = []
     for match in TOKEN_RE.finditer(text.lower()):
         chunk = match.group()
@@ -172,7 +173,7 @@ def phrase_pattern(query: str) -> re.Pattern | None:
 def phrase_hits(query: str, texts: t.Sequence[str]) -> dict[int, float]:
     """``{document index: PHRASE_BOOST}`` for the documents whose text
     contains the query as one continuous string (markup stripped first --
-    a highlighted ``<b>量子</b>计算`` must still match 量子计算)."""
+    a highlighted ``<b>...</b>`` fragment must still match the phrase)."""
     pattern = phrase_pattern(query)
     if pattern is None:
         return {}

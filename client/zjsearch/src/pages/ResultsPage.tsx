@@ -426,7 +426,15 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     setHelpOpen((open) => !open);
   });
 
-  const allResults = useMemo(() => [...data.results, ...appended], [data.results, appended]);
+  // the server returns its DISPLAY order (score, then a same-category
+  // clustering meant for block reading); the theme shows the ranking
+  // itself, so the merged list -- first page AND the infinite-scroll
+  // pages -- is re-sorted by score.  One rule for the page and for the
+  // AI feed: rank by the engines' score, never by the block layout.
+  const allResults = useMemo(
+    () => [...data.results, ...appended].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)),
+    [data.results, appended],
+  );
 
   // AI Search auto-run: once per search, after the results settled.  The raw
   // results are NOT fed to the agent as a seed — with reference material in
