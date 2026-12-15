@@ -434,7 +434,7 @@ zjsearch:
       enabled: true
       # history_search: hybrid    # the history drawer's default search mode:
       #                           # keyword (BM25, free/offline) | semantic
-      #                           # (pgvector, needs zjsearch.embedding) |
+      #                           # (vector cosine, needs zjsearch.embedding) |
       #                           # hybrid (weighted RRF over both, default)
       # (the round budgets -- max_rounds / stall_rounds / detach_grace --
       # are deliberately NOT deployment knobs: the depth probe's ladder
@@ -456,12 +456,12 @@ zjsearch:
     #   doubao-embedding-vision-* models, ONE vector per call;
     #   params ride verbatim: encoding_format / instructions /
     #   multi_embedding / sparse_embedding; params.dimensions accepts
-    #   1024 / 2048 and must match the pgvector column)
+    #   1024 / 2048 and must match the store's zvec width)
     base_url: "https://open.bigmodel.cn/api/paas/v4"
     api_key: ""                    # or the ZJSEARCH_EMBEDDING_KEY env
     model: "embedding-3"
     params:
-      dimensions: 1024             # the pgvector column width
+      dimensions: 1024             # the embedding width (store zvec)
     # params / extra_headers / extra_body ride EVERY request verbatim
     # under the CHOSEN sdk's own names (openai: embeddings.create
     # kwargs; gemini: EmbedContentConfig fields) -- the keys are
@@ -494,7 +494,7 @@ zjsearch:
     # model: "gemini-embedding-2"
     # params:
     #   task_type: RETRIEVAL_DOCUMENT    # RETRIEVAL_QUERY for the searches
-    #   output_dimensionality: 768       # the pgvector column width
+    #   output_dimensionality: 768       # the embedding width (store zvec)
     #   # auto_truncate: true            # Vertex only
   # ── the rerank model (AI search's feed ranking cascade, stage 2):
   #    the Cohere-shaped /rerank endpoint (bigmodel / Jina / SiliconFlow

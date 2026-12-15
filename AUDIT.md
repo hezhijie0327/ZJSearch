@@ -102,7 +102,7 @@ pnpm add -D @biomejs/biome@<new pin>         # for exactly-pinned dev deps
   instance (new hashes), then regress the surfaces that exercise the
   moved packages — the AI overview (react-markdown / remark-* / katex /
   mermaid / lucide-react), the knowledge-base drawer and the
-  preferences PGlite tab (@electric-sql/pglite*), a grid page (ol), and
+  preferences drawer, a grid page (ol), and
   the streamed boot (vite output shape feeds the static-root publishing
   contract).
 
@@ -159,7 +159,7 @@ for the token list (`zjaudit general`, `zjaudit images`, `zjaudit videos`,
 | Mobile — knowledge drawer | header button | FULL-WIDTH sheet (w==390) with an opaque `bg-bg` ground; judge by DOM geometry — the IAB screenshot pipeline serves stale frames here routinely (§5) |
 | Mobile — AI Overview | `?...&ai_overview=1` | card auto-opens at the 16px page margins, citations + run footer render |
 | Wide | 1920 / centered-mode toggle | container-query grids re-step |
-| Preferences | drawer, all tabs (incl. PGlite) | row language uniform, autosave toast |
+| Preferences | drawer, all tabs | row language uniform, autosave toast |
 | About/Stats | header icon buttons | drawer panels, internal links browse in-panel |
 | 404 / NoJS / RSS | `/nonexistent`, noscript block, `format=rss` | canonical faces (rss.xsl self-contained) |
 | AI Overview | results page → AI Overview trigger | stream, thinking fold, [n] chips, show more, regen, copy |
@@ -519,14 +519,14 @@ rules and the shared-token inventory from AGENTS.md, covering:
    pre-stream gate phase can legally sit silent); the wait_user
    stand-down carries a CAP (a half-open socket never delivers the
    retiring frame); the reattach ladder covers the detach grace; the
-   failed box's 继续 attach-probes first; the store boot races its
-   budget and DEGRADES loudly (`__zjsKnowledge.degraded()`) — a
-   degraded session must never silently fake a real store, and the
-   degraded-first triage precedes any "data lost" investigation.
+   failed box's 继续 attach-probes first; the server store's `/health`
+   endpoint drives the Library dot — a degraded/unconfigured store must
+   never silently fake a real library, and the health-first triage
+   precedes any "data lost" investigation.
 14. **Static-root publishing & the build contract** — after EVERY
    build: the gzip/brotli siblings exist; the dist dedup freed the
-   unlinked copies (nlink guard); the PGLite FS artifacts sit at the
-   static ROOT; the results chunk keeps its STABLE name; extra
+   unlinked copies (nlink guard); the hashed assets publish under
+   `assets/` (the immutable prefix); the results chunk keeps its STABLE name; extra
    root-level CSS chunks resolve as siblings; the build stays
    warning-free with the onwarn filter scoped to node_modules authors.
 15. **Route-level control flows** — the deliverable flip's priority

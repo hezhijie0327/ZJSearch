@@ -96,7 +96,7 @@ flowchart TB
   detection, cards/grids, answers, **aiSearch/** — the AI run surfaces),
   `ai/render/` (the ONE shared AI answer/document surface — the sanctioned
   cross-cutting domain beside the overlay context), `knowledge/` (the
-  browser-local research memory UI), `overlay/` (slide-in panels,
+  server research memory UI), `overlay/` (slide-in panels,
   injected by `app.tsx`), `hotkeys`.  Pure logic belongs in `lib/`
   (`calculator.ts`).
 - `pages/` composes: state + event handlers + layout wiring.
@@ -309,7 +309,7 @@ Gotchas worth knowing before your first rebuild:
 - The build publishes bundle URLs at the static root
   (`/static/zjsearch.min.js`) plus the gzip/brotli siblings WhiteNoise
   serves.  The knowledge store itself lives on the server (SQLite +
-  zvec; `searx/zjsearch/knowledge/`), so no engine artifacts ship with
+  zvec; `searx/zjsearch/store/`), so no engine artifacts ship with
   the frontend.
 
 ### Lighthouse audit (offline quality gate)

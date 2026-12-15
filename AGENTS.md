@@ -285,11 +285,11 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   errors fall through to the upstream view unchanged. `_render_context` in
   the module mirrors `webapp.render`'s context building — re-sync it if
   upstream changes `render`.
-- The AI stack (`searx/zjsearch/ai/`) is an EIGHT-package architecture --
-  core / browser / llm / agent / prompts / tools / runs / api; the dependency
-  direction is strictly downwards (api -> runs -> tools -> agent -> llm ->
-  core, with browser beside llm: tools -> browser -> core; prompts is
-  material consumed by runs and tools):
+- The AI stack (`searx/zjsearch/ai/`) is a layered package layout --
+  core / llm / browser / agent / prompts / tools / runtime / tasks / api;
+  the dependency direction is strictly downwards (api -> tasks -> runtime
+  -> tools -> agent -> llm -> core, with browser beside llm: tools ->
+  browser -> core; prompts is material consumed by tasks and tools):
 
   - **core/** — cross-cutting foundations with zero AI semantics: the
     settings-block readers (`config`), the HMAC token gate (`security`),
@@ -525,8 +525,10 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     stream fence splitter (openers precompiled — they matched per
     streamed delta in the hottest loop).  Every delta carries its entry id and
     channel — the client appends, it never reconstructs.
-  - **runs/** — the concrete tasks ON the engine. AI Search
-    (`runs/search/`: profile/prompts/gates/tools/executor/route;
+  - **runtime/ + tasks/** — `runtime/` hosts and bounds a run
+    (host/journal/profile); `tasks/` are the concrete products ON the
+    engine. AI Search (`tasks/search/`:
+    prompts/gates/tools/executor/route;
     THREE tiers, three products on ONE loop -- Search (speed: the
     AI-Overview feel, one round, the minimal toolset: search/calculate/
     calendar/ask_user/memory/record_findings, inspect_image only when the request
@@ -1447,7 +1449,7 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   stall/runaway guards still bound it, and only the explicit stop/收尾 (wrap up)
   directives end it early).  EVERY research run also journals:
   `RunHandle.publish` shadows each slimmed replay line into a local
-  SQLite table (`searx/zjsearch/ai/runs/journal.py`,
+  SQLite table (`searx/zjsearch/ai/runtime/journal.py`,
   `%TEMP%/sxng_zjs_run_journal.db`, 72h TTL + a newest-512-runs rank
   sweep) — the durable answer to "the run settled while nobody was
   attached", serving windows the in-memory buffers cannot (past the 1h
@@ -2238,7 +2240,7 @@ disclosure (the Agent Skills injection pattern): the run registers ONE
 raw schemas.  The INTERNAL niche tools (list_engines/evaluate/
 recall_history/inspect_image on the research tiers) do NOT ride the
 index: the set is small, bounded and deployment-independent, so they
-register INLINE beside the core instruments (`runs/search/surface.py`
+register INLINE beside the core instruments (`tasks/search/surface.py`
 — `build_tool_surface`, the one pure assembly the flags feed and the
 smoke scripts print; Search keeps its AI-Overview minimal set).  The
 model keyword-searches `search_tools`, receives the matched tools'
@@ -2603,7 +2605,7 @@ session at the first directory read) corrects rows whose tab died
 mid-research; the client live-fold accepts the wire's LATE events
 (related/memory/tags/
 
-THE RUN HOST (`runs/host.py`, v2.1 R1): a research run's life is
+THE RUN HOST (`runtime/host.py`, v2.1 R1): a research run's life is
 DECOUPLED from its client connection — the loop executes on a driver
 thread and every wire event publishes into a per-run handle (seq-stamped
 buffer + subscribers); the HTTP response is just the FIRST SUBSCRIBER.
@@ -2817,70 +2819,87 @@ flips, stacked reveal); mermaid/image late renders re-fit through a
 debounced MutationObserver (fit writes style/attributes only — no
 observer loop).
 
-PERSISTENCE + EXPORT: `settleRun` writes `meta.deck: true` beside
-`meta.report` and the per-section slide markdown into
-`run_summary.sections` — the knowledge inspector re-renders the deck
-through the same DeckView, and its 复制为 Markdown emits
-`buildDeckMarkdown` (gray-matter head + `deck: true`: a drop-in ZJBlog
-deck post the blog re-renders with the SAME kernel).
+PERSISTENCE + EXPORT: the settle writes the report/deck skeleton into
+`runs.sections_json.report` (the `deck` flag included) and the
+per-section slide markdown into `sections_json.texts` — the knowledge
+inspector re-renders the deck through the same DeckView, and its 复制为
+Markdown emits `buildDeckMarkdown` (gray-matter head + `deck: true`: a
+drop-in ZJBlog deck post the blog re-renders with the SAME kernel).
 
 ## Knowledge base (server-side: SQLite + zvec)
 
-The research memory is a SERVER store now (`searx/zjsearch/knowledge/`,
-opt-in via the `zjsearch.knowledge` settings block): SQLite (`store.db`,
-WAL, one writer lock) owns the relational truth — `threads`, `runs`,
-`run_events`, `items` (source/document/call/task/clarify/template),
-`citations` (run→source), `memories`, `attachments` (metadata; bytes on
-disk), `run_resume`, `usage_events`, `meta` — and zvec owns the two
-retrieval indexes (`vectors/items`, `vectors/memories`) with BM25
-(jieba) + cosine vectors.  ONE FOLDER, ONE LIBRARY: `<path>/store.db`,
+The research memory is a SERVER store (`searx/zjsearch/store/`, opt-in
+via the `zjsearch.store` settings block): SQLite (`zjsearch.db`, WAL, one
+writer lock) owns the relational truth — `threads`, `runs`, `run_events`,
+`items` (source/document/call/task/clarify/template), `citations`
+(run→source), `memories`, `attachments` (metadata; bytes on disk),
+`run_resume`, `usage_events`, `meta` — and zvec owns the two retrieval
+indexes (`vectors/items`, `vectors/memories`) with BM25 (jieba) + cosine
+vectors.  ONE FOLDER, ONE LIBRARY: `<path>/zjsearch.db`,
 `<path>/vectors/`, `<path>/attachments/`; backup, migration or wipe is a
 directory operation.
 
+Layers: `store/core/` (db/index/text/rows) -> `store/services/` (reads,
+writes, settle) -> `store/pipeline/` (the run projection, primers, tag
+normalization) -> `store/api/routes.py` (the HTTP shell).  The HTTP ops
+are list/search/recall/ingest/delete; `ingest` carries only the user's
+explicit mutations (`memory_*`, `template_*`, `rename_thread`).
+
+- **The server is the ONLY writer of run-derived data**:
+  `store/pipeline/projection.py` consumes the wire events the run emits —
+  the start row, the `run_events` log, reader full-text archives, upload
+  documents, memory ops, `ctx` checkpoints, the terminal settle
+  (runs/items/citations/tags), open-gap memories, primer consolidation and
+  the tag-normalization kick.  A detached browser costs nothing; the run
+  settles when the server finishes.  The client never posts
+  start/settle/archive/events/attachment_save/resume_*.
 - **Account scoping**: every table keys on `(account_id, id)` (the
   events/citations on their composite keys) and both zvec collections
   carry `account_id`; zvec document ids are namespaced `account:id`, so
-  the same url hash or thread id in two accounts never collides.
+  the same url hash or thread id in two accounts never collides.  The
+  source identity is the unique `(account_id, url_hash)` index.
   `db.current_account()` returns `"anonymous"` today; the authentication
   layer replaces that one value and every read/write/delete stays scoped.
-- **Retrieval**: the service issues the zvec legs (BM25 + vector), fuses
-  them with the existing RRF recipe (`searx/zjsearch/ranking.py`), and
-  optionally reranks the head via `ai/llm/rerank.py`; embeddings come
-  from `ai/llm/embed.py` on the server — no client embedding, no 16MB
-  engine download.  The embedding backfill is a single-flight daemon
-  thread; settled findings flow their tags back onto the cited sources
-  (the tag graph's input) and the thread-tag read merges run + item tags.
-- **Client**: `client/zjsearch/src/lib/kb/*` speaks five coarse
-  endpoints (`/zjsearch/knowledge/{list,search,recall,ingest,delete}`,
-  HMAC-gated by the page-data token); `live.ts` polls every 2s.  The
-  Library header icon shows a danger dot when `/health` is down.
+- **Retrieval**: `services/reads.py` issues the zvec legs (BM25 + vector),
+  fuses them with the existing RRF recipe (`searx/zjsearch/ranking.py`),
+  and optionally reranks the head via `ai/llm/rerank.py`; embeddings come
+  from `ai/llm/embed.py` on the server.  The embedding backfill is a
+  single-flight daemon thread.  `recall_history` reads the store
+  IN-PROCESS (no browser round trip), the run's pre-flight context
+  (memories/site notes/past sources/uploads/episodes) is assembled
+  server-side, and the source cards' cross-session badge is the
+  server-computed `pastRefs`.  Settled findings flow their tags back onto
+  the cited sources; the graph unions item tags AND the runs' own tags.
+- **Client**: `client/zjsearch/src/lib/kb/*` reads the five endpoints
+  (HMAC-gated by the page-data token); `live.ts` polls every 2s.  The
+  Library header icon shows a danger dot when `/health` is down.  The
+  client is READ-ONLY for run data: its only writes are explicit user
+  actions (rename/delete/reset, memory edits, templates).
 - **Single-writer deployment**: granian runs ONE worker by default and
   zvec takes a process-wide lock; never set `GRANIAN_WORKERS > 1`
   against a local store directory.
-- **Memory**: exact-body dedupe plus a cosine near-dup gate (> .92
-  reinforces the stored row instead of duplicating it), fail-open when
-  embeddings are absent.
+- **Memory**: the projection executes the wire ops; exact-body dedupe
+  plus a cosine near-dup gate (> .92 reinforces the stored row instead of
+  duplicating it), fail-open when embeddings are absent.
 - **Schema evolution**: the schema is the ordered SQL series in
   `store/migrations/` (`0001_initial.sql`, `0002_*.sql` ...); boot applies
   every newer file and records the number in `meta.schema_version`.  A
   new table or column is ONE new numbered SQL file -- never an edit to an
   applied file, never an application-code change.
-- **Reset**: `/delete reset` clears the current account's rows, the zvec
-  indexes and the attachments; the AdminView's 重置数据库 calls it.
-- **The browser engine is GONE**: `lib/pglite*`, the worker, the boot
-  status card and the PGlite download no longer exist; the text policy
-  (`segment_keywords` / `url_hash` / `body_segments`) lives in
-  `searx/zjsearch/knowledge/text.py`.
+- **Reset**: `/delete reset` clears the current account's rows, its zvec
+  docs and its attachment files; the AdminView's 重置数据库 calls it.
+- **The browser engine is GONE**: no PGlite/WASM/worker/boot card, no
+  browser store; the text policy (`segment_keywords` / `url_hash` /
+  `body_segments`) lives in `store/core/text.py`.
 ## User memory (server-side durable facts)
 
-The `memories` table in the server knowledge store holds durable facts
-about the user — one flat layer of self-contained sentences.  The wire
-events are unchanged: the `memory` tool / post-run extractor trail the
-settle and the client folds them into `memory_save` / `memory_update` /
-`memory_reinforce` / `memory_forget` ingest ops.  The near-duplicate
-gate and the embedding backfill live server-side (body hash + cosine),
-so a small model rephrasing the same fact still settles a duplicate
-instead of a second row.
+The `memories` table in the server store holds durable facts about the
+user — one flat layer of self-contained sentences.  The wire events are
+unchanged: the `memory` tool / post-run extractor emit `memory` ops and
+the SERVER projection executes them against the table (save / update /
+reinforce / forget).  The near-duplicate gate and the embedding backfill
+live server-side (body hash + cosine), so a small model rephrasing the
+same fact still settles a duplicate instead of a second row.
 ## vNext batch 1 (2026-10-09): deliverable entities, living plan, markdown v2
 
 - **THE DELIVERABLE-ENTITY HEURISTIC** (the Cytiva fix): a request like
@@ -2894,7 +2913,7 @@ instead of a second row.
   Uncovered entities become the researcher's `<deliverable_entities>`
   run_context block AND plan_review's `plan_complete` noul (state
   `deliverable_entities` / `entity_gap`); single-write runs get the same
-  via `runs/search/entity_gate.py` (ONE jsongate extraction + term
+  via `tasks/search/entity_gate.py` (ONE jsongate extraction + term
   screen on the FIRST update_plan, judgment purpose `entity_coverage`).
   The harness shows the blind spot; the MODEL closes it (add subtasks or
   delegate delegate_research) -- never auto-dispatch.
@@ -3482,10 +3501,10 @@ cohere PYTHON SDK itself was evaluated and REJECTED: its fixed /v1|v2
 path convention misses every gateway shape we serve).  The provider
 legs live in `llm/rerank.py` (the rerank SERVICE: config + wires); the
 cascade POLICY (BM25 fusion, head selection, splice) stays in
-`runs/search/rank.py`.
+`tasks/search/rank.py`.
 
 The DECISION capability (`zjsearch.decision`,
-`llm/decision.py` + `api/decision_route.py`: ``POST
+`llm/decision.py` + `api/routes/decision.py`: ``POST
 /zjsearch/ask/decision``, HMAC-gated like the embed proxy): one forward
 pass answers NAMED questions about a state -- choice / score / noul,
 each with its probability distribution -- no text generation.  TWO SDK
@@ -3563,7 +3582,7 @@ call, so a text batch is one call per text).  Probed live
 (doubao-embedding-vision-251215): 2048 native dims, the call ACCEPTS
 ``dimensions`` 1024/2048 and REJECTS others (InvalidParameter names the
 param) -- ``params.dimensions`` rides the call ONLY when the deployment
-sets it, and the width must match the pgvector column.  ALL the wire's
+sets it, and the width must match the store's zvec collections.  ALL the wire's
 own params ride ``zjsearch.embedding.params`` verbatim
 (``encoding_format`` / ``instructions`` / ``multi_embedding``{type,
 compression} / ``sparse_embedding`` -- probed live: the response's

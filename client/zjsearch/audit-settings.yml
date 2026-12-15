@@ -96,7 +96,7 @@ zjsearch:
     model: "embedding-3"
     params:
       encoding_format: float
-      dimensions: 512              # the pgvector column width
+      dimensions: 512              # the embedding width (store zvec)
     extra_headers:
       X-ZJS-Test: "1"
     extra_body:
