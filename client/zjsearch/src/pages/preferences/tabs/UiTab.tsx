@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { SettingsCard, capitalize, SectionLabel, SettingRow, Switch } from "@hezhijie0327/zjdesign";
+import { capitalize, SectionLabel, SettingRow, SettingsCard, Switch } from "@hezhijie0327/zjdesign";
 import { Globe, Link as LinkIcon, Monitor, Tag } from "lucide-react";
 import { Fragment } from "react";
 import { useT } from "@/lib/i18n/instance.ts";

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { SettingsCard, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
+import { SectionLabel, SettingRow, SettingsCard } from "@hezhijie0327/zjdesign";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
 import { SiTorbrowser } from "@icons-pack/react-simple-icons";
 import {

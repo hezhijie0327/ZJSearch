@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { cn } from "@hezhijie0327/zjdesign/styles";
 import { AlertTriangle, Check, Cookie, Info, LayoutGrid, Palette, Puzzle, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { cn } from "@hezhijie0327/zjdesign/styles";
 import { Link } from "@/components/Link.tsx";
 import { TabStrip } from "@/components/TabStrip.tsx";
 import { useT } from "@/lib/i18n/instance.ts";

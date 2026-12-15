@@ -3,7 +3,7 @@
 import { Modal, RunHeader } from "@hezhijie0327/zjdesign";
 import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
-import { CHIP_SOLID, CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE } from "@hezhijie0327/zjdesign/styles";
+import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, CHIP_SOLID } from "@hezhijie0327/zjdesign/styles";
 import { Check, Compass, MessageCircleQuestion } from "lucide-react";
 import { useEffect, useState } from "react";
 import { parseClarifyPairs } from "@/features/ai/engine/ledger.ts";
@@ -149,11 +149,7 @@ function AskCard({
           >
             {t("ai_clarify_skip")}
           </button>
-          <button
-            className={CHIP_SOLID}
-            onClick={submit}
-            type="button"
-          >
+          <button className={CHIP_SOLID} onClick={submit} type="button">
             {t("ai_clarify_confirm")}
           </button>
         </div>

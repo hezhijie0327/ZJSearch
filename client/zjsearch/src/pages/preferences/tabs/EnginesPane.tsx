@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { SettingsCard, SectionLabel, SettingRow, TabButton } from "@hezhijie0327/zjdesign";
+import { SectionLabel, SettingRow, SettingsCard, TabButton } from "@hezhijie0327/zjdesign";
 import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
 import { OUTLINE_PILL } from "@hezhijie0327/zjdesign/styles";
 import { Check, Globe, Key, LayoutGrid, X } from "lucide-react";

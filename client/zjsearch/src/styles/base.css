@@ -15,6 +15,7 @@
     overflow-x: hidden;
   }
 
+  /* biome-ignore lint/suspicious/noShorthandPropertyOverrides: the @supports feature query tests support, it is not a declaration */
   @supports (overflow: clip) {
     html {
       overflow-x: clip;

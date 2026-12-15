@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { SettingsCard, ClickToCopy, SectionLabel, SettingRow } from "@hezhijie0327/zjdesign";
+import { ClickToCopy, SectionLabel, SettingRow, SettingsCard } from "@hezhijie0327/zjdesign";
 import { OUTLINE_PILL } from "@hezhijie0327/zjdesign/styles";
 import { Cookie, ExternalLink, Key, Link as LinkIcon, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "@/components/Link.tsx";

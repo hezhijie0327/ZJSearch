@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { SettingsCard, SectionLabel, SettingRow, Switch, TabButton } from "@hezhijie0327/zjdesign";
+import { SectionLabel, SettingRow, SettingsCard, Switch, TabButton } from "@hezhijie0327/zjdesign";
 import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
 import { SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE, SEGMENT_TOUCH_SM } from "@hezhijie0327/zjdesign/styles";
 import {
