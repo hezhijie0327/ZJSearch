@@ -34,6 +34,7 @@ from searx.locales import RTL_LOCALES, match_locale
 from searx.webadapter import get_search_query_from_webapp
 from searx.webutils import get_translated_errors, highlight_content
 from searx.zjsearch.ai.runtime import profile as ai_search
+from searx.zjsearch.ranking import result_field
 
 logger = logger.getChild('zjsearch_stream')
 
@@ -403,6 +404,21 @@ def _search_stream_response(search_query, raw_text_query, selected_locale, strea
     return response
 
 
+def _score_ordered(container: t.Any) -> None:
+    """Re-seed the container's sorted cache with the raw score order.
+
+    The PROGRAMMATIC API serves the ranking itself, not the page's
+    same-category display clustering: a browser re-sorts client-side, an
+    API consumer has no client.  JSON, CSV and RSS all read the
+    container's cache, so one seed covers every shape."""
+    ordered = container.get_ordered_results()
+    container._main_results_sorted = sorted(  # pylint: disable=protected-access
+        ordered,
+        key=lambda result: float(result_field(result, "score", 0) or 0),
+        reverse=True,
+    )
+
+
 def _format_response(output_format: str) -> t.Any:
     """``/api/v1/search?format=json|csv|rss`` -- the classic meta-search as
     a programmatic API.  The same route serves the HTML page, so the
@@ -428,6 +444,7 @@ def _format_response(output_format: str) -> t.Any:
         return flask.jsonify({"error": "search error"}), 500
     if result_container.redirect_url:
         return flask.redirect(result_container.redirect_url)
+    _score_ordered(result_container)
     if output_format == "json":
         return flask.Response(webutils.get_json_response(search_query, result_container), mimetype="application/json")
     if output_format == "csv":
