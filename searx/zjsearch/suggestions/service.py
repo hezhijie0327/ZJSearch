@@ -36,7 +36,7 @@ from searx.extended_types import sxng_request
 from searx.query import RawTextQuery
 from searx.webutils import new_hmac
 from searx.zjsearch.ai.core.config import zj_block
-from searx.zjsearch.ranking import bm25_rank, doc_tokens
+from searx.zjsearch.ranking import bm25_rank, doc_fields
 from searx.zjsearch.suggestions import providers
 
 logger = logging.getLogger(__name__)
@@ -172,12 +172,14 @@ def _shape(raw: RawTextQuery, prefix: str, rows: list[providers.Row]) -> list[pr
 def _rank_rows(prefix: str, rows: list[providers.Row]) -> list[providers.Row]:
     """The BM25 + RRF order (the shared ranking core); text-less rows keep
     a seat after the fused ones."""
+    fields = [
+        doc_fields(str(row.get("title") or ""), str(row.get("text") or ""), str(row.get("subtitle") or ""))
+        for row in rows
+    ]
     ranked = bm25_rank(
         prefix,
-        [
-            doc_tokens(str(row.get("title") or ""), str(row.get("text") or ""), str(row.get("subtitle") or ""))
-            for row in rows
-        ],
+        [title for title, _body in fields],
+        [body for _title, body in fields],
     )
     if ranked is None:
         return rows

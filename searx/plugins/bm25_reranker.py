@@ -8,7 +8,8 @@ import typing as t
 
 from flask_babel import gettext
 
-from searx.zjsearch.ranking import bm25_rank, doc_tokens, result_field
+from searx.results import calculate_score
+from searx.zjsearch.ranking import bm25_rank, doc_fields, freshness_weights, result_field
 
 from . import Plugin, PluginCfg, PluginInfo
 
@@ -66,15 +67,32 @@ class SXNGPlugin(Plugin):
         # corpus: one pre-tokenized document per result (title weighted);
         # the shared core answers None when BM25 has no signal, so the
         # engines' order stands untouched
-        corpus_tokens = [
-            doc_tokens(str(result_field(result, "title", "")), str(result_field(result, "content", ""))) for result in results
-        ]
-        fused = bm25_rank(query, corpus_tokens)
+        # the engines' aggregate ranking is the BASE leg's order -- the
+        # container's own score (multi-engine hits, early positions), NOT
+        # the map's arrival order, which is merely whichever engine
+        # answered first
+        ordered = sorted(results, key=self._engine_score, reverse=True)
+        titles: list[list[str]] = []
+        bodies: list[list[str]] = []
+        for result in ordered:
+            title, body = doc_fields(str(result_field(result, "title", "")), str(result_field(result, "content", "")))
+            titles.append(title)
+            bodies.append(body)
+        # recency: a continuous multiplier on the fused score -- the
+        # newer the page, the higher it rides, capped at a weak bonus
+        fused = bm25_rank(query, titles, bodies, doc_weights=freshness_weights(ordered))
         if fused is None:
             return None
         for new_position, result_index in enumerate(fused, start=1):
-            result = results[result_index]
+            result = ordered[result_index]
             n_positions = max(len(_get_positions(result)), 1)
             result["positions"] = [new_position] * n_positions
         logger.debug("BM25 reranked %d results for: %s", len(fused), query[:50])
         return None
+
+    @staticmethod
+    def _engine_score(result: t.Any) -> float:
+        """The container's own score for one result: engine weights, the
+        multi-engine bonus and the engine-internal positions, summed the
+        way ``ResultContainer.close`` does it."""
+        return calculate_score(result, getattr(result, "priority", None))

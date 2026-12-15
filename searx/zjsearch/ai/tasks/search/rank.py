@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 """AI Search: the ``search_web`` feed's ranking cascade.
 
-Bocha's two-stage ranking cascade applied to the live web results the
-researcher's feed is cut from: :py:func:`bm25_order` fuses the engines'
-order with BM25 text relevance (the classic page's ``bm25_reranker``
-plugin shares its tokenizer and fusion -- one source of truth), then
-:py:func:`rerank_order` re-scores the head with the deployment's rerank
-provider (``llm.rerank`` -- ``zjsearch.rerank``, ``sdk`` picks the
-wire).  Ranking happens BEFORE the reveal, never as a model tool: the
-model cannot ask for a rerank of results it was never shown, so the
+The container's own order -- the engines ranked their hits, SearXNG
+merged them by consensus -- IS the base ranking: the AI feed does NOT
+re-rank locally (the classic page's BM25 plugin exists for a page with no
+model; a run has the cross-encoder).  :py:func:`rerank_order` re-scores
+the head with the deployment's rerank provider (``llm.rerank`` --
+``zjsearch.rerank``, ``sdk`` picks the wire), then
+:py:func:`diverse_order` prunes near-duplicate syndications with
+embeddings.  Ranking happens BEFORE the reveal, never as a model tool:
+the model cannot ask for a rerank of results it was never shown, so the
 cascade is mechanical infrastructure like Bocha's Semantic Reranker
 stage.  Every stage fails open -- no signal or any error leaves the
 previous order standing.  The PROVIDER legs (the Cohere-shaped HTTP wire
@@ -20,54 +21,20 @@ import typing as t
 
 from searx.zjsearch.ai.llm import embed as embed_service
 from searx.zjsearch.ai.llm import rerank as rerank_service
-from searx.zjsearch.ranking import bm25_rank, doc_tokens, result_field
+from searx.zjsearch.ranking import result_field
 
 logger = logging.getLogger(__name__)
 
 RERANK_HEAD = 30
-"""How many BM25-ranked results the rerank model re-scores -- a reranker
-is a head-precision instrument; the tail keeps its BM25 order behind it.
-30 (of the 30-result engine fan-out) = the WHOLE head rides the
-cross-encoder."""
+"""How many of the container's results the rerank model re-scores -- a
+reranker is a head-precision instrument; the tail keeps the engines'
+order behind it.  30 = the whole per-search cap rides the cross-encoder,
+so no locally-ranked seat has to be trusted."""
 
 RERANK_SNIPPET_CHARS = 400
 """The per-document text sent to the rerank model: title + snippet head
 (the same shape the feed line carries -- the model ranks what the model
 will read)."""
-
-
-def bm25_order(query: str, results: list[t.Any]) -> list[int] | None:
-    """The BM25 leg: ``results`` ranked by text relevance through the
-    shared ranking core (:py:mod:`searx.zjsearch.ranking`), RRF-fused with
-    the engine order.  Returns a FULL permutation (text-less results keep
-    their engine order at the tail) or ``None`` when there is nothing to
-    rank: fewer than two documents with text, no query tokens, zero
-    signal."""
-    if len(results) < 2:
-        return None
-    corpus_tokens = [
-        doc_tokens(str(result_field(result, "title", "")), str(result_field(result, "content", ""))) for result in results
-    ]
-    # the engines' own score as a THIRD RRF leg (a cheap authority prior:
-    # searx aggregates engine weights into result.score -- text relevance
-    # still dominates, the prior only breaks text ties toward the engines'
-    # consensus).  Fail-open: results without scores (or without text)
-    # simply don't join.
-    scored = [
-        index
-        for index, tokens in enumerate(corpus_tokens)
-        if tokens and float(result_field(results[index], "score", 0) or 0) > 0
-    ]
-    extra_legs: list[list[int]] = []
-    extra_weights: list[float] = []
-    if len(scored) >= 2:
-        extra_legs.append(sorted(scored, key=lambda index: -float(result_field(results[index], "score", 0) or 0)))
-        extra_weights.append(0.4)
-    fused = bm25_rank(query, corpus_tokens, extra_legs, extra_weights)
-    if fused is None:
-        return None
-    ranked = set(fused)
-    return fused + [index for index in range(len(results)) if index not in ranked]
 
 
 def rerank_doc(result: t.Any) -> str:

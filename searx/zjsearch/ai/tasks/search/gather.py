@@ -33,7 +33,6 @@ from searx.zjsearch.ai.tasks.search.feed import (
 from searx.zjsearch.ai.llm.decision import features as decision_features
 from searx.zjsearch.ai.tasks.search.rank import (
     RERANK_HEAD,
-    bm25_order,
     diverse_order,
     rerank_doc,
     rerank_order,
@@ -232,25 +231,26 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
                 break
         return dupes
 
-    def _ranked(self, query: str, raw: list[t.Any]) -> tuple[list[t.Any], dict[int, list[float]]]:
-        """One search's results through the THREE-stage cascade: engine
-        order -> BM25 text relevance -> the rerank model re-scoring the
-        head -> embedding diversity pruning the near-duplicate
+    def _ranked(
+        self, query: str, raw: list[t.Any]
+    ) -> tuple[list[t.Any], dict[int, list[float]], dict[str, t.Any]]:
+        """One search's results through the MODEL stages, on the
+        container's own order: the engines already ranked their hits and
+        SearXNG merged them by consensus, so the AI feed does NOT re-rank
+        locally -- the rerank model re-scores the head (the one extra
+        ordering pass) and embedding diversity prunes the near-duplicate
         syndications.  Every stage fails open into the previous order
         (rank.py); the rerank model's token usage joins the run's account
         (the settle carries it as ``usage.rerank``).  RETURNS
         ``(ranked_results, head_vectors, quality)``: the diversity stage's
         embeds keyed by RETURNED-list position (the cross-search dup
-        gate's material at zero extra cost) and the query-quality signals
-        (``no_signal`` / ``dup_ratio`` -- the rewrite-advice note's
-        inputs, "failure becomes information" at the query layer).  (The per-candidate
-        decision gate that once ordered by answer evidence was removed
-        with the sources_gate feature -- ranking is mechanical; the
-        decision model's judgments live where the model invokes them.)"""
+        gate's material at zero extra cost) and ``dup_ratio`` (the
+        rewrite-advice note's input).  (The per-candidate decision gate
+        that once ordered by answer evidence was removed with the
+        sources_gate feature -- ranking is mechanical; the decision
+        model's judgments live where the model invokes them.)"""
         try:
-            order = bm25_order(query, raw)
-            if order is None:
-                return raw, {}, {"no_signal": True, "dup_ratio": None}
+            order = list(range(len(raw)))
             head = order[:RERANK_HEAD]
             if len(head) >= 2:
                 sub_order, _tokens = rerank_order(query, [rerank_doc(raw[i]) for i in head], account=self.account)
@@ -270,16 +270,12 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
                 order = [ranked_head[i] for i in kept] + order[RERANK_HEAD:]
                 for pos, index in enumerate(kept):
                     head_vectors[pos] = vectors[index]
-            return (
-                [raw[i] for i in order],
-                head_vectors,
-                {"no_signal": False, "dup_ratio": dup_ratio},
-            )
+            return [raw[i] for i in order], head_vectors, {"dup_ratio": dup_ratio}
         except Exception:  # pylint: disable=broad-except
             # one odd result shape must never take the round's remaining
             # settlements down with it -- the engine order stands
-            logger.exception("zjsearch_ask_search: ranking cascade failed -- keeping the engine order")
-            return raw, {}, {"no_signal": False, "dup_ratio": None}
+            logger.exception("zjsearch_ask_search: re-ranking failed -- keeping the engine order")
+            return raw, {}, {"dup_ratio": None}
 
     def _finish(  # pylint: disable=too-many-locals, too-many-branches, too-many-statements
         self,
@@ -484,12 +480,6 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
 (search result: this query returned ZERO results -- rewrite it:
 different keywords, another language, another category, or drop a
 filter; never repeat it verbatim -- the duplicate guard will refuse)"""
-            elif quality.get("no_signal"):
-                feed_block += """\
-
-(search quality: this query matched nothing textually -- rephrase it:
-different keywords, another language, or a site: operator; repeating it
-verbatim wastes a round)"""
             elif (dup_ratio := quality.get("dup_ratio")) is not None and dup_ratio > 0.6:
                 feed_block += f"""\
 
@@ -707,8 +697,8 @@ approach from another angle or change language)"""
         """One search inside a CLONED request context (a fresh
         RequestContext per job -- see ``state._search_ctx`` for why the
         shared context cannot be pushed concurrently).  The RANKING
-        CASCADE rides the job too (bm25 -> rerank -> embed diversity is
-        pure network/work, no flask): one worker's rerank leg overlaps
+        CASCADE rides the job too (rerank -> embed diversity is pure
+        network/work, no flask): one worker's rerank leg overlaps
         the other searches' engine round-trips instead of serializing
         the settlement drain -- k same-batch completions used to pay
         k x ~28s of driver-thread cascade BEFORE the second search's

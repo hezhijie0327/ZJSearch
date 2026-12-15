@@ -30,7 +30,10 @@ FEED_SNIPPET_CHARS = 300
 head) + 5 shallow (title only), numbered with the global [n] registry."""
 
 RESULTS_CAP = 30
-"""Results per search sent to the client (the model only sees the feed)."""
+"""Results per search sent to the client (the model only sees the feed).
+The container's own order IS the AI feed's ranking -- the engines'
+consensus -- so this cap is applied before the model re-rank, not after
+a local one."""
 
 _DISPLAY_ONLY_CHARS = 500
 """The display-only tail's snippet cap: the same 500 chars the fed source
@@ -45,7 +48,7 @@ def display_only_results(reg: SourcesRegistry, items: list[dict[str, t.Any]]) ->
     An exact repeat of an already-numbered url is skipped: the strip
     already renders that page."""
     out: list[dict[str, t.Any]] = []
-    for item in items[FEED_DEEP + FEED_SHALLOW :]:
+    for item in items[FEED_DEEP + FEED_SHALLOW : RESULTS_CAP]:
         url = str(item.get("url") or "")
         norm = reader.normalize_url(url) if url else ""
         if norm and reg.known(norm) is not None:
@@ -204,6 +207,12 @@ def build_search_feed(  # pylint: disable=too-many-locals
         title = str(item.get("title_text") or "")
         netloc = str(item.get("netloc") or "")
         img = str(item.get("img_src") or item.get("thumbnail") or item.get("thumbnail_src") or "")
+        # the publication DATE rides every fresh line: the model reasons
+        # about freshness only from what it can read, while the ORDER
+        # stays the ranking cascade's (the date informs, it does not
+        # outrank relevance)
+        date = str(item.get("published_date") or "")[:10]
+        stamped = f"({date}) " if date else ""
         if known_n is not None:
             if pos < FEED_DEEP:
                 head = str(item.get("content_text") or "")[:FEED_SNIPPET_CHARS]
@@ -285,7 +294,7 @@ def build_search_feed(  # pylint: disable=too-many-locals
         if pos < FEED_DEEP:
             head = str(item.get("content_text") or "")[:FEED_SNIPPET_CHARS]
             img_part = f" img={img}" if img else ""
-            feed_lines.append(f"[{n}] {url or netloc}: {title} - {head}{img_part}")
+            feed_lines.append(f"[{n}] {stamped}{url or netloc}: {title} - {head}{img_part}")
         else:
-            feed_lines.append(f"[{n}] {url or netloc}: {title}")
+            feed_lines.append(f"[{n}] {stamped}{url or netloc}: {title}")
     return "\n".join(feed_lines), entries

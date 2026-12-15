@@ -15,9 +15,7 @@ section writes from the ledger facts alone).
 import logging
 import typing as t
 
-import bm25s
-
-from searx.zjsearch.ranking import cjk_tokenize
+from searx.zjsearch.ranking import bm25_rank, cjk_tokenize
 from searx.zjsearch.ai.llm import embed as embed_service
 from searx.zjsearch.ai.llm import rerank as rerank_service
 
@@ -171,22 +169,18 @@ class Corpus:
         return out
 
     def _bm25_order(self, query: str) -> list[int] | None:
-        query_tokens = cjk_tokenize(query)
-        if not query_tokens:
-            return None
-        corpus_tokens = [cjk_tokenize(chunk["text"]) for chunk in self._chunks]
-        if sum(1 for tokens in corpus_tokens if tokens) < 2:
-            return None
+        """The SHARED ranking core over the run corpus (one BM25
+        implementation in the fork -- the tokenizer, the snippet-tuned
+        k1/b and the base-order fusion are the same ones the page and the
+        feed use).  Chunks carry no title, so the title field is empty and
+        the body alone decides; ``bm25_rank`` answers ``None`` on zero
+        signal, and the caller's embedding rescue takes over."""
+        bodies = [cjk_tokenize(chunk["text"]) for chunk in self._chunks]
         try:
-            retriever = bm25s.BM25()
-            retriever.index(corpus_tokens)
-            scores = retriever.get_scores(query_tokens)
+            return bm25_rank(query, [[] for _ in bodies], bodies)
         except Exception as exc:  # pylint: disable=broad-except
             logger.warning("zjsearch corpus: bm25 failed: %r", exc)
             return None
-        if float(scores.max()) <= 0:
-            return None
-        return [int(i) for i in scores.argsort()[::-1]]
 
     def _embed_rescue(self, query: str) -> list[int] | None:
         """The zero-signal rescue: cosine between the query and the corpus
