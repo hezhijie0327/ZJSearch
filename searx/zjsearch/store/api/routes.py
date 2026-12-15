@@ -138,7 +138,9 @@ def _view_ingest() -> flask.Response:
     return _json({"ok": True})
 
 
-def _view_delete() -> flask.Response:
+def _view_delete_items() -> flask.Response:
+    """``DELETE /api/v1/kb/items`` -- one item, a run's data, a thread (its
+    whole subtree) or a source by url; the selector rides the body."""
     payload = http.token_payload(gate=config.configured())
     op = str(payload.get("op") or "")
     if op == "item":
@@ -149,10 +151,16 @@ def _view_delete() -> flask.Response:
         writes.delete_thread(str(payload.get("id") or ""))
     elif op == "source":
         writes.delete_source(str(payload.get("url") or ""))
-    elif op == "reset":
-        writes.reset()
     else:
         return _json({"error": f"unknown delete op: {op}"}, 422)
+    return _json({"ok": True})
+
+
+def _view_reset() -> flask.Response:
+    """``DELETE /api/v1/kb`` -- the caller's whole library (the account
+    reset; the admin lever is ``DELETE /api/v1/accounts/<account>``)."""
+    http.token_payload(gate=config.configured())
+    writes.reset()
     return _json({"ok": True})
 
 
@@ -167,9 +175,10 @@ def capability() -> dict[str, t.Any] | None:
 def install(app: flask.Flask) -> None:
     if not config.configured():
         return
-    app.add_url_rule("/api/v1/knowledge/health", "zjsearch_knowledge_health", _view_health, methods=["GET"])
-    app.add_url_rule("/api/v1/knowledge/list", "zjsearch_knowledge_list", _view_list, methods=["POST"])
-    app.add_url_rule("/api/v1/knowledge/search", "zjsearch_knowledge_search", _view_search, methods=["POST"])
-    app.add_url_rule("/api/v1/knowledge/recall", "zjsearch_knowledge_recall", _view_recall, methods=["POST"])
-    app.add_url_rule("/api/v1/knowledge/ingest", "zjsearch_knowledge_ingest", _view_ingest, methods=["POST"])
-    app.add_url_rule("/api/v1/knowledge/delete", "zjsearch_knowledge_delete", _view_delete, methods=["POST"])
+    app.add_url_rule("/api/v1/kb/health", "zjsearch_kb_health", _view_health, methods=["GET"])
+    app.add_url_rule("/api/v1/kb/query", "zjsearch_kb_query", _view_list, methods=["POST"])
+    app.add_url_rule("/api/v1/kb/search", "zjsearch_kb_search", _view_search, methods=["POST"])
+    app.add_url_rule("/api/v1/kb/recall", "zjsearch_kb_recall", _view_recall, methods=["POST"])
+    app.add_url_rule("/api/v1/kb/ingest", "zjsearch_kb_ingest", _view_ingest, methods=["POST"])
+    app.add_url_rule("/api/v1/kb/items", "zjsearch_kb_delete_items", _view_delete_items, methods=["DELETE"])
+    app.add_url_rule("/api/v1/kb", "zjsearch_kb_reset", _view_reset, methods=["DELETE"])

@@ -20,7 +20,6 @@ def install(app: flask.Flask) -> None:
         browser_input,
         decision,
         embed,
-        kb_favicon,
         rerank,
         run_host,
         search,
@@ -38,5 +37,4 @@ def install(app: flask.Flask) -> None:
     # / tags) are server-side now -- no client-facing ingest routes.
     embed.install(app)
     rerank.install(app)
-    kb_favicon.install(app)
     browser_input.install(app)

@@ -53,9 +53,7 @@ pipeline features without any Python changes. -#}
   "favicon_resolver": {{ favicon_resolver|tojson }},
   "doi_resolver": {{ doi_resolver|tojson }},
   "cache_url": {{ (cache_url or '')|tojson }},
-  "locale": {{ locale_rfc5646|tojson }},
-  "about_url": {{ url_for('info', pagename='about')|tojson }},
-  "search_syntax_url": {{ url_for('info', pagename='search-syntax')|tojson }},
+  "locale": {{ zjs_ui_locale()|tojson }},
   "rtl": {{ 'true' if rtl else 'false' }}
   {%- set zjs_ai = zjs_ai_capabilities() %}
   {%- set zjs_auth_state = zjs_auth() %}

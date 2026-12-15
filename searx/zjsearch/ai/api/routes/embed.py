@@ -62,4 +62,4 @@ def install(app: flask.Flask) -> None:
             package,
         )
         return
-    app.add_url_rule("/api/v1/embed", "zjsearch_knowledge_embed", _embed_view, methods=["POST"])
+    app.add_url_rule("/api/v1/embeddings", "zjsearch_embeddings", _embed_view, methods=["POST"])

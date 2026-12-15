@@ -63,9 +63,9 @@ def _gate() -> bool:
     return enabled() and llm_config.configured(llm_config.llm_cfg())
 
 
-def _attach_view() -> t.Any:
+def _attach_view(run_key: str) -> t.Any:
     payload = http.token_payload(gate=_gate())
-    handle = run_host.get(str(payload.get("run_key") or ""))
+    handle = run_host.get(run_key)
     if handle is None:
         # an unknown (or TTL-swept) run: the client falls back to the
         # knowledge base's replay -- the storage question it always was
@@ -77,9 +77,9 @@ def _attach_view() -> t.Any:
     return http.streaming_response(handle.stream(after_seq), "application/x-ndjson")
 
 
-def _control_view() -> t.Any:
+def _control_view(run_key: str) -> t.Any:
     payload = http.token_payload(gate=_gate())
-    handle = run_host.get(str(payload.get("run_key") or ""))
+    handle = run_host.get(run_key)
     if handle is None:
         return flask.jsonify({"ok": False, "error": "unknown run"}), 404
     action = str(payload.get("action") or "")
@@ -164,21 +164,21 @@ def _control_view() -> t.Any:
     return flask.jsonify({"ok": True})
 
 
-def _keepalive_view() -> t.Any:
+def _keepalive_view(run_key: str) -> t.Any:
     """The backgrounded tab's heartbeat (the worker beats even when the
     window's timers are throttled): the detach clock restarts, so a run
     whose fetch the OS dropped in a LIVING tab keeps streaming to its
     buffer until the user returns -- a closed tab stops beating and the
     grace wrap takes over as before."""
-    payload = http.token_payload(gate=_gate())
-    handle = run_host.get(str(payload.get("run_key") or ""))
+    http.token_payload(gate=_gate())
+    handle = run_host.get(run_key)
     if handle is None:
         return flask.jsonify({"ok": False, "error": "unknown run"}), 404
     alive = handle.touch()
     return flask.jsonify({"ok": True, "alive": alive})
 
 
-def _journal_view() -> t.Any:
+def _journal_view(run_key: str = "") -> t.Any:
     """The late collector: a settled run's JOURNALED wire lines after
     ``after_seq``, NDJSON, then the stream ends -- the run is over, the
     settle rides inside the replay.  Addressed EITHER by ``run_key``
@@ -192,7 +192,6 @@ def _journal_view() -> t.Any:
     expired journal is the storage question it always was (404 -- the
     client keeps its local interrupted state and the continue path)."""
     payload = http.token_payload(gate=_gate())
-    run_key = str(payload.get("run_key") or "")
     meta: dict[str, t.Any] | None = None
     if not run_key:
         thread = str(payload.get("thread") or "").strip()[:64]
@@ -231,7 +230,13 @@ def install(app: flask.Flask) -> None:
     these channels exist to serve its runs)."""
     if not _gate():
         return
-    app.add_url_rule("/api/v1/run/attach", "zjsearch_ask_run_attach", _attach_view, methods=["POST"])
-    app.add_url_rule("/api/v1/run/control", "zjsearch_ask_run_control", _control_view, methods=["POST"])
-    app.add_url_rule("/api/v1/run/keepalive", "zjsearch_ask_run_keepalive", _keepalive_view, methods=["POST"])
-    app.add_url_rule("/api/v1/run/journal", "zjsearch_ask_run_journal", _journal_view, methods=["POST"])
+    # every live channel carries the HMAC token in the BODY (a token in a
+    # query string lands in access logs), so the method stays POST on all
+    # four -- the path names the run, the body names the operation
+    app.add_url_rule("/api/v1/runs/<run_key>/stream", "zjsearch_run_stream", _attach_view, methods=["POST"])
+    app.add_url_rule("/api/v1/runs/<run_key>/control", "zjsearch_run_control", _control_view, methods=["POST"])
+    app.add_url_rule("/api/v1/runs/<run_key>/keepalive", "zjsearch_run_keepalive", _keepalive_view, methods=["POST"])
+    app.add_url_rule("/api/v1/runs/<run_key>/journal", "zjsearch_run_journal", _journal_view, methods=["POST"])
+    # a run key is unknown to a reloaded page: the journal's thread
+    # fallback needs an address that carries no key at all
+    app.add_url_rule("/api/v1/runs/journal", "zjsearch_run_journal_thread", _journal_view, methods=["POST"])

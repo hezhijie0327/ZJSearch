@@ -1212,5 +1212,5 @@ def install(app: flask.Flask) -> None:
             package,
         )
         return
-    app.add_url_rule("/api/v1/ask", "zjsearch_ask_search", _search, methods=["POST"])
+    app.add_url_rule("/api/v1/runs", "zjsearch_runs", _search, methods=["POST"])
 

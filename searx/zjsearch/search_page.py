@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 """zjsearch theme: streaming search responses.
 
-A full page load of ``/search`` used to stay blank until every engine had
-answered: the upstream ``search()`` view renders the whole results page only
-after the search completed.  This module is now the FIRST-CLASS ``/search``
-view of the hijacked entrypoint (``searx/zjsearch/webapp.py`` registers it
-under the ``search`` endpoint name): zjsearch-theme HTML searches stream
-instead -- the application shell (head + static boot skeleton) is flushed
+A full page load of the search endpoint used to stay blank until every engine
+had answered: the upstream ``search()`` view renders the whole results page only
+after the search completed.  This module is the FIRST-CLASS search view of the
+hijacked entrypoint (``searx/zjsearch/webapp.py`` registers it under the
+``search`` endpoint name at ``/api/v1/search``): zjsearch-theme HTML searches
+stream instead -- the application shell (head + static boot skeleton) is flushed
 right away, the engines run while the browser already shows the loading
 state, then the page-data payload and the no-JS fallback close the document.
-Everything else (other themes, non-HTML formats, no-query boots, parse
-errors) falls through to the borrowed upstream ``search()`` view.
+The SAME route answers the programmatic API (``format=json|csv|rss``) and
+everything else (other themes, no-query boots, parse errors) falls through to
+the borrowed upstream ``search()`` view.
 
 The one price is a mirror of the context building part of
 ``webapp.render`` (:py:func:`_render_context`) -- re-sync it when upstream
@@ -20,6 +21,7 @@ changes ``render``.
 import base64
 import json
 import typing as t
+from io import StringIO
 
 import flask
 from flask_babel import gettext
@@ -264,7 +266,9 @@ def _render_context(webapp, template_name: str, **kwargs):  # pylint: disable=un
     # values from settings: donation_url
     donation_url = webapp.get_setting('general.donation_url')
     if donation_url is True:
-        donation_url = webapp.custom_url_for('info', pagename='donate')
+        # the /info/<locale>/donate page is gone: a deployment that set
+        # `true` gets no link (it must name its own donation URL)
+        donation_url = ""
     kwargs['donation_url'] = donation_url
 
     # helpers to create links to other pages
@@ -399,23 +403,62 @@ def _search_stream_response(search_query, raw_text_query, selected_locale, strea
     return response
 
 
+def _format_response(output_format: str) -> t.Any:
+    """``/api/v1/search?format=json|csv|rss`` -- the classic meta-search as
+    a programmatic API.  The same route serves the HTML page, so the
+    format is the ONLY switch: json is the default API shape, csv and rss
+    keep upstream parity (the CSV attachment and the opensearch RSS
+    document)."""
+    from searx import webapp  # pylint: disable=import-outside-toplevel,cyclic-import
+    from searx import webutils  # pylint: disable=import-outside-toplevel
+
+    if output_format not in ("json", "csv", "rss"):
+        return flask.jsonify({"error": "format must be json|csv|rss"}), 422
+    if not sxng_request.form.get("q"):
+        return flask.jsonify({"error": "q required"}), 400
+    try:
+        search_query, _raw, _sugg, _answers, _locale = get_search_query_from_webapp(
+            sxng_request.preferences, sxng_request.form
+        )
+        import searx.search  # pylint: disable=import-outside-toplevel
+
+        result_container = searx.search.SearchWithPlugins(search_query, sxng_request, sxng_request.user_plugins).search()
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception("api search error")
+        return flask.jsonify({"error": "search error"}), 500
+    if result_container.redirect_url:
+        return flask.redirect(result_container.redirect_url)
+    if output_format == "json":
+        return flask.Response(webutils.get_json_response(search_query, result_container), mimetype="application/json")
+    if output_format == "csv":
+        csv_stream = webutils.CSVWriter(StringIO())
+        webutils.write_csv_response(csv_stream, result_container)
+        csv_stream.stream.seek(0)
+        response = flask.Response(csv_stream.stream.read(), mimetype="application/csv")
+        response.headers.add("Content-Disposition", f"attachment;Filename=zjsearch_-_{search_query.query}.csv")
+        return response
+    return flask.Response(
+        webapp.render("opensearch_response_rss.xml", results=result_container.get_ordered_results(), q=sxng_request.form["q"]),
+        mimetype="text/xml",
+    )
+
+
 def search_view():  # pylint: disable=too-many-return-statements
-    """The ``/search`` view -- the streaming takeover as a FIRST-CLASS
-    route (the hijacked entrypoint registers it under the ``search``
-    endpoint name the templates' ``url_for`` resolves).  zjsearch-theme
-    HTML searches stream (app shell first, the engines run while the
-    browser paints the boot skeleton); everything else -- other themes,
-    non-HTML formats (the /api/v1/search endpoint owns JSON now),
-    no-query boots, upstream parse errors -- falls through to the
-    borrowed upstream ``search()`` view, which answers the canonical
-    page for this request."""
+    """``/api/v1/search`` -- THE search endpoint: the ZJSearch page and the
+    programmatic API in one route.
+
+    ``format=html`` (the default) is the streaming page: the app shell
+    flushes first and the engines run while the browser paints the boot
+    skeleton.  ``format=json|csv|rss`` is the API.  Other themes keep the
+    borrowed upstream page view; a no-query boot and upstream parse errors
+    fall through to it too (it answers the canonical page for the
+    request)."""
+    output_format = str(sxng_request.form.get("format") or "html").lower()
+    if output_format != "html":
+        return _format_response(output_format)
 
     if sxng_request.preferences.get_value('theme') != THEME:
         return upstream_webapp.search()
-    if sxng_request.form.get('format', 'html') != 'html':
-        # the format API (json/csv/rss) lives at /api/v1/search -- /search
-        # carries only the HTML page, so any other format here is GONE
-        return flask.jsonify({"error": "use /api/v1/search?format=json|csv|rss"}), 410
     if not sxng_request.form.get('q'):
         return upstream_webapp.search()
 

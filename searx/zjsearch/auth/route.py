@@ -20,10 +20,14 @@ from searx.zjsearch.auth import keys as keys_store
 from searx.zjsearch.auth import service
 from searx.zjsearch.auth.providers import oidc
 
-# paths that never require a credential (assets, probes, the login round
-# trip itself)
-PUBLIC_PREFIXES = ("/static", "/login", "/logout", "/healthz", "/sw.js", "/robots.txt")
-PUBLIC_SUFFIXES = ("/manifest.json", "/opensearch.xml", "/favicon.ico", "/clear_cookies", ".css")
+# paths that never require a credential (assets, the login round trip
+# itself, the crawler/browser documents)
+PUBLIC_PREFIXES = ("/static", "/login", "/logout", "/sw.js", "/robots.txt")
+PUBLIC_SUFFIXES = ("/manifest.json", "/opensearch.xml", "/favicon.ico", ".css")
+
+# the one route that is a PAGE and an API at once: its non-HTML formats
+# answer 401 JSON, the page itself takes the sign-in bounce like any page
+DUAL_SEARCH = "/api/v1/search"
 
 
 def _is_public(path: str) -> bool:
@@ -42,6 +46,8 @@ def _before_request():
         return None
     if service.request_account() is not None:
         return None
+    if sxng_request.path == DUAL_SEARCH and str(sxng_request.form.get("format") or "html") == "html":
+        return flask.redirect("/?auth=required")
     if sxng_request.path.startswith("/api/"):
         return flask.jsonify({"error": "authentication required"}), 401
     # EVERY content page is gated (the classic search results ride INSIDE
@@ -117,35 +123,6 @@ def me() -> flask.Response:
     )
 
 
-def admin_accounts() -> flask.Response:
-    """ADMIN: every account's storage footprint (rows + approximate
-    bytes), so the server's growth is visible and manageable."""
-    account = service.current_account()
-    if not service.is_admin(account):
-        return flask.jsonify({"error": "admin only"}), 403
-    from searx.zjsearch.store.services import reads as store_reads  # pylint: disable=import-outside-toplevel
-
-    return flask.jsonify({"accounts": store_reads.admin_account_usage()})
-
-
-def admin_wipe() -> flask.Response:
-    """ADMIN: drop ONE account's every row, index doc and attachment
-    file (the server's storage lever).  The admin is the MAX permission:
-    every account is wipeable, including the shared anonymous one and
-    the admin's own."""
-    account = service.current_account()
-    if not service.is_admin(account):
-        return flask.jsonify({"error": "admin only"}), 403
-    payload = sxng_request.get_json(silent=True) or {}
-    target = str(payload.get("account") or "").strip()
-    if not target:
-        return flask.jsonify({"error": "account required"}), 422
-    from searx.zjsearch.store.services import writes as store_writes  # pylint: disable=import-outside-toplevel
-
-    files = store_writes.reset_account_data(target)
-    return flask.jsonify({"ok": True, "files": files})
-
-
 def keys_list() -> flask.Response:
     return flask.jsonify({"keys": keys_store.list_keys(service.current_account())})
 
@@ -156,11 +133,7 @@ def keys_create() -> flask.Response:
     return flask.jsonify({"key": key})
 
 
-def keys_revoke() -> flask.Response:
-    payload = sxng_request.get_json(silent=True) or {}
-    key_id = str(payload.get("id") or "")
-    if not key_id:
-        return flask.jsonify({"error": "id required"}), 422
+def keys_revoke(key_id: str) -> flask.Response:
     ok = keys_store.revoke_key(service.current_account(), key_id)
     return flask.jsonify({"ok": ok})
 
@@ -173,11 +146,16 @@ def install(app: flask.Flask) -> None:
     app.add_url_rule("/api/v1/me", "zjs_auth_me", me, methods=["GET"])
     app.add_url_rule("/api/v1/keys", "zjs_auth_keys", keys_list, methods=["GET"])
     app.add_url_rule("/api/v1/keys", "zjs_auth_keys_create", keys_create, methods=["POST"])
-    app.add_url_rule("/api/v1/keys", "zjs_auth_keys_revoke", keys_revoke, methods=["DELETE"])
-    app.add_url_rule("/api/v1/admin/accounts", "zjs_admin_accounts", admin_accounts, methods=["GET"])
-    app.add_url_rule("/api/v1/admin/wipe", "zjs_admin_wipe", admin_wipe, methods=["POST"])
+    app.add_url_rule("/api/v1/keys/<key_id>", "zjs_auth_keys_revoke", keys_revoke, methods=["DELETE"])
+
     def _auth_global() -> dict[str, t.Any]:
-        return {"mode": service.mode(), "authenticated": service.authenticated()}
+        account = service.request_account()
+        return {
+            "mode": service.mode(),
+            "authenticated": service.authenticated(),
+            # the client's admin-only entries (the stats reset) gate on it
+            "admin": bool(account) and service.is_admin(account),
+        }
 
     app.jinja_env.globals["zjs_auth"] = _auth_global
     app.before_request(_before_request)
