@@ -116,8 +116,8 @@ def _ctx_snapshot(
     a JSON round-trip on purpose -- it freezes the list against the
     loop's later mutations AND proves the payload survives the wire;
     the client persists it out-of-log and a continued run replays it
-    verbatim as the next request's conversation (the stateless
-    server's only conversation storage is the browser's).  ``extra``
+    verbatim as the next request's conversation (the server store
+    owns the checkpoint).  ``extra``
     (evaluated lazily at snapshot time) rides optional storage-only
     sections beside the messages -- the subagent registry's serialized
     handles (``snapshot_extra``)."""

@@ -8,7 +8,7 @@ import unittest
 
 from searx.zjsearch.ai.agent import loop as engine_loop
 from searx.zjsearch.ai.agent import wire
-from searx.zjsearch.ai.api.search_route import RESUME_NOTE, parse_resume
+from searx.zjsearch.ai.api.routes.search import RESUME_NOTE, parse_resume
 
 
 class WireCtxTest(unittest.TestCase):

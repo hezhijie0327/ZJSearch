@@ -1,31 +1,36 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""zjsearch theme: the AI stack, on a EIGHT-package layout:
+"""zjsearch theme: the AI stack, layered by dependency.
 
 - :py:mod:`searx.zjsearch.ai.core` -- cross-cutting foundations with
   zero AI semantics (settings-block readers, the HMAC token gate, the
-  shared text guards, the SSRF gate, the NDJSON stream wrapper);
+  shared text guards, the SSRF gate, the NDJSON stream wrapper, the wire
+  alphabet);
 - :py:mod:`searx.zjsearch.ai.llm` -- the providers: ONE factory per SDK
   family centrally registered, the stream queue-bridge, prompt-cache
   shaping, tiered structured output, the embedding/rerank/decision
   services;
+- :py:mod:`searx.zjsearch.ai.browser` -- the built-in render engine
+  (Camoufox), beside llm: it renders and extracts, it never calls a model;
 - :py:mod:`searx.zjsearch.ai.agent` -- the provider-agnostic agent
   engine: the timeline-op wire protocol, the phase-machine loop, the
-  tool-executor contract, the channel doctrine, the reasoning echo, the
-  fence splitter;
-- :py:mod:`searx.zjsearch.ai.prompts` -- the prompt library (the
-  byte-stable text blocks; a wording change is a prompts commit);
-- :py:mod:`searx.zjsearch.ai.tools` -- the tool registry: ONE package
-  per tool family (spec, sanitizers, service);
-- :py:mod:`searx.zjsearch.ai.runs` -- the concrete tasks: AI Search
-  (depth modes over the researcher/writer split) with the Report output
-  shape (:py:mod:`runs.report`), and the AI Overview;
-- :py:mod:`searx.zjsearch.ai.api` -- the thin HTTP surface.
+  tool-executor contract, the reasoning echo, the fence splitter;
+- :py:mod:`searx.zjsearch.ai.prompts` -- the prompt library (byte-stable
+  material consumed by tasks and tools);
+- :py:mod:`searx.zjsearch.ai.tools` -- the tool registry: ONE module (or
+  package) per tool family;
+- :py:mod:`searx.zjsearch.ai.runtime` -- run hosting: the live-run
+  registry, the journal shadow and the shared run profile (modes,
+  budgets, capability gates);
+- :py:mod:`searx.zjsearch.ai.tasks` -- the concrete products on the
+  engine: AI Search (depth tiers on the researcher/writer split) and the
+  report output shape;
+- :py:mod:`searx.zjsearch.ai.api` -- the thin HTTP edge (``routes/``
+  endpoints + ``pages/`` shells).
 
-Dependencies point strictly downwards: api -> runs -> tools -> agent
--> llm -> core; prompts is material consumed by runs/tools.  The
-endpoints are stateless and opt-in: nothing registers unless
-``zjsearch`` is enabled and fully configured in the deployment's
-settings.
+Dependencies point strictly downwards: api -> tasks -> runtime -> tools
+-> agent -> llm -> core; browser sits beside llm and prompts is material
+consumed by tasks/tools.  The endpoints are stateless and opt-in: nothing
+registers unless ``zjsearch`` is enabled and fully configured.
 """
 
 import logging
@@ -49,41 +54,31 @@ def _capabilities() -> dict[str, dict[str, str] | None]:
     unconfigured; the macro omits the key then and the client hides the
     feature's entry point."""
 
-    from searx.zjsearch.ai import runs  # pylint: disable=import-outside-toplevel
-    from searx.zjsearch.ai.api import (  # pylint: disable=import-outside-toplevel
-        decision_route,
-        embed_route,
-        rerank_route,
+    from searx.zjsearch.ai.api.routes import (  # pylint: disable=import-outside-toplevel
+        decision,
+        embed,
+        rerank,
     )
-    from searx.zjsearch.store import routes as knowledge_routes  # pylint: disable=import-outside-toplevel
+    from searx.zjsearch.ai.runtime import profile as run_profile  # pylint: disable=import-outside-toplevel
+    from searx.zjsearch.store.api import routes as knowledge_routes  # pylint: disable=import-outside-toplevel
 
-    caps: dict[str, object] = {
-        "ai_overview": runs.overview_capability(),
-        "ai_search": runs.capability(),
-        "embedding": embed_route.capability(),
-        "decision": decision_route.capability(),
-        "rerank": rerank_route.capability(),
+    return {
+        "ai_overview": run_profile.overview_capability(),
+        "ai_search": run_profile.capability(),
+        "embedding": embed.capability(),
+        "decision": decision.capability(),
+        "rerank": rerank.capability(),
         "knowledge": knowledge_routes.capability(),
     }
-    # the interactive session's LAUNCH viewport rides the ai capability --
-    # WINDOW stays the single source: the takeover's coordinate math keys
-    # off each frame's own dims, and this boot value is only the client's
-    # fallback for frames that carry none
-    if isinstance(caps.get("ai"), dict):
-        from searx.zjsearch.ai.browser.engine import WINDOW  # pylint: disable=import-outside-toplevel
-
-        caps["ai"]["vw"] = str(WINDOW[0])
-        caps["ai"]["vh"] = str(WINDOW[1])
-    return caps
 
 
 def install(app: flask.Flask) -> None:
     """Chain the installs; called from the package install
     (``searx.zjsearch``).  Route modules register their own endpoints and
     stay silent when not configured."""
-    from searx.zjsearch.ai import runs  # pylint: disable=import-outside-toplevel
+    from searx.zjsearch.ai.api import install as api_install  # pylint: disable=import-outside-toplevel
 
     if llm_config.llm_cfg().get("enabled") and settings.get("server", {}).get("secret_key") == "ultrasecretkey":
         logger.warning("zjsearch.ai runs with the default server.secret_key -- answer tokens are forgeable")
-    runs.install(app)
+    api_install(app)
     app.jinja_env.globals["zjs_ai_capabilities"] = _capabilities

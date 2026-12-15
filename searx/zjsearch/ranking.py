@@ -3,7 +3,7 @@
 
 Every ranking leg in the fork composes here -- the classic page's
 ``bm25_reranker`` plugin, the AI Search feed's cascade
-(:py:func:`searx.zjsearch.ai.runs.search.rank.bm25_order`), the run
+(:py:func:`searx.zjsearch.ai.tasks.search.rank.bm25_order`), the run
 corpus's retrieval and the ``/zjsearch/suggest`` endpoint: the CJK
 tokenizer, the title-weight rule, the bm25s scoring call and the weighted
 reciprocal-rank fusion live in this module, so a retune (a token rule, a

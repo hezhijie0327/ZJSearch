@@ -3,8 +3,8 @@
 spec, the search/save evaluator it backs, and the post-run extractor's
 executor (its prompt text lives in :py:mod:`prompts.extractor`).  The
 tripartite refactor's semantic + procedural layers: durable facts about
-the user AND learned procedures (how they want research done), stored
-client-side; the server stays stateless.
+the user AND learned procedures (how they want research done), stored in
+the SERVER's memory table; the run projection executes the wire ops.
 
 ONE tool with FOUR actions -- full CRUD, because a memory that only
 grows stops being a memory:

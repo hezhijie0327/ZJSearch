@@ -186,9 +186,8 @@ def sdk_missing(cfg: dict[str, t.Any]) -> str | None:
 
 
 EMBED_DEFAULT_WIDTH = 1024
-"""The pgvector column width when the embedding block carries no explicit
-override -- the browser creates its column from THIS value (the capability
-payload carries it)."""
+"""The embedding width when the block carries no explicit override --
+the store's zvec collections are created from THIS value."""
 
 
 def embedding_passthrough(cfg: dict[str, t.Any]) -> dict[str, t.Any]:
@@ -209,9 +208,8 @@ def dimensions(cfg: dict[str, t.Any], family: str) -> int:
     """The effective embedding width for ONE embedding block: the sdk's own
     params key (openai ``params.dimensions`` / dashscope ``params.dimension``
     -- DashScope's native kwarg -- / gemini ``params.output_dimensionality``),
-    default :data:`EMBED_DEFAULT_WIDTH`.  MUST match the browser's pgvector
-    column, which is created from THIS value (the capability payload carries
-    it)."""
+    default :data:`EMBED_DEFAULT_WIDTH`.  MUST match the store's zvec
+    collections, which are created from THIS value."""
     block_params = cfg.get("params") if isinstance(cfg.get("params"), dict) else {}
     override = {"gemini": "output_dimensionality", "dashscope": "dimension"}.get(family, "dimensions")
     try:

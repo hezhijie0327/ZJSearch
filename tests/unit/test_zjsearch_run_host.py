@@ -8,7 +8,7 @@ import threading
 import time
 import unittest
 
-from searx.zjsearch.ai.runs import host as run_host
+from searx.zjsearch.ai.runtime import host as run_host
 
 
 class RunHandleTest(unittest.TestCase):

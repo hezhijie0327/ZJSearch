@@ -1,27 +1,20 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 """The ``recall_history`` tool: one self-contained package -- the
-model-facing spec, the call parser and the index service it backs (the
-model's RAG window into the browser's LOCAL knowledge base -- the
-PGlite corpus of sources and reader full-texts accumulated across
-sessions).  The run pre-sends a small candidate index -- the semantic
-half already ran client-side when the index was picked -- carrying TWO
-entry kinds:
+model-facing spec, the call parser and the service it backs (the model's
+RAG window into the user's research library -- the SERVER's store of
+sources, reader full-texts and uploaded documents accumulated across
+sessions).  The tool is offered whenever the store is configured; the
+model's own query retrieves the material in-process.
 
-- ``page`` entries: reader-cache pages WITH a ~1500-char content head
-  (what a past ``browse`` read extracted);
-- ``source`` entries: corpus sources the user's past runs touched,
-  identity only (title + host -- no text stored).
-
-The tool searches the index on the model's initiative.  A page match
-returns its content head; a source-only match returns the identity plus
-the instruction to re-verify it live through ``browse`` -- past
-material supplements, live sources win.
+A page/document match returns its content head; a source-only match
+returns the identity plus the instruction to re-verify it live through
+``browse`` -- past material supplements, live sources win.
 
 THE RED LINE (AGENTS.md): this is supplementary, OPT-IN material -- the
 model asks for its past when a stored page may hold the missing detail;
 it never substitutes for live search and stale content loses to live
-sources.  The server stays stateless: the index rides the request,
-nothing is stored server-side."""
+sources.  The server OWNS the store: the run projection writes it, the
+recall reads it; nothing rides the request from a browser."""
 
 import typing as t
 
@@ -42,23 +35,24 @@ re-read that page (browse read) before relying on its details."""
 MAX_ENTRIES = 12
 """Index entries per request -- pages carry a ~1500-char text head."""
 MAX_TEXT = 1500
-"""Per-entry text head at parse time (the client already truncates)."""
+"""Per-entry text head at parse time (the store query truncates)."""
 MATCH_LIMIT = 4
 """Matches returned per tool call, each with its content slice."""
 
 
 def recall_history_spec() -> dict[str, t.Any]:
-    """The ``recall_history`` tool spec -- registered only when the client
-    sent an index."""
+    """The ``recall_history`` tool spec -- registered whenever the server
+    store is configured."""
     return {
         "name": RECALL_HISTORY_TOOL,
         "description": """\
-Search YOUR past research with this user (the browser-local knowledge
-base): pages you (or a previous session) already read in full, sources
-earlier runs already touched, and files the user uploaded to past runs
-(frameworks, prior reports).  Full-text matches return their content
-head as numbered [n] sources you can cite; source-only matches return
-their identity; uploaded files arrive as named context blocks.""",
+Search the user's research library with this question (the ZJSearch
+knowledge base on this server): pages earlier runs read in full, sources
+past runs already touched, and files the user uploaded (frameworks,
+reports, data).  Full-text matches return their content head as numbered
+[n] sources you can cite; source-only matches return their identity;
+uploaded files arrive as named context blocks.  Call it EARLY when the
+question references past work, uploads, or a recurring topic.""",
         "annotations": {"readOnlyHint": True},
         "inputSchema": {
             "type": "object",

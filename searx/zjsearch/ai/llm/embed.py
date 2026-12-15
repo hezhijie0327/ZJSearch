@@ -128,8 +128,8 @@ def configured() -> bool:
 def dimensions_of(cfg_block: dict[str, t.Any] | None = None) -> int:
     """The effective embedding width of (this module's) block -- a thin
     re-read over :py:func:`llm.config.dimensions` with the block's own
-    family.  MUST match the browser's pgvector column, which is created
-    from THIS value (the capability payload carries it)."""
+    family.  MUST match the store's zvec collections, which are created
+    from THIS value."""
     block = cfg_block if cfg_block is not None else cfg()
     return dimensions(block, sdk(block))
 

@@ -9,7 +9,7 @@ import types
 import unittest
 from unittest.mock import patch
 
-from searx.zjsearch.ai.runs.report import synth
+from searx.zjsearch.ai.tasks.report import synth
 
 
 class _FakeStream:

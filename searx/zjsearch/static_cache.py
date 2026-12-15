@@ -1,35 +1,25 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 """Immutable caching for the theme's content-hashed static artifacts.
 
-The PGLite engine payload (``pglite-*.wasm``/``.data``, ``initdb-*.wasm``,
-``pg.worker-*.js``, the three extension tars) is content-hashed by vite
-into its FILENAMES, and every reference (the worker's ``self.location``
-resolution, the emscripten asset URLs) is baked into the built bundles --
-a rebuild changes the URL, so a year-long cache can never serve a stale
-artifact.  WhiteNoise's 30-second window would instead revalidate ~16MB
-of binaries every session, and disk caches evict exactly the biggest
-files first, forcing full re-downloads.
+Vite emits the theme's asset files (fonts, images) with content-hashed
+filenames under ``assets/``; every reference is baked into the built
+bundles, so a rebuild changes the URL and a year-long cache can never
+serve a stale artifact.  WhiteNoise's 30-second window would instead
+revalidate those binaries every session; this wrapper rewrites ONLY the
+``Cache-Control`` response header for the hashed asset URLs -- ETags,
+304 revalidation, ``Vary`` and the 30-second window on the hashless
+entry bundles (``zjsearch.min.js/css``, the deliberately-stable
+``chunk/zjs-results.min.js`` pre-warm URL, the fonts) pass through
+untouched.
 
 webapp.py stays untouched: like every theme feature this rides the theme
 install chain.  ``install(app)`` wraps the WSGI stack AFTER WhiteNoise is
-mounted (webapp.py calls :py:func:`searx.zjsearch.install` at its end)
-and rewrites ONLY the ``Cache-Control`` response header for the hashed
-URLs -- ETags, 304 revalidation, ``Vary`` and the 30-second window on the
-hashless entry bundles (``zjsearch.min.js/css``, the deliberately-stable
-``chunk/zjs-results.min.js`` pre-warm URL, the fonts) pass through
-untouched.
+mounted (webapp.py calls :py:func:`searx.zjsearch.install` at its end).
 """
 
 import flask
 
-PREFIXES = (
-    "/static/pglite-",
-    "/static/initdb-",
-    "/static/pg.worker-",
-    "/static/vector.tar-",
-    "/static/pg_trgm.tar-",
-    "/static/pg_textsearch.tar-",
-)
+PREFIXES = ("/static/assets/",)
 IMMUTABLE = "public, max-age=31536000, immutable"
 
 

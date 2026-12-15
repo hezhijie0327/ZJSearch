@@ -11,7 +11,7 @@ model calls it only when a chart/diagram actually matters."""
 
 import typing as t
 from searx.zjsearch.ai.core.text import raw_args
-from searx.zjsearch.ai.runs import attachments as uploads_fetch
+from searx.zjsearch.ai.tools import attachments as uploads_fetch
 
 INSPECT_IMAGE_TOOL = "inspect_image"
 
