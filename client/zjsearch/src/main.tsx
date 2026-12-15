@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "@/app.tsx";
 import "@/lib/kb/debug.ts";
 import { configureAiHost, configureBrowserInput, configureFaviconToken } from "@hezhijie0327/zjdesign/ai";
+import { configureAuth } from "@/lib/auth.ts";
 import { configureDecision } from "@/lib/decision.ts";
 import { aiTokenValue, configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractPageData, parseBootData, parseClientSettings, parseEmbeddedPageData } from "@/lib/pageData.ts";
@@ -79,6 +80,9 @@ async function bootstrap(): Promise<void> {
   configureDecision(decisionCap ? { token: decisionCap.tk } : null);
   const aiCap = initialData?.globals.ai_search ?? initialData?.globals.ai_overview;
   configureKnowledge({ aiToken: aiCap?.tk, knowledgeToken: knowledgeCap?.tk });
+  configureAuth(
+    (initialData?.globals as { auth?: { mode: "anonymous" | "oidc"; authenticated: boolean } } | undefined)?.auth,
+  );
   configureBrowserInput(aiCap?.tk, Number(aiCap?.vw), Number(aiCap?.vh));
   // boot payloads of the streamed search page: handled before the app takes
   // over (the static boot skeleton is still on screen until this point)

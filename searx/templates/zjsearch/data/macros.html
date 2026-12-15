@@ -58,6 +58,7 @@ pipeline features without any Python changes. -#}
   "search_syntax_url": {{ url_for('info', pagename='search-syntax')|tojson }},
   "rtl": {{ 'true' if rtl else 'false' }}
   {%- set zjs_ai = zjs_ai_capabilities() %}
+  {%- set zjs_auth_state = zjs_auth() %}
   {%- if zjs_ai.ai_overview %}
   ,"ai_overview": {"tk": {{ zjs_ai.ai_overview.tk|tojson }}, "model": {{ zjs_ai.ai_overview.model|tojson }} }
   {%- endif %}
@@ -73,7 +74,7 @@ pipeline features without any Python changes. -#}
   {%- if zjs_ai.rerank %}
   ,"rerank": {"tk": {{ zjs_ai.rerank.tk|tojson }}, "model": {{ zjs_ai.rerank.model|tojson }} }
   {%- endif %}
-  {%- if zjs_ai.knowledge %}
+  ,"auth": {"mode": {{ zjs_auth_state.mode|tojson }}, "authenticated": {{ zjs_auth_state.authenticated|tojson }} }{%- if zjs_ai.knowledge %}
   ,"knowledge": {"tk": {{ zjs_ai.knowledge.tk|tojson }} }
   {%- endif %}
   {%- if ai_mode %}

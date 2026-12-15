@@ -372,6 +372,11 @@ export const ZH_CN: Record<StringKey, string> = {
   knowledge_account_role_user: "用户",
   knowledge_account_role_admin: "管理员",
   me_logout: "退出登录",
+  me_login_title: "登录以继续",
+  me_login_desc: "本站使用单点登录——你的研究库、历史与设置仅属于你的账户。",
+  me_login_sso: "继续使用 SSO",
+  me_login_failed: "登录失败——身份提供方拒绝了本次往返，请重试。",
+  me_login_dismiss: "稍后再说",
   knowledge_admin_users_title: "账户与存储",
   knowledge_admin_users_desc:
     "仅管理员可见——本服务器上每个账户的近似存储占用。清空将删除该账户的全部数据行、向量文档与附件文件。",

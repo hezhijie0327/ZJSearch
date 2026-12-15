@@ -36,7 +36,7 @@ def _before_request():
     service.bind_request_account()
     if service.mode() == "anonymous":
         return None  # the shared account is the whole story
-    if sxng_request.path in ("/login", "/login/start", "/login/callback"):
+    if sxng_request.path in ("/login/start", "/login/callback", "/logout"):
         return None
     if _is_public(sxng_request.path):
         return None
@@ -44,17 +44,9 @@ def _before_request():
         return None
     if sxng_request.path.startswith("/api/"):
         return flask.jsonify({"error": "authentication required"}), 401
-    return flask.redirect(flask.url_for("zjs_auth_login"))
-
-
-def login() -> t.Any:
-    """The login page (oidc mode only)."""
-    if service.mode() != "oidc":
-        flask.abort(404)
-    if service.session_account():
-        return flask.redirect("/")
-    authorize = oidc.authorize_url(oidc.new_state()[0])
-    return flask.render_template("zjsearch/login.html", authorize_url=authorize, sso_ready=authorize is not None)
+    # PAGES render the app shell unauthenticated: the client pops the
+    # sign-in dialog off ``globals.auth`` (the data itself stays behind
+    # this very 401 the API calls hit)
 
 
 def login_start() -> t.Any:
@@ -75,7 +67,7 @@ def login_callback() -> t.Any:
     state = str(sxng_request.args.get("state") or "")
     account = oidc.exchange(code, state) if code and state else None
     if not account:
-        return flask.render_template("zjsearch/login.html", authorize_url=None, sso_ready=False, failed=True), 401
+        return flask.redirect("/?auth=failed")
     resp = flask.redirect("/")
     resp.set_cookie(
         service.SESSION_COOKIE,
@@ -156,7 +148,6 @@ def keys_revoke() -> flask.Response:
 
 def install(app: flask.Flask) -> None:
     """The identity bind point + the auth routes."""
-    app.add_url_rule("/login", "zjs_auth_login", login, methods=["GET"])
     app.add_url_rule("/login/start", "zjs_auth_login_start", login_start, methods=["GET"])
     app.add_url_rule("/login/callback", "zjs_auth_login_callback", login_callback, methods=["GET"])
     app.add_url_rule("/logout", "zjs_auth_logout", logout, methods=["GET"])
@@ -166,4 +157,8 @@ def install(app: flask.Flask) -> None:
     app.add_url_rule("/api/v1/keys", "zjs_auth_keys_revoke", keys_revoke, methods=["DELETE"])
     app.add_url_rule("/api/v1/admin/accounts", "zjs_admin_accounts", admin_accounts, methods=["GET"])
     app.add_url_rule("/api/v1/admin/wipe", "zjs_admin_wipe", admin_wipe, methods=["POST"])
+    def _auth_global() -> dict[str, t.Any]:
+        return {"mode": service.mode(), "authenticated": service.authenticated()}
+
+    app.jinja_env.globals["zjs_auth"] = _auth_global
     app.before_request(_before_request)

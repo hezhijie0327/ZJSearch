@@ -368,6 +368,12 @@ export const EN = {
   knowledge_account_role_user: "User",
   knowledge_account_role_admin: "Admin",
   me_logout: "Sign out",
+  me_login_title: "Sign in to continue",
+  me_login_desc:
+    "This deployment uses single sign-on -- your research library, history and settings stay private to your account.",
+  me_login_sso: "Continue with SSO",
+  me_login_failed: "Sign-in failed -- the provider rejected the round trip. Try again.",
+  me_login_dismiss: "Maybe later",
   knowledge_admin_users_title: "Accounts & storage",
   knowledge_admin_users_desc:
     "ADMIN only -- every account on this server with its approximate footprint.  Wiping removes the account's rows, index docs and attachment files.",

@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import { BootActions, BootDocTitle, BootHero, BootProse, BootRunBody } from "@/components/BootGhosts.tsx";
 import { Link } from "@/components/Link.tsx";
 import { Shell } from "@/components/Shell.tsx";
+import { AuthGate } from "@/features/auth/AuthGate.tsx";
 import { OverlayProvider } from "@/features/overlay/OverlayProvider.tsx";
 import { I18nContext, LocaleSetterContext, themeLocaleTag, useT } from "@/lib/i18n/instance.ts";
 import { RouterProvider, useRouter } from "@/lib/router.tsx";
@@ -272,6 +273,7 @@ export function App({ initialData, settings }: { initialData: AnyPageData | null
         <SettingsContext.Provider value={settings}>
           <I18nContext.Provider value={locale}>
             <RouterProvider initialData={initialData}>
+              <AuthGate />
               <OverlayProvider panels={{ renderPage: renderOverlayPanel }}>
                 <Pages />
               </OverlayProvider>

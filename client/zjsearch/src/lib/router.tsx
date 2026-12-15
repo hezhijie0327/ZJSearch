@@ -8,6 +8,7 @@
 
 import { configureBrowserInput } from "@hezhijie0327/zjdesign/ai";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { configureAuth } from "@/lib/auth.ts";
 import { configureDecision } from "@/lib/decision.ts";
 import { translateFor } from "@/lib/i18n/instance.ts";
 import { configureKnowledge } from "@/lib/kb/shared.ts";
@@ -388,6 +389,9 @@ export function RouterProvider({
       const aiCapLanding = parsed.globals?.ai_search ?? parsed.globals?.ai_overview;
       const knowledgeCapLanding = (parsed.globals as { knowledge?: { tk?: string } } | undefined)?.knowledge;
       configureKnowledge({ aiToken: aiCapLanding?.tk, knowledgeToken: knowledgeCapLanding?.tk });
+      configureAuth(
+        (parsed.globals as { auth?: { mode: "anonymous" | "oidc"; authenticated: boolean } } | undefined)?.auth,
+      );
       configureBrowserInput(aiCapLanding?.tk, Number(aiCapLanding?.vw), Number(aiCapLanding?.vh));
       setData(parsed);
       setLoading(false);
