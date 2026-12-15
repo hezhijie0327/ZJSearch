@@ -317,7 +317,7 @@ export function RouterProvider({
       if (methodRef.current === "POST") {
         const form = document.createElement("form");
         form.method = "POST";
-        form.action = "/api/v1/search";
+        form.action = "/search";
         form.hidden = true;
         for (const [key, value] of searchParamEntries(effective)) {
           const input = document.createElement("input");

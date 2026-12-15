@@ -25,11 +25,6 @@ from searx.zjsearch.auth.providers import oidc
 PUBLIC_PREFIXES = ("/static", "/login", "/logout", "/sw.js", "/robots.txt")
 PUBLIC_SUFFIXES = ("/manifest.json", "/opensearch.xml", "/favicon.ico", ".css")
 
-# the one route that is a PAGE and an API at once: its non-HTML formats
-# answer 401 JSON, the page itself takes the sign-in bounce like any page
-DUAL_SEARCH = "/api/v1/search"
-
-
 def _is_public(path: str) -> bool:
     if path.startswith(PUBLIC_PREFIXES):
         return True
@@ -46,8 +41,6 @@ def _before_request():
         return None
     if service.request_account() is not None:
         return None
-    if sxng_request.path == DUAL_SEARCH and str(sxng_request.form.get("format") or "html") == "html":
-        return flask.redirect("/?auth=required")
     if sxng_request.path.startswith("/api/"):
         return flask.jsonify({"error": "authentication required"}), 401
     # EVERY content page is gated (the classic search results ride INSIDE

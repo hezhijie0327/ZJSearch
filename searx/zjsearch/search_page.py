@@ -443,19 +443,28 @@ def _format_response(output_format: str) -> t.Any:
     )
 
 
-def search_view():  # pylint: disable=too-many-return-statements
-    """``/api/v1/search`` -- THE search endpoint: the ZJSearch page and the
-    programmatic API in one route.
+def api_search_view() -> t.Any:
+    """``/api/v1/search`` -- the PROGRAMMATIC search: ``format=json``
+    (default), ``csv`` or ``rss``.  The page lives at ``/search``; HTML is
+    not a shape this route serves (404)."""
+    output_format = str(sxng_request.form.get("format") or "json").lower()
+    if output_format == "html":
+        # the page is NOT an API shape: this route simply does not serve it
+        flask.abort(404)
+    return _format_response(output_format)
 
-    ``format=html`` (the default) is the streaming page: the app shell
-    flushes first and the engines run while the browser paints the boot
-    skeleton.  ``format=json|csv|rss`` is the API.  Other themes keep the
+
+def search_view():  # pylint: disable=too-many-return-statements
+    """``/search`` -- the UI's ONE search address (the address bar, the
+    SPA router, the no-JS form, opensearch all say ``/search``): the
+    streaming page -- the app shell flushes first and the engines run
+    while the browser paints the boot skeleton.  Other themes keep the
     borrowed upstream page view; a no-query boot and upstream parse errors
-    fall through to it too (it answers the canonical page for the
-    request)."""
-    output_format = str(sxng_request.form.get("format") or "html").lower()
-    if output_format != "html":
-        return _format_response(output_format)
+    fall through to it too.  Non-HTML formats are not served here at all
+    (404) -- the API owns them."""
+    if str(sxng_request.form.get("format") or "html").lower() != "html":
+        # formats belong to the API: this route serves the PAGE only
+        flask.abort(404)
 
     if sxng_request.preferences.get_value('theme') != THEME:
         return upstream_webapp.search()

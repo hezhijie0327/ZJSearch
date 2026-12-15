@@ -26,8 +26,9 @@ THE SURFACE (paths are NOUNS, the method is the verb):
 - documents no browser UI needs but crawlers/search boxes do:
   ``/robots.txt`` · ``/manifest.json`` · ``/opensearch.xml`` ·
   ``/favicon.ico`` · ``/sw.js``
+- the UI's search address: ``/search`` (the streamed page)
 - the API, all under ``/api/v1``:
-  ``search`` (html stream AND json|csv|rss), ``suggest``, ``config``,
+  ``search`` (json|csv|rss), ``suggest``, ``config``,
   ``me``, ``preferences``, ``keys``, ``accounts``, ``stats``,
   ``favicon``, ``image``, ``files/upload``, ``runs`` (+ ``<key>/…``),
   ``decision``, ``embeddings``, ``rerank``, ``browser``, ``kb/*``.
@@ -63,11 +64,11 @@ def _ui(rule: str, endpoint: str, view: t.Callable, methods: tuple[str, ...] = (
 
 # the pages
 _ui("/", "index", upstream.index, ("GET", "POST"))
-# the two drawer addresses serve the APP SHELL: their payload is the
-# /api/v1 twin (the client opens the drawer from the pathname), so no HTML
-# surface is rendered for them any more
-_ui("/preferences", "preferences", upstream.index)
-_ui("/stats", "stats", upstream.index)
+# /preferences and /stats are CLIENT routes with no server surface at all:
+# their payload is the /api/v1 twin and the client opens the drawer from
+# the pathname.  A direct visit still boots the app -- see CLIENT_ROUTES
+# below, where the 404 handler hands those two addresses the shell instead
+# of a 404 document.
 
 # documents (crawlers, browsers, feed readers)
 _ui("/robots.txt", "robots", upstream.robots)
@@ -75,9 +76,11 @@ _ui("/manifest.json", "manifest", upstream.manifest)
 _ui("/opensearch.xml", "opensearch", upstream.opensearch)
 _ui("/favicon.ico", "favicon", upstream.favicon)
 
-# THE ONE SEARCH ENDPOINT: the page (streamed HTML) and the programmatic
-# API (format=json|csv|rss) live together -- one route, the format picks
-_ui("/api/v1/search", "search", zjs_stream.search_view, ("GET", "POST"))
+# THE SEARCH SPLIT: `/search` is the UI's address (the page), the API
+# lives at `/api/v1/search` (json|csv|rss) -- each route answers only its
+# own shape and points at the other for anything else
+_ui("/search", "search", zjs_stream.search_view, ("GET", "POST"))
+_ui("/api/v1/search", "zjs_api_search", zjs_stream.api_search_view, ("GET", "POST"))
 _ui("/api/v1/config", "zjs_api_config", upstream.config)
 _ui("/api/v1/engines", "engine_descriptions", upstream.engine_descriptions)
 # the signed asset proxies keep their endpoint names (the signers inside
@@ -109,7 +112,34 @@ admin_routes.install(app)
 favicon_routes.install(app)
 
 
+CLIENT_ROUTES = {"/preferences", "/stats"}
+
+
+@app.errorhandler(404)
+def _client_route_shell(err):
+    """The SPA's seam: an address the CLIENT owns (the drawer pages, whose
+    data comes from /api/v1) boots the app shell; anything else keeps the
+    borrowed upstream 404 document."""
+    from searx.extended_types import sxng_request  # pylint: disable=import-outside-toplevel
+
+    path = sxng_request.path.rstrip("/") or "/"
+    if sxng_request.method == "GET" and path in CLIENT_ROUTES:
+        return upstream.index()
+    return upstream.page_not_found(err)
+
+
 application = app
+
+# granian's runtime knobs (the interface and the address are CLI arguments
+# below, because they come from the deployment's settings)
+_GRANIAN_ENV = {
+    "GRANIAN_PROCESS_NAME": "zjsearch",
+    "GRANIAN_WEBSOCKETS": "false",
+    "GRANIAN_BLOCKING_THREADS": "4",
+    "GRANIAN_WORKERS_KILL_TIMEOUT": "30s",
+    "GRANIAN_BLOCKING_THREADS_IDLE_TIMEOUT": "5m",
+}
+
 
 def _serve() -> None:
     """Serve the hijacked app with GRANIAN on the settings' address.
@@ -122,6 +152,7 @@ def _serve() -> None:
     Without granian installed (a bare dev venv) the upstream dev runner
     takes over.
     """
+    import os  # pylint: disable=import-outside-toplevel
     import sys  # pylint: disable=import-outside-toplevel
 
     from searx import get_setting  # pylint: disable=import-outside-toplevel
@@ -131,6 +162,11 @@ def _serve() -> None:
     except ImportError:
         upstream.run()
         return
+    # the server's tuning is the ENTRYPOINT's knowledge, not the image's:
+    # `setdefault` keeps every value an operator sets in the real
+    # environment, and granian reads them through its own envvar prefix
+    for key, value in _GRANIAN_ENV.items():
+        os.environ.setdefault(key, value)
     sys.argv = [
         "granian",
         "--interface",

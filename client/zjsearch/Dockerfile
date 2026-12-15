@@ -140,16 +140,13 @@ FROM scratch
 
 COPY --from=rebased_searxng / /
 
+# the granian tuning (process name, threads, timeouts) lives in the
+# entrypoint itself (searx/zjsearch/webapp.py::_GRANIAN_ENV) -- the image
+# only names the deployment's own paths
 ENV \
     PYTHONPATH="/app" \
     SEARXNG_SETTINGS_PATH="/config/settings.yml" \
-    XDG_CACHE_HOME="/app" \
-    GRANIAN_PROCESS_NAME="zjsearch" \
-    GRANIAN_INTERFACE="wsgi" \
-    GRANIAN_WEBSOCKETS="false" \
-    GRANIAN_BLOCKING_THREADS="4" \
-    GRANIAN_WORKERS_KILL_TIMEOUT="30s" \
-    GRANIAN_BLOCKING_THREADS_IDLE_TIMEOUT="5m"
+    XDG_CACHE_HOME="/app"
 
 EXPOSE 8888/tcp
 

@@ -68,7 +68,7 @@ export function searchParamEntries(params: SearchParams): Array<[string, string]
 }
 
 export function buildSearchUrl(params: SearchParams): string {
-  return `/api/v1/search?${new URLSearchParams(searchParamEntries(params)).toString()}`;
+  return `/search?${new URLSearchParams(searchParamEntries(params)).toString()}`;
 }
 
 /** A `?theme=` URL override must survive subsequent searches — the simple
@@ -143,7 +143,7 @@ export async function fetchSearchPage(params: SearchParams, method: "GET" | "POS
   const effective = override ? { ...params, theme: override } : params;
   const html =
     method === "POST"
-      ? await fetchText("/api/v1/search", {
+      ? await fetchText("/search", {
           body: toSearchFormData(effective),
           headers: { Accept: "text/html" },
           method: "POST",
