@@ -149,4 +149,4 @@ EXPOSE 8888/tcp
 
 ENTRYPOINT ["/app/bin/python"]
 
-CMD ["-m", "searx.webapp"]
+CMD ["-m", "searx.zjsearch.webapp"]

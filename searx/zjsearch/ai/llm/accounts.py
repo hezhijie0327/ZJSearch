@@ -34,7 +34,7 @@ call site that forgot to pass the account degrades the ATTRIBUTION (the
 spend reads as process-wide instead of run-scoped), never the capture.
 The non-run callers are the browser-proxy routes (decision / embed /
 rerank / tags) and every future standalone surface; their spend reads
-through ``GET /zjsearch/debug/spend``."""
+through ``GET /debug/spend``."""
 
 import threading
 import typing as t
@@ -118,7 +118,7 @@ SERVER_LEDGER = ModelAccount()
 account folds in here -- the browser-proxy routes (decision / embed /
 rerank / tags) and any future standalone surface.  The capture doctrine
 is absolute (anything through the SDK lands somewhere), a run restart
-clears it, and the totals read through ``GET /zjsearch/debug/spend``."""
+clears it, and the totals read through ``GET /debug/spend``."""
 
 
 def record_spend(account: t.Any, bucket: str, **fields: int) -> None:

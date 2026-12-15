@@ -26,7 +26,7 @@ import { isMacPlatform } from "@/lib/useSendKey.ts";
 interface Suggestion {
   /** the query inserted on pick (the row's own suggestion text) */
   text: string;
-  /** the entity's display name (/zjsearch/suggest rich row) */
+  /** the entity's display name (/api/v1/suggest rich row) */
   title?: string;
   /** the entity's kind — the row's muted second line */
   subtitle?: string;
@@ -97,12 +97,12 @@ async function fetchClassicSuggestions(q: string, signal: AbortSignal): Promise<
   return [];
 }
 
-/** The /zjsearch/suggest NDJSON stream: one `batch` per provider as it
+/** The /api/v1/suggest NDJSON stream: one `batch` per provider as it
     answers (the first paint is the FASTEST provider, not the slowest),
     then the BM25-`ranked` list, then `done`.  Each row batch replaces the
     list; the caller keeps the selection stable while it walks. */
 async function streamSuggestions(q: string, signal: AbortSignal, onRows: (rows: Suggestion[]) => void): Promise<void> {
-  const response = await fetchStreamed(`/zjsearch/suggest?stream=1&q=${encodeURIComponent(q)}`, {
+  const response = await fetchStreamed(`/api/v1/suggest?stream=1&q=${encodeURIComponent(q)}`, {
     headers: { Accept: "application/x-ndjson" },
     signal,
   });

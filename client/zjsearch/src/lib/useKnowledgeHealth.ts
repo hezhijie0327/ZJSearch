@@ -15,7 +15,7 @@ export function useKnowledgeHealth(): KnowledgeHealth {
     let alive = true;
     const poll = async () => {
       try {
-        const health = await fetchJson<{ ready: boolean }>("/zjsearch/knowledge/health");
+        const health = await fetchJson<{ ready: boolean }>("/api/v1/knowledge/health");
         if (alive) {
           setState(health.ready ? "ready" : "error");
         }

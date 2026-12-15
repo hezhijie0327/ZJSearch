@@ -13,7 +13,7 @@
   </Url>
   {% endif %}
   {% if autocomplete %}
-    <Url rel="suggestions" type="application/x-suggestions+json" method="GET" template="{{ url_for('autocompleter', _external=True) }}?q={searchTerms}"/>
+    <Url rel="suggestions" type="application/x-suggestions+json" method="GET" template="{{ url_for('zjsearch_suggest', _external=True) }}?q={searchTerms}"/>
   {% endif %}
   <Url rel="self" type="application/opensearchdescription+xml" template="{{ url_for('opensearch', _external=True) }}" />
   <Query role="example" searchTerms="zjsearch" />

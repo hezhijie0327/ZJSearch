@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 """The AI stack's DEBUG STAGE shells
-(``GET /zjsearch/debug/{thread,overview,spend}``).
+(``GET /debug/{thread,overview,spend}``).
 
 Two QA surfaces served as page shells -- the payloads are just page
 identities, the fixture streams run client-side (AiDebugStage) -- plus
@@ -70,6 +70,6 @@ def install(app: flask.Flask) -> None:
         return
     if sdk_registry.sdk_missing(llm_config.llm_cfg()) is not None:
         return
-    app.add_url_rule("/zjsearch/debug/thread", "zjs_debug_thread", thread_debug_page, methods=["GET"])
-    app.add_url_rule("/zjsearch/debug/overview", "zjs_debug_overview", overview_debug_page, methods=["GET"])
-    app.add_url_rule("/zjsearch/debug/spend", "zjs_debug_spend", spend_debug_payload, methods=["GET"])
+    app.add_url_rule("/debug/thread", "zjs_debug_thread", thread_debug_page, methods=["GET"])
+    app.add_url_rule("/debug/overview", "zjs_debug_overview", overview_debug_page, methods=["GET"])
+    app.add_url_rule("/debug/spend", "zjs_debug_spend", spend_debug_payload, methods=["GET"])

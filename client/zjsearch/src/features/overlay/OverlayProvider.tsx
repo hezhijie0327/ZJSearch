@@ -314,7 +314,7 @@ function panelShapeOfUrl(url: string): PanelShape {
   if (url.includes("/stats")) {
     return "stats";
   }
-  if (url.includes("/zjsearch/knowledge")) {
+  if (url.includes("/knowledge")) {
     return "knowledge";
   }
   return "doc";

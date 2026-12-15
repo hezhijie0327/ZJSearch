@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""AI Search: the ``POST /zjsearch/ask/search`` route.
+"""AI Search: the ``POST /api/v1/ask`` route.
 
 Thin by design (Vane's api.ts, Morphic's app/api/chat/route.ts): parse
 and authorize the request, run the pre-flight gates, assemble
@@ -15,6 +15,7 @@ settles as an error BEFORE any content event becomes the plain-text 502
 import json
 
 from searx.zjsearch.ai.llm.decision import features as decision_features
+from searx.zjsearch.auth import service as auth_service
 from searx.zjsearch.ai.prompts.notes import RESUME_NOTE, RESUME_NOTE_WRITE
 from searx.zjsearch.ai.prompts.researcher import initial_messages
 from searx.zjsearch.ai.runtime.profile import budget, enabled, overview_enabled, SEARCH_MODES
@@ -1174,7 +1175,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     )
     driver = threading.Thread(
         target=drive,
-        args=(handle, events, tail, driver_preamble or None, projection),
+        args=(handle, events, tail, driver_preamble or None, projection, auth_service.capture()),
         daemon=True,
         name="zjsearch-run-driver",
     )
@@ -1211,5 +1212,5 @@ def install(app: flask.Flask) -> None:
             package,
         )
         return
-    app.add_url_rule("/zjsearch/ask/search", "zjsearch_ask_search", _search, methods=["POST"])
+    app.add_url_rule("/api/v1/ask", "zjsearch_ask_search", _search, methods=["POST"])
 

@@ -45,13 +45,13 @@ const AiDebugStage = lazy(() =>
   import("@/features/ai/engine/AiDebugStage.tsx").then((m) => ({ default: m.AiDebugStage })),
 );
 
-/** The standalone AI conversation page (`/zjsearch/ask/thread/<uuid>`):
+/** The standalone AI conversation page (`/thread/<uuid>`):
     the thread is
     restored from the SERVER's store (its event log -- the store is the
     only storage) and follow-ups append to it.  A missing store entry
     renders the empty state. */
 
-/** The page entry: the literal `debug` thread id (/zjsearch/debug/thread)
+/** The page entry: the literal `debug` thread id (/debug/thread)
     diverts to the AI debug stage (the UI's own audit surface -- fixture
     wire-event scripts through the real fold + renderers, no server
     surface, no tokens).  The divert lives on a HOOKLESS wrapper so the

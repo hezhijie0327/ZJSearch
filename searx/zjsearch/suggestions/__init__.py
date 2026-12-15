@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""The theme's own autocomplete: ``GET /zjsearch/suggest``.
+"""The theme's own autocomplete: ``GET /api/v1/suggest``.
 
 The classic ``/autocompleter`` answers ONE backend with bare strings.
 This package is the theme's replacement surface:

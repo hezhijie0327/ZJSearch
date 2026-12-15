@@ -45,7 +45,7 @@ import { TemplateManagerPanel } from "@/pages/TemplateManager.tsx";
 const READING_PAGE_SIZE = 10;
 
 /**
- * The knowledge base (`/zjsearch/knowledge`): the server research
+ * The knowledge base (`/knowledge`): the server research
  * library.  It lives in ONE shell -- the slide-in drawer (the
  * about/stats/preferences pattern): its address resolves to the home page
  * with the drawer open, there is no standalone page.  Vane's Library page

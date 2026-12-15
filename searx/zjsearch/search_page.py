@@ -3,18 +3,18 @@
 
 A full page load of ``/search`` used to stay blank until every engine had
 answered: the upstream ``search()`` view renders the whole results page only
-after the search completed.  This module registers a ``before_request`` hook
-(Flask short-circuits the view when a before_request handler returns a
-response) that answers zjsearch HTML searches with a streaming response
-instead: the application shell (head + static boot skeleton) is flushed right
-away, the engines run while the browser already shows the loading state, then
-the page-data payload and the no-JS fallback close the document.
+after the search completed.  This module is now the FIRST-CLASS ``/search``
+view of the hijacked entrypoint (``searx/zjsearch/webapp.py`` registers it
+under the ``search`` endpoint name): zjsearch-theme HTML searches stream
+instead -- the application shell (head + static boot skeleton) is flushed
+right away, the engines run while the browser already shows the loading
+state, then the page-data payload and the no-JS fallback close the document.
+Everything else (other themes, non-HTML formats, no-query boots, parse
+errors) falls through to the borrowed upstream ``search()`` view.
 
-Everything lives in this module on purpose: ``searx/webapp.py`` only appends
-the ``install(app)`` call at its end, so upstream changes to ``search()`` /
-``render()`` cannot conflict with this fork.  The one price is a mirror of
-the context building part of ``webapp.render`` (:py:func:`_render_context`)
--- re-sync it when upstream changes ``render``.
+The one price is a mirror of the context building part of
+``webapp.render`` (:py:func:`_render_context`) -- re-sync it when upstream
+changes ``render``.
 """
 
 import base64
@@ -25,6 +25,7 @@ import flask
 from flask_babel import gettext
 from markupsafe import escape
 
+import searx.webapp as upstream_webapp
 from searx import logger, settings
 from searx.extended_types import sxng_request
 from searx.locales import RTL_LOCALES, match_locale
@@ -297,7 +298,7 @@ def _render_context(webapp, template_name: str, **kwargs):  # pylint: disable=un
 
 class ZjsearchAiModeSearch(ZjsearchStreamedSearch):
     """AI search mode (``ai=1``): the raw query's engine fan-out is SKIPPED
-    -- every search on this page is driven by the agent (``POST /zjsearch/ask/search``),
+    -- every search on this page is driven by the agent (``POST /api/v1/ask``),
     so running the classic search would double the engine load and duplicate
     the results.  The payload resolves immediately with an empty result set;
     the client renders the agent experience and falls back to the classic
@@ -398,20 +399,25 @@ def _search_stream_response(search_query, raw_text_query, selected_locale, strea
     return response
 
 
-def _before_request():  # pylint: disable=too-many-return-statements
-    """Return the streaming response for zjsearch HTML searches, or None to
-    let the upstream ``search()`` view handle the request unchanged."""
+def search_view():  # pylint: disable=too-many-return-statements
+    """The ``/search`` view -- the streaming takeover as a FIRST-CLASS
+    route (the hijacked entrypoint registers it under the ``search``
+    endpoint name the templates' ``url_for`` resolves).  zjsearch-theme
+    HTML searches stream (app shell first, the engines run while the
+    browser paints the boot skeleton); everything else -- other themes,
+    non-HTML formats (the /api/v1/search endpoint owns JSON now),
+    no-query boots, upstream parse errors -- falls through to the
+    borrowed upstream ``search()`` view, which answers the canonical
+    page for this request."""
 
-    if sxng_request.endpoint != 'search':
-        return None
     if sxng_request.preferences.get_value('theme') != THEME:
-        return None
+        return upstream_webapp.search()
     if sxng_request.form.get('format', 'html') != 'html':
-        return None  # RSS / JSON / CSV: upstream view
-    if 'html' not in settings['search']['formats']:
-        return None  # disabled upstream: let the view answer (403)
+        # the format API (json/csv/rss) lives at /api/v1/search -- /search
+        # carries only the HTML page, so any other format here is GONE
+        return flask.jsonify({"error": "use /api/v1/search?format=json|csv|rss"}), 410
     if not sxng_request.form.get('q'):
-        return None  # no query: the view renders the index page
+        return upstream_webapp.search()
 
     # parse errors fall through to the upstream view, which answers with the
     # canonical error page for this request
@@ -419,23 +425,18 @@ def _before_request():  # pylint: disable=too-many-return-statements
         search_query, raw_text_query, _, _, selected_locale = get_search_query_from_webapp(
             sxng_request.preferences, sxng_request.form
         )
-    except Exception:  # pylint: disable=broad-except
-        return None
+    except Exception:  # pylint: disable=broad-exception-caught
+        return upstream_webapp.search()
 
     if sxng_request.form.get('ai') == '1' and ai_search.capability():
         # AI search mode: the agent owns the page -- no classic engine run
         streamed = ZjsearchAiModeSearch(search_query, raw_text_query, selected_locale)
-        response = _search_stream_response(search_query, raw_text_query, selected_locale, streamed)
-        return response
+        return _search_stream_response(search_query, raw_text_query, selected_locale, streamed)
     return _search_stream_response(search_query, raw_text_query, selected_locale)
 
 
 def install(app: flask.Flask) -> None:
-    """Register the streaming hook; chained from the package ``install``
-    (``searx.zjsearch``), which webapp.py calls once.
-
-    Registered after the upstream before_request hooks, so the preferences
-    (theme) and the merged GET/POST form are already prepared.  The AI
-    routes are chained by the package ``install`` as well.
-    """
-    app.before_request(_before_request)
+    """No-op since the entrypoint takeover: the streaming search rides
+    the ``search`` endpoint the entrypoint registers directly
+    (``zjs_stream.search_view``); there is no before_request hook any
+    more and upstream ``searx/webapp.py`` carries no fork changes."""

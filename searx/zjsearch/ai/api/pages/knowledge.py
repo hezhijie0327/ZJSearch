@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""The knowledge-base page (``GET /zjsearch/knowledge``).
+"""The knowledge-base page (``GET /knowledge``).
 
 Like the thread page, the SERVER renders the shell and OWNS the
 library: the knowledge base is the server store -- this route renders
@@ -47,4 +47,4 @@ def install(app: flask.Flask) -> None:
         return
     if sdk_registry.sdk_missing(llm_config.llm_cfg()) is not None:
         return
-    app.add_url_rule("/zjsearch/knowledge", "zjs_knowledge", knowledge_page, methods=["GET"])
+    app.add_url_rule("/knowledge", "zjs_knowledge", knowledge_page, methods=["GET"])

@@ -38,7 +38,7 @@ export function startRunKeepalive(
   }
   const worker = startKeepaliveWorker(onBeat);
   worker.post({
-    url: "/zjsearch/ask/run/keepalive",
+    url: "/api/v1/run/keepalive",
     body,
     intervalMs,
   });

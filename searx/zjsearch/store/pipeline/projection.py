@@ -27,6 +27,7 @@ import threading
 import time
 import typing as t
 
+from searx.zjsearch.auth import service as auth_service
 from searx.zjsearch.store.pipeline import primers as primer_service
 from searx.zjsearch.store.pipeline import tags as tag_service
 from searx.zjsearch.store.services import reads as read_service
@@ -45,7 +46,7 @@ _SKIP_LOG = frozenset(("ctx", "attachment"))
 """Storage-only events that never enter the replay log (the client
 intercepts them before its fold for the same reason)."""
 
-_WORK: "queue.Queue[t.Callable[[], None]]" = queue.Queue()
+_WORK: "queue.Queue[tuple[str, t.Callable[[], None]]]" = queue.Queue()
 _WORKER: threading.Thread | None = None
 _WORK_LOCK = threading.Lock()
 
@@ -61,9 +62,11 @@ def _kick_worker() -> None:
 
 def _work_loop() -> None:
     while True:
-        job = _WORK.get()
+        account, job = _WORK.get()
         try:
-            job()
+            # the deferred write runs on THIS worker thread: the submitter's
+            # account rides along, or the rows would land on the shared one
+            auth_service.run_as(account, job)
         except Exception:  # pylint: disable=broad-exception-caught
             logger.warning("zjsearch store: deferred write failed", exc_info=True)
         finally:
@@ -71,7 +74,7 @@ def _work_loop() -> None:
 
 
 def _defer(job: t.Callable[[], None]) -> None:
-    _WORK.put(job)
+    _WORK.put((auth_service.capture(), job))
     _kick_worker()
 
 

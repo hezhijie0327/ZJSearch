@@ -17,21 +17,21 @@ async function post<T>(path: string, payload: Record<string, unknown>): Promise<
 }
 
 export async function listOp<T>(op: string, extra: Record<string, unknown> = {}): Promise<T> {
-  return post<T>("/zjsearch/knowledge/list", { op, ...extra });
+  return post<T>("/knowledge/list", { op, ...extra });
 }
 
 export async function searchOp<T>(q: string, limit: number, kinds?: readonly string[]): Promise<T> {
-  return post<T>("/zjsearch/knowledge/search", { q, limit, kinds });
+  return post<T>("/api/v1/knowledge/search", { q, limit, kinds });
 }
 
 export async function recallOp<T>(q: string, limit: number, kinds?: readonly string[], rerank = true): Promise<T> {
-  return post<T>("/zjsearch/knowledge/recall", { q, limit, kinds, rerank });
+  return post<T>("/api/v1/knowledge/recall", { q, limit, kinds, rerank });
 }
 
 export async function ingestOp(op: string, payload: Record<string, unknown> = {}): Promise<void> {
-  await post<{ ok: boolean }>("/zjsearch/knowledge/ingest", { op, payload });
+  await post<{ ok: boolean }>("/api/v1/knowledge/ingest", { op, payload });
 }
 
 export async function deleteOp(op: string, extra: Record<string, unknown> = {}): Promise<void> {
-  await post<{ ok: boolean }>("/zjsearch/knowledge/delete", { op, ...extra });
+  await post<{ ok: boolean }>("/api/v1/knowledge/delete", { op, ...extra });
 }

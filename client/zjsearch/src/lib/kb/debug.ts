@@ -9,7 +9,7 @@ import { listOp } from "@/lib/kb/api.ts";
 
 if (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") {
   (window as unknown as Record<string, unknown>).__zjsKnowledge = {
-    health: () => fetchJson("/zjsearch/knowledge/health"),
+    health: () => fetchJson("/api/v1/knowledge/health"),
     list: listOp,
   };
 }

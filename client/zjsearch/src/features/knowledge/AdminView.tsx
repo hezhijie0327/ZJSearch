@@ -9,10 +9,22 @@
 
 import { formatFilesize, SettingsCard } from "@hezhijie0327/zjdesign";
 import type { LucideIcon } from "lucide-react";
-import { ArrowDown, ArrowUp, Brain, Database, DatabaseZap, FileDown, Gauge, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Brain,
+  Database,
+  DatabaseZap,
+  FileDown,
+  Gauge,
+  KeyRound,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { type EmbedUsageTotals, readEmbedUsage } from "@/lib/embed.ts";
 import { useT } from "@/lib/i18n/instance.ts";
+import { type ApiKeyRow, createApiKey, listApiKeys, readMe, revokeApiKey } from "@/lib/kb/keys.ts";
 import type { KnowledgeStats } from "@/lib/kb/stats.ts";
 import { type RerankUsageTotals, readRerankUsage } from "@/lib/rerank.ts";
 
@@ -195,6 +207,7 @@ export function AdminView({
           </SettingsCard>
         );
       })()}
+      <ApiKeysCard />
       <SettingsCard>
         <div className="px-5 py-5 sm:px-6">
           <AdminHeader icon={Database} title={t("knowledge_admin_title")} />
@@ -235,6 +248,109 @@ export function AdminView({
         </div>
       </SettingsCard>
     </div>
+  );
+}
+
+/** The /api/v1 key-management card: visible ONLY in oidc auth mode (a
+    key acts as its owning account's login -- anonymous deployments have
+    one shared account, so there is nothing a key would own).  The
+    plaintext shows exactly once at creation behind a copy button. */
+function ApiKeysCard() {
+  const t = useT();
+  const [oidc, setOidc] = useState(false);
+  const [keys, setKeys] = useState<ApiKeyRow[]>([]);
+  const [minted, setMinted] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void readMe().then((me) => {
+      if (!live) {
+        return;
+      }
+      if (me.mode === "oidc") {
+        setOidc(true);
+        void listApiKeys().then((rows) => {
+          if (live) {
+            setKeys(rows);
+          }
+        });
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!oidc) {
+    return null;
+  }
+  const create = () => {
+    setCreating(true);
+    void createApiKey(t("knowledge_keys_label_default"))
+      .then((created) => {
+        setMinted(created.key);
+        return listApiKeys().then(setKeys);
+      })
+      .finally(() => setCreating(false));
+  };
+  return (
+    <SettingsCard>
+      <div className="px-5 py-5 sm:px-6">
+        <AdminHeader icon={KeyRound} title={t("knowledge_keys_title")} />
+        <p className="mt-2 text-xs leading-relaxed text-ink-3">{t("knowledge_keys_desc")}</p>
+        {minted ? (
+          <div className="mt-3 rounded-xl border border-accent/40 bg-accent/5 px-3 py-2.5">
+            <p className="text-xs font-medium text-ink-3">{t("knowledge_keys_minted")}</p>
+            <div className="mt-1 flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate font-mono text-xs text-ink">{minted}</code>
+              <button
+                className="rounded-lg px-2 py-1 text-xs font-medium text-accent hover:bg-accent/10"
+                onClick={() => {
+                  void navigator.clipboard.writeText(minted);
+                }}
+                type="button"
+              >
+                {t("knowledge_keys_copy")}
+              </button>
+            </div>
+          </div>
+        ) : null}
+        <ul className="mt-3 space-y-2">
+          {keys.map((row) => (
+            <li
+              className="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2.5"
+              key={row.id}
+            >
+              <div className="min-w-0">
+                <p className="truncate text-[13px] text-ink">{row.label || t("knowledge_keys_label_default")}</p>
+                <p className="mt-0.5 text-xs text-ink-3">
+                  {row.last_used ? t("knowledge_keys_last_used") : t("knowledge_keys_never_used")}
+                </p>
+              </div>
+              <button
+                aria-label={t("knowledge_keys_revoke")}
+                className="rounded-lg p-1.5 text-ink-3 hover:bg-danger/10 hover:text-danger"
+                onClick={() => {
+                  void revokeApiKey(row.id).then(() => listApiKeys().then(setKeys));
+                }}
+                type="button"
+              >
+                <Trash2 aria-hidden="true" className="size-3.5" />
+              </button>
+            </li>
+          ))}
+          {keys.length === 0 ? <li className="text-[13px] text-ink-3">{t("knowledge_keys_empty")}</li> : null}
+        </ul>
+        <button
+          className="mt-3 flex w-full items-center justify-between rounded-xl border border-line px-4 py-3 text-start text-[13px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
+          disabled={creating}
+          onClick={create}
+          type="button"
+        >
+          {t("knowledge_keys_create")}
+          <Plus aria-hidden="true" className="size-3.5" />
+        </button>
+      </div>
+    </SettingsCard>
   );
 }
 

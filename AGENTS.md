@@ -243,13 +243,34 @@ The server renders **no UI**. Every ZJSearch Jinja template is a thin shell that
 serializes the render context into `<script id="page-data" type="application/json">`
 and boots `zjsearch.min.js`; React renders 100% of the interface.
 
-- Search HTML responses **stream** (`searx/zjsearch/stream.py`, registered by a
-  single `install(app)` + before_request hook appended at the end of
-  `webapp.py` — the upstream file is otherwise untouched so rebases stay
-  conflict-free; the hook chains the whole `searx/zjsearch/` package,
-  whose AI endpoints live in `searx/zjsearch/ai/` on the shared agent
-  framework (`searx/zjsearch/ai/llm.py` transport + `searx/zjsearch/ai/agent.py`
-  loop/ThinkGate): the head + static boot skeleton (`zjsearch/skeleton.html`,
+- THE ENTRYPOINT IS OURS (`searx/zjsearch/webapp.py`, the hijack): it
+  imports `searx.webapp` for the WHOLE infrastructure bootstrap
+  (settings/engines/plugins/limiter/valkey/jinja — zero re-implementation),
+  then clears the upstream url_map — the anonymous SearXNG API surface
+  simply does not exist — and declares the ZJSearch routes: borrowed
+  upstream views under their original endpoint names for the UI contract
+  (`index`/`search`/`preferences`/`stats`/`info`/`image`/...), the
+  `/api/v1/*` programmatic surface, and the zjsearch package installs.
+  `searx/webapp.py` carries NO fork changes (running it directly yields
+  the pristine upstream app).  Route naming: `/api/v1/*` for the
+  programmatic API (`search` with `format=json|csv|rss`, `ask`,
+  `run/*`, `decision`, `embed`, `rerank`, `favicon`, `browser`,
+  `knowledge/*`, `suggest`, `config`, `me`, `keys`), prefix-free pages
+  (`/knowledge`, `/thread/<id>`, `/debug/*`, `/login`); upstream page
+  contracts keep their paths.  THE AUTH PACKAGE
+  (`searx/zjsearch/auth/`) owns the account contextvar that
+  `store/core/db.py::current_account()` resolves — `zjsearch.auth.mode`
+  is `anonymous` (one shared public account, today's behaviour) or
+  `oidc` (session cookie + `Authorization: Bearer zjsk_…` API keys,
+  FULL capability; the OIDC authorization-code flow is discovery-driven
+  and unauthenticated requests 302 to `/login` / answer 401 on the
+  API).  Background executors (driver thread, projection defer queue,
+  tag worker) capture the account at submit time and restore it via
+  `auth.service.run_as` — a new out-of-request executor MUST do the
+  same or rows land on the shared account.
+- Search HTML responses **stream** (`searx/zjsearch/search_page.py`,
+  the first-class `search` view of the hijacked entrypoint):
+  the head + static boot skeleton (`zjsearch/skeleton.html`,
   inside `#app` via base.html's `app_skeleton` block) flush immediately and
   the app **boots right away** into a pending payload (`#boot-data`,
   `page_boot` macro, `pending: true` — `import()` from a classic inline

@@ -85,7 +85,7 @@ function KnowledgeButton({ globals }: { globals: GlobalData }) {
       dot={failed ? "danger" : undefined}
       label={t("knowledge_open")}
       onClick={() => {
-        openOverlay("/zjsearch/knowledge", t("knowledge_open"));
+        openOverlay("/knowledge", t("knowledge_open"));
       }}
       title={title}
     >

@@ -167,9 +167,9 @@ def capability() -> dict[str, t.Any] | None:
 def install(app: flask.Flask) -> None:
     if not config.configured():
         return
-    app.add_url_rule("/zjsearch/knowledge/health", "zjsearch_knowledge_health", _view_health, methods=["GET"])
-    app.add_url_rule("/zjsearch/knowledge/list", "zjsearch_knowledge_list", _view_list, methods=["POST"])
-    app.add_url_rule("/zjsearch/knowledge/search", "zjsearch_knowledge_search", _view_search, methods=["POST"])
-    app.add_url_rule("/zjsearch/knowledge/recall", "zjsearch_knowledge_recall", _view_recall, methods=["POST"])
-    app.add_url_rule("/zjsearch/knowledge/ingest", "zjsearch_knowledge_ingest", _view_ingest, methods=["POST"])
-    app.add_url_rule("/zjsearch/knowledge/delete", "zjsearch_knowledge_delete", _view_delete, methods=["POST"])
+    app.add_url_rule("/api/v1/knowledge/health", "zjsearch_knowledge_health", _view_health, methods=["GET"])
+    app.add_url_rule("/api/v1/knowledge/list", "zjsearch_knowledge_list", _view_list, methods=["POST"])
+    app.add_url_rule("/api/v1/knowledge/search", "zjsearch_knowledge_search", _view_search, methods=["POST"])
+    app.add_url_rule("/api/v1/knowledge/recall", "zjsearch_knowledge_recall", _view_recall, methods=["POST"])
+    app.add_url_rule("/api/v1/knowledge/ingest", "zjsearch_knowledge_ingest", _view_ingest, methods=["POST"])
+    app.add_url_rule("/api/v1/knowledge/delete", "zjsearch_knowledge_delete", _view_delete, methods=["POST"])

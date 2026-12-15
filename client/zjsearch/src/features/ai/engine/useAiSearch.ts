@@ -16,7 +16,7 @@ import type { RunKeepalive } from "@/lib/keepalive.ts";
 import type { AiCapability } from "@/lib/types.ts";
 
 /**
- * AI Search client state (POST /zjsearch/ask/search, NDJSON timeline ops) --
+ * AI Search client state (POST /api/v1/ask, NDJSON timeline ops) --
  * THREADED: every question (the initial one and each follow-up) appends a
  * run section to the page instead of replacing it.
  *
@@ -353,14 +353,14 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       // hook's shared consumeRunStream -- the probe path of continueRun
       // rides the exact same machinery against the attach endpoint
       try {
-        const outcome = await consumeRunStream(threadId, runNo, "/zjsearch/ask/search", body, (response) => {
+        const outcome = await consumeRunStream(threadId, runNo, "/api/v1/ask", body, (response) => {
           runKeyRef.current = response.headers.get("X-Zjs-Run-Id") ?? "";
           // B-3: the continue path's pre-POST stop raced a dead network?
           // these headers prove the network is back -- re-send once
           if (pendingStopRef.current && capability) {
             const stale = pendingStopRef.current;
             pendingStopRef.current = null;
-            void fetchJson("/zjsearch/ask/run/control", {
+            void fetchJson("/api/v1/run/control", {
               body: JSON.stringify({ tk: capability.tk, run_key: stale, action: "stop" }),
               headers: { "Content-Type": "application/json" },
               method: "POST",
@@ -622,7 +622,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         const outcome = await consumeRunStream(
           threadIdRef.current,
           last.runNo,
-          "/zjsearch/ask/run/attach",
+          "/api/v1/run/attach",
           {
             tk: capability.tk,
             run_key: staleKey,
@@ -646,7 +646,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
           // stop itself rides the same dead network: the RESUMED run's
           // header time re-sends it once (pendingStopRef).
           pendingStopRef.current = staleKey;
-          void fetchJson("/zjsearch/ask/run/control", {
+          void fetchJson("/api/v1/run/control", {
             body: JSON.stringify({ tk: capability.tk, run_key: staleKey, action: "stop" }),
             headers: { "Content-Type": "application/json" },
             method: "POST",
@@ -755,7 +755,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       return false;
     }
     try {
-      const out = await fetchJson<{ ok: boolean }>("/zjsearch/ask/run/control", {
+      const out = await fetchJson<{ ok: boolean }>("/api/v1/run/control", {
         body: JSON.stringify({ tk: capability.tk, run_key: runKey, action, ...extra }),
         headers: { "Content-Type": "application/json" },
         method: "POST",
@@ -872,7 +872,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         apply(raw);
       }
     };
-    await openWireStream("/zjsearch/ask/run/journal", {
+    await openWireStream("/api/v1/run/journal", {
       body: { tk: capability.tk, thread: threadId, after_seq: 0 },
       signal: controller.signal,
       onEvent: wrapped as (event: Record<string, unknown>) => void,
@@ -1041,7 +1041,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       const outcome = await consumeRunStream(
         threadId,
         run.runNo,
-        "/zjsearch/ask/run/attach",
+        "/api/v1/run/attach",
         { tk: capability.tk, run_key: runKey, after_seq: afterSeq },
         undefined,
         REATTACH_PROBE_MS,
@@ -1061,7 +1061,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       const journalled = await consumeRunStream(
         threadId,
         run.runNo,
-        "/zjsearch/ask/run/journal",
+        "/api/v1/run/journal",
         { tk: capability.tk, run_key: runKey, after_seq: afterSeq },
         undefined,
         REATTACH_PROBE_MS,

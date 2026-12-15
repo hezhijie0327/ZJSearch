@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
+"""The auth HTTP surface: the login page, the OIDC round trip and the
+key-management API.
+
+``before_request`` is the identity bind point: in ``oidc`` mode every
+request gets its account bound (session cookie or bearer key), un-
+authenticated page requests 302 to ``/login`` and un-authenticated
+``/api/v1`` calls answer 401 JSON; in ``anonymous`` mode it binds the
+shared public account and lets everything through -- today's behaviour.
+"""
+
+from __future__ import annotations
+
+import typing as t
+
+import flask
+from searx.extended_types import sxng_request
+
+from searx.zjsearch.auth import keys as keys_store
+from searx.zjsearch.auth import service
+from searx.zjsearch.auth.providers import oidc
+
+# paths that never require a credential (assets, probes, the login round
+# trip itself)
+PUBLIC_PREFIXES = ("/static", "/login", "/logout", "/healthz", "/sw.js", "/robots.txt")
+PUBLIC_SUFFIXES = ("/manifest.json", "/opensearch.xml", "/favicon.ico", "/clear_cookies", ".css")
+
+
+def _is_public(path: str) -> bool:
+    if path.startswith(PUBLIC_PREFIXES):
+        return True
+    return any(path.endswith(suffix) for suffix in PUBLIC_SUFFIXES)
+
+
+def _before_request():
+    service.bind_request_account()
+    if service.mode() == "anonymous":
+        return None  # the shared account is the whole story
+    if sxng_request.path in ("/login", "/login/start", "/login/callback"):
+        return None
+    if _is_public(sxng_request.path):
+        return None
+    if service.request_account() is not None:
+        return None
+    if sxng_request.path.startswith("/api/"):
+        return flask.jsonify({"error": "authentication required"}), 401
+    return flask.redirect(flask.url_for("zjs_auth_login"))
+
+
+def login() -> t.Any:
+    """The login page (oidc mode only)."""
+    if service.mode() != "oidc":
+        flask.abort(404)
+    if service.session_account():
+        return flask.redirect("/")
+    authorize = oidc.authorize_url(oidc.new_state())
+    return flask.render_template("zjsearch/login.html", authorize_url=authorize, sso_ready=authorize is not None)
+
+
+def login_start() -> t.Any:
+    """The SSO hop: a fresh signed state, then the provider."""
+    if service.mode() != "oidc":
+        flask.abort(404)
+    url = oidc.authorize_url(oidc.new_state())
+    if url is None:
+        flask.abort(503)
+    return flask.redirect(url)
+
+
+def login_callback() -> t.Any:
+    """The provider's redirect: code -> account -> signed session cookie."""
+    if service.mode() != "oidc":
+        flask.abort(404)
+    code = str(sxng_request.args.get("code") or "")
+    state = str(sxng_request.args.get("state") or "")
+    account = oidc.exchange(code, state) if code and state else None
+    if not account:
+        return flask.render_template("zjsearch/login.html", authorize_url=None, sso_ready=False, failed=True), 401
+    resp = flask.redirect("/")
+    resp.set_cookie(
+        service.SESSION_COOKIE,
+        service.issue_session(account),
+        max_age=service.SESSION_TTL_DAYS_DEFAULT * 86_400,
+        httponly=True,
+        samesite="Lax",
+        secure=bool(oidc.base_url().startswith("https://")),
+    )
+    return resp
+
+
+def logout() -> t.Any:
+    resp = flask.redirect("/")
+    resp.delete_cookie(service.SESSION_COOKIE)
+    return resp
+
+
+def me() -> flask.Response:
+    """The caller's identity (the whoami of the /api/v1 surface)."""
+    account = service.current_account()
+    return flask.jsonify({"account": account, "mode": service.mode()})
+
+
+def keys_list() -> flask.Response:
+    return flask.jsonify({"keys": keys_store.list_keys(service.current_account())})
+
+
+def keys_create() -> flask.Response:
+    payload = sxng_request.get_json(silent=True) or {}
+    key = keys_store.create_key(service.current_account(), str(payload.get("label") or ""))
+    return flask.jsonify({"key": key})
+
+
+def keys_revoke() -> flask.Response:
+    payload = sxng_request.get_json(silent=True) or {}
+    key_id = str(payload.get("id") or "")
+    if not key_id:
+        return flask.jsonify({"error": "id required"}), 422
+    ok = keys_store.revoke_key(service.current_account(), key_id)
+    return flask.jsonify({"ok": ok})
+
+
+def install(app: flask.Flask) -> None:
+    """The identity bind point + the auth routes."""
+    app.add_url_rule("/login", "zjs_auth_login", login, methods=["GET"])
+    app.add_url_rule("/login/start", "zjs_auth_login_start", login_start, methods=["GET"])
+    app.add_url_rule("/login/callback", "zjs_auth_login_callback", login_callback, methods=["GET"])
+    app.add_url_rule("/logout", "zjs_auth_logout", logout, methods=["GET"])
+    app.add_url_rule("/api/v1/me", "zjs_auth_me", me, methods=["GET"])
+    app.add_url_rule("/api/v1/keys", "zjs_auth_keys", keys_list, methods=["GET"])
+    app.add_url_rule("/api/v1/keys", "zjs_auth_keys_create", keys_create, methods=["POST"])
+    app.add_url_rule("/api/v1/keys", "zjs_auth_keys_revoke", keys_revoke, methods=["DELETE"])
+    app.before_request(_before_request)

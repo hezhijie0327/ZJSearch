@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 """AI Search: the standalone thread page
-(``GET /zjsearch/ask/thread/<thread_id>``).
+(``GET /thread/<thread_id>``).
 
 The SERVER owns the identity AND the data: the thread lives in the
 server store keyed by the uuid in the url -- this route renders the slim
@@ -49,4 +49,4 @@ def install(app: flask.Flask) -> None:
         return
     if sdk_registry.sdk_missing(llm_config.llm_cfg()) is not None:
         return
-    app.add_url_rule("/zjsearch/ask/thread/<thread_id>", "zjs_ask_thread", thread_page, methods=["GET"])
+    app.add_url_rule("/thread/<thread_id>", "zjs_ask_thread", thread_page, methods=["GET"])

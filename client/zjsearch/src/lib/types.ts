@@ -206,7 +206,7 @@ export interface ErrorPageData {
   message: string;
 }
 
-/** The standalone AI thread page (`/zjsearch/ask/thread/<uuid>`): the
+/** The standalone AI thread page (`/thread/<uuid>`): the
     payload carries
     the thread identity plus fresh capability tokens -- the conversation
     itself lives in the server store (see lib/kb). */
@@ -215,14 +215,14 @@ export interface AiThreadPageData {
   thread: string;
 }
 
-/** The knowledge-base page (`/zjsearch/knowledge`): the payload carries
+/** The knowledge-base page (`/knowledge`): the payload carries
     the globals (page identity + capability tokens) -- the library itself
     lives in the server store (see lib/kb). */
 export interface KnowledgePageData {
   globals: GlobalData;
 }
 
-/** The AI Overview debug stage (`/zjsearch/debug/overview`): a QA-only
+/** The AI Overview debug stage (`/debug/overview`): a QA-only
     synthetic host -- the real card lives on the results page and has no
     route of its own; the payload is just the page identity (the fixture
     streams live client-side, see OverviewDebugPage / AiDebugStage). */

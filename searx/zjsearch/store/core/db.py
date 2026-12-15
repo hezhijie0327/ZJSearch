@@ -89,12 +89,16 @@ def db() -> KnowledgeDB:
 
 
 def current_account() -> str:
-    """The account every row belongs to.  ONE public account today; the
-    authentication layer will replace this value -- every table carries
-    ``account_id``, every query filters it, and the zvec indexes carry it
-    as a field, so multi-account isolation is a value change plus the
-    auth lookup, not a schema migration."""
-    return "anonymous"
+    """The account every row belongs to.  The AUTH PACKAGE owns the
+    value (the request's session/bearer identity, bound into a
+    contextvar by ``auth.route``'s before_request); background
+    executors (the run driver, the projection's defer queue, the
+    embedding/tag workers) capture it at submit time and restore via
+    ``auth.service.run_as`` -- see AGENTS.md's auth section.  Out-of-tree
+    callers without a bound context get the shared public account."""
+    from searx.zjsearch.auth import service as auth_service  # pylint: disable=import-outside-toplevel,cyclic-import
+
+    return auth_service.current_account()
 
 
 def read(sql: str, params: tuple | list = ()) -> list[sqlite3.Row]:

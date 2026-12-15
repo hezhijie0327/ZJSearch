@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""The ``POST /zjsearch/knowledge/rerank`` endpoint: a thin, HMAC-gated browser
+"""The ``POST /api/v1/rerank`` endpoint: a thin, HMAC-gated browser
 proxy to the rerank service (:py:mod:`llm.rerank` -- the provider wires
 and their config live there; this module is only the gate + validation +
 the call).  The knowledge base's recall is the consumer: its hybrid
@@ -66,4 +66,4 @@ def install(app: flask.Flask) -> None:
     if not rerank.configured():
         logger.warning("zjsearch.rerank is enabled but base_url/model are missing -- recall reranking stays off")
         return
-    app.add_url_rule("/zjsearch/knowledge/rerank", "zjsearch_knowledge_rerank", _rerank_view, methods=["POST"])
+    app.add_url_rule("/api/v1/rerank", "zjsearch_knowledge_rerank", _rerank_view, methods=["POST"])

@@ -3,7 +3,7 @@
 """The search route's streaming settlement machinery: the NDJSON writer
 (``Ndjson``), the settle-tail replay gate (``SettleTail``), the clarify
 gate's event drain and the hosted-run response -- everything the
-``/zjsearch/ask/search`` view delegates to after it has assembled the
+``/api/v1/ask`` view delegates to after it has assembled the
 payload.  The view itself stays in search.py."""
 
 import json
@@ -15,6 +15,7 @@ import flask
 
 from searx.zjsearch.ai.core.ndjson import UpstreamDead as _UpstreamDead
 from searx.zjsearch.ai.agent import wire
+from searx.zjsearch.auth import service as auth_service
 from searx.zjsearch.ai.api import http
 from searx.zjsearch.ai.llm import decision
 from searx.zjsearch.ai.runtime import host as run_host
@@ -414,6 +415,7 @@ def drive(  # pylint: disable=too-many-branches
     tail: SettleTail,
     preamble: list[dict[str, t.Any]] | None,
     projection: t.Any = None,
+    account: str = "",
 ) -> None:
     """The run host's DRIVER thread: pull the loop's wire events into the
     run handle.  The settle's usage merges AT GENERATION (the executor's
@@ -423,7 +425,13 @@ def drive(  # pylint: disable=too-many-branches
     subscriber drains and exits, and a driver that dies without a settle
     publishes a synthetic one (no subscriber hangs).  ``projection`` is
     the server-side store writer: it consumes the same events, so the
-    run settles with or without a returning client."""
+    run settles with or without a returning client.  ``account`` is the
+    submitter's identity captured at request time -- the contextvar
+    lives per thread, so the driver re-binds it before anything feeds
+    the store."""
+
+    if account:
+        auth_service.set_account(account)
 
     def project(event: dict[str, t.Any]) -> None:
         if projection is None:

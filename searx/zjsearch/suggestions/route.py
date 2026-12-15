@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""``GET /zjsearch/suggest?q=…``: the thin HTTP shell.
+"""``GET /api/v1/suggest?q=…``: the thin HTTP shell.
 
 The query parse and the JSON envelope only -- config, fan-out, merge,
 ranking and the image-proxy signing live in
@@ -31,4 +31,4 @@ def _view() -> flask.Response:
 
 
 def install(app: flask.Flask) -> None:
-    app.add_url_rule("/zjsearch/suggest", "zjsearch_suggest", _view, methods=["GET"])
+    app.add_url_rule("/api/v1/suggest", "zjsearch_suggest", _view, methods=["GET"])

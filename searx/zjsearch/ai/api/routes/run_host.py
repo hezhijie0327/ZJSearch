@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""The run host's live channels: ``POST /zjsearch/ask/run/attach`` (the
+"""The run host's live channels: ``POST /api/v1/run/attach`` (the
 REATTACH endpoint -- replay a run's event buffer after ``after_seq`` and
 follow the live tail; the SAME run, never a restart), ``POST
-/zjsearch/ask/run/control`` (the inbound control plane -- stop /
-steer / preempt / wrap / template / shape), ``POST /zjsearch/ask/run/keepalive``
+/api/v1/run/control`` (the inbound control plane -- stop /
+steer / preempt / wrap / template / shape), ``POST /api/v1/run/keepalive``
 (the backgrounded tab's heartbeat -- the detach grace counts from the
 last beat, so a living tab whose fetch the OS dropped keeps its run
-alive), ``POST /zjsearch/ask/run/journal`` (the LATE COLLECTOR -- a
+alive), ``POST /api/v1/run/journal`` (the LATE COLLECTOR -- a
 settled run's durable shadow: the journaled wire lines after
 ``after_seq``, serving windows the host's memory buffers cannot --
 beyond the terminal TTL and across process restarts).
@@ -231,7 +231,7 @@ def install(app: flask.Flask) -> None:
     these channels exist to serve its runs)."""
     if not _gate():
         return
-    app.add_url_rule("/zjsearch/ask/run/attach", "zjsearch_ask_run_attach", _attach_view, methods=["POST"])
-    app.add_url_rule("/zjsearch/ask/run/control", "zjsearch_ask_run_control", _control_view, methods=["POST"])
-    app.add_url_rule("/zjsearch/ask/run/keepalive", "zjsearch_ask_run_keepalive", _keepalive_view, methods=["POST"])
-    app.add_url_rule("/zjsearch/ask/run/journal", "zjsearch_ask_run_journal", _journal_view, methods=["POST"])
+    app.add_url_rule("/api/v1/run/attach", "zjsearch_ask_run_attach", _attach_view, methods=["POST"])
+    app.add_url_rule("/api/v1/run/control", "zjsearch_ask_run_control", _control_view, methods=["POST"])
+    app.add_url_rule("/api/v1/run/keepalive", "zjsearch_ask_run_keepalive", _keepalive_view, methods=["POST"])
+    app.add_url_rule("/api/v1/run/journal", "zjsearch_ask_run_journal", _journal_view, methods=["POST"])

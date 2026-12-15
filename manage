@@ -164,7 +164,7 @@ webapp.run() {
         GRANIAN_BLOCKING_THREADS="4" \
         GRANIAN_WORKERS_KILL_TIMEOUT="30s" \
         GRANIAN_BLOCKING_THREADS_IDLE_TIMEOUT="5m" \
-        pyenv.cmd granian searx.webapp:app
+        pyenv.cmd granian searx.zjsearch.webapp:app
 }
 
 # shellcheck disable=SC2119

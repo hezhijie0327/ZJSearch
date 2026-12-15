@@ -45,7 +45,11 @@ SEARXNG_SETTINGS_PATH=$PWD/client/zjsearch/dev-settings.yml ./manage webapp.run
 - **`searx/settings.yml` 上游冻结**：本分支不修改它；配置放在部署自己的 settings 文件（开发用 `client/zjsearch/dev-settings.yml`）
 - AI 功能经 `ZJSEARCH_AI_KEY` 与 `zjsearch.llm` / `zjsearch.embedding` / `zjsearch.rerank` 配置端点
 - **全局禁用 AI**：`zjsearch.feature.ai_search.enabled: false` + `zjsearch.feature.ai_overview.enabled: false` —— 首页只剩经典搜索框、结果页无 AI Overview 卡、AI 接管/会话页/调试台一律 404、知识库入口随 `ai_search` 一并隐藏；服务端路由同步不注册（未配置 `zjsearch.llm` 时效果相同）
-- **服务端知识库**经 `zjsearch.store` 配置（`enabled: true` + `path`；`path` 缺省落 `~/.cache/searxng/zjsearch-store/`，一个目录即一个库）。必须**单 worker** 部署（granian 默认即单 worker；zvec 持进程级锁）。`enabled: false`（或未装 zvec）时 AI 研究照常运行但**不落库**：知识库入口从界面隐藏、`/zjsearch/knowledge` 404、`recall_history` 不注册、历史会话不持久
+- **服务端知识库**经 `zjsearch.store` 配置（`enabled: true` + `path`；`path` 缺省落 `~/.cache/searxng/zjsearch-store/`，一个目录即一个库）。必须**单 worker** 部署（granian 默认即单 worker；zvec 持进程级锁）。`enabled: false`（或未装 zvec）时 AI 研究照常运行但**不落库**：知识库入口从界面隐藏、`/knowledge` 404、`recall_history` 不注册、历史会话不持久
+- **独立入口（上游零改动）**：生产入口是 `searx.zjsearch.webapp:app`——它 import 上游完成全部基建初始化，然后接管路由表：SearXNG 的匿名 API 面（`format=csv|rss`、`/autocompleter`、`/config`、`/metrics`、`/stats/errors` 等）**不存在**；`searx/webapp.py` 无任何 fork 改动（直跑它 = 纯净上游）。`make run` / Dockerfile 已指向新入口
+- **REST API（`/api/v1/*`）**：`GET /api/v1/search?format=json|csv|rss`（经典元搜索）、`POST /api/v1/ask`（AI 研究 NDJSON 流，`mode=overview` 即 AI Overview）、`POST /api/v1/run/{attach,control,keepalive,journal}`、`POST /api/v1/{decision,embed,rerank,favicon,browser}`、`GET /api/v1/suggest`、`GET /api/v1/config`、知识库 `/api/v1/knowledge/{health,list,search,recall,ingest,delete}`。页面路径去前缀：`/knowledge`、`/thread/<id>`、`/debug/*`；上游页面合同（`/`、`/search`、`/preferences`、`/stats`、`/info/*`）保持
+- **鉴权（`zjsearch.auth`）**：`mode: anonymous`（缺省 = 全站共享一个公共账户，行为与历史版本一致）或 `mode: oidc`（`zjsearch.auth.oidc: {issuer, client_id, client_secret}`——标准 OIDC 授权码流程，Cloudflare Zero Trust 可直接接入；未认证页面 302 登录页、`/api/v1/*` 401）
+- **APIKey**：登录后在知识库「管理」页创建（`GET|POST|DELETE /api/v1/keys`），`curl -H "Authorization: Bearer zjsk_..." https://<host>/api/v1/search?q=test` —— 密钥**等同登录**（全功能，数据按归属账户隔离），明文仅创建时显示一次
 - 默认主题 `default_theme: zjsearch`，需开启全部 search formats（含 json）
 
 ## 文档

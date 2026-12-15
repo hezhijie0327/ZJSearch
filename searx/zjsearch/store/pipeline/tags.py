@@ -12,6 +12,7 @@ import time
 import typing as t
 
 from searx.zjsearch.ai.llm import embed as embed_service
+from searx.zjsearch.auth import service as auth_service
 from searx.zjsearch.ai.llm import rerank as rerank_service
 from searx.zjsearch.store import config
 from searx.zjsearch.store.core import db, index, text
@@ -60,11 +61,16 @@ def kick_tag_normalize() -> None:
         if _NORMALIZE_ACTIVE:
             return
         _NORMALIZE_ACTIVE = True
-    threading.Thread(target=_tag_normalize_worker, daemon=True, name="zjsearch-tag-normalize").start()
+    # the account rides the kick (the worker thread never inherits the
+    # submitter's contextvar)
+    threading.Thread(
+        target=_tag_normalize_worker, args=(auth_service.capture(),), daemon=True, name="zjsearch-tag-normalize"
+    ).start()
 
 
-def _tag_normalize_worker() -> None:
+def _tag_normalize_worker(account: str) -> None:
     global _NORMALIZE_ACTIVE  # pylint: disable=global-statement
+    auth_service.set_account(account)
     try:
         import time  # pylint: disable=import-outside-toplevel
 
