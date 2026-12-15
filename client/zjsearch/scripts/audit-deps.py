@@ -8,9 +8,9 @@ the client), checks every edge against the declared layer order, and
 reports import cycles via SCC.  Runs inside `pnpm run lint` (so also in
 `make themes.zjsearch.lint`); exit 1 on any HARD finding.
 
-Server (searx/zjsearch/ai/, eight packages), ranks (only downward edges legal):
-    api=5 -> runs=4 -> tools=3 -> agent=2 -> {llm=1, browser=1, prompts=1} -> core=0
-    shell=6: searx/zjsearch top-level modules + searx/plugins + searx/result_types
+Server (searx/zjsearch/ai/, nine packages), ranks (only downward edges legal):
+    api=6 -> tasks=5 -> {runtime=4, tools=3} -> agent=2 -> {llm=1, browser=1, prompts=1} -> core=0
+    shell=7: searx/zjsearch top-level modules + searx/plugins + searx/result_types
     Lateral edges between same-rank packages are violations.
     Nothing inside zjsearch may import searx.webapp.
     Cross-package import cycles are violations.
@@ -47,9 +47,9 @@ note: list[str] = []
 
 SERVER_RANK = {
     "core": 0, "browser": 1, "llm": 1, "prompts": 1,
-    "agent": 2, "tools": 3, "runs": 4, "api": 5,
+    "agent": 2, "tools": 3, "runtime": 4, "tasks": 5, "api": 6,
 }
-SHELL = 6
+SHELL = 7
 
 
 def server_layer(mod: str):
