@@ -44,7 +44,8 @@ SEARXNG_SETTINGS_PATH=$PWD/client/zjsearch/dev-settings.yml ./manage webapp.run
 
 - **`searx/settings.yml` 上游冻结**：本分支不修改它；配置放在部署自己的 settings 文件（开发用 `client/zjsearch/dev-settings.yml`）
 - AI 功能经 `ZJSEARCH_AI_KEY` 与 `zjsearch.llm` / `zjsearch.embedding` / `zjsearch.rerank` 配置端点
-- 服务端知识库经 `zjsearch.store` 配置（`enabled: true` + `path`；`path` 缺省落 `~/.cache/searxng/zjsearch-store/`，一个目录即一个库）。必须**单 worker** 部署（granian 默认即单 worker；zvec 持进程级锁）
+- **全局禁用 AI**：`zjsearch.feature.ai_search.enabled: false` + `zjsearch.feature.ai_overview.enabled: false` —— 首页只剩经典搜索框、结果页无 AI Overview 卡、AI 接管/会话页/调试台一律 404、知识库入口随 `ai_search` 一并隐藏；服务端路由同步不注册（未配置 `zjsearch.llm` 时效果相同）
+- **服务端知识库**经 `zjsearch.store` 配置（`enabled: true` + `path`；`path` 缺省落 `~/.cache/searxng/zjsearch-store/`，一个目录即一个库）。必须**单 worker** 部署（granian 默认即单 worker；zvec 持进程级锁）。`enabled: false`（或未装 zvec）时 AI 研究照常运行但**不落库**：知识库入口从界面隐藏、`/zjsearch/knowledge` 404、`recall_history` 不注册、历史会话不持久
 - 默认主题 `default_theme: zjsearch`，需开启全部 search formats（含 json）
 
 ## 文档

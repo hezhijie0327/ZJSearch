@@ -50,15 +50,18 @@ def overview_enabled() -> bool:
     """The AI Overview feature flag: zjsearch.feature.ai_overview.enabled --
     True unless explicitly switched off.  (Reads here since the retired
     runs/overview.py: the overview tier lives on the search route now,
-    and this package is the settings layer.)"""
-    return llm_config.feature_enabled("overview")
+    and this package is the settings layer.  The settings key is
+    ``ai_overview`` -- every deployment sample and the docstring agree;
+    the pre-2026-12-15 code read ``overview`` and the switch never
+    fired.)"""
+    return llm_config.feature_enabled("ai_overview")
 
 
 def overview_capability() -> dict[str, str] | None:
     """The page-data ai payload (token + model label); None when the
     overview feature is switched off or the transport is unconfigured --
     the client hides its AI Overview entry point then."""
-    return llm_config.feature_capability("overview")
+    return llm_config.feature_capability("ai_overview")
 
 
 def budget(key: str, mode: str, default: int) -> int:

@@ -285,6 +285,20 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   errors fall through to the upstream view unchanged. `_render_context` in
   the module mirrors `webapp.render`'s context building — re-sync it if
   upstream changes `render`.
+- THE FEATURE GATES: every AI product reads
+  `zjsearch.feature.<name>.enabled` (default TRUE) through
+  `llm.feature_enabled`, and its page-data capability is None unless the
+  flag is on AND `zjsearch.llm` is configured -- the client hides the
+  entry point off that None.  `ai_search=false` +
+  `ai_overview=false` is the GLOBAL AI OFF: the ask card degrades to the
+  classic search box alone, the results page drops the AI Overview card,
+  the thread/debug pages 404, and the knowledge-drawer button hides with
+  `ai_search` (the store capability hides it independently: no
+  `zjsearch.store` means no library entry AND a 404 page -- AI research
+  itself keeps running, just without persistence, recall, memory,
+  primers or the tag normalization).  Anything else degrades
+  fail-open server-side (decision -> chat fallback, rerank/embedding ->
+  BM25-only) and carries no UI entry to gate.
 - The AI stack (`searx/zjsearch/ai/`) is a layered package layout --
   core / llm / browser / agent / prompts / tools / runtime / tasks / api;
   the dependency direction is strictly downwards (api -> tasks -> runtime

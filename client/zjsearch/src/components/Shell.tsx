@@ -67,9 +67,15 @@ function KnowledgeButton({ globals }: { globals: GlobalData }) {
   const t = useT();
   const { openOverlay } = useOverlay();
   // the server store's state on THIS button's surface: a danger dot when
-  // the knowledge API is unreachable (the drawer carries the details)
+  // the knowledge API is unreachable (the drawer carries the details).
+  // THE CAPABILITY GATE: no store capability (zjsearch.store off) hides
+  // the entry outright — a button that opens a dead panel teaches
+  // nothing; configured-but-failing keeps it visible with the dot.
+  // (the knowledge payload rides the page-data globals outside the
+  // packaged GlobalData type — the same local cast main.tsx uses)
+  const knowledgeCap = (globals as { knowledge?: unknown } | undefined)?.knowledge;
   const health = useKnowledgeHealth();
-  if (!globals.ai_search && !globals.ai_overview) {
+  if ((!globals.ai_search && !globals.ai_overview) || !knowledgeCap) {
     return null;
   }
   const failed = health === "error";

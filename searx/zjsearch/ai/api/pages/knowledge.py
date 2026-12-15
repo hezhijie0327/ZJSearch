@@ -20,8 +20,17 @@ THEME = "zjsearch"
 
 def knowledge_page() -> flask.Response:
     """Render the knowledge-base shell: the theme is ours and the
-    transport is configured -- everything else is client-side."""
+    transport is configured -- everything else is client-side.  The
+    LIBRARY ITSELF is the server store: a deployment without
+    ``zjsearch.store`` has no page here either (the header button hides
+    with the capability token; the direct URL answers 404)."""
     if not enabled() or not llm_config.configured(llm_config.llm_cfg()):
+        flask.abort(404)
+    # in-function import: the page needs the store, the AI stack must not
+    # carry a module-level edge to it (audit-deps: api sits above the shell)
+    from searx.zjsearch.store import config as store_config  # pylint: disable=import-outside-toplevel
+
+    if not store_config.configured():
         flask.abort(404)
     if sxng_request.preferences.get_value("theme") != THEME:
         flask.abort(404)
@@ -31,7 +40,9 @@ def knowledge_page() -> flask.Response:
 
 
 def install(app: flask.Flask) -> None:
-    """Register the knowledge-page route (gated like the thread page)."""
+    """Register the knowledge-page route (gated like the thread page; the
+    store's own routes stay unregistered while the store is off, so the
+    page gate alone carries the off state)."""
     if not enabled() or not llm_config.configured(llm_config.llm_cfg()):
         return
     if sdk_registry.sdk_missing(llm_config.llm_cfg()) is not None:
