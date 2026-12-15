@@ -2860,6 +2860,11 @@ directory operation.
 - **Memory**: exact-body dedupe plus a cosine near-dup gate (> .92
   reinforces the stored row instead of duplicating it), fail-open when
   embeddings are absent.
+- **Schema evolution**: the schema is the ordered SQL series in
+  `store/migrations/` (`0001_initial.sql`, `0002_*.sql` ...); boot applies
+  every newer file and records the number in `meta.schema_version`.  A
+  new table or column is ONE new numbered SQL file -- never an edit to an
+  applied file, never an application-code change.
 - **Reset**: `/delete reset` clears the current account's rows, the zvec
   indexes and the attachments; the AdminView's 重置数据库 calls it.
 - **The browser engine is GONE**: `lib/pglite*`, the worker, the boot
