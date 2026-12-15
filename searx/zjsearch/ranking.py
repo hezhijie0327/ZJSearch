@@ -23,12 +23,19 @@ never shuffle results.
 from __future__ import annotations
 
 import datetime
+import logging
 import re
 import typing as t
 
 import bm25s
 
 from searx.utils import html_to_text
+
+logging.getLogger("bm25s").setLevel(logging.WARNING)
+"""bm25s logs "Building index from tokens" at DEBUG on every ``index()``,
+and this core builds one per query -- two lines per search in an info
+level deployment.  Our own ranking logs carry the signal; the library
+stays quiet below WARNING."""
 
 TOKEN_RE = re.compile(r"[\u2e80-\u2fff\u3040-\u9fff]+|[^\W\u2e80-\u2fff\u3040-\u9fff]+")
 """Two token families: CJK runs (``U+3000-303F`` -- the CJK punctuation
