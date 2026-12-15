@@ -36,13 +36,18 @@ _STATE_TTL = 600.0
 
 
 def base_url() -> str:
-    """The instance base url (the redirect URI rides on it): the
-    ``server.base_url`` setting first, else the REQUEST's own origin --
-    Cloudflare requires the ABSOLUTE url and it must match one of the
-    application's registered redirect urls."""
-    configured = str(sxng_settings.get("server", {}).get("base_url") or "").strip().rstrip("/")
-    if configured:
-        return configured
+    """The instance base url (the redirect URI rides on it), three
+    fallbacks: ``zjsearch.auth.base_url`` (our block), the upstream
+    ``server.base_url``, else the REQUEST's own origin -- Cloudflare
+    requires the ABSOLUTE url and it must match one of the application's
+    registered redirect urls."""
+    for source in (
+        str(service.cfg().get("base_url") or ""),
+        str(sxng_settings.get("server", {}).get("base_url") or ""),
+    ):
+        configured = source.strip().rstrip("/")
+        if configured:
+            return configured
     try:
         return sxng_request.url_root.rstrip("/")
     except RuntimeError:  # outside a request (no login flow possible)
