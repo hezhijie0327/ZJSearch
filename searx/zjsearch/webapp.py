@@ -111,9 +111,41 @@ favicon_routes.install(app)
 
 application = app
 
+def _serve() -> None:
+    """Serve the hijacked app with GRANIAN on the settings' address.
+
+    ``server.bind_address`` / ``server.port`` in the DEPLOYMENT's settings
+    file are the source of truth (the container image must not pin a port:
+    a deployment that moves its instance only edits its own config).  The
+    CLI arguments win over granian's own ``GRANIAN_*`` env, so the image
+    keeps those for tuning (threads, timeouts) and never for the address.
+    Without granian installed (a bare dev venv) the upstream dev runner
+    takes over.
+    """
+    import sys  # pylint: disable=import-outside-toplevel
+
+    from searx import get_setting  # pylint: disable=import-outside-toplevel
+
+    try:
+        from granian.cli import cli  # pylint: disable=import-outside-toplevel
+    except ImportError:
+        upstream.run()
+        return
+    sys.argv = [
+        "granian",
+        "--interface",
+        "wsgi",
+        "--host",
+        str(get_setting("server.bind_address") or "0.0.0.0"),
+        "--port",
+        str(get_setting("server.port") or 8888),
+        "searx.zjsearch.webapp:app",
+    ]
+    cli(auto_envvar_prefix="GRANIAN")
+
+
 # ``python -m searx.zjsearch.webapp`` (the container's CMD) must actually
 # SERVE: without this the module imports everything -- banner included --
-# and exits, and the container restarts in a loop.  The runner is the
-# upstream one, against the hijacked app object.
+# and exits, and the container restarts in a loop.
 if __name__ == "__main__":
-    upstream.run()
+    _serve()

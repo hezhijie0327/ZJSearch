@@ -146,8 +146,6 @@ ENV \
     XDG_CACHE_HOME="/app" \
     GRANIAN_PROCESS_NAME="zjsearch" \
     GRANIAN_INTERFACE="wsgi" \
-    GRANIAN_HOST="0.0.0.0" \
-    GRANIAN_PORT="8888" \
     GRANIAN_WEBSOCKETS="false" \
     GRANIAN_BLOCKING_THREADS="4" \
     GRANIAN_WORKERS_KILL_TIMEOUT="30s" \
@@ -157,7 +155,7 @@ EXPOSE 8888/tcp
 
 ENTRYPOINT ["/app/bin/python"]
 
-# the hijacked entrypoint's app object.  `python -m searx.zjsearch.webapp`
-# stays the DEVELOPMENT runner (settings' server.port -> werkzeug); the
-# image serves through granian (requirements-server.txt).
-CMD ["-m", "granian", "searx.zjsearch.webapp:app"]
+# the module entry serves through granian on the settings' own
+# server.bind_address/server.port -- the image never pins an address, so a
+# deployment that moves its instance only edits its own config file
+CMD ["-m", "searx.zjsearch.webapp"]

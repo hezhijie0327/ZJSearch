@@ -7,7 +7,7 @@
     every account's tiles with the "clear account data" lever.
     Page-private to MePage -- nothing here exports beyond it. */
 
-import { formatFilesize, SettingsCard } from "@hezhijie0327/zjdesign";
+import { formatFilesize, formatTokens, SettingsCard } from "@hezhijie0327/zjdesign";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowDown,
@@ -62,9 +62,10 @@ function AdminHeader({ icon: Icon, title, badge }: { icon: LucideIcon; title: st
   );
 }
 
-/** The stats tiles every account's footprint wears (the owner's own
+/** The STORAGE tiles every account's footprint wears (the owner's own
     tiles and the admin's per-account tiles share the ONE anatomy).  The
-    input/output token tiles are the future billing lens. */
+    model's token spend is a different unit and a different question -- it
+    rides `UsageStrip` below, separated by a rule. */
 function StatsTiles({ stats, cols = 2 }: { stats: StatsLens; cols?: 2 | 4 }) {
   const t = useT();
   const rows: Array<{ label: string; value: string }> = [
@@ -76,8 +77,6 @@ function StatsTiles({ stats, cols = 2 }: { stats: StatsLens; cols?: 2 | 4 }) {
     { label: t("me_stats_memories"), value: String(stats.memories) },
     { label: t("me_stats_events"), value: String(stats.events) },
     { label: t("me_stats_size"), value: formatFilesize(stats.approxBytes) ?? "--" },
-    { label: t("me_usage_input"), value: String(stats.usage?.input ?? 0) },
-    { label: t("me_usage_output"), value: String(stats.usage?.output ?? 0) },
   ];
   return (
     <dl className={cols === 4 ? "grid grid-cols-2 gap-2 sm:grid-cols-4" : "grid grid-cols-2 gap-2"}>
@@ -288,6 +287,47 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
   );
 }
 
+/** The billing lens: the account's model spend, in TOKENS, on its own row
+    under a rule -- a different unit from the storage tiles above, so it
+    never reads as one more row of them.  Compact figures (`1100733` ->
+    `1.1M`) with the exact count in the title. */
+function UsageStrip({ usage }: { usage?: KnowledgeStats["usage"] }) {
+  const t = useT();
+  if (!usage || (!usage.input && !usage.output)) {
+    return null;
+  }
+  const rows: Array<{ label: string; value: number; icon: typeof ArrowUp }> = [
+    { label: t("me_usage_input"), value: usage.input ?? 0, icon: ArrowUp },
+    { label: t("me_usage_output"), value: usage.output ?? 0, icon: ArrowDown },
+  ];
+  return (
+    <div className="mt-3 border-t border-line pt-3">
+      <p className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+        <Gauge aria-hidden="true" className="size-3.5 shrink-0" />
+        {t("me_usage_title")}
+        <span className="font-normal">· {t("me_usage_tokens")}</span>
+      </p>
+      <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {rows.map((row) => {
+          const Icon = row.icon;
+          return (
+            <div className="rounded-xl border border-line bg-surface px-3 py-2.5" key={row.label}>
+              <dt className="flex items-center gap-1 text-xs text-ink-3">
+                <Icon aria-hidden="true" className="size-3 shrink-0" />
+                {row.label}
+              </dt>
+              <dd className="mt-0.5 truncate text-sm font-medium text-ink" title={row.value.toLocaleString()}>
+                {formatTokens(row.value)}
+                <span className="ms-1 text-xs font-normal text-ink-3">{t("me_usage_tokens")}</span>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </div>
+  );
+}
+
 /** The account list behind the storage card: a regular user sees only
     their own row (expanded by default, the wipe is the self reset); an
     admin sees EVERY account -- self, members, the shared anonymous --
@@ -362,6 +402,7 @@ function AccountStorageList({ me, onReset, stats }: { me: AuthMe; onReset: () =>
             {isOpen && (
               <div className="border-t border-line px-3 py-3">
                 <StatsTiles cols={4} stats={row.lens} />
+                <UsageStrip usage={row.lens.usage} />
                 <div className="mt-3 flex justify-end">
                   <button
                     className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/5 disabled:opacity-50"
