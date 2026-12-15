@@ -113,12 +113,12 @@ and re-run the live AI test (their only consumers are the SDK factories in
 the reranker plugin, mcp = the tool-server bridge,
 `markitdown[pdf,docx,pptx,xlsx]` = the ONE document
 converter behind `core/convert` — attachments, native PDF reads and the
-reader's HTML pass all ride it, `camoufox[geoip]` = the render engine)
+reader's HTML pass all ride it, `camoucat[geoip]` = the render engine)
 follow the same rule, each with its area's regression: the
 §4 plugin matrix for bm25s, one real MCP tool call for mcp, one
 FILE-attachment upload
 (a docx — the conversion receipt must land a 资料 row) for markitdown,
-one browser open+read for camoufox.
+one browser open+read for camoucat.
 
 ```sh
 local/py3/bin/pip index versions openai
@@ -127,7 +127,7 @@ local/py3/bin/pip index versions google-genai
 local/py3/bin/pip index versions bm25s
 local/py3/bin/pip index versions mcp
 local/py3/bin/pip index versions markitdown
-local/py3/bin/pip index versions camoufox
+local/py3/bin/pip index versions camoucat
 ```
 
 - The rest of requirements.txt is upstream-owned: check for awareness,
@@ -618,7 +618,7 @@ rules and the shared-token inventory from AGENTS.md, covering:
   killing the dev instance the built-in browser can LINGER and hold the
   persistent profile's lock — the engine self-heals (kills the stale
   holder of the exact profile path + retries once), and the error hint
-  names the manual `pkill -f Camoufox` escape.
+  names the manual `pkill -f Camoucat` escape.
 - **THE DOUBLE-INSTANCE TRAP**: `pkill -f "granian searx.webapp"` NEVER
   matches (the pattern string is not contiguous in granian's own
   command line) — "restarts" silently stack a second granian on the

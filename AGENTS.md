@@ -304,7 +304,10 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     `web_reader`'s native PDF reads, and the uploaded attachments
     PDF/Word/PPT/Excel all ride it; RAISE contract, the caller owns the
     degradation).
-  - **browser/** — the built-in render engine: ONE Camoufox
+  - **browser/** — the built-in render engine: ONE Camoucat
+(formerly Camoucat -- rebranded upstream; the package, the CLI, the bundled
+    executable and the env vars all answer to camoucat/CAMOUCAT now, the
+    cache dir keeps the camoucat name)
     (anti-detect Firefox) in a PERSISTENT context (the cookie store
     survives runs — the login stages build on it), behind the reader's
     rendered-HTML seam; `extract.py` is the RENDERED-PAGE EXTRACTION
@@ -313,11 +316,11 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     it, tools→browser is the legal edge and `browser.session` must
     never reach up into tools for it).  `config` reads the opt-in `zjsearch.browser`
     block (enabled/mode/profile/adblock/proxy/allow_hosts/budgets +
-    `params` -- a 1:1 passthrough into camoufox's launch_options whose
+    `params` -- a 1:1 passthrough into camoucat's launch_options whose
     identity/security keys (os/block_webrtc/humanize/persistent_context/
     user_data_dir/headless/proxy/geoip/args/exclude_addons) are
     code-owned and warn-drop) and
-    owns the availability gate (`ready()` — enabled AND the `camoufox`
+    owns the availability gate (`ready()` — enabled AND the `camoucat`
     package importable, warn-once otherwise); `gate` is the
     REQUEST-level SSRF fence (`context.route("**/*")`: string checks
     via the shared `core.guard` + resolve-and-demand-global-address per
@@ -327,7 +330,7 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     read extracts and the two never conflict; a browser that starves
     its own resources is itself a bot signal, and captchas need them);
     `engine` lazy-launches
-    the persistent context (Camoufox: C++-level fingerprint coherence,
+    the persistent context (Camoucat: C++-level fingerprint coherence,
     no CDP — the strongest open position against the login-walled,
     JS-heavy pages the reader exists for; `block_webrtc` closes the one
     un-routable leak; uBlock Origin rides along as a default addon =
@@ -335,7 +338,7 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     at launch — `ignore_https_errors: True` is the engine default,
     params restores strict validation — external trust sources are a
     measured dead end for now, see the debugging note); the identity OS is PINNED
-    `windows` in the launch kwargs (camoufox would otherwise randomize
+    `windows` in the launch kwargs (camoucat would otherwise randomize
     all three OSes per launch; windows is the mainstream desktop claim
     and a Linux fingerprint is itself a rarity flag) and the Docker
     build leans on that exact pin to trim the font groups windows does
@@ -345,15 +348,15 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     onto the shared network loop via `run_coroutine_threadsafe` (the
     mcp tool's pattern); `install` is the build-time browser
     downloader (`python -m searx.zjsearch.ai.browser.install` →
-    `camoufox fetch`) which also PREFETCHES the launch-time payloads
+    `camoucat fetch`) which also PREFETCHES the launch-time payloads
     into the same cache — the fingerprint model, the GeoIP databases
     and uBlock Origin — so a first launch needs none of them on the
-    network (all fail-open; the GeoIP db still ages on camoufox's own
+    network (all fail-open; the GeoIP db still ages on camoucat's own
     re-check schedule).  The engine RENDERS AND EXTRACTS, nothing more:
     a sign-in wall is the model's judgment on the returned content (the
     web_reader spec says so), not an engine heuristic.  Display tiers
     (`zjsearch.browser.mode`): `headless` default everywhere,
-    `virtual` (camoufox Xvfb) for display-less Linux servers,
+    `virtual` (camoucat Xvfb) for display-less Linux servers,
     `headed` (real window) on desktops — the strongest tier and the
     login stage's interaction carrier.  `session` is the ONE interactive
     page the ``browse`` tool drives (a serialized lane, the cookie store
@@ -2453,7 +2456,7 @@ cursor rests; the user's own forwarded inputs never move it (the mark
 is the MODEL's).
 
 THE READER'S RENDER CONTRACT (the built-in browser): the reader has
-exactly ONE render backend — the local Camoufox anti-detect Firefox
+exactly ONE render backend — the local Camoucat anti-detect Firefox (formerly Camoucat)
 (`searx/zjsearch/ai/browser/`, opt-in via `zjsearch.browser.enabled`;
 the Browserless provider code was REMOVED, and with it the whole
 `zjsearch.reader` provider surface — `base_url`/`api_key`/`query`/
@@ -2482,7 +2485,7 @@ gate) + markitdown's converter for the kind — the browser renders
 PDFs as viewer chrome and Office files as download prompts, never
 content.  Conversion failures are `PageReadError`s (the model moves
 on).
-uBlock Origin (camoufox's default addon) is the adblock — default ON,
+uBlock Origin (camoucat's default addon) is the adblock — default ON,
 `adblock: false` excludes it (the offline audit sets that; a first
 launch without network would otherwise try an addons.mozilla.org
 download, which fails open with a log line and retries next launch).
@@ -2490,7 +2493,7 @@ Firefox does NOT inherit the shell's proxy env — a proxied deployment
 names it in `zjsearch.browser.proxy` (the `{server, bypass, username,
 password}` shape).
 Deployments: install the browser once with
-`python -m searx.zjsearch.ai.browser.install` (= `camoufox fetch`,
+`python -m searx.zjsearch.ai.browser.install` (= `camoucat fetch`,
 lands in the user cache) — the module ALSO prefetches the launch-time
 payloads into the same cache (the fingerprint model, the GeoIP
 databases, uBlock Origin), so a first launch needs none of them on the
@@ -3257,9 +3260,9 @@ pages the reader exists for, not pages to refuse;
 validation (the params passthrough reaches playwright's
 launch_persistent_context verbatim via launch_options' catch-all
 spread).  THE EXTERNAL-TRUST-SOURCE DEAD END (2026-11-24, wired up in
-WSL against Linux camoufox 159.0-beta.43 — the same family as the
+WSL against Linux camoucat (the camoucat-era build 159.0-beta.43) — the same family as the
 Docker image — with a local self-signed HTTPS service as the verdict
-probe): every programmatic lane to give camoufox an external trust
+probe): every programmatic lane to give camoucat an external trust
 bundle measured DEAD.  (1) The CAMOU_CONFIG `certificatePaths` /
 `certificates` properties are DECLARED in the build's properties.json
 and survive the whole launch chain into the `CAMOU_CONFIG_1..n` env
@@ -3268,13 +3271,13 @@ both keys and the strict-validation probe still dies with
 SSL_ERROR_UNKNOWN.  (2) The Firefox enterprise-policies lane
 (`<bundledir>/distribution/policies.json` → `Certificates.Install`) is
 WORSE: with the file present the browser's navigation wedges outright
-(even `about:policies` times out) — camoufox's patches break the
+(even `about:policies` times out) — camoucat's patches break the
 policies engine.  (3) NSS `certutil -A -t "CT,,"` imports into the
 persistent profile's cert9.db (Ubuntu libnss3-tools extracted without
 root, LD_LIBRARY_PATH against the bundle's own NSS libs) list the roots
 correctly but Firefox still rejects the probe — AND a CONTROL test on
 clean playwright Firefox 145 with a fresh profile fails the same way,
-so it is not a camoufox quirk: the certutil-on-a-prepared-profile
+so it is not a camoucat quirk: the certutil-on-a-prepared-profile
 recipe itself does not earn trust on current Firefox.  (4) The
 OS-system-store lane — `security.enterprise_roots.enabled: true` plus
 the root installed via `update-ca-certificates`, then the full
@@ -3284,7 +3287,7 @@ secmod.db via `modutil -add -libfile`, the root as a
 "System Trust" token) — ALSO fails the probe: Firefox on Linux does
 not honor the OS store this way (the policies `SecurityDevices`
 documented channel is the only official one, and policies wedge
-camoufox per (2)).  Until a lane
+camoucat per (2)).  Until a lane
 verifies LIVE, the engine default stays accept-all; strict validation
 remains the deployment's explicit `params` call.  One real fix DID
 land from this session: `_merge_params` MERGES a params `config` dict

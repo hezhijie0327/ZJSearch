@@ -109,7 +109,7 @@ flowchart TB
 
 ## The AI stack
 
-`searx/zjsearch/ai/` is an eight-package stack behind the same
+`searx/zjsearch/ai/` is a layered nine-package stack behind the same
 additive-first policy — AI search threads (three depth tiers — speed /
 balanced / deep, the AI Overview being the fixed quick task — with
 report and deck output shapes), the AI Overview card on classic results,
@@ -118,18 +118,20 @@ reattach / steering), subagents, a server-side knowledge base
 (SQLite + zvec — the researcher's memory: facts, procedures, lessons,
 open gaps, site recipes; one public account today, account-scoped rows
 throughout), an MCP tool bridge and a built-in anti-detect render engine
-(Camoufox):
+(Camoucat, formerly Camoufox):
 
 ```mermaid
 flowchart TB
-  API["api/ — HTTP surface:<br/>routes · HMAC gate · NDJSON"] --> RUNS["runs/ — concrete tasks:<br/>AI search · overview · threads"]
-  RUNS --> TOOLS["tools/ — one self-contained<br/>package per tool"]
-  TOOLS --> AGENT["agent/ — the loop engine:<br/>wire events · fences · echo"]
+  API["api/ — HTTP surface:<br/>routes/ · pages/ · HMAC gate · NDJSON"] --> TASKS["tasks/ — concrete products:<br/>search · report"]
+  TASKS --> RUNTIME["runtime/ — run hosting:<br/>host · journal · profile"]
+  TASKS --> TOOLS["tools/ — one self-contained<br/>package per tool"]
+  RUNTIME --> AGENT["agent/ — the loop engine:<br/>wire events · fences · echo"]
+  TOOLS --> AGENT
   AGENT --> LLM["llm/ — providers: sdk/ · embed<br/>rerank · decision · jsongate"]
   LLM --> CORE["core/ — config · security<br/>guard · convert · ndjson"]
-  TOOLS --> BR["browser/ — render engine:<br/>Camoufox · SSRF request gate · uBlock"]
+  TOOLS --> BR["browser/ — render engine:<br/>Camoucat · SSRF request gate · uBlock"]
   BR --> CORE
-  RUNS --> PR["prompts/ — the shared prompt spine"]
+  TASKS --> PR["prompts/ — the shared prompt spine"]
   TOOLS --> PR
 ```
 
