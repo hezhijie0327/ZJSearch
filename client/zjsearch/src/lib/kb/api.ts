@@ -17,7 +17,7 @@ async function post<T>(path: string, payload: Record<string, unknown>): Promise<
 }
 
 export async function listOp<T>(op: string, extra: Record<string, unknown> = {}): Promise<T> {
-  return post<T>("/knowledge/list", { op, ...extra });
+  return post<T>("/api/v1/knowledge/list", { op, ...extra });
 }
 
 export async function searchOp<T>(q: string, limit: number, kinds?: readonly string[]): Promise<T> {

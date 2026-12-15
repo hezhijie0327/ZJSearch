@@ -109,7 +109,7 @@ export function AccountView({
             <dl className="mt-4 grid grid-cols-2 gap-2">
               <div className="rounded-xl border border-line bg-surface px-3 py-2.5">
                 <dt className="text-xs text-ink-3">{t("knowledge_account_identity")}</dt>
-                <dd className="mt-0.5 truncate text-sm font-medium text-ink">{me.account}</dd>
+                <dd className="mt-0.5 truncate text-sm font-medium text-ink">{me.display || me.account}</dd>
               </div>
               <div className="rounded-xl border border-line bg-surface px-3 py-2.5">
                 <dt className="text-xs text-ink-3">{t("knowledge_account_role")}</dt>

@@ -22,11 +22,15 @@ import secrets
 import time
 import typing as t
 
+import logging
+
 import requests
 
 from searx import settings as sxng_settings
 from searx.extended_types import sxng_request
 from searx.zjsearch.auth import service
+
+logger = logging.getLogger('zjsearch_oidc')
 
 DISCOVERY_TIMEOUT = 10.0
 TOKEN_TIMEOUT = 15.0
@@ -66,7 +70,8 @@ def _discovery() -> dict[str, t.Any] | None:
         resp = requests.get(issuer + "/.well-known/openid-configuration", timeout=DISCOVERY_TIMEOUT)
         resp.raise_for_status()
         doc = resp.json()
-    except Exception:  # pylint: disable=broad-exception-caught
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.warning("oidc discovery failed: %r", exc)
         return None
     if not all(str(doc.get(key) or "").strip() for key in ("authorization_endpoint", "token_endpoint", "userinfo_endpoint")):
         return None
@@ -97,14 +102,16 @@ def new_state() -> tuple[str, str]:
     return _sign_state(f"{int(time.time())}.{secrets.token_urlsafe(16)}.{verifier}"), verifier
 
 
-def authorize_url(state: str) -> str | None:
+def authorize_url(state: str, verifier: str) -> str | None:
     """The provider's authorization redirect target (``None`` when the
     provider block/discovery is unusable).  PKCE S256: the challenge is
-    the base64url(SHA256(verifier)) -- Cloudflare Zero Trust requires it."""
+    the base64url(SHA256(verifier)) -- Cloudflare Zero Trust requires
+    it.  The verifier travels IN the signed state (the callback recovers
+    it for the token exchange); the challenge is computed from the
+    VERIFIER itself, never from a slice of the signed state."""
     doc = _discovery()
     if doc is None:
         return None
-    verifier = state.rsplit(".", 1)[-1]
     block = service.oidc_cfg()
     scope = str(block.get("scope") or "openid email profile")
     params: dict[str, str] = {
@@ -136,6 +143,9 @@ def exchange(code: str, state: str) -> str | None:
         return None
     block = service.oidc_cfg()
     try:
+        # NO automatic redirect following: a token endpoint that answers a
+        # POST with a 302 is REJECTING the exchange (following it lands on
+        # a 200 HTML page that reads as a JSONDecodeError)
         resp = requests.post(
             doc["token_endpoint"],
             data={
@@ -147,10 +157,19 @@ def exchange(code: str, state: str) -> str | None:
                 **({"code_verifier": verifier} if service.oidc_pkce() else {}),
             },
             timeout=TOKEN_TIMEOUT,
+            allow_redirects=False,
+        )
+        logger.warning(
+            "oidc token exchange: status=%s type=%s location=%r body_head=%r",
+            resp.status_code,
+            resp.headers.get("Content-Type"),
+            resp.headers.get("Location"),
+            resp.text[:300],
         )
         resp.raise_for_status()
         access = str(resp.json().get("access_token") or "")
         if not access:
+            logger.warning("oidc token exchange returned no access_token: %s", resp.text[:400])
             return None
         profile = requests.get(
             doc["userinfo_endpoint"],
@@ -159,10 +178,14 @@ def exchange(code: str, state: str) -> str | None:
         )
         profile.raise_for_status()
         info = profile.json()
-    except Exception:  # pylint: disable=broad-exception-caught
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.warning("oidc code exchange failed: %r", exc)
         return None
     account = str(info.get("sub") or info.get("email") or "").strip()
-    return account or None
+    if not account:
+        return None
+    display = str(info.get("email") or info.get("preferred_username") or "").strip()
+    return account, display
 
 
 # the discovery cache (one fetch per process per login; the provider's

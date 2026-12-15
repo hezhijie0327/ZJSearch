@@ -44,16 +44,20 @@ def _before_request():
         return None
     if sxng_request.path.startswith("/api/"):
         return flask.jsonify({"error": "authentication required"}), 401
-    # PAGES render the app shell unauthenticated: the client pops the
-    # sign-in dialog off ``globals.auth`` (the data itself stays behind
-    # this very 401 the API calls hit)
+    # EVERY content page is gated (the classic search results ride INSIDE
+    # the page -- a page pass would leak the search itself): bounce to
+    # the home shell, where the client pops the sign-in dialog off
+    # ``globals.auth``
+    if sxng_request.path != "/":
+        return flask.redirect("/?auth=required")
 
 
 def login_start() -> t.Any:
     """The SSO hop: a fresh signed state, then the provider."""
     if service.mode() != "oidc":
         flask.abort(404)
-    url = oidc.authorize_url(oidc.new_state()[0])
+    state, verifier = oidc.new_state()
+    url = oidc.authorize_url(state, verifier)
     if url is None:
         flask.abort(503)
     return flask.redirect(url)
@@ -65,9 +69,21 @@ def login_callback() -> t.Any:
         flask.abort(404)
     code = str(sxng_request.args.get("code") or "")
     state = str(sxng_request.args.get("state") or "")
-    account = oidc.exchange(code, state) if code and state else None
-    if not account:
+    resolved = oidc.exchange(code, state) if code and state else None
+    if not resolved:
+        import logging  # pylint: disable=import-outside-toplevel
+
+        logging.getLogger("zjsearch_oidc").warning(
+            "login callback rejected: code=%s state_present=%s error_param=%s",
+            bool(code),
+            bool(state),
+            sxng_request.args.get("error"),
+        )
         return flask.redirect("/?auth=failed")
+    account, display = resolved
+    # the human-readable name rides the SIGNED flask session (a separate
+    # cookie from zjs_session) -- /api/v1/me reads it for the display name
+    flask.session["zjs_display"] = display
     resp = flask.redirect("/")
     resp.set_cookie(
         service.SESSION_COOKIE,
@@ -90,9 +106,11 @@ def me() -> flask.Response:
     """The caller's identity (the whoami of the /api/v1 surface): the
     account, the auth mode and the role (user | admin)."""
     account = service.current_account()
+    display = flask.session.get("zjs_display") or ""
     return flask.jsonify(
         {
             "account": account,
+            "display": display or account,
             "mode": service.mode(),
             "admin": service.is_admin(account),
         }
@@ -105,21 +123,22 @@ def admin_accounts() -> flask.Response:
     account = service.current_account()
     if not service.is_admin(account):
         return flask.jsonify({"error": "admin only"}), 403
-    return flask.jsonify({"accounts": keys_store.admin_account_usage()})
+    from searx.zjsearch.store.services import reads as store_reads  # pylint: disable=import-outside-toplevel
+
+    return flask.jsonify({"accounts": store_reads.admin_account_usage()})
 
 
 def admin_wipe() -> flask.Response:
     """ADMIN: drop ONE account's every row, index doc and attachment
-    file (the server's storage lever).  The admin's own account is
-    wipeable like any other; the shared anonymous account is protected
-    (it is the public instance's whole data set, wiped via the store
-    reset instead)."""
+    file (the server's storage lever).  The admin is the MAX permission:
+    every account is wipeable, including the shared anonymous one and
+    the admin's own."""
     account = service.current_account()
     if not service.is_admin(account):
         return flask.jsonify({"error": "admin only"}), 403
     payload = sxng_request.get_json(silent=True) or {}
     target = str(payload.get("account") or "").strip()
-    if not target or target == service.ANONYMOUS:
+    if not target:
         return flask.jsonify({"error": "account required"}), 422
     from searx.zjsearch.store.services import writes as store_writes  # pylint: disable=import-outside-toplevel
 

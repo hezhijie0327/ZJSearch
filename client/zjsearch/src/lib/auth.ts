@@ -28,6 +28,13 @@ export function authGateOpen(): boolean {
   return state.mode === "oidc" && !state.authenticated;
 }
 
+/** The header's "me" entry calls this when the caller is unauthenticated:
+    clears the dismissal and asks the AuthGate to re-open. */
+export function requestSignIn(): void {
+  sessionStorage.removeItem("zjs-auth-dismissed");
+  window.dispatchEvent(new CustomEvent("zjs:auth-request"));
+}
+
 import { useEffect, useState } from "react";
 
 /** React binding over the auth store (re-renders on change). */

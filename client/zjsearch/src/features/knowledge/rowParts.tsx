@@ -10,8 +10,7 @@
 import { useCopy } from "@hezhijie0327/zjdesign/hooks";
 import { CHIP_BTN, CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, cn } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
-import {
-  Check,
+import { Check,
   Copy,
   Database,
   FileText,
@@ -25,8 +24,7 @@ import {
   Sparkles,
   Telescope,
   Trash2,
-  Zap,
-} from "lucide-react";
+  Zap,, UserRound } from "lucide-react";
 import { useT } from "@/lib/i18n/instance.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
@@ -42,7 +40,7 @@ export const KNOWLEDGE_KIND_ICONS = {
   memory: MemoryStick,
   graph: Network,
   templates: LayoutTemplate,
-  admin: Database,
+  admin: UserRound,
 } as const;
 
 /** The mode tiers' ONE gear marker (icon + label key): the same assignment

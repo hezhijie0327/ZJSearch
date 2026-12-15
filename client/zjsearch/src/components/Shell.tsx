@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Link } from "@/components/Link.tsx";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
+import { requestSignIn } from "@/lib/auth.ts";
 import { fetchText } from "@/lib/http.ts";
 import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
@@ -66,6 +67,7 @@ function LanguageButton({ onLocale }: { onLocale: (tag: string) => void }) {
 function KnowledgeButton({ globals }: { globals: GlobalData }) {
   const t = useT();
   const { openOverlay } = useOverlay();
+  const auth = (globals as { auth?: { mode: "anonymous" | "oidc"; authenticated: boolean } } | undefined)?.auth;
   // the server store's state on THIS button's surface: a danger dot when
   // the knowledge API is unreachable (the drawer carries the details).
   // THE CAPABILITY GATE: no store capability (zjsearch.store off) hides
@@ -85,6 +87,12 @@ function KnowledgeButton({ globals }: { globals: GlobalData }) {
       dot={failed ? "danger" : undefined}
       label={t("me_open")}
       onClick={() => {
+        if (auth?.mode === "oidc" && !auth.authenticated) {
+          // the unauthenticated caller gets the sign-in dialog, not an
+          // empty drawer behind a wall of 401s
+          requestSignIn();
+          return;
+        }
         openOverlay("/knowledge", t("me_open"));
       }}
       title={title}

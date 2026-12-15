@@ -18,7 +18,7 @@ export type ApiKeyRow = {
 
 export type ApiKeyCreated = ApiKeyRow & { key: string };
 
-export type AuthMe = { account: string; mode: "anonymous" | "oidc"; admin: boolean };
+export type AuthMe = { account: string; display: string; mode: "anonymous" | "oidc"; admin: boolean };
 
 export type AdminAccountUsage = {
   account: string;
