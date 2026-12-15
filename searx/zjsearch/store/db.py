@@ -41,7 +41,7 @@ from searx.sqlitedb import SQLiteAppl
 from searx.zjsearch.store import config
 
 _DB_NAME = "zjsearch.db"
-_DB_SCHEMA = 3
+_DB_SCHEMA = 1
 
 _DB: "KnowledgeDB | None" = None
 _DB_LOCK = threading.Lock()
@@ -191,12 +191,6 @@ CREATE TABLE IF NOT EXISTS meta (
     def __init__(self) -> None:
         os.makedirs(config.data_path(), exist_ok=True)
         super().__init__(os.path.join(config.data_path(), _DB_NAME))
-        # additive migration: pre-tags stores gain the column without a
-        # DB_SCHEMA bump (SQLiteAppl would otherwise demand a rebuild)
-        try:
-            self.DB.execute("ALTER TABLE runs ADD COLUMN tags_json TEXT NOT NULL DEFAULT '[]'")
-        except sqlite3.OperationalError:
-            pass
 
     def _connect(self) -> sqlite3.Connection:
         conn = super()._connect()
