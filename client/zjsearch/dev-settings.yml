@@ -284,6 +284,9 @@ engines:
 # pre-rename dotted-less names (openai_chat_completions / openai_responses)
 # still work as aliases.
 zjsearch:
+  store:
+    enabled: true
+    path: ./local/store
   suggestions:
     # the autocomplete providers, in merge order: Google answers rich
     # entity rows (title/kind/thumbnail), every other name is a stock

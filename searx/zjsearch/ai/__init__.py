@@ -55,6 +55,7 @@ def _capabilities() -> dict[str, dict[str, str] | None]:
         embed_route,
         rerank_route,
     )
+    from searx.zjsearch.store import routes as knowledge_routes  # pylint: disable=import-outside-toplevel
 
     caps: dict[str, object] = {
         "ai_overview": runs.overview_capability(),
@@ -62,6 +63,7 @@ def _capabilities() -> dict[str, dict[str, str] | None]:
         "embedding": embed_route.capability(),
         "decision": decision_route.capability(),
         "rerank": rerank_route.capability(),
+        "knowledge": knowledge_routes.capability(),
     }
     # the interactive session's LAUNCH viewport rides the ai capability --
     # WINDOW stays the single source: the takeover's coordinate math keys

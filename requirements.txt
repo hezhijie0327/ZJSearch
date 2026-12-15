@@ -89,3 +89,11 @@ chinesecalendar==1.12.1
 # OPTIONAL: an absent install degrades to honest feed errors, nothing
 # else changes
 zxing-cpp==3.2.1
+
+# zjsearch theme: the server-side knowledge base's retrieval index
+# (searx/zjsearch/knowledge/ -- SQLite owns the rows, zvec owns the
+# BM25 + vector indexes).  OPTIONAL at run time: an absent install
+# leaves the knowledge routes unregistered (the client hides the
+# library entry), everything else keeps working.  Prebuilt wheels:
+# manylinux_2_28 / musllinux_1_2 / macOS 11 / Windows (64-bit Python).
+zvec==0.9.0

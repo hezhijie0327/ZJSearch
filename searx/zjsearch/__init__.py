@@ -10,6 +10,8 @@ top-level ``searx.zjsearch_*`` modules:
   Search) on the browser/llm/agent/runs stack.
 - :py:mod:`searx.zjsearch.suggestions` -- the theme's autocomplete
   endpoint (the provider layer + the shared BM25 ranking).
+- :py:mod:`searx.zjsearch.store` -- the server-side knowledge base
+  (SQLite + zvec, HMAC-gated JSON endpoints).
 - :py:mod:`searx.zjsearch.ranking` -- the fork's ONE BM25 ranking core
   (tokenizer, title weight, RRF fusion), shared by the classic
   bm25_reranker plugin, the AI feed's cascade and the suggestions.
@@ -50,12 +52,14 @@ def install(app: flask.Flask) -> None:
     _print_banner()
     from searx.zjsearch import stream  # pylint: disable=import-outside-toplevel,cyclic-import
     from searx.zjsearch.ai import install as ai_install  # pylint: disable=import-outside-toplevel,cyclic-import
+    from searx.zjsearch.store import install as store_install  # pylint: disable=import-outside-toplevel,cyclic-import
     from searx.zjsearch.pwa import install as pwa_install  # pylint: disable=import-outside-toplevel,cyclic-import
     from searx.zjsearch.static_cache import install as static_cache_install  # pylint: disable=import-outside-toplevel,cyclic-import
     from searx.zjsearch.suggestions import install as suggestions_install  # pylint: disable=import-outside-toplevel,cyclic-import
 
     stream.install(app)
     ai_install(app)
+    store_install(app)
     pwa_install(app)
     static_cache_install(app)
     suggestions_install(app)

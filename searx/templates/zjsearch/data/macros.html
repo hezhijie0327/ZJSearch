@@ -73,6 +73,9 @@ pipeline features without any Python changes. -#}
   {%- if zjs_ai.rerank %}
   ,"rerank": {"tk": {{ zjs_ai.rerank.tk|tojson }}, "model": {{ zjs_ai.rerank.model|tojson }} }
   {%- endif %}
+  {%- if zjs_ai.knowledge %}
+  ,"knowledge": {"tk": {{ zjs_ai.knowledge.tk|tojson }} }
+  {%- endif %}
   {%- if ai_mode %}
   ,"ai_mode": true
   {%- endif %}
