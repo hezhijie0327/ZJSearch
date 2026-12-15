@@ -47,9 +47,9 @@ const AiDebugStage = lazy(() =>
 
 /** The standalone AI conversation page (`/zjsearch/ask/thread/<uuid>`):
     the thread is
-    restored from the browser's storage (the ONLY storage it has -- the
-    server endpoint stays stateless) and follow-ups append to it.  A missing
-    store entry (another browser, quota eviction) renders the empty state. */
+    restored from the SERVER's store (its event log -- the store is the
+    only storage) and follow-ups append to it.  A missing store entry
+    renders the empty state. */
 
 /** The page entry: the literal `debug` thread id (/zjsearch/debug/thread)
     diverts to the AI debug stage (the UI's own audit surface -- fixture
@@ -87,7 +87,7 @@ export function AiThreadPage({ data }: { data: AiThreadPageData }) {
 }
 
 /** The thread page's resume ghost (page-private): while the async resume
-    reads the store (the per-tab mirror may miss; PGlite is the fallback)
+    reads the store (the per-tab mirror may miss; the server log is the fallback)
     the main column rendered BLANK -- a shared thread link read as dead.
     It mirrors AiSearchRunSection's zero-event state through the SAME
     boot-ghost blocks the server shell boots with (BootRunBody: run head +
@@ -131,7 +131,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
   }, [lastRunMode]);
 
   // restore once per page instance (the router remounts pages per payload);
-  // the resume is ASYNC now (it may read PGlite when this tab's mirror
+  // the resume is ASYNC now (it reads the server log when this tab's mirror
   // misses) -- the not-found gate waits for it
   const restored = useRef(false);
   const [resuming, setResuming] = useState(true);

@@ -23,11 +23,7 @@ export interface RunStreamContext {
   heartbeatRef: RefObject<RunKeepalive | null>;
   beatOkAtRef: RefObject<number>;
   waitWindowRef: RefObject<boolean>;
-  makeApply: (
-    threadId: string,
-    runNo: number,
-    refCounts: Map<string, number>,
-  ) => (event: Record<string, unknown>) => void;
+  makeApply: (threadId: string, runNo: number) => (event: Record<string, unknown>) => void;
 }
 
 /** The failed request's HTTP status across the two error families (the
@@ -105,7 +101,6 @@ export function createRunStreamConsumer(ctx: RunStreamContext) {
   return async function consumeRunStream(
     threadId: string,
     runNo: number,
-    refCounts: Map<string, number>,
     firstUrl: string,
     firstBody: unknown,
     onFirstResponse?: (response: Response) => void,
@@ -117,7 +112,7 @@ export function createRunStreamConsumer(ctx: RunStreamContext) {
     const capability = ctx.capability;
     const runId = `${threadId}:${runNo}`;
     const seenSeq = () => ctx.seqWatermarkRef.current.get(runId) ?? 0;
-    const apply = ctx.makeApply(threadId, runNo, refCounts);
+    const apply = ctx.makeApply(threadId, runNo);
     ctx.settledRef.current = false;
     ctx.lastEventAtRef.current = Date.now();
     const outer = ctx.abortRef.current;

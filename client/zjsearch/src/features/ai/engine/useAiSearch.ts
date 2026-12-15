@@ -7,41 +7,10 @@ import { continueBrief } from "@/features/ai/engine/ledger.ts";
 import type { ReportTemplate, TemplateShape } from "@/features/ai/engine/reportTemplates.ts";
 import type { AiSearchAttachment, AiSearchMode, Core, EntryIndex } from "@/features/ai/engine/runModel.ts";
 import { createRunStreamConsumer, REATTACH_PROBE_MS, type ResumePayload } from "@/features/ai/engine/runStream.ts";
-import {
-  applyEvent,
-  emptyRun,
-  type FoldFx,
-  interruptPending,
-  LATE_KINDS,
-  type MemoryWireEvent,
-  settle,
-} from "@/features/ai/engine/timeline.ts";
+import { applyEvent, emptyRun, interruptPending, LATE_KINDS, settle } from "@/features/ai/engine/timeline.ts";
 import { fetchJson, HttpError } from "@/lib/http.ts";
-import { loadThreadAttachments, saveAttachments } from "@/lib/kb/attachments.ts";
-import {
-  appendRunEvents,
-  clearRunCtx,
-  deleteRunData,
-  loadRunCtx,
-  loadRunHost,
-  loadThreadEvents,
-  saveRunCtx,
-  saveRunHost,
-  seedSeqCounter,
-  seedSeqCounterFromStore,
-} from "@/lib/kb/events.ts";
-import { listEpisodes } from "@/lib/kb/listings.ts";
-import {
-  forgetMemory,
-  loadMemories,
-  loadSiteNotes,
-  reinforceMemory,
-  saveMemory,
-  updateMemory,
-} from "@/lib/kb/memory.ts";
-import { consolidatePrimer } from "@/lib/kb/primers.ts";
-import { archiveAttachments, archiveDocument, settleRun, startRun } from "@/lib/kb/projections.ts";
-import { recallCorpus, recallPages } from "@/lib/kb/recall.ts";
+import { loadThreadAttachments } from "@/lib/kb/attachments.ts";
+import { deleteRunData, loadRunCtx, loadRunHost, loadThreadEvents } from "@/lib/kb/events.ts";
 import { newThreadId } from "@/lib/kb/shared.ts";
 import type { RunKeepalive } from "@/lib/keepalive.ts";
 import type { AiCapability } from "@/lib/types.ts";
@@ -100,7 +69,7 @@ export type {
   AiSearchSource,
   AiSearchStep,
 } from "@/features/ai/engine/runModel.ts";
-export type { applyEvent, FoldFx } from "@/features/ai/engine/timeline.ts";
+export type { applyEvent } from "@/features/ai/engine/timeline.ts";
 
 const IDLE: Core = {
   phase: "idle",
@@ -108,54 +77,6 @@ const IDLE: Core = {
   sources: [],
   error: null,
   threadId: "",
-};
-
-/** The live fold's memory port: the v2 op dispatched onto the store's
-    CRUD (a legacy event without op reads as a save). */
-function executeMemoryOp(event: MemoryWireEvent): void {
-  const content = String(event.content ?? "");
-  switch (event.op ?? "save") {
-    case "save": {
-      const kind = (["fact", "procedure", "lesson", "gap"] as const).includes(
-        event.kind as "fact" | "procedure" | "lesson" | "gap",
-      )
-        ? (event.kind as "fact" | "procedure" | "lesson" | "gap")
-        : "fact";
-      saveMemory(content, {
-        kind,
-        origin: "model",
-        state: event.state === "provisional" ? "provisional" : "active",
-        host: event.host ?? null,
-      });
-      return;
-    }
-    case "update":
-      if (event.id) {
-        updateMemory(event.id, content);
-      }
-      return;
-    case "reinforce":
-      if (event.id) {
-        reinforceMemory(event.id);
-      }
-      return;
-    case "forget":
-      if (event.id) {
-        forgetMemory(event.id);
-      }
-      return;
-  }
-}
-
-/** The live fold's side effects: reader pages archive as their call
-    settles, memory mutations execute as their events arrive. */
-const LIVE_FX: FoldFx = { archive: archiveDocument, memoryOp: executeMemoryOp, now: () => Date.now() };
-/** The replay fold: persistence already happened live, so both ports are
-    no-ops (a replay must never double-archive or double-save). */
-const REPLAY_FX: FoldFx = {
-  archive: () => undefined,
-  memoryOp: () => undefined,
-  now: () => Date.now(),
 };
 
 export interface AiSearchState extends Core {
@@ -191,7 +112,7 @@ export interface AiSearchState extends Core {
   /** withdraw a previously-picked template (the free options of the
       unified picker): the write boundary consumes nothing */
   clearTemplate(): Promise<boolean>;
-  /** delete ONE run from the thread -- its evt log, head row, runctx
+  /** delete ONE run from the thread -- its event log, head row, runctx
       checkpoint and attachments leave the store and the timeline folds
       the section out (the stray extra run a legacy continue spawned) */
   deleteRun(runNo: number): void;
@@ -242,7 +163,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
   const entryIndexRef = useRef<Map<number, EntryIndex>>(new Map());
   // the current run's recalled-refs badge map (set at beginRun, read by
   // the sources fold)
-  const refCountsRef = useRef<Map<string, number>>(new Map());
   // the run host's seq watermarks, PER RUN id: the highest wire seq each
   // run has folded, shared by its main stream, every attach AND the
   // section rewrite so replays and live tails dedup against one
@@ -275,91 +195,11 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     };
   }, []);
 
-  // the run's knowledge checkpoint: once the run is terminal its
-  // projections land (idempotent per run id); DURING streaming the evt
-  // buffer flushes on its own debounce, nothing else needs doing.  A
-  // COMPLETED run's resume checkpoint dies here (nothing can continue
-  // it); a failed one's stays -- the continue path's conversation.
-  useEffect(() => {
-    if ((core.phase !== "done" && core.phase !== "error") || !core.threadId) {
-      return;
-    }
-    const last = core.runs[core.runs.length - 1];
-    if (!last) {
-      return;
-    }
-    if (last.status === "done" && !last.stopped) {
-      // a finished run cannot be continued; a STOPPED one can (the user
-      // may reverse the stop) -- its checkpoint stays
-      void clearRunCtx(`${core.threadId}:${last.runNo}`).catch(() => {});
-    }
-    void settleRun(core.threadId, last);
-    // THE BACKLOG INGESTION: an OPEN gap outlives its thread -- every
-    // settled open gap joins the global backlog (a kind='gap' memory
-    // row; the exact-duplicate guard keeps re-settles from piling
-    // copies, the researcher forgets one once its question is answered)
-    for (const gap of last.gaps ?? []) {
-      if (gap.status !== "open") {
-        continue;
-      }
-      const text = String(gap.q ?? "").trim();
-      if (text) {
-        saveMemory(text, { kind: "gap", origin: "model" });
-      }
-    }
-    consolidatePrimer(last);
-  }, [core.phase, core.threadId, core.runs]);
-
-  /** The LIVE RECALL answerer: the run asked through the recall wire
-      event -- kind picks the store lane: "memory" returns the user's
-      stored memory rows (the server ranks + dedups saves against them),
-      "corpus" (recall_history) searches pages with text heads + corpus
-      identities, the model's query drives the ranking.  Best-effort by
-      contract: the slot expires server-side in 6s and the tool fails
-      open, so every failure here is silent; the queries race a 5s budget
-      so a cold boot can never hold the run's round past the ceiling. */
-  const serveRecall = async (rid: string, query: string, kind: string) => {
-    if (!capability) {
-      return;
-    }
-    let entries: Array<Record<string, string>>;
-    if (kind === "memory") {
-      const memories = await withBudget(
-        loadMemories(query).catch(() => []),
-        [] as Awaited<ReturnType<typeof loadMemories>>,
-        5000,
-      );
-      entries = memories
-        .filter((memory) => memory.state === "active")
-        .map((memory) => ({ id: memory.id, kind: memory.kind, content: memory.content, host: memory.host ?? "" }));
-    } else {
-      const [pages, sources] = await withBudget(
-        Promise.all([
-          recallPages(query, 4).catch(() => []),
-          recallCorpus(query, 6, { fullBody: false }).catch(() => []),
-        ]),
-        [[] as Awaited<ReturnType<typeof recallPages>>, [] as Awaited<ReturnType<typeof recallCorpus>>],
-        5000,
-      );
-      entries = [
-        ...pages.map((page) => ({ url: page.url, title: page.title, text: page.text })),
-        ...sources
-          .filter((item) => item.url)
-          .map((item) => ({ url: item.url as string, title: item.title, host: item.host ?? "" })),
-      ];
-    }
-    await fetchJson("/zjsearch/ask/run/recall", {
-      body: JSON.stringify({ tk: capability.tk, id: rid, entries }),
-      headers: { "Content-Type": "application/json" },
-      method: "POST",
-    });
-  };
-
   /** The wire fold for ONE run, shared by the main stream and every
       attach: the host seq guard is the HOOK-level watermark (a replay
       and a live tail racing two connections dedup against one
       monotonic counter), the watchdog's inputs update here. */
-  const makeApply = (threadId: string, runNo: number, refCounts: Map<string, number>) => {
+  const makeApply = (threadId: string, runNo: number) => {
     const runId = `${threadId}:${runNo}`;
     return (raw: Record<string, unknown>) => {
       const seq = typeof raw.seq === "number" ? raw.seq : 0;
@@ -385,67 +225,13 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       if (event.e === "settle") {
         settledRef.current = true;
       }
-      // the resume checkpoints are STORAGE-ONLY: the researcher's exact
-      // message list upserts into its own knowledge row (never the evt
-      // log -- the full list is redundant across rounds -- and never the
-      // reducer); a continued run reads the row back as its request's
-      // replayed conversation
-      if (event.e === "ctx") {
-        const messages = Array.isArray(event.messages) ? (event.messages as unknown[]) : [];
-        if (messages.length) {
-          saveRunCtx(runId, threadId, messages).catch((error) => {
-            console.warn("zjs: runctx save failed", error);
-          });
-        }
+      // STORAGE-ONLY events are the server projection's: the ctx
+      // checkpoint, the attachment receipt and the recall answer never
+      // reach the renderer (a replay tolerates them, a live stream drops
+      // them here)
+      if (event.e === "ctx" || event.e === "attachment" || event.e === "recall") {
         return;
       }
-      // LIVE RECALL: the run's recall_history call asked -- serve it from
-      // the local store and fill the server's slot.  NOT a timeline op:
-      // nothing persists, nothing reduces (the call's own settlement row
-      // renders when the slot answers server-side); an answer for an
-      // expired slot is a server-side no-op, so this is fire-and-forget.
-      if (event.e === "recall") {
-        const rid = typeof event.id === "string" ? event.id : "";
-        if (rid) {
-          void serveRecall(rid, String(event.q ?? ""), String(event.kind ?? "corpus"));
-        }
-        return;
-      }
-      // the server's attachment-conversion receipt (STORAGE-ONLY, the
-      // ctx pattern): the extracted markdown lands in the knowledge
-      // base as document rows -- searchable, embeddable, recallable by
-      // future runs -- while the attachment table keeps the raw bytes
-      // for the thread's replay.  Never the evt log, never the reducer.
-      if (event.e === "attachment") {
-        const items = Array.isArray(event.items) ? (event.items as unknown[]) : [];
-        const docs = items
-          .map((item) => item as { name?: unknown; mime?: unknown; text?: unknown })
-          .filter((item) => typeof item.text === "string" && item.text.trim().length > 0)
-          .map((item) => ({
-            name: String(item.name ?? "attachment"),
-            mime: String(item.mime ?? "text/markdown"),
-            text: String(item.text ?? ""),
-          }));
-        if (docs.length) {
-          archiveAttachments(threadId, runId, docs).catch((error) => {
-            console.warn("zjs: attachment archive failed", error);
-          });
-        }
-        return;
-      }
-      // VOLATILE BYTES mostly never persist: the browser mirror's frames
-      // and the browse rows' settlement images keep their meta in
-      // the event log but not the jpeg bytes -- a replay shows the
-      // session's trail without the megabytes.  THE EXCEPTION is the
-      // screenshot action's deliberate shot (wire mark `shot: true`,
-      // the ZCode tool-result pattern): it persists so the row shows
-      // the image in replays and the answer can reference it.
-      const persist =
-        event.e === "browser" ||
-        (event.e === "call" && typeof event.img === "string" && event.img !== "" && event.shot !== true)
-          ? { ...event, img: "" }
-          : event;
-      appendRunEvents(runId, [persist]);
       setCore((prev) => {
         // LATE wire events (related/memory/tags/usage) trail the settle
         // BY DESIGN -- the settled phases must still fold them (the
@@ -458,7 +244,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         if (prev.phase !== "streaming" && prev.phase !== "awaiting" && !LATE_KINDS.has(String(event.e ?? ""))) {
           return prev;
         }
-        return applyEvent(prev, event, LIVE_FX, refCounts, runNo);
+        return applyEvent(prev, event, Date.now, runNo);
       });
     };
   };
@@ -512,13 +298,8 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     const threadId = threadIdRef.current;
     entryIndexRef.current = new Map();
     const signal = controller.signal;
-    // run-start persistence: the run row + the thread's directory entry
-    // land NOW, not at settle -- a crashed tab or a dead network leaves a
-    // visible, replayable run behind (the continue path's storage);
-    // settleRun updates the same row, so this never double-counts
-    startRun(threadId, { runNo, q, mode, startedAt: Date.now() });
-    // the attachment BYTES land in the browser's own table (the server
-    // stores nothing); the evt log carries metadata only
+    // the run row, the attachment bytes and the event log are the SERVER
+    // projection's: the POST below is the only input
     const wireAttachments: Array<{
       kind: "image" | "file";
       mime: string;
@@ -526,52 +307,14 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       bytes?: number;
       data?: string;
     }> = (attachments ?? []).map(({ kind, mime, name, bytes, data }) => ({ kind, mime, name, bytes, data }));
-    saveAttachments(
-      threadId,
-      `${threadId}:${runNo}`,
-      wireAttachments.filter((item): item is AiSearchAttachment & { data: string } => Boolean(item.data)),
-    );
     void (async () => {
-      // the pre-POST recall is now METADATA-ONLY: the full-text
-      // recall_history index is gone from the send -- the model's
-      // recall_history calls go to the LIVE store (the recall wire event;
-      // live_recall below), so what still ships is the cheap identity
-      // layer: the corpus titles (history_sources/history_topics), the
-      // user's uploaded FILE heads (the no-research writer path's only
-      // reader -- url-less document rows), the memory snapshot, and the
-      // EPISODIC lane (recent cross-thread research -- the returning
-      // question's continuity).
-      // SUBMIT-POSTS-IMMEDIATELY: the reads race the budget -- a cold
-      // store's boot
-      // degrades to a metadata-less POST (the server tolerates every
-      // field missing) instead of holding the submit hostage; the boot
-      // keeps running for the run's own recording.
-      const [corpus, docFiles, userMemories, episodes, siteRecipes] = await withBudget(
-        Promise.all([
-          recallCorpus(q, 6, { fullBody: false }).catch(() => []),
-          recallPages(q, 4)
-            .catch(() => [])
-            .then((pages) => pages.filter((page) => !page.url)),
-          loadMemories(q).catch(() => []),
-          listEpisodes(q).catch(() => []),
-          loadSiteNotes().catch(() => []),
-        ]),
-        [
-          [] as Awaited<ReturnType<typeof recallCorpus>>,
-          [] as Awaited<ReturnType<typeof recallPages>>,
-          [] as Awaited<ReturnType<typeof loadMemories>>,
-          [] as Awaited<ReturnType<typeof listEpisodes>>,
-          [] as Awaited<ReturnType<typeof loadSiteNotes>>,
-        ],
-      );
+      // the run's knowledge context (active memories, site notes, the past
+      // sources/topics, the uploaded file heads and the episodes) is
+      // assembled SERVER-SIDE from the store; the POST carries only the
+      // conversation input and the run's own options
       if (signal.aborted) {
         return;
       }
-      const withUrl = corpus.filter((item) => item.url);
-      // the cross-session badge's lookup: captured BEFORE this run links
-      // anything (the run's own ref-count increment must not badge itself)
-      const refCounts = new Map(withUrl.map((item) => [item.url as string, item.refs]));
-      refCountsRef.current = refCounts;
       const body = {
         tk: capability.tk,
         q,
@@ -589,8 +332,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         deck: mode === "deck" ? true : undefined,
         template: (mode === "report" || mode === "deck") && template ? template : undefined,
         // the CONTINUE replay: the dead attempt's conversation rides the
-        // request body -- the stateless server rebuilds its loop state
-        // from it instead of a fresh first turn
+        // request body -- the server rebuilds its loop state from it
         resume,
         attachments: wireAttachments.length ? wireAttachments : undefined,
         history,
@@ -599,44 +341,10 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         clarify_state: clarify?.state ?? "ask",
         clarifications: clarify?.text ?? "",
         thread: threadId || undefined,
-        history_sources: withUrl.map((item) => ({ url: item.url as string, title: item.title })),
-        // the knowledge base's METADATA recall (titles only -- the red
-        // line holds): the outline gate sees adjacent past topics AND the
-        // user's uploaded files (the attachment documents), the
-        // researcher's feed never does
-        history_topics: [
-          ...new Set(
-            [
-              ...withUrl.map((item) => String(item.title || "").trim()),
-              ...docFiles.map((hit) => hit.title.trim()),
-            ].filter(Boolean),
-          ),
-        ].slice(0, 8),
-        // only ACTIVE memories ride the send: a mined procedure waits for
-        // the panel's confirm (the provisional rows never reach a prompt)
-        // the SITE recipes are the host-bound layer -- their own field,
-        // because the browse lane answers to them by host, not relevance
-        user_memories: userMemories
-          .filter((memory) => memory.state === "active" && !memory.host)
-          .map((memory) => ({ id: memory.id, kind: memory.kind, content: memory.content })),
-        site_notes: siteRecipes
-          .filter((recipe) => recipe.state === "active" && recipe.host)
-          .map((recipe) => ({ id: recipe.id, kind: recipe.kind, host: recipe.host ?? "", content: recipe.content })),
-        // the EPISODIC lane: recent cross-thread research (title + answer
-        // head) -- a returning question continues instead of restarts
-        history_episodes: episodes.map((episode) => ({
-          id: episode.id,
-          title: episode.title.slice(0, 80),
-          preview: episode.preview.slice(0, 120),
-        })),
         // the thread ledger: the earlier runs' established facts + open
         // gaps (the sub-topic contract -- build on, never re-research)
         thread_ledger: threadLedger,
-        // LIVE RECALL: the model's recall_history calls are answered from
-        // the live store (the recall wire event) -- only the user's own
-        // uploaded FILE heads still ride the send (url-less documents:
-        // the no-research writer path reads them without any tool)
-        recall_history: docFiles.map((hit) => ({ url: "", title: hit.title, text: hit.text })),
+        // the store-backed knowledge lanes are the server's
         live_recall: true,
         run_no: runNo,
       };
@@ -645,13 +353,8 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       // hook's shared consumeRunStream -- the probe path of continueRun
       // rides the exact same machinery against the attach endpoint
       try {
-        const outcome = await consumeRunStream(threadId, runNo, refCounts, "/zjsearch/ask/search", body, (response) => {
+        const outcome = await consumeRunStream(threadId, runNo, "/zjsearch/ask/search", body, (response) => {
           runKeyRef.current = response.headers.get("X-Zjs-Run-Id") ?? "";
-          if (runKeyRef.current) {
-            // the reload recovery's probe address (the journal fetch and
-            // the live-host attach both key on it) -- out-of-log metadata
-            saveRunHost(`${threadId}:${runNo}`, threadId, runKeyRef.current).catch(() => {});
-          }
           // B-3: the continue path's pre-POST stop raced a dead network?
           // these headers prove the network is back -- re-send once
           if (pendingStopRef.current && capability) {
@@ -710,16 +413,11 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       ...applyEvent(
         { ...prev, threadId: threadIdRef.current },
         { e: "client.start", q, runNo: 1, mode, startedAt: Date.now() },
-        LIVE_FX,
       ),
       threadId: threadIdRef.current,
     }));
-    const meta = (attachments ?? []).map(({ kind, mime, name, bytes }) => ({ kind, mime, name, bytes }));
-    appendRunEvents(`${threadIdRef.current}:1`, [
-      { e: "client.start", q, runNo: 1, mode, startedAt: Date.now(), attachments: meta },
-    ]);
     beginRun(q, lang, [], 0, mode, searchLanguage, 1, undefined, attachments, template);
-    // the LIVE run shows the staged bytes immediately (the evt log only
+    // the LIVE run shows the staged bytes immediately (the event log only
     // carries metadata; the table owns the bytes for the replay path)
     const staged = (attachments ?? []).filter((item) => item.data);
     if (staged.length) {
@@ -794,10 +492,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       }
       merged = inherited.length ? [...inherited.slice(0, 6), ...(attachments ?? [])] : attachments;
     }
-    const meta = (attachments ?? []).map(({ kind, mime, name, bytes }) => ({ kind, mime, name, bytes }));
-    appendRunEvents(`${threadIdRef.current}:${runNo}`, [
-      { e: "client.start", q: q.trim(), runNo, mode, startedAt: Date.now(), attachments: meta },
-    ]);
     beginRun(
       q.trim(),
       lang,
@@ -830,8 +524,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     if (!last) {
       return;
     }
-    const runId = `${threadIdRef.current}:${last.runNo}`;
-    appendRunEvents(runId, [{ e: "client.clarify", text: text ?? "", startedAt: Date.now(), mode }]);
     // prior ANSWERED runs travel as history; the awaiting run has none
     beginRun(
       last.q,
@@ -843,9 +535,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       last.runNo,
       { state: text === null ? "skipped" : "answered", text: text ?? "" },
     );
-    setCore((prev) =>
-      applyEvent(prev, { e: "client.clarify", text: text ?? "", startedAt: Date.now(), mode }, LIVE_FX),
-    );
+    setCore((prev) => applyEvent(prev, { e: "client.clarify", text: text ?? "", startedAt: Date.now(), mode }));
   };
 
   const retry = (lang: string, mode: AiSearchMode = "balanced", searchLanguage = "") => {
@@ -867,8 +557,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       continueRun(lang, mode, searchLanguage, true);
       return;
     }
-    const runId = `${threadIdRef.current}:${last.runNo}`;
-    appendRunEvents(runId, [{ e: "client.retry", clarify: last.clarify ?? "", startedAt: Date.now(), mode }]);
     beginRun(
       last.q,
       lang,
@@ -880,7 +568,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       last.clarify ? { state: "answered", text: last.clarify } : undefined,
     );
     setCore((prev) =>
-      applyEvent(prev, { e: "client.retry", clarify: last.clarify ?? "", startedAt: Date.now(), mode }, LIVE_FX),
+      applyEvent(prev, { e: "client.retry", clarify: last.clarify ?? "", startedAt: Date.now(), mode }),
     );
   };
 
@@ -906,6 +594,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     if (!last) {
       return;
     }
+    const runId = `${threadIdRef.current}:${last.runNo}`;
     // NO material gate here: a RESEARCH-phase interruption (no outline, no
     // answer) is the continue contract's namesake case -- the checkpoint
     // resumes it in place below, and a checkpoint-less run (predating the
@@ -917,7 +606,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     // the continue path resumes THE RUN's own shape
     const mode: AiSearchMode = last.mode;
     void (async () => {
-      const runId = `${threadIdRef.current}:${last.runNo}`;
       // THE ATTACH PROBE comes first: the failed box can mean the client
       // gave up while the server run lived on (research runs LINGER --
       // the run kept writing, sometimes to a real finish the client
@@ -930,14 +618,10 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       // reverse-stop path replays).
       const staleKey = runKeyRef.current;
       if (staleKey && capability && last.status === "error" && !last.stopped) {
-        appendRunEvents(runId, [{ e: "client.reattach", runNo: last.runNo, startedAt: Date.now() }]);
-        setCore((prev) =>
-          applyEvent(prev, { e: "client.reattach", runNo: last.runNo, startedAt: Date.now() }, LIVE_FX),
-        );
+        setCore((prev) => applyEvent(prev, { e: "client.reattach", runNo: last.runNo, startedAt: Date.now() }));
         const outcome = await consumeRunStream(
           threadIdRef.current,
           last.runNo,
-          refCountsRef.current,
           "/zjsearch/ask/run/attach",
           {
             tk: capability.tk,
@@ -990,7 +674,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       // restart at 1 and every resumed event silently collides with the
       // stored rows (ON CONFLICT DO NOTHING) -- the resume streamed and
       // replayed as nothing
-      await seedSeqCounterFromStore(runId).catch(() => {});
       const resume: ResumePayload = {
         messages: stored,
         sources: core.sources
@@ -1016,7 +699,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
           sections: last.outline.sections.map((section) => ({ title: section.title, brief: section.brief })),
         };
       }
-      appendRunEvents(runId, [{ e: "client.resume", runNo: last.runNo, mode, startedAt: Date.now() }]);
       beginRun(
         last.q,
         lang,
@@ -1034,9 +716,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         undefined,
         resume,
       );
-      setCore((prev) =>
-        applyEvent(prev, { e: "client.resume", runNo: last.runNo, mode, startedAt: Date.now() }, LIVE_FX),
-      );
+      setCore((prev) => applyEvent(prev, { e: "client.resume", runNo: last.runNo, mode, startedAt: Date.now() }));
     })();
   };
 
@@ -1049,9 +729,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     }
     const runNo = core.runs.length + 1;
     const text = continueBrief(last.q, last.findings ?? [], last.gaps ?? []);
-    appendRunEvents(`${threadIdRef.current}:${runNo}`, [
-      { e: "client.start", q: last.q, runNo, mode, startedAt: Date.now(), continued: true },
-    ]);
     beginRun(
       last.q,
       lang,
@@ -1098,9 +775,8 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     abortRef.current?.abort();
     const last = core.runs[core.runs.length - 1];
     if (last && threadIdRef.current) {
-      appendRunEvents(`${threadIdRef.current}:${last.runNo}`, [{ e: "client.stop" }]);
     }
-    setCore((prev) => applyEvent(prev, { e: "client.stop" }, LIVE_FX));
+    setCore((prev) => applyEvent(prev, { e: "client.stop" }));
   };
 
   const steer = (text: string, preempt = false): Promise<boolean> => {
@@ -1137,7 +813,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     const tid = threadIdRef.current;
     // storage first (the evt rows are the replay truth), then the fold
     void deleteRunData(tid, runNo);
-    setCore((prev) => applyEvent(prev, { e: "client.delete_run", runNo }, LIVE_FX));
+    setCore((prev) => applyEvent(prev, { e: "client.delete_run", runNo }));
   };
 
   const wrap = () => {
@@ -1169,7 +845,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     // presented a replayed run 3 of 3 as run 1); pre-meta replays keep
     // the fallback
     let runNo = 1;
-    let apply = makeApply(threadId, runNo, new Map());
+    let apply = makeApply(threadId, runNo);
     const wrapped = (raw: Record<string, unknown>) => {
       if (!seeded && raw.journal) {
         const meta = raw.journal as { run_key?: unknown; q?: unknown; mode?: unknown; run_no?: unknown };
@@ -1180,19 +856,13 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         if (Number.isInteger(metaRunNo) && metaRunNo > 0) {
           runNo = metaRunNo;
         }
-        apply = makeApply(threadId, runNo, new Map());
+        apply = makeApply(threadId, runNo);
         runKeyRef.current = runKey;
         seqWatermarkRef.current.set(`${threadId}:${runNo}`, 0);
         entryIndexRef.current = new Map();
         settledRef.current = false;
-        void saveRunHost(`${threadId}:${runNo}`, threadId, runKey).catch(() => {});
-        appendRunEvents(`${threadId}:${runNo}`, [{ e: "client.start", q, runNo, mode, startedAt: Date.now() }]);
         setCore((prev) => {
-          const next = applyEvent(
-            { ...prev, threadId },
-            { e: "client.start", q, runNo, mode, startedAt: Date.now() },
-            LIVE_FX,
-          );
+          const next = applyEvent({ ...prev, threadId }, { e: "client.start", q, runNo, mode, startedAt: Date.now() });
           return { ...next, phase: "streaming", threadId };
         });
         seeded = true;
@@ -1211,11 +881,11 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
   };
 
   const resume = async (threadId: string): Promise<boolean> => {
-    // the replay: the thread's evt log folds through the SAME reducer the
+    // the replay: the thread's event log folds through the SAME reducer the
     // live stream used -- a stored run and a live run hit one renderer
     const events = await loadThreadEvents(threadId).catch(() => []);
     if (!events.length) {
-      // the local store has nothing: ask the SERVER -- the journal's
+      // the local replay has nothing: ask the SERVER -- the journal's
       // thread index matches the uuid in the url
       return recoverFromJournal(threadId);
     }
@@ -1223,12 +893,12 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     threadIdRef.current = threadId;
     let core: Core = { ...IDLE, threadId };
     for (const entry of events) {
-      core = applyEvent(core, entry.event as Record<string, unknown>, { ...REPLAY_FX, now: () => entry.at });
+      core = applyEvent(core, entry.event as Record<string, unknown>, () => entry.at);
     }
     if (!core.runs.length) {
       return false;
     }
-    // the attachments' BYTES load from the browser's table (the evt log
+    // the attachments' BYTES load from the server store (the event log
     // carries metadata only) -- a replayed run re-shows what was attached
     const attachmentsByRun = await loadThreadAttachments(threadId).catch(() => new Map());
     const runsWithAttach = core.runs.map((run) => {
@@ -1245,21 +915,16 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     // host's whole buffer (doubled deltas, duplicated evt rows).
     for (const run of core.runs) {
       const runId = `${threadId}:${run.runNo}`;
-      let max = 0;
       let wireSeq = 0;
       for (const entry of events) {
         if (entry.runId !== runId) {
           continue;
-        }
-        if (entry.n > max) {
-          max = entry.n;
         }
         const seq = (entry.event as { seq?: unknown } | null)?.seq;
         if (typeof seq === "number" && seq > wireSeq) {
           wireSeq = seq;
         }
       }
-      seedSeqCounter(runId, max);
       seqWatermarkRef.current.set(runId, wireSeq);
     }
     // normalize: an interrupted run is a done run with interrupted call
@@ -1376,7 +1041,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       const outcome = await consumeRunStream(
         threadId,
         run.runNo,
-        new Map(),
         "/zjsearch/ask/run/attach",
         { tk: capability.tk, run_key: runKey, after_seq: afterSeq },
         undefined,
@@ -1397,7 +1061,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       const journalled = await consumeRunStream(
         threadId,
         run.runNo,
-        new Map(),
         "/zjsearch/ask/run/journal",
         { tk: capability.tk, run_key: runKey, after_seq: afterSeq },
         undefined,

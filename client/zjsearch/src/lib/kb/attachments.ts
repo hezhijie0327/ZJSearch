@@ -1,29 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-/** Run attachments: metadata in SQLite, bytes on the server's disk. */
+/** Run attachments: metadata and bytes are the server's (the run request
+    carries the uploads; the projection persists them).  The client only
+    reads them back for the thread's inheritance and replay. */
 
 import type { AiSearchAttachment } from "@/lib/aicontracts.ts";
-import { ingestOp, listOp } from "@/lib/kb/api.ts";
-import { enqueue } from "@/lib/kb/shared.ts";
-
-export function saveAttachments(threadId: string, runId: string, items: AiSearchAttachment[]): void {
-  if (!items.length) {
-    return;
-  }
-  void enqueue(() =>
-    ingestOp("attachment_save", {
-      threadId,
-      runId,
-      items: items.map((item) => ({
-        kind: item.kind,
-        mime: item.mime,
-        name: item.name ?? "",
-        bytes: item.bytes ?? 0,
-        data: item.data ?? "",
-      })),
-    }),
-  );
-}
+import { listOp } from "@/lib/kb/api.ts";
 
 export async function loadThreadAttachments(threadId: string): Promise<Map<string, AiSearchAttachment[]>> {
   const response = await listOp<{ attachments: Record<string, AiSearchAttachment[]> }>("attachments", { threadId });

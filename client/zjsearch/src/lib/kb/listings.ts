@@ -27,8 +27,6 @@ export interface EpisodeSummary {
 }
 
 /** The server sweeps stale runs itself; the call stays for the call sites. */
-export function sweepStaleRuns(): void {}
-
 export function modesOf(value: unknown): string[] {
   return Array.isArray(value) ? value.map(String).filter(Boolean) : [];
 }

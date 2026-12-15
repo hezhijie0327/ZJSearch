@@ -60,7 +60,7 @@ function LanguageButton({ onLocale }: { onLocale: (tag: string) => void }) {
 }
 
 /** The knowledge base opens as a slide-in panel like its header neighbours
-    (about / stats / preferences): browsing the browser-local research
+    (about / stats / preferences): browsing the server research
     memory must not throw the current page away.  Its address resolves to
     the home page with the drawer open — the panel has no standalone page. */
 function KnowledgeButton({ globals }: { globals: GlobalData }) {

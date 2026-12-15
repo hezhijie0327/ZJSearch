@@ -435,7 +435,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   // drives the searches" point.  The agent runs on the question alone.
   const aiSearchRan = useRef(false);
   // the conversation's canonical address: a refresh lands on the thread
-  // page and restores from the browser store (the takeover view stays
+  // page and restores from the server store (the takeover view stays
   // mounted -- replaceState only rewrites the entry's url)
   useEffect(() => {
     if (!aiMode || !aiSearch.threadId) {
@@ -701,7 +701,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   // the knowledge base's recall for the AI Overview: computed once per
   // search (a click-time recall would stall the card's first paint on an
   // embedding round trip); a fresh search invalidates it via the query.
-  // OFF the critical window: the recall boots PGlite (multi-MB WASM) --
+  // OFF the critical window: the recall costs an embedding round trip --
   // on LOAD it ate the whole performance budget of every classic search
   // page.  A human cannot reach the overview trigger before the idle
   // callback fires; the ai_overview=1 deep link (Lighthouse's own page)
@@ -737,13 +737,13 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
         cancelled = true;
       };
     }
-    // INTENT prewarm: the recall boots PGlite (multi-MB WASM) -- on LOAD
+    // INTENT prewarm: the recall costs an embedding round trip -- on LOAD
     // it ate every classic page's performance budget.  A human signals
     // intent (pointer/focus/touch) a beat before clicking the trigger:
     // prewarm then, so the card's context is warm at the click while the
     // load window pays nothing.  (Automated audits never hover -- by
-    // design: the corpus is a browser-local feature, not a payload the
-    // page owes the wire.)
+    // design: the corpus is a server read, not a payload the page owes the
+    // wire.)
     const kick = () => {
       for (const signal of SIGNALS) {
         window.removeEventListener(signal, kick);

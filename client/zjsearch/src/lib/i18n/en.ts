@@ -663,8 +663,7 @@ export const EN = {
   knowledge_open: "Knowledge",
   knowledge_thread_no_match: "No conversation matches this search.",
   knowledge_thread_not_found: "Conversation not found",
-  knowledge_thread_not_found_hint:
-    "This thread lives in this browser's storage and was not found (another browser, or evicted).",
+  knowledge_thread_not_found_hint: "This thread was not found in the server library.",
   stop: "Stop",
   mode_classic: "Search",
   mode_ai: "AI search",

@@ -37,7 +37,7 @@ import { normalizeCalendar, normalizeCall } from "@/features/ai/engine/wireNorma
  *
  * ONE reducer, TWO executions: the live stream folds through `applyEvent`
  * with the LIVE side effects (reader pages archive, memories persist);
- * a stored thread's evt log replays through the same function with
+ * a stored thread's event log replays through the same function with
  * no-op persistence -- a stored run and a live run hit one renderer.
  */
 
@@ -119,41 +119,18 @@ export function settle(core: Core, failed: { error: string } | null, stopped: bo
   };
 }
 
-/** A v2 wire ``memory`` event's payload (op + target fields -- the fold
-    executes it against the store; legacy events without ``op`` read as
-    saves). */
-export interface MemoryWireEvent {
-  op?: "save" | "update" | "reinforce" | "forget";
-  kind?: "fact" | "procedure" | "lesson" | "gap";
-  id?: string;
-  content?: string;
-  old?: string;
-  state?: "active" | "provisional";
-  /** SITE recipe binding (save): the host the recipe answers to */
-  host?: string;
-}
-
-/** The fold's side-effect ports: the LIVE run archives reader pages and
-    executes memory mutations as their events arrive and stamps the wall
-    clock; a REPLAY no-ops the persistence (it happened live) and stamps
-    the event's own arrival time (the duration displays stay truthful). */
-export interface FoldFx {
-  archive(url: string, title: string, text: string): void;
-  memoryOp(event: MemoryWireEvent): void;
-  now(): number;
-}
-
 /** The wire-event fold: one timeline operation in, the next state out.
     Exported for the knowledge page's replay (see the module doc).
-    ``targetRunNo`` retargets the fold at THAT run instead of the thread's
-    last -- outline/section events for a run that is no longer the last
-    fold into their own run; everything else (the live stream, replays)
-    omits it and keeps the last-run contract. */
+    ``now`` stamps the local terminal fold (a replay passes the stored
+    event time, the live path the wall clock); ``targetRunNo`` retargets the
+    fold at THAT run instead of the thread's last -- outline/section events
+    for a run that is no longer the last fold into their own run;
+    everything else (the live stream, replays) omits it and keeps the
+    last-run contract. */
 export function applyEvent(
   core: Core,
   event: Record<string, unknown>,
-  fx: FoldFx,
-  pastRefCounts?: Map<string, number>,
+  now: () => number = Date.now,
   targetRunNo?: number,
 ): Core {
   const kind = event.e as string;
@@ -261,7 +238,7 @@ export function applyEvent(
         return core;
       }
       const flagged = runs.map((item, index) => (index === lastIdx ? { ...item, stopped: true } : item));
-      return { ...settle({ ...core, runs: flagged }, null, true, fx.now()), phase: "done" };
+      return { ...settle({ ...core, runs: flagged }, null, true, now()), phase: "done" };
     }
     case "client.reattach": {
       // the SAME run RE-SUBSCRIBES to its live server handle (the attach
@@ -669,53 +646,12 @@ export function applyEvent(
                 : {}),
             }
           : call;
-      // a page read's extracted text persists as a document row (the
-      // url-identity full-text store the recall pages from)
-      const text = typeof event.text === "string" ? event.text : "";
-      const archive = () => {
-        if (text) {
-          const url = String(event.url ?? "");
-          fx.archive(url, run.sources.find((source) => source.url === url)?.title ?? "", text);
-        }
-        // a multi batch's read steps carry their OWN document (the
-        // wire-only per-step text): the same url-identity archive a
-        // standalone read joins -- the recall pages from the batch's
-        // reads exactly like it pages from a single read.  A multi-INDEX
-        // read's sections archive PER TAB (the step's own text/url would
-        // file every tab's body under the last tab's identity)
-        for (const step of Array.isArray(event.steps) ? (event.steps as Array<Record<string, unknown>>) : []) {
-          const sections = Array.isArray(step.sections) ? (step.sections as Array<Record<string, unknown>>) : [];
-          if (sections.length) {
-            for (const section of sections) {
-              const secUrl = String(section.url ?? "");
-              const secText = String(section.text ?? "");
-              if (secText && secUrl.startsWith("http")) {
-                fx.archive(
-                  secUrl,
-                  run.sources.find((source) => source.url === secUrl)?.title ?? String(section.title ?? ""),
-                  secText,
-                );
-              }
-            }
-            continue;
-          }
-          const stepText = typeof step.text === "string" ? step.text : "";
-          const stepUrl = String(step.url ?? "");
-          if (stepText && stepUrl.startsWith("http")) {
-            fx.archive(
-              stepUrl,
-              run.sources.find((source) => source.url === stepUrl)?.title ?? String(step.title ?? ""),
-              stepText,
-            );
-          }
-        }
-      };
       if (inSub) {
         // the settlement lands on ONE batch: the pump's ``turn`` stamp
         // names it (absent on pre-turn replays -- the gid fallback keeps
         // the old cross-round bleed there, historical rows only)
         const turn = Number(event.turn) || entryId;
-        const next = patchSub((sub) => ({
+        return patchSub((sub) => ({
           ...sub,
           inner: sub.inner.map((step) => {
             if (step.kind !== "calls" || step.entry !== turn) {
@@ -724,8 +660,6 @@ export function applyEvent(
             return { ...step, calls: step.calls.map(settled) };
           }),
         }));
-        archive();
-        return next;
       }
       const steps = run.steps.map((step) => {
         if (step.kind !== "calls" || step.entry !== entryId) {
@@ -749,7 +683,6 @@ export function applyEvent(
         steps,
         ...(flipShape === "report" || flipShape === "deck" ? { mode: flipShape as AiSearchMode } : {}),
       };
-      archive();
       return { ...core, runs };
     }
     case "browser": {
@@ -886,7 +819,7 @@ export function applyEvent(
           // the cross-session badge: how many PAST runs referenced this
           // url, captured at the pre-run recall (never the run's own
           // ref-count increment -- the map is read-only after beginRun)
-          pastRefs: pastRefCounts?.get(url) || undefined,
+          pastRefs: typeof item.pastRefs === "number" ? item.pastRefs : undefined,
           engines: Array.isArray(item.engines) ? item.engines.map((e) => String(e)).slice(0, 4) : undefined,
           score: typeof item.score === "number" ? item.score : undefined,
           meta: String(item.meta ?? "") || undefined,
@@ -1128,14 +1061,6 @@ export function applyEvent(
       }
       return core;
     }
-    case "memory":
-      // a memory mutation (op=save/update/reinforce/forget -- legacy
-      // events without op read as saves): the client's store executes
-      // it (no timeline rendering -- a silent background maintenance)
-      if (typeof event.content === "string" && event.content) {
-        fx.memoryOp(event as MemoryWireEvent);
-      }
-      return core;
     case "tags": {
       // LATE: the extractor's concept tags for this run -- parked on the
       // run so settleRun writes them into the projections (and the evt
@@ -1176,6 +1101,9 @@ export function applyEvent(
           : (run.usage ?? null),
         halt,
         haltReason,
+        // a replay has no client.stop marker: the stop halt key is the
+        // server's durable record of it
+        stopped: run.stopped || halt === "stopped_by_user",
       };
       if (status === "awaiting") {
         next = { ...next, status: "awaiting", endedAt: null };
@@ -1201,7 +1129,7 @@ export function applyEvent(
       }
       if (status === "error") {
         const reason = halt ?? "error";
-        next = { ...next, status: "error", error: reason, endedAt: fx.now() };
+        next = { ...next, status: "error", error: reason, endedAt: now() };
         runs[lastIdx] = next;
         const withInterrupted = interruptPending(runs);
         const hasContent = withInterrupted.some((item) => item.answer || item.steps.length > 0);
@@ -1213,7 +1141,7 @@ export function applyEvent(
         };
       }
       runs[lastIdx] = next;
-      return settle({ ...core, runs }, null, false, fx.now());
+      return settle({ ...core, runs }, null, false, now());
     }
     default:
       return core;

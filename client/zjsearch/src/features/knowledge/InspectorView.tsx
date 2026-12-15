@@ -37,7 +37,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { InspectorMarkdown } from "@/features/knowledge/InspectorMarkdown.tsx";
 import { KIND_LABEL_KEYS, META_CHIP, MODE_GEAR, RowActions } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
-import type { OverviewUsage } from "@/lib/kb/projections.ts";
+import type { OverviewUsage } from "@/lib/kb/inspector.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 
 /** The excerpt's markdown, minus page-chrome images: engine snippets carry
@@ -461,7 +461,7 @@ export function InspectorView({
                   runNo,
                   sections: Object.fromEntries(reportDoc.sections.map((section) => [section.id, section.text])),
                   // the retained per-section reasoning (the archived
-                  // evt log's think-marked section deltas re-fold here)
+                  // event log's think-marked section deltas re-fold here)
                   sectionThink: extras?.sectionThink ?? undefined,
                 }}
                 settled
@@ -469,7 +469,7 @@ export function InspectorView({
               />
             ) : item.kind === "run" ? (
               body === null ? (
-                // the run's answer is still loading off the evt log -- the
+                // the run's answer is still loading off the event log -- the
                 // document branch's prose ghosts, not a lone ellipsis
                 <div aria-busy="true" className="space-y-3">
                   <span className="zjs-skeleton block h-4 w-full" />

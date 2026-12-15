@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { SettingsCard, EmptyState, SectionLabel } from "@hezhijie0327/zjdesign";
+import { EmptyState, SectionLabel, SettingsCard } from "@hezhijie0327/zjdesign";
 import {
   CHIP_OUTLINE,
   CHIP_OUTLINE_ACTIVE,
@@ -30,7 +30,7 @@ interface EditingTemplate {
 }
 
 /** The template MANAGER (the knowledge drawer's template tab): user
-    templates live as PGlite kind=template rows (lib/kb/templates.ts) --
+    templates live as kind=template rows in the server store (lib/kb/templates.ts) --
     this edits them with a STRUCTURED form (name + shape + section rows),
     not a JSON dump: pick the output shape (report=FileText /
     deck=Presentation, the locked icon split), add a section, retitle,

@@ -8,18 +8,14 @@
 // ------------------------------------------------------------- capability
 
 let aiToken: string | null = null;
-let embedModel: string | null = null;
 let knowledgeToken: string | null = null;
 
 /** The page-data capabilities: the AI token (unused by the new store but
     kept for the ai package seam), the embed model label and the knowledge
     API token.  Called at boot and on every landing payload. */
-export function configureKnowledge(tokens: { aiToken?: string; embedModel?: string; knowledgeToken?: string }): void {
+export function configureKnowledge(tokens: { aiToken?: string; knowledgeToken?: string }): void {
   if (tokens.aiToken !== undefined) {
     aiToken = tokens.aiToken;
-  }
-  if (tokens.embedModel !== undefined) {
-    embedModel = tokens.embedModel;
   }
   if (tokens.knowledgeToken !== undefined) {
     knowledgeToken = tokens.knowledgeToken;
@@ -28,10 +24,6 @@ export function configureKnowledge(tokens: { aiToken?: string; embedModel?: stri
 
 export function aiTokenValue(): string | null {
   return aiToken;
-}
-
-export function embedModelName(): string | null {
-  return embedModel;
 }
 
 /** The HMAC token of the server knowledge API (page-data ``globals.knowledge``). */

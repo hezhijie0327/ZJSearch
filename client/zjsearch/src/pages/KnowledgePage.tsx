@@ -45,7 +45,7 @@ import { TemplateManagerPanel } from "@/pages/TemplateManager.tsx";
 const READING_PAGE_SIZE = 10;
 
 /**
- * The knowledge base (`/zjsearch/knowledge`): the browser-local research
+ * The knowledge base (`/zjsearch/knowledge`): the server research
  * library.  It lives in ONE shell -- the slide-in drawer (the
  * about/stats/preferences pattern): its address resolves to the home page
  * with the drawer open, there is no standalone page.  Vane's Library page
@@ -398,7 +398,7 @@ export function KnowledgePage() {
     navigate("/");
   };
 
-  /** A thread's inspector item: the answer loads from the evt log and the
+  /** A thread's inspector item: the answer loads from the server store and the
       view-research pill jumps to the full thread page.  The thread's
       concept tags and its mode tier ride along (the gear marker + the
       inspector's tag chips -- the network behind the result). */

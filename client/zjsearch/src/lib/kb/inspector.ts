@@ -4,7 +4,19 @@
     body. */
 
 import { listOp } from "@/lib/kb/api.ts";
-import type { OverviewUsage } from "@/lib/kb/projections.ts";
+
+export interface OverviewUsage {
+  model?: string | null;
+  finish?: string | null;
+  input?: number | null;
+  output?: number | null;
+  thoughts?: number | null;
+  cached?: number | null;
+  cache_write?: number | null;
+  rerank?: { calls: number; tokens: number };
+  decision?: { calls: number; tokens: number };
+  embedding?: { calls: number; tokens: number };
+}
 
 export interface ThreadAnswer {
   answer: string;

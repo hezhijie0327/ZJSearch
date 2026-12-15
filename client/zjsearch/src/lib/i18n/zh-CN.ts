@@ -659,7 +659,7 @@ export const ZH_CN: Record<StringKey, string> = {
   knowledge_open: "知识库",
   knowledge_thread_no_match: "没有匹配的会话。",
   knowledge_thread_not_found: "找不到该会话",
-  knowledge_thread_not_found_hint: "会话保存在当前浏览器的存储中，未找到（可能是其他浏览器，或已被清理）。",
+  knowledge_thread_not_found_hint: "服务端知识库中没有找到该会话。",
   stop: "停止",
   mode_classic: "搜索",
   mode_ai: "AI 搜索",

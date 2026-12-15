@@ -135,7 +135,7 @@ export function BootHero() {
 
 /** the AI run head: the real title when it is known at boot (the
     takeover's query), a holding bar otherwise (the thread page restores
-    its title from the browser store) */
+    its title from the server store) */
 export function BootRunHead({ title }: { title?: string }) {
   return (
     <div>

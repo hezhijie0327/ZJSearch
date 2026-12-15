@@ -3,7 +3,7 @@
 /** The knowledge page's sections: the thread rows (Vane's library list),
     the grouped search results, the memory surface (LobeHub's timeline +
     cards), the inspector reading pane (morphic), the admin drawer (the
-    old preferences PgliteTab's duties) and the shared confirm dialog.
+    admin drawer) and the shared confirm dialog.
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 

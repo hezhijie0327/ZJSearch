@@ -31,5 +31,3 @@ export async function knowledgeStats(): Promise<KnowledgeStats> {
   const response = await listOp<{ stats: KnowledgeStats }>("stats");
   return response.stats;
 }
-
-export function invalidateStatsCache(): void {}

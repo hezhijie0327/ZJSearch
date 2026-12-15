@@ -10,11 +10,6 @@ export interface TagGraph {
   edges: Array<{ a: string; b: string; w: number }>;
 }
 
-export async function tagVocabulary(): Promise<string[]> {
-  const graph = await graphSnapshot(200);
-  return graph.nodes.map((node) => node.tag);
-}
-
 export async function graphSnapshot(limit = 40): Promise<TagGraph> {
   try {
     const response = await listOp<{ graph: TagGraph }>("graph", { limit });

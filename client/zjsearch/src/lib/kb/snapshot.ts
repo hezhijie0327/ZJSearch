@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 /** The library's portable dump.  Export downloads the server's snapshot;
-    import is intentionally unsupported (the browser store's data is not
+    import is intentionally unsupported (the server store's data is not
     migrated -- the server store starts fresh). */
 
 import { listOp } from "@/lib/kb/api.ts";
@@ -45,8 +45,4 @@ export async function exportSnapshot(): Promise<{ json: string; meta: SnapshotMe
 
 export function totalImported(meta: SnapshotMeta): number {
   return meta.counts.knowledge + meta.counts.threads + meta.counts.runs + meta.counts.memories;
-}
-
-export async function importSnapshot(_text: string): Promise<number> {
-  throw new Error("snapshot import is not supported by the server store");
 }

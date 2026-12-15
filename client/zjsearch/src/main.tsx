@@ -5,9 +5,6 @@ import { App } from "@/app.tsx";
 import "@/lib/kb/debug.ts";
 import { configureAiHost, configureBrowserInput, configureFaviconToken } from "@hezhijie0327/zjdesign/ai";
 import { configureDecision } from "@/lib/decision.ts";
-import { appendRunEvents } from "@/lib/kb/events.ts";
-import type { RunSnapshot } from "@/lib/kb/projections.ts";
-import { settleRun, startRun } from "@/lib/kb/projections.ts";
 import { aiTokenValue, configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractPageData, parseBootData, parseClientSettings, parseEmbeddedPageData } from "@/lib/pageData.ts";
 import { watchSystemTheme } from "@/lib/theme.ts";
@@ -113,14 +110,13 @@ async function bootstrap(): Promise<void> {
   createRoot(container).render(<App initialData={initialData} settings={settings} />);
 }
 
-// The AI overview's persistence rides the host seam: the kb store is the
-// app's, the container is the package's.
+// The AI overview package's host seam: the SERVER projection persists
+// every run-derived row now, so the three persistence hooks are no-ops --
+// the interface itself is the external package's, not ours to drop.
 configureAiHost({
-  appendRunEvents,
-  startRun,
-  settleRun: (threadId, run) => {
-    settleRun(threadId, run as unknown as RunSnapshot);
-  },
+  appendRunEvents: () => undefined,
+  startRun: () => undefined,
+  settleRun: () => undefined,
 });
 configureFaviconToken(aiTokenValue);
 

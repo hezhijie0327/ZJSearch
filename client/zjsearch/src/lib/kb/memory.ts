@@ -3,8 +3,7 @@
 /** The memory CRUD + selection, now HTTP: the server owns the rows and the
     embedding backfill.  The client keeps the same call surface. */
 
-import { ingestOp, listOp, recallOp } from "@/lib/kb/api.ts";
-import type { KnowledgeItem } from "@/lib/kb/shared.ts";
+import { ingestOp, listOp } from "@/lib/kb/api.ts";
 
 export type MemoryKind = "fact" | "procedure" | "lesson" | "gap";
 export type MemoryOrigin = "user" | "model" | "teach";
@@ -96,35 +95,4 @@ export async function loadMemories(query = "", limit = 50): Promise<MemoryRow[]>
 export async function loadSiteNotes(limit = 8): Promise<MemoryRow[]> {
   const rows = await loadMemories("", 200);
   return rows.filter((row) => row.host && row.state === "active").slice(0, limit);
-}
-
-export async function hybridMemoryHits(query: string, limit = 12): Promise<KnowledgeItem[]> {
-  try {
-    const response = await recallOp<{ items: KnowledgeItem[] }>(query, limit, ["memory"], false);
-    return response.items ?? [];
-  } catch {
-    return [];
-  }
-}
-
-export async function listMemoryItems(limit = 40): Promise<KnowledgeItem[]> {
-  const rows = await loadMemories("", limit);
-  return rows.map((row) => ({
-    id: row.id,
-    kind: "memory",
-    threadId: null,
-    runId: null,
-    url: null,
-    urlHash: null,
-    host: row.host,
-    title: "",
-    body: row.content,
-    tags: [],
-    status: row.state,
-    n: null,
-    refs: 0,
-    cited: 0,
-    updated: row.updated,
-    meta: { mkind: row.kind, origin: row.origin, state: row.state, strength: row.strength },
-  }));
 }
