@@ -69,19 +69,19 @@ class KnowledgeDB(SQLiteAppl):
         not declared in this class: a new one is ONE new SQL file)."""
         super().create_schema(conn)
 
-    def init(self, conn: sqlite3.Connection) -> bool:
-        """Every connection apply check: a NEW migration file must land on
-        an EXISTING store too, while ``SQLiteAppl.init`` only builds the
-        schema once.  ``migrations.apply`` is version-guarded, so this is
-        a cheap meta read on the steady path."""
-        created = super().init(conn)
+    def connect(self) -> sqlite3.Connection:
+        """One migration check per CONNECTION (the thread-local sessions
+        reuse it): the per-query ``DB`` path must not pay a meta read."""
+        conn = super().connect()
         migrations.apply(conn)
-        return created
+        return conn
 
 
 def db() -> KnowledgeDB:
     """The process-wide store instance (lazy: the app boots without one)."""
     global _DB  # pylint: disable=global-statement
+    if _DB is not None:  # the steady path never takes the init lock
+        return _DB
     with _DB_LOCK:
         if _DB is None:
             _DB = KnowledgeDB()

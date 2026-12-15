@@ -679,6 +679,7 @@ def settle_run(payload: dict[str, t.Any]) -> None:
                     "updated": at,
                 },
             )
+            indexed.append(f"task:{run_id}")
         if clarify:
             _upsert_item(
                 conn,
@@ -694,6 +695,7 @@ def settle_run(payload: dict[str, t.Any]) -> None:
                     "updated": at,
                 },
             )
+            indexed.append(f"clarify:{run_id}")
         for index_no, source in enumerate(sources):
             url = str(source.get("url") or "")
             if not url:
@@ -775,10 +777,25 @@ def settle_run(payload: dict[str, t.Any]) -> None:
                 },
             )
             indexed.append(item_id)
-    for item_id in set(indexed):
-        row = db.read_one(_ITEM_SELECT + " WHERE i.id = ?", (item_id,))
-        if row:
-            _index_item_with_vector(row, None)
+    if indexed:
+        rows = _rows_by_ids(list(set(indexed)))
+        docs = [
+            {
+                "account_id": db.current_account(),
+                "id": row["id"],
+                "kind": row["kind"],
+                "thread_id": row["thread_id"] or "",
+                "run_id": row["run_id"] or "",
+                "updated": int(row["updated"] or 0),
+                "text": f"{row['title'] or ''}\n{row['head'] or ''}".strip()[:8000],
+                "vector": None,
+            }
+            for row in rows.values()
+        ]
+        try:
+            index.upsert_items(docs)
+        except Exception as err:  # pylint: disable=broad-exception-caught
+            logger.warning("zjsearch knowledge: the settle index batch failed: %s", err)
     kick_embedding()
 
 
@@ -1317,13 +1334,28 @@ def _embed_worker() -> None:
             vectors, model, usage = result
             if len(vectors) != len(rows):
                 break
-            for row, vector in zip(rows, vectors):
-                _index_item_with_vector(row, list(vector))
-                with db.write_tx() as conn:
-                    conn.execute(
-                        "UPDATE items SET embed_model = ? WHERE account_id = ? AND id = ?",
-                        (model, account, row["id"]),
-                    )
+            docs = [
+                {
+                    "account_id": account,
+                    "id": row["id"],
+                    "kind": row["kind"],
+                    "thread_id": row["thread_id"] or "",
+                    "run_id": row["run_id"] or "",
+                    "updated": int(row["updated"] or 0),
+                    "text": f"{row['title'] or ''}\n{row['head'] or ''}".strip()[:8000],
+                    "vector": list(vector),
+                }
+                for row, vector in zip(rows, vectors)
+            ]
+            try:
+                index.upsert_items(docs)
+            except Exception as err:  # pylint: disable=broad-exception-caught
+                logger.warning("zjsearch knowledge: the embed index batch failed: %s", err)
+            with db.write_tx() as conn:
+                conn.executemany(
+                    "UPDATE items SET embed_model = ? WHERE account_id = ? AND id = ?",
+                    [(model, account, row["id"]) for row in rows],
+                )
             _record_usage("embed", model, usage)
         while True:
             rows = db.read(
@@ -1344,13 +1376,26 @@ def _embed_worker() -> None:
             vectors, model, usage = result
             if len(vectors) != len(rows):
                 break
-            for row, vector in zip(rows, vectors):
-                _index_memory(row, list(vector))
-                with db.write_tx() as conn:
-                    conn.execute(
-                        "UPDATE memories SET embed_model = ? WHERE account_id = ? AND id = ?",
-                        (model, account, row["id"]),
-                    )
+            mem_docs = [
+                {
+                    "account_id": account,
+                    "id": row["id"],
+                    "kind": row["kind"],
+                    "state": row["state"],
+                    "text": str(row["body"] or "")[:8000],
+                    "vector": list(vector),
+                }
+                for row, vector in zip(rows, vectors)
+            ]
+            try:
+                index.upsert_memories(mem_docs)
+            except Exception as err:  # pylint: disable=broad-exception-caught
+                logger.warning("zjsearch knowledge: the memory embed batch failed: %s", err)
+            with db.write_tx() as conn:
+                conn.executemany(
+                    "UPDATE memories SET embed_model = ? WHERE account_id = ? AND id = ?",
+                    [(model, account, row["id"]) for row in rows],
+                )
             _record_usage("embed", model, usage)
     finally:
         with _EMBED_LOCK:
