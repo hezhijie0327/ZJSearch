@@ -18,22 +18,13 @@ import type { AnyPageData } from "@/lib/types.ts";
 import {
   isAiDebugPageData,
   isAiThreadPageData,
-  isInfoPageData,
   isMePageData,
   isPreferencesPageData,
   isSearchPageData,
   isStatsPageData,
 } from "@/lib/types.ts";
 import { IndexPage } from "@/pages/IndexPage.tsx";
-import {
-  AiDebugPage,
-  AiThreadPage,
-  InfoPage,
-  MePage,
-  PreferencesPage,
-  ResultsPage,
-  StatsPage,
-} from "@/pages/lazyPages.ts";
+import { AiDebugPage, AiThreadPage, MePage, PreferencesPage, ResultsPage, StatsPage } from "@/pages/lazyPages.ts";
 
 function Pages() {
   const { data, error, panel } = useRouter();
@@ -222,9 +213,6 @@ function renderOverlayPanel(data: AnyPageData) {
   }
   if (isStatsPageData(data)) {
     return <StatsPage data={data} />;
-  }
-  if (isInfoPageData(data)) {
-    return <InfoPage data={data} />;
   }
   if (isMePageData(data)) {
     return <MePage />;

@@ -29,18 +29,13 @@ export async function readMe(): Promise<AuthMe> {
 
 /** ADMIN: every account's storage footprint. */
 export async function readAdminAccounts(): Promise<AdminAccountUsage[]> {
-  return (await fetchJson<{ accounts: AdminAccountUsage[] }>("/api/v1/admin/accounts")).accounts;
+  return (await fetchJson<{ accounts: AdminAccountUsage[] }>("/api/v1/accounts")).accounts;
 }
 
 /** ADMIN: wipe ONE account's rows, index docs and attachment files. */
 export async function wipeAccount(account: string): Promise<number> {
-  return (
-    await fetchJson<{ files: number }>("/api/v1/admin/wipe", {
-      body: JSON.stringify({ account }),
-      headers: { "Content-Type": "application/json" },
-      method: "POST",
-    })
-  ).files;
+  return (await fetchJson<{ files: number }>(`/api/v1/accounts/${encodeURIComponent(account)}`, { method: "DELETE" }))
+    .files;
 }
 
 export async function listApiKeys(): Promise<ApiKeyRow[]> {
@@ -58,11 +53,5 @@ export async function createApiKey(label: string): Promise<ApiKeyCreated> {
 }
 
 export async function revokeApiKey(id: string): Promise<boolean> {
-  return (
-    await fetchJson<{ ok: boolean }>("/api/v1/keys", {
-      body: JSON.stringify({ id }),
-      headers: { "Content-Type": "application/json" },
-      method: "DELETE",
-    })
-  ).ok;
+  return (await fetchJson<{ ok: boolean }>(`/api/v1/keys/${encodeURIComponent(id)}`, { method: "DELETE" })).ok;
 }

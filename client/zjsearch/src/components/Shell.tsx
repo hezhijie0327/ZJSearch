@@ -19,7 +19,7 @@ import { useEffect } from "react";
 import { Link } from "@/components/Link.tsx";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { requestSignIn } from "@/lib/auth.ts";
-import { fetchText } from "@/lib/http.ts";
+import { fetchJson } from "@/lib/http.ts";
 import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
 import type { GlobalData } from "@/lib/types.ts";
@@ -29,14 +29,10 @@ import { useKnowledgeHealth } from "@/lib/useKnowledgeHealth.ts";
  *  paint from it); one adapter instance keeps useTheme's effect deps stable. */
 const COOKIE_STORAGE = /* @__PURE__ */ cookieThemeStorage();
 
-/** The UI-language cycle: the two shipped catalogs, alternating. Saving rides
- *  the preferences endpoint using SearXNG's LOCALE_NAMES keys ("en" /
- *  "zh-Hans-CN" — posting "zh-CN" gets rejected by preferences.py's choices). */
+/** The UI-language cycle: the two shipped catalogs, alternating.  The
+ *  choice is the account's `ui_locale` (the server resolves the default
+ *  from the BROWSER, never from the deployment settings). */
 const LOCALE_CYCLE: CatalogTag[] = ["en", "zh-CN"];
-const SERVER_LOCALE: Record<CatalogTag, string> = {
-  en: "en",
-  "zh-CN": "zh-Hans-CN",
-};
 
 function LanguageButton({ onLocale }: { onLocale: (tag: string) => void }) {
   const t = useT();
@@ -47,12 +43,14 @@ function LanguageButton({ onLocale }: { onLocale: (tag: string) => void }) {
     <LanguageToggle
       label={t("interface_language")}
       onClick={() => {
-        // instant flip (the catalogs are client-side); the preference rides
-        // the preferences endpoint in the background — no reload
+        // instant flip (the catalogs are client-side); the choice rides
+        // the preferences document in the background — no reload
         onLocale(next);
-        const fd = new FormData();
-        fd.set("locale", SERVER_LOCALE[next]);
-        void fetchText("/preferences", { body: fd, method: "POST", redirect: "follow" }).catch(() => {
+        void fetchJson("/api/v1/preferences", {
+          body: JSON.stringify({ ui_locale: next }),
+          headers: { "Content-Type": "application/json" },
+          method: "PATCH",
+        }).catch(() => {
           toast(t("save_failed"), "danger");
         });
       }}

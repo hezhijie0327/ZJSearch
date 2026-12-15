@@ -894,4 +894,7 @@ export const ZH_CN: Record<StringKey, string> = {
   // ShortcutLayer
   shortcuts_theme: "切换主题",
   shortcuts_search: "聚焦搜索",
+  stats_reset: "重置引擎统计",
+  stats_reset_done: "统计已重置",
+  help_syntax_intro: "操作符用于收窄查询，bang 用于指定引擎或分类，小工具直接给出答案 —— 可以随意组合。",
 };

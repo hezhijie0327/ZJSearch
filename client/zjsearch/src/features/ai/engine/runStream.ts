@@ -166,7 +166,7 @@ export function createRunStreamConsumer(ctx: RunStreamContext) {
         const controller = new AbortController();
         const onAbort = () => controller.abort();
         outer?.signal.addEventListener("abort", onAbort);
-        openWireStream("/api/v1/run/attach", {
+        openWireStream(`/api/v1/runs/${ctx.runKeyRef.current ?? ""}/stream`, {
           body: { tk: capability.tk, run_key: ctx.runKeyRef.current, after_seq: seenSeq() },
           signal: controller.signal,
           onEvent: apply as (event: Record<string, unknown>) => void,
@@ -243,7 +243,7 @@ export function createRunStreamConsumer(ctx: RunStreamContext) {
           attempt += 1;
           if (ctx.settledRef.current || outer?.signal.aborted) break;
           try {
-            await openStream("/api/v1/run/attach", {
+            await openStream(`/api/v1/runs/${ctx.runKeyRef.current ?? ""}/stream`, {
               tk: capability.tk,
               run_key: ctx.runKeyRef.current,
               after_seq: seenSeq(),

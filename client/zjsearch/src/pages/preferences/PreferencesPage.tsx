@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { cn } from "@hezhijie0327/zjdesign/styles";
-import { AlertTriangle, Check, Cookie, Info, LayoutGrid, Palette, Puzzle, SlidersHorizontal } from "lucide-react";
+import { AlertTriangle, Check, Info, LayoutGrid, Palette, Puzzle, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/components/Link.tsx";
 import { TabStrip } from "@/components/TabStrip.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import { AboutTab } from "@/pages/preferences/tabs/AboutTab.tsx";
-import { CookieTab } from "@/pages/preferences/tabs/CookieTab.tsx";
 import { EnginesPane } from "@/pages/preferences/tabs/EnginesPane.tsx";
 import { GeneralTab } from "@/pages/preferences/tabs/GeneralTab.tsx";
 import { PluginsTab } from "@/pages/preferences/tabs/PluginsTab.tsx";
 import { UiTab } from "@/pages/preferences/tabs/UiTab.tsx";
 import { usePreferencesForm } from "@/pages/preferences/usePreferencesForm.ts";
 
-type PrefsTab = "about" | "cookies" | "engines" | "general" | "plugins" | "ui";
+type PrefsTab = "about" | "engines" | "general" | "plugins" | "ui";
 
 export function PreferencesPage({ data }: { data: PreferencesPageData }) {
   const t = useT();
@@ -45,7 +44,6 @@ export function PreferencesPage({ data }: { data: PreferencesPageData }) {
     { id: "ui", label: t("user_interface"), icon: <Palette className="size-3.5" /> },
     { id: "plugins", label: t("plugins"), icon: <Puzzle className="size-3.5" /> },
     { id: "engines", label: t("engines"), icon: <LayoutGrid className="size-3.5" /> },
-    { id: "cookies", label: t("cookies"), icon: <Cookie className="size-3.5" /> },
     { id: "about", label: t("about"), icon: <Info className="size-3.5" /> },
   ] as const;
 
@@ -106,7 +104,6 @@ export function PreferencesPage({ data }: { data: PreferencesPageData }) {
           <EnginesPane data={data} engineTab={engineTab} form={form} onEngineTab={setEngineTab} />
         ) : null}
         {tab === "plugins" ? <PluginsTab data={data} form={form} /> : null}
-        {tab === "cookies" ? <CookieTab data={data} form={form} /> : null}
         {tab === "about" ? <AboutTab data={data} /> : null}
       </div>
     </main>

@@ -904,6 +904,10 @@ export const EN = {
   // ShortcutLayer
   shortcuts_theme: "Toggle theme",
   shortcuts_search: "Focus search",
+  stats_reset: "Reset engine statistics",
+  stats_reset_done: "Statistics reset",
+  help_syntax_intro:
+    "Operators narrow a query, bangs pick the engine or a category, widgets answer instantly — combine them freely.",
 };
 
 export type StringKey = keyof typeof EN;

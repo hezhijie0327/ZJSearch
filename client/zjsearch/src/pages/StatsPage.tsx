@@ -10,12 +10,14 @@ import {
   SectionLabel,
   SettingsCard,
   SortHeader,
+  toast,
   useSortState,
 } from "@hezhijie0327/zjdesign";
 import { ChartColumn, ChevronLeft } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@/components/Link.tsx";
 import { collateFor } from "@/lib/collate.ts";
+import { fetchJson } from "@/lib/http.ts";
 import { useLocale, useT } from "@/lib/i18n/instance.ts";
 import type { EngineStat, StatsPageData } from "@/lib/types.ts";
 
@@ -302,6 +304,43 @@ export function StatsPage({ data }: { data: StatsPageData }) {
         </div>
       ) : null}
       <StatsContent data={data} />
+      {/* the auth payload carries the role (the package's GlobalData
+          declares mode/authenticated only) */}
+      {(data.globals as { auth?: { admin?: boolean } }).auth?.admin ? <AdminReset /> : null}
     </main>
+  );
+}
+
+/** ADMIN: zero the instance's engine metrics (the counters and the error
+    recorder -- every account reads the same numbers afterwards). */
+function AdminReset() {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  return (
+    <div className="mt-6 flex items-center justify-end gap-3">
+      {done ? <span className="text-xs text-ok">{t("stats_reset_done")}</span> : null}
+      <button
+        className="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-ink-2 transition-colors hover:border-danger hover:text-danger disabled:opacity-50"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          void fetchJson("/api/v1/stats", { method: "DELETE" })
+            .then(() => {
+              setDone(true);
+              window.setTimeout(() => window.location.reload(), 600);
+            })
+            .catch(() => {
+              toast(t("save_failed"), "danger");
+            })
+            .finally(() => {
+              setBusy(false);
+            });
+        }}
+        type="button"
+      >
+        {t("stats_reset")}
+      </button>
+    </div>
   );
 }

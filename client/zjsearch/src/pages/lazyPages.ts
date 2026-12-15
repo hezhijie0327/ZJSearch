@@ -5,8 +5,6 @@
 
 import { lazy } from "react";
 
-export const InfoPage = lazy(() => import("@/pages/InfoPage.tsx").then((m) => ({ default: m.InfoPage })));
-
 /** The results feature tree (cards, grids, answers, infobox …) is the heavy
     half of the bundle; the home page must never download it.  The streamed
     results shell pre-warms the chunk with an inline import() (stable chunk

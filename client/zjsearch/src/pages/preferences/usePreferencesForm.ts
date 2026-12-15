@@ -11,7 +11,7 @@
 
 import { toast } from "@hezhijie0327/zjdesign";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fetchText } from "@/lib/http.ts";
+import { fetchJson } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 
@@ -130,49 +130,54 @@ export function usePreferencesForm(data: PreferencesPageData) {
       if (Object.keys(engines).length === 0 || Object.keys(plugins).length === 0) {
         return;
       }
-      const fd = new FormData();
-      fd.set("language", language);
-      fd.set("autocomplete", autocomplete);
-      fd.set("favicon_resolver", faviconResolver);
-      fd.set("safesearch", safesearch);
-      fd.set("theme", theme);
-      fd.set("hotkeys", hotkeys);
-      fd.set("url_formatting", urlFormatting);
-      fd.set("method", method);
-      fd.set("doi_resolver", doiResolver);
-      fd.set("tokens", tokens);
+      // the ONE preferences document (the server stores it per account):
+      // the table-wide grammar rides as JSON, the missing keys stay
+      // absent (the server re-enables what the payload omits)
+      const body: Record<string, string> = {
+        language,
+        autocomplete,
+        favicon_resolver: faviconResolver,
+        safesearch,
+        theme,
+        hotkeys,
+        url_formatting: urlFormatting,
+        method,
+        doi_resolver: doiResolver,
+        tokens,
+      };
       if (resultsOnNewTab) {
-        fd.set("results_on_new_tab", "on");
+        body.results_on_new_tab = "on";
       }
       if (searchOnCategorySelect) {
-        fd.set("search_on_category_select", "on");
+        body.search_on_category_select = "on";
       }
       if (imageProxy) {
-        fd.set("image_proxy", "on");
+        body.image_proxy = "on";
       }
       if (queryInTitle) {
-        fd.set("query_in_title", "on");
+        body.query_in_title = "on";
       }
       for (const category of categories) {
-        fd.append(`category_${category}`, "on");
+        body[`category_${category}`] = "on";
       }
       for (const [key, allowed] of Object.entries(engines)) {
         if (!allowed) {
-          fd.set(`engine_${key.replaceAll(" ", "_")}`, "on");
+          body[`engine_${key.replaceAll(" ", "_")}`] = "on";
         }
       }
       for (const [id, enabled] of Object.entries(plugins)) {
         if (!enabled) {
-          fd.set(`plugin_${id}`, "on");
+          body[`plugin_${id}`] = "on";
         }
       }
-      if (pastedHash.trim()) {
-        fd.set("preferences", pastedHash.trim());
-      }
-      // fetchText throws on non-2xx, so "saved" only ever reports real
-      // successes; a failed POST leaves the state untouched and the next
+      // fetchJson throws on non-2xx, so "saved" only ever reports real
+      // successes; a failed save leaves the state untouched and the next
       // change re-fires the debounced save
-      void fetchText("/preferences", { body: fd, method: "POST", redirect: "follow" })
+      void fetchJson("/api/v1/preferences", {
+        body: JSON.stringify(body),
+        headers: { "Content-Type": "application/json" },
+        method: "PATCH",
+      })
         .then(() => {
           setSavedAt(Date.now());
         })

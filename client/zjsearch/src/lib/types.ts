@@ -174,16 +174,6 @@ export interface StatsPageData {
   errors: EngineError[];
 }
 
-// --------------------------------------------------------------------- info
-
-export interface InfoPageData {
-  globals: GlobalData;
-  active_pagename: string;
-  active_title: string;
-  active_html: string;
-  pages: Array<{ pagename: string; locale: string; title: string }>;
-}
-
 // -------------------------------------------------------------- page union
 
 export interface BasicPageData {
@@ -234,7 +224,6 @@ export type AnyPageData =
   | SearchPageData
   | PreferencesPageData
   | StatsPageData
-  | InfoPageData
   | AiThreadPageData
   | AiDebugPageData
   | KnowledgePageData
@@ -266,10 +255,6 @@ export function isStatsPageData(data: AnyPageData): data is StatsPageData {
   return data.globals.page === "stats";
 }
 
-export function isInfoPageData(data: AnyPageData): data is InfoPageData {
-  return data.globals.page === "info";
-}
-
 export function isAiThreadPageData(data: AnyPageData): data is AiThreadPageData {
   return data.globals.page === "ai_thread";
 }
@@ -287,9 +272,6 @@ export function isMePageData(data: AnyPageData): data is KnowledgePageData {
  *  resolve to the home page with the drawer open (RouterProvider). */
 export function isPanelPageData(
   data: AnyPageData | null,
-): data is KnowledgePageData | PreferencesPageData | StatsPageData | InfoPageData {
-  return (
-    data !== null &&
-    (isMePageData(data) || isPreferencesPageData(data) || isStatsPageData(data) || isInfoPageData(data))
-  );
+): data is KnowledgePageData | PreferencesPageData | StatsPageData {
+  return data !== null && (isMePageData(data) || isPreferencesPageData(data) || isStatsPageData(data));
 }

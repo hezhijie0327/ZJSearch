@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { capitalize, SectionLabel, SettingRow, SettingsCard, Switch } from "@hezhijie0327/zjdesign";
-import { Globe, Link as LinkIcon, Monitor, Tag } from "lucide-react";
+import { SectionLabel, SettingRow, SettingsCard, Switch } from "@hezhijie0327/zjdesign";
+import { Globe, Link as LinkIcon, Tag } from "lucide-react";
 import { Fragment } from "react";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
@@ -18,33 +18,12 @@ export function UiTab({
   locked: Set<string>;
 }) {
   const t = useT();
-  // grouped like the plugins tab; a group only renders while at least one of
-  // its rows survives the locked-preferences filter. The interface language
-  // and the theme style live in the header toggles (the family design) --
-  // the preferences panel keeps the deployment-level choice (theme template)
-  // and the display group.
-  const showLook = !locked.has("theme");
+  // the DISPLAY group only: the appearance/language card (the theme
+  // template switch) is retired -- the UI language resolves from the
+  // browser and the palette from the header toggle
   const showDisplay = !locked.has("favicon_resolver") || !locked.has("urlformatting") || !locked.has("query_in_title");
   return (
     <SettingsCard>
-      {showLook ? (
-        <Fragment>
-          <SectionLabel label={t("ui_group_look")} />
-          {!locked.has("theme") ? (
-            <SettingRow description={t("change_layout")} icon={<Monitor className="size-4.5" />} title={t("theme")}>
-              <Select
-                ariaLabel={t("theme")}
-                onChange={form.setTheme}
-                options={data.themes.map((name) => ({
-                  value: name,
-                  label: name === "zjsearch" ? "ZJSearch" : capitalize(name),
-                }))}
-                value={form.theme}
-              />
-            </SettingRow>
-          ) : null}
-        </Fragment>
-      ) : null}
       {showDisplay ? (
         <Fragment>
           <SectionLabel label={t("ui_group_display")} />

@@ -140,6 +140,7 @@ export function HelpModal({
           <X className="size-4.5" />
         </button>
       </div>
+      <p className="mb-4 max-w-3xl text-[13px] leading-relaxed text-ink-3">{t("help_syntax_intro")}</p>
       <div className="@container">
         <div className="grid gap-8 @md:grid-cols-2 @4xl:grid-cols-4">
           {columns.map((column) => (

@@ -273,7 +273,7 @@ export function OverlayProvider({ panels, children }: { panels: OverlayPanels; c
               </article>
             ) : view.data ? (
               <Suspense fallback={<PanelSkeleton shape={panelShapeOfData(view.data)} />}>
-                {panels.renderPage(view.data) ?? <PanelFallback data={view.data} />}
+                {panels.renderPage(view.data) ?? <PanelFallback />}
               </Suspense>
             ) : null}
           </div>
@@ -357,7 +357,7 @@ const PanelSkeleton = ({ shape }: { shape: PanelShape }) => (
   </div>
 );
 
-function PanelFallback({ data }: { data: AnyPageData }) {
+function PanelFallback() {
   const t = useT();
   return (
     <p className="p-6 text-sm text-ink-2">
@@ -368,7 +368,7 @@ function PanelFallback({ data }: { data: AnyPageData }) {
       <button
         className="text-accent underline decoration-1 underline-offset-4"
         onClick={() => {
-          window.location.assign(data.globals.about_url || "/");
+          window.location.assign("/");
         }}
         type="button"
       >

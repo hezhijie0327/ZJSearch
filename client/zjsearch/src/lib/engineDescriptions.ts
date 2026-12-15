@@ -16,7 +16,7 @@ export function loadEngineDescriptions(): Promise<Record<string, [string, string
   }
   if (!inflight) {
     // silent failure by design: descriptions are best-effort chrome
-    inflight = fetchJson<Record<string, [string, string]>>("engine_descriptions.json")
+    inflight = fetchJson<Record<string, [string, string]>>("/api/v1/engines")
       .then((payload) => {
         cache = payload;
         return cache;
