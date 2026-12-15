@@ -10,9 +10,9 @@
 import { useCopy } from "@hezhijie0327/zjdesign/hooks";
 import { CHIP_BTN, CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, cn } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
-import { Check,
+import {
+  Check,
   Copy,
-  Database,
   FileText,
   Gauge,
   Globe,
@@ -24,7 +24,9 @@ import { Check,
   Sparkles,
   Telescope,
   Trash2,
-  Zap,, UserRound } from "lucide-react";
+  UserRound,
+  Zap,
+} from "lucide-react";
 import { useT } from "@/lib/i18n/instance.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind

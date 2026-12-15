@@ -34,7 +34,6 @@ import {
 import { deleteItem, deleteSource, deleteThread, renameThread, resetAll } from "@/lib/kb/projections.ts";
 import { searchKnowledge } from "@/lib/kb/recall.ts";
 import { type KnowledgeItem, threadUrl } from "@/lib/kb/shared.ts";
-import { exportSnapshot, totalImported } from "@/lib/kb/snapshot.ts";
 import { type KnowledgeStats, knowledgeStats } from "@/lib/kb/stats.ts";
 import { useRouter } from "@/lib/router.tsx";
 
@@ -356,23 +355,6 @@ export function MePage() {
     });
   };
 
-  // ── the knowledge snapshot (the cross-device path) ────────────────────
-  const runExport = async (): Promise<void> => {
-    try {
-      const { json, meta } = await exportSnapshot();
-      const blob = new Blob([json], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `zjsearch-knowledge-${new Date().toISOString().slice(0, 10)}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-      toast(t("knowledge_admin_export_done", { n: totalImported(meta) }), "ok");
-    } catch (err) {
-      console.warn("zjsearch knowledge: the export failed", err);
-      toast(t("knowledge_admin_snapshot_failed"), "danger");
-    }
-  };
   const navigateThread = (id: string) => {
     // panel context: the drawer fades while the main view swaps to the
     // thread (a thread is a work surface, not a panel page); standalone
@@ -573,7 +555,7 @@ export function MePage() {
             {/* ── body ── */}
             <div aria-labelledby={`knowledge-tab-${kind}`} className="mt-5" id="knowledge-panel" role="tabpanel">
               {kind === "admin" ? (
-                <AccountView onExport={runExport} onReset={() => setConfirming("reset")} stats={stats} />
+                <AccountView onReset={() => setConfirming("reset")} stats={stats} />
               ) : kind === "templates" ? (
                 <TemplateManagerPanel search={debounced} />
               ) : kind === "memory" ? (
@@ -682,14 +664,14 @@ export function MePage() {
         message={
           confirming
             ? typeof confirming === "string"
-              ? t("knowledge_admin_reset_confirm")
+              ? t("me_reset_confirm")
               : (confirming.message ?? t("ai_delete_body", { label: confirming.label ?? "" }))
             : ""
         }
         onConfirm={() => {
           if (confirming === "reset") {
             resetAll();
-            toast(t("knowledge_admin_reset_done"), "accent");
+            toast(t("me_reset_done"), "accent");
             setKind("graph");
             refreshStats();
           } else if (confirming) {

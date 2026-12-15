@@ -7,6 +7,7 @@
     exactly once at creation. */
 
 import { fetchJson } from "@/lib/http.ts";
+import type { KnowledgeStats } from "@/lib/kb/stats.ts";
 
 export type ApiKeyRow = {
   id: string;
@@ -20,15 +21,7 @@ export type ApiKeyCreated = ApiKeyRow & { key: string };
 
 export type AuthMe = { account: string; display: string; mode: "anonymous" | "oidc"; admin: boolean };
 
-export type AdminAccountUsage = {
-  account: string;
-  threads: number;
-  runs: number;
-  items: number;
-  memories: number;
-  attachments: number;
-  approxBytes: number;
-};
+export type AdminAccountUsage = { account: string } & KnowledgeStats;
 
 export async function readMe(): Promise<AuthMe> {
   return fetchJson<AuthMe>("/api/v1/me");

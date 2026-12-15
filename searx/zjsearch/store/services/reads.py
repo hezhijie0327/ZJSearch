@@ -169,9 +169,11 @@ def templates() -> list[dict[str, t.Any]]:
     return result
 
 
-def stats() -> dict[str, t.Any]:
+def stats(account: str | None = None) -> dict[str, t.Any]:
+    owner = account or owner
+
     def scalar(sql: str, params: tuple = ()) -> int:
-        params = (db.current_account(), *params)
+        params = (owner, *params)
         row = db.read_one(sql, params)
         return int(row[0] or 0) if row else 0
 
@@ -179,7 +181,7 @@ def stats() -> dict[str, t.Any]:
     has_usage = False
     for row in db.read(
         "SELECT usage_json FROM runs WHERE account_id = ? AND usage_json IS NOT NULL",
-        (db.current_account(),),
+        (owner,),
     ):
         parsed = _parse_json(row["usage_json"], {})
         if not isinstance(parsed, dict):
@@ -194,7 +196,7 @@ def stats() -> dict[str, t.Any]:
         """SELECT kind, count(*) AS calls, COALESCE(sum(input_tokens),0) AS input,
                   COALESCE(sum(output_tokens),0) AS output, max(model) AS model
            FROM usage_events WHERE account_id = ? GROUP BY kind""",
-        (db.current_account(),),
+        (owner,),
     )
     for row in usage_rows:
         kind = str(row["kind"])
@@ -211,7 +213,7 @@ def stats() -> dict[str, t.Any]:
     usage = usage if has_usage else None
     model_row = db.read_one(
         "SELECT embed_model FROM items WHERE account_id = ? AND embed_model IS NOT NULL LIMIT 1",
-        (db.current_account(),),
+        (owner,),
     )
     return {
         "threads": scalar("SELECT count(*) FROM threads WHERE account_id = ?"),
@@ -597,40 +599,17 @@ _STALE_RUN_SECONDS = 2 * 60 * 60
 
 
 def admin_account_usage() -> list[dict[str, t.Any]]:
-    """ADMIN: every account's storage footprint in one grouped pass --
-    the row counts that drive the queries and the approximate bytes
-    (items bodies + heads + events + memories + attachment file sizes),
-    so a growing server is visible and wipeable per account.  The
-    shared anonymous account sorts last (it is the public instance's
-    data set, not a person's)."""
-    accounts: dict[str, dict[str, t.Any]] = {}
+    """ADMIN: every account's storage footprint through the SAME lens the
+    owner sees (one stats() per distinct account), the shared anonymous
+    account sorting last -- the admin is the max permission."""
     with db.write_tx() as conn:
-        for table, column, stat in (
-            ("threads", "id", "threads"),
-            ("runs", "id", "runs"),
-            ("items", "id", "items"),
-            ("memories", "id", "memories"),
-            ("attachments", "id", "attachments"),
-        ):
-            for row in conn.execute(
-                f"SELECT account_id, count(*) FROM {table} GROUP BY account_id"  # noqa: S608
-            ):
-                entry = accounts.setdefault(row[0], {"account": row[0], "threads": 0, "runs": 0, "items": 0, "memories": 0, "attachments": 0, "approxBytes": 0})
-                entry[stat] = row[1]
-        for row in conn.execute(
-            "SELECT account_id, SUM(LENGTH(COALESCE(body,'')) + LENGTH(COALESCE(head,''))) FROM items GROUP BY account_id"
-        ):
-            accounts.setdefault(row[0], {"account": row[0], "threads": 0, "runs": 0, "items": 0, "memories": 0, "attachments": 0, "approxBytes": 0})["approxBytes"] += row[1] or 0
-        for row in conn.execute(
-            "SELECT account_id, SUM(LENGTH(COALESCE(payload_json,''))) FROM run_events GROUP BY account_id"
-        ):
-            accounts.setdefault(row[0], {"account": row[0], "threads": 0, "runs": 0, "items": 0, "memories": 0, "attachments": 0, "approxBytes": 0})["approxBytes"] += row[1] or 0
-        for row in conn.execute(
-            "SELECT account_id, SUM(COALESCE(bytes,0)) FROM attachments GROUP BY account_id"
-        ):
-            accounts.setdefault(row[0], {"account": row[0], "threads": 0, "runs": 0, "items": 0, "memories": 0, "attachments": 0, "approxBytes": 0})["approxBytes"] += row[1] or 0
-    out = list(accounts.values())
-    out.sort(key=lambda entry: (0 if entry["account"] != "anonymous" else 1, -entry["approxBytes"]))
+        accounts = [str(row[0]) for row in conn.execute("SELECT DISTINCT account_id FROM threads UNION SELECT DISTINCT account_id FROM items")]
+    out = []
+    for entry in accounts:
+        one = stats(entry)
+        one["account"] = entry
+        out.append(one)
+    out.sort(key=lambda row: (0 if row["account"] != "anonymous" else 1, -row["approxBytes"]))
     return out
 
 

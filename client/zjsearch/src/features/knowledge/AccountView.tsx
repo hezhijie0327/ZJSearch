@@ -1,32 +1,34 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-/** The knowledge page's sections: the thread rows (Vane's library list),
-    the grouped search results, the memory surface (LobeHub's timeline +
-    cards), the inspector reading pane (morphic), the admin drawer (the
-    admin drawer) and the shared confirm dialog.
-    Page-private to MePage -- nothing here exports beyond it
-    EXCEPT the glyph identity map, which the drawer's views wear too. */
+/** The me drawer's ACCOUNT view, designed as one page: the identity
+    banner (avatar round, display name, role badge, sign out), the
+    storage section (the account list -- the owner's row expanded by
+    default; the API keys (oidc), the model usage, and -- for admins --
+    every account's tiles with the "clear account data" lever.
+    Page-private to MePage -- nothing here exports beyond it. */
 
 import { formatFilesize, SettingsCard } from "@hezhijie0327/zjdesign";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowDown,
   ArrowUp,
+  AtSign,
   Brain,
+  ChevronDown,
   Database,
   DatabaseZap,
-  FileDown,
   Gauge,
   KeyRound,
+  LogOut,
   Plus,
-  ShieldCheck,
   Trash2,
-  Users,
+  UserRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { type EmbedUsageTotals, readEmbedUsage } from "@/lib/embed.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import {
+  type AdminAccountUsage,
   type ApiKeyRow,
   type AuthMe,
   createApiKey,
@@ -39,34 +41,61 @@ import {
 import type { KnowledgeStats } from "@/lib/kb/stats.ts";
 import { type RerankUsageTotals, readRerankUsage } from "@/lib/rerank.ts";
 
-/** The ONE glyph identity per knowledge surface: the segment tab, the kind
-    directory's empty note and each view's own empty state wear the same
-    icon -- one map, so they cannot drift apart again (the Layers-era
-    empties once disagreed with every tab they lived under). */
+type StatsLens = Pick<
+  KnowledgeStats,
+  "threads" | "runs" | "answers" | "sources" | "documents" | "memories" | "events" | "approxBytes"
+> & {
+  usage?: KnowledgeStats["usage"];
+};
 
-function AdminHeader({ icon: Icon, title }: { icon: LucideIcon; title: string }) {
+function AdminHeader({ icon: Icon, title, badge }: { icon: LucideIcon; title: string; badge?: string }) {
   return (
-    <div className="flex items-center gap-2">
-      <Icon aria-hidden="true" className="size-4.5 text-ink-3" />
-      <h2 className="text-sm font-semibold text-ink">{title}</h2>
+    <div className="flex items-center justify-between">
+      <div className="flex items-center gap-2">
+        <Icon aria-hidden="true" className="size-4.5 text-ink-3" />
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+      </div>
+      {badge ? (
+        <span className="rounded-full border border-line bg-surface px-2 py-0.5 text-xs text-ink-3">{badge}</span>
+      ) : null}
     </div>
   );
 }
 
-export function AccountView({
-  onExport,
-  onReset,
-  stats,
-}: {
-  onExport: () => void;
-  onReset: () => void;
-  stats: KnowledgeStats | null;
-}) {
+/** The stats tiles every account's footprint wears (the owner's own
+    tiles and the admin's per-account tiles share the ONE anatomy).  The
+    input/output token tiles are the future billing lens. */
+function StatsTiles({ stats, cols = 2 }: { stats: StatsLens; cols?: 2 | 4 }) {
+  const t = useT();
+  const rows: Array<{ label: string; value: string }> = [
+    { label: t("me_stats_threads"), value: String(stats.threads) },
+    { label: t("me_stats_runs"), value: String(stats.runs) },
+    { label: t("me_stats_answers"), value: String(stats.answers) },
+    { label: t("me_stats_sources"), value: String(stats.sources) },
+    { label: t("me_stats_documents"), value: String(stats.documents) },
+    { label: t("me_stats_memories"), value: String(stats.memories) },
+    { label: t("me_stats_events"), value: String(stats.events) },
+    { label: t("me_stats_size"), value: formatFilesize(stats.approxBytes) ?? "--" },
+    { label: t("me_usage_input"), value: String(stats.usage?.input ?? 0) },
+    { label: t("me_usage_output"), value: String(stats.usage?.output ?? 0) },
+  ];
+  return (
+    <dl className={cols === 4 ? "grid grid-cols-2 gap-2 sm:grid-cols-4" : "grid grid-cols-2 gap-2"}>
+      {rows.map((row) => (
+        <div className="rounded-xl border border-line bg-surface px-3 py-2.5" key={row.label}>
+          <dt className="text-xs text-ink-3">{row.label}</dt>
+          <dd className="mt-0.5 truncate text-sm font-medium text-ink">{row.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function AccountView({ onReset, stats }: { onReset: () => void; stats: KnowledgeStats | null }) {
   const t = useT();
   const [me, setMe] = useState<AuthMe | null>(null);
   const [embedUsage, setEmbedUsage] = useState<EmbedUsageTotals | undefined>(undefined);
   const [rerankUsage, setRerankUsage] = useState<RerankUsageTotals | undefined>(undefined);
-  const [busy, setBusy] = useState<"export" | "import" | null>(null);
   useEffect(() => {
     let live = true;
     void readMe().then((identity) => {
@@ -88,56 +117,81 @@ export function AccountView({
       live = false;
     };
   }, []);
-  const rows: Array<{ label: string; value: string }> = stats
-    ? [
-        { label: t("knowledge_admin_threads"), value: String(stats.threads) },
-        { label: t("knowledge_admin_runs"), value: String(stats.runs) },
-        { label: t("knowledge_admin_answers"), value: String(stats.answers) },
-        { label: t("knowledge_admin_sources"), value: String(stats.sources) },
-        { label: t("knowledge_admin_documents"), value: String(stats.documents) },
-        { label: t("knowledge_admin_memories"), value: String(stats.memories) },
-        { label: t("knowledge_admin_events"), value: String(stats.events) },
-        { label: t("knowledge_admin_size"), value: formatFilesize(stats.approxBytes) ?? "--" },
-      ]
-    : [];
+  const display = me?.display || me?.account || "";
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-5 animate-fade-in">
+      {/* the identity banner */}
       {me ? (
         <SettingsCard>
-          <div className="px-5 py-5 sm:px-6">
-            <AdminHeader icon={ShieldCheck} title={t("knowledge_account_title")} />
-            <dl className="mt-4 grid grid-cols-2 gap-2">
-              <div className="rounded-xl border border-line bg-surface px-3 py-2.5">
-                <dt className="text-xs text-ink-3">{t("knowledge_account_identity")}</dt>
-                <dd className="mt-0.5 truncate text-sm font-medium text-ink">{me.display || me.account}</dd>
+          <div className="flex items-center gap-4 px-5 py-5 sm:px-6">
+            <div
+              aria-hidden="true"
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-lg font-bold text-accent"
+            >
+              {(display || "?").trim().charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <p className="truncate text-[15px] font-semibold text-ink">{display || t("me_account_anonymous")}</p>
+                <span
+                  className={
+                    me.admin
+                      ? "rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"
+                      : "rounded-full border border-line px-2 py-0.5 text-xs text-ink-3"
+                  }
+                >
+                  {me.admin ? t("me_role_admin") : t("me_role_user")}
+                </span>
               </div>
-              <div className="rounded-xl border border-line bg-surface px-3 py-2.5">
-                <dt className="text-xs text-ink-3">{t("knowledge_account_role")}</dt>
-                <dd className="mt-0.5 text-sm font-medium text-ink">
-                  {me.admin ? t("knowledge_account_role_admin") : t("knowledge_account_role_user")}
-                </dd>
-              </div>
-            </dl>
+              {me.mode === "oidc" ? (
+                <p className="mt-0.5 flex items-center gap-1.5 truncate font-mono text-xs text-ink-3">
+                  <AtSign aria-hidden="true" className="size-3 shrink-0" />
+                  {me.account}
+                </p>
+              ) : null}
+            </div>
+            {me.mode === "oidc" ? (
+              <a
+                className="flex shrink-0 items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-[13px] text-ink transition-colors hover:bg-surface-2"
+                href="/logout"
+              >
+                <LogOut aria-hidden="true" className="size-3.5" />
+                {t("me_logout")}
+              </a>
+            ) : null}
           </div>
         </SettingsCard>
       ) : null}
+
+      {/* storage: the account list (the owner's row expanded by default) */}
+      <SettingsCard>
+        <div className="px-5 py-5 sm:px-6">
+          <AdminHeader icon={Database} title={t("me_storage_title")} />
+          {me ? (
+            <div className="mt-3">
+              <AccountStorageList me={me} onReset={onReset} stats={stats} />
+            </div>
+          ) : null}
+        </div>
+      </SettingsCard>
+
+      <ApiKeysCard me={me} />
+
+      {/* model usage */}
       {(() => {
         const embed = embedUsage?.calls ? embedUsage : undefined;
         const llm = stats?.usage;
         if (!llm && !embed) {
           return null;
         }
-        // think only reports on SDKs that break reasoning out (openai's
-        // reasoning_tokens; the anthropic protocol folds it into output
-        // and reports nothing) -- a misleading 0 hides itself
         const llmTiles = stats?.usage
           ? (
               [
-                ["knowledge_usage_input", stats.usage.input, ArrowUp],
-                ["knowledge_usage_output", stats.usage.output, ArrowDown],
-                ["knowledge_usage_thoughts", stats.usage.thoughts, Brain],
-                ["knowledge_usage_cached", stats.usage.cached, Database],
-                ["knowledge_usage_cache_write", stats.usage.cache_write, DatabaseZap],
+                ["me_usage_input", stats.usage.input, ArrowUp],
+                ["me_usage_output", stats.usage.output, ArrowDown],
+                ["me_usage_thoughts", stats.usage.thoughts, Brain],
+                ["me_usage_cached", stats.usage.cached, Database],
+                ["me_usage_cache_write", stats.usage.cache_write, DatabaseZap],
               ] as Array<[Parameters<typeof t>[0], number | undefined, typeof ArrowUp]>
             ).filter(
               (entry): entry is [Parameters<typeof t>[0], number, typeof ArrowUp] =>
@@ -147,10 +201,10 @@ export function AccountView({
         return (
           <SettingsCard>
             <div className="px-5 py-5 sm:px-6">
-              <AdminHeader icon={Gauge} title={t("knowledge_admin_usage_title")} />
+              <AdminHeader icon={Gauge} title={t("me_usage_title")} />
               {llmTiles.length > 0 ? (
                 <>
-                  <p className="mt-4 text-xs font-medium text-ink-3">{t("knowledge_usage_group_llm")}</p>
+                  <p className="mt-4 text-xs font-medium text-ink-3">{t("me_usage_group_llm")}</p>
                   <dl className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2">
                     {llmTiles.map(([label, value, Icon]) => (
                       <div className="rounded-xl border border-line bg-surface px-3 py-2.5" key={label}>
@@ -160,9 +214,7 @@ export function AccountView({
                         </dt>
                         <dd className="mt-0.5 font-mono text-sm font-medium text-ink">
                           {value.toLocaleString()}
-                          <span className="ms-1 text-xs font-sans font-normal text-ink-3">
-                            {t("knowledge_usage_tokens")}
-                          </span>
+                          <span className="ms-1 text-xs font-sans font-normal text-ink-3">{t("me_usage_tokens")}</span>
                         </dd>
                       </div>
                     ))}
@@ -170,27 +222,18 @@ export function AccountView({
                 </>
               ) : null}
               {embed || stats?.usage?.rerank || rerankUsage?.calls || stats?.usage?.decision ? (
-                // embed / rerank / decision: the LLM group's language -- one
-                // group
-                // title per model, ONE input tile inside (the score
-                // endpoints are input-only); the three groups share ONE
-                // row (they stack below sm).  The rerank tile sums BOTH
-                // pools: the runs' cascade spend (run meta) AND the
-                // browser recall's own calls (the usage:rerank row).
                 <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-6 gap-y-4">
                   {embed ? (
                     <div>
-                      <p className="text-xs font-medium text-ink-3">{t("knowledge_usage_embedding")}</p>
+                      <p className="text-xs font-medium text-ink-3">{t("me_usage_embedding")}</p>
                       <div className="mt-2 rounded-xl border border-line bg-surface px-3 py-2.5">
                         <dt className="flex items-center gap-1 text-xs text-ink-3">
                           <ArrowUp aria-hidden="true" className="size-3" />
-                          {t("knowledge_usage_input")}
+                          {t("me_usage_input")}
                         </dt>
                         <dd className="mt-0.5 font-mono text-sm font-medium text-ink">
                           {embed.input.toLocaleString()}
-                          <span className="ms-1 text-xs font-sans font-normal text-ink-3">
-                            {t("knowledge_usage_tokens")}
-                          </span>
+                          <span className="ms-1 text-xs font-sans font-normal text-ink-3">{t("me_usage_tokens")}</span>
                         </dd>
                       </div>
                     </div>
@@ -200,16 +243,16 @@ export function AccountView({
                         const rerankInput = (stats?.usage?.rerank?.tokens ?? 0) + (rerankUsage?.input ?? 0);
                         return (
                           <div>
-                            <p className="text-xs font-medium text-ink-3">{t("knowledge_usage_rerank")}</p>
+                            <p className="text-xs font-medium text-ink-3">{t("me_usage_rerank")}</p>
                             <div className="mt-2 rounded-xl border border-line bg-surface px-3 py-2.5">
                               <dt className="flex items-center gap-1 text-xs text-ink-3">
                                 <ArrowUp aria-hidden="true" className="size-3" />
-                                {t("knowledge_usage_input")}
+                                {t("me_usage_input")}
                               </dt>
                               <dd className="mt-0.5 font-mono text-sm font-medium text-ink">
                                 {rerankInput.toLocaleString()}
                                 <span className="ms-1 text-xs font-sans font-normal text-ink-3">
-                                  {t("knowledge_usage_tokens")}
+                                  {t("me_usage_tokens")}
                                 </span>
                               </dd>
                             </div>
@@ -219,17 +262,15 @@ export function AccountView({
                     : null}
                   {stats?.usage?.decision ? (
                     <div>
-                      <p className="text-xs font-medium text-ink-3">{t("knowledge_usage_decision")}</p>
+                      <p className="text-xs font-medium text-ink-3">{t("me_usage_decision")}</p>
                       <div className="mt-2 rounded-xl border border-line bg-surface px-3 py-2.5">
                         <dt className="flex items-center gap-1 text-xs text-ink-3">
                           <ArrowUp aria-hidden="true" className="size-3" />
-                          {t("knowledge_usage_input")}
+                          {t("me_usage_input")}
                         </dt>
                         <dd className="mt-0.5 font-mono text-sm font-medium text-ink">
                           {stats.usage.decision.tokens.toLocaleString()}
-                          <span className="ms-1 text-xs font-sans font-normal text-ink-3">
-                            {t("knowledge_usage_tokens")}
-                          </span>
+                          <span className="ms-1 text-xs font-sans font-normal text-ink-3">{t("me_usage_tokens")}</span>
                         </dd>
                       </div>
                     </div>
@@ -237,132 +278,132 @@ export function AccountView({
                 </div>
               ) : null}
               {llmTiles.length === 0 && !embed && !stats?.usage?.rerank && !stats?.usage?.decision ? (
-                <p className="mt-4 text-[13px] text-ink-3">{t("knowledge_usage_empty")}</p>
+                <p className="mt-4 text-[13px] text-ink-3">{t("me_usage_empty")}</p>
               ) : null}
             </div>
           </SettingsCard>
         );
       })()}
-      <ApiKeysCard me={me} />
-      <SettingsCard>
-        <div className="px-5 py-5 sm:px-6">
-          <AdminHeader icon={Database} title={t("knowledge_admin_title")} />
-          <dl className="mt-4 grid grid-cols-2 gap-2">
-            {rows.map((row) => (
-              <div className="rounded-xl border border-line bg-surface px-3 py-2.5" key={row.label}>
-                <dt className="text-xs text-ink-3">{row.label}</dt>
-                <dd className="mt-0.5 truncate text-sm font-medium text-ink">{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <div className="space-y-3 px-5 py-5 sm:px-6">
-          {/* the snapshot pair: export downloads on the spot, import
-              rides the file picker and the parent's confirm dialog */}
-          <button
-            className="flex w-full items-center justify-between rounded-xl border border-line px-4 py-3 text-start text-[13px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
-            disabled={busy !== null}
-            onClick={() => {
-              setBusy("export");
-              void Promise.resolve(onExport()).finally(() => setBusy(null));
-            }}
-            type="button"
-          >
-            {t("knowledge_admin_export")}
-            <FileDown aria-hidden="true" className="size-3.5" />
-          </button>
-          <p className="text-xs leading-relaxed text-ink-3">{t("knowledge_admin_export_desc")}</p>
-          <button
-            className="flex w-full items-center justify-between rounded-xl border border-danger/40 px-4 py-3 text-start text-[13px] text-danger transition-colors hover:bg-danger/5"
-            onClick={onReset}
-            type="button"
-          >
-            {t("knowledge_admin_reset")}
-            <Trash2 aria-hidden="true" className="size-3.5" />
-          </button>
-          <p className="text-xs leading-relaxed text-ink-3">{t("knowledge_admin_reset_desc")}</p>
-        </div>
-      </SettingsCard>
-      {me?.admin ? <AdminStorageCard /> : null}
     </div>
   );
 }
 
-/** ADMIN: every account's storage footprint with the one-click wipe (the
-    server's storage lever).  A plain window.confirm keeps this card
-    self-contained (the shared confirm dialog is the page's). */
-function AdminStorageCard() {
+/** The account list behind the storage card: a regular user sees only
+    their own row (expanded by default, the wipe is the self reset); an
+    admin sees EVERY account -- self, members, the shared anonymous --
+    each expandable, each wipeable through the admin lever. */
+function AccountStorageList({ me, onReset, stats }: { me: AuthMe; onReset: () => void; stats: KnowledgeStats | null }) {
   const t = useT();
-  const [accounts, setAccounts] = useState<
-    Array<{
-      account: string;
-      threads: number;
-      runs: number;
-      items: number;
-      memories: number;
-      attachments: number;
-      approxBytes: number;
-    }>
-  >([]);
+  const admin = me.admin && me.mode === "oidc";
+  const [accounts, setAccounts] = useState<AdminAccountUsage[] | null>(null);
   const [wiping, setWiping] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(me.account);
   const reload = () => {
     void readAdminAccounts().then(setAccounts);
   };
-  useEffect(reload, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload is a stable closure over setAccounts
+  useEffect(() => {
+    if (admin) {
+      reload();
+    }
+  }, [admin]);
+  type Row = { account: string; lens: StatsLens | AdminAccountUsage; isSelf: boolean };
+  const zeroLens: StatsLens = {
+    threads: 0,
+    runs: 0,
+    answers: 0,
+    sources: 0,
+    documents: 0,
+    memories: 0,
+    events: 0,
+    approxBytes: 0,
+  };
+  const rows: Row[] = admin
+    ? (() => {
+        // the admin's OWN row stays in the list even with zero data --
+        // the usage listing only knows accounts that already have rows
+        const list: Row[] = (accounts ?? []).map((row) => ({
+          account: row.account,
+          lens: row,
+          isSelf: row.account === me.account,
+        }));
+        if (!list.some((row) => row.isSelf)) {
+          list.unshift({ account: me.account, lens: stats ?? zeroLens, isSelf: true });
+        }
+        return list;
+      })()
+    : [{ account: me.account, lens: stats ?? zeroLens, isSelf: true }];
   return (
-    <SettingsCard>
-      <div className="px-5 py-5 sm:px-6">
-        <AdminHeader icon={Users} title={t("knowledge_admin_users_title")} />
-        <p className="mt-2 text-xs leading-relaxed text-ink-3">{t("knowledge_admin_users_desc")}</p>
-        <div className="mt-3 space-y-2">
-          {accounts.map((row) => (
-            <div
-              className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2.5"
-              key={row.account}
+    <div className="space-y-2">
+      {rows.map((row) => {
+        const isOpen = expanded === row.account;
+        const name = row.isSelf ? me.display || me.account : row.account;
+        return (
+          <div className="rounded-xl border border-line" key={row.account}>
+            <button
+              className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start transition-colors hover:bg-surface-2"
+              onClick={() => {
+                setExpanded(isOpen ? null : row.account);
+              }}
+              type="button"
             >
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-medium text-ink">{row.account}</p>
-                <p className="mt-0.5 text-xs text-ink-3">
-                  {formatFilesize(row.approxBytes) ?? "--"} · {row.threads} {t("knowledge_admin_threads")} · {row.runs}{" "}
-                  {t("knowledge_admin_runs")} · {row.items} {t("knowledge_admin_sources")} · {row.memories}{" "}
-                  {t("knowledge_admin_memories")}
-                </p>
+              <span className="flex min-w-0 items-center gap-2">
+                <UserRound aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" />
+                <span className="truncate text-[13px] font-medium text-ink">{name}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-2 text-xs text-ink-3">
+                {formatFilesize(row.lens.approxBytes) ?? "--"}
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`size-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                />
+              </span>
+            </button>
+            {isOpen && (
+              <div className="border-t border-line px-3 py-3">
+                <StatsTiles cols={4} stats={row.lens} />
+                <div className="mt-3 flex justify-end">
+                  <button
+                    className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/5 disabled:opacity-50"
+                    disabled={wiping !== null}
+                    onClick={() => {
+                      if (row.isSelf) {
+                        onReset();
+                        return;
+                      }
+                      if (!window.confirm(t("me_wipe_confirm", { name: row.account }))) {
+                        return;
+                      }
+                      setWiping(row.account);
+                      void wipeAccount(row.account)
+                        .then(() => {
+                          reload();
+                          setExpanded(null);
+                        })
+                        .finally(() => setWiping(null));
+                    }}
+                    type="button"
+                  >
+                    <Trash2 aria-hidden="true" className="size-3.5" />
+                    {t("me_wipe")}
+                  </button>
+                </div>
               </div>
-              <button
-                aria-label={t("knowledge_admin_users_wipe")}
-                className="rounded-lg p-1.5 text-ink-3 hover:bg-danger/10 hover:text-danger disabled:opacity-50"
-                disabled={wiping !== null}
-                onClick={() => {
-                  if (!window.confirm(t("knowledge_admin_users_wipe_confirm", { name: row.account }))) {
-                    return;
-                  }
-                  setWiping(row.account);
-                  void wipeAccount(row.account)
-                    .then(reload)
-                    .finally(() => setWiping(null));
-                }}
-                type="button"
-              >
-                <Trash2 aria-hidden="true" className="size-3.5" />
-              </button>
-            </div>
-          ))}
-          {accounts.length === 0 ? <p className="text-[13px] text-ink-3">{t("knowledge_admin_users_empty")}</p> : null}
-        </div>
-      </div>
-    </SettingsCard>
+            )}
+          </div>
+        );
+      })}
+      {rows.length === 0 ? <p className="text-[13px] text-ink-3">{t("me_others_empty")}</p> : null}
+    </div>
   );
 }
 
-/** The /api/v1 key-management card: visible ONLY in oidc auth mode (a
-    key acts as its owning account's login -- anonymous deployments have
-    one shared account, so there is nothing a key would own).  The
-    plaintext shows exactly once at creation behind a copy button. */
 function ApiKeysCard({ me }: { me: AuthMe | null }) {
   const t = useT();
   const [keys, setKeys] = useState<ApiKeyRow[]>([]);
   const [minted, setMinted] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [label, setLabel] = useState("");
   useEffect(() => {
     if (me?.mode !== "oidc") {
       return;
@@ -382,7 +423,7 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
   }
   const create = () => {
     setCreating(true);
-    void createApiKey(t("knowledge_keys_label_default"))
+    void createApiKey(label.trim() || t("me_keys_label_default"))
       .then((created) => {
         setMinted(created.key);
         return listApiKeys().then(setKeys);
@@ -392,11 +433,11 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
   return (
     <SettingsCard>
       <div className="px-5 py-5 sm:px-6">
-        <AdminHeader icon={KeyRound} title={t("knowledge_keys_title")} />
-        <p className="mt-2 text-xs leading-relaxed text-ink-3">{t("knowledge_keys_desc")}</p>
+        <AdminHeader badge={String(keys.length)} icon={KeyRound} title={t("me_keys_title")} />
+        <p className="mt-2 text-xs leading-relaxed text-ink-3">{t("me_keys_desc")}</p>
         {minted ? (
           <div className="mt-3 rounded-xl border border-accent/40 bg-accent/5 px-3 py-2.5">
-            <p className="text-xs font-medium text-ink-3">{t("knowledge_keys_minted")}</p>
+            <p className="text-xs font-medium text-ink-3">{t("me_keys_minted")}</p>
             <div className="mt-1 flex items-center gap-2">
               <code className="min-w-0 flex-1 truncate font-mono text-xs text-ink">{minted}</code>
               <button
@@ -406,11 +447,18 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
                 }}
                 type="button"
               >
-                {t("knowledge_keys_copy")}
+                {t("me_keys_copy")}
               </button>
             </div>
           </div>
         ) : null}
+        <input
+          className="mt-3 w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+          maxLength={120}
+          onChange={(event) => setLabel(event.target.value)}
+          placeholder={t("me_keys_label_placeholder")}
+          value={label}
+        />
         <ul className="mt-3 space-y-2">
           {keys.map((row) => (
             <li
@@ -418,13 +466,13 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
               key={row.id}
             >
               <div className="min-w-0">
-                <p className="truncate text-[13px] text-ink">{row.label || t("knowledge_keys_label_default")}</p>
+                <p className="truncate text-[13px] text-ink">{row.label || t("me_keys_label_default")}</p>
                 <p className="mt-0.5 text-xs text-ink-3">
-                  {row.last_used ? t("knowledge_keys_last_used") : t("knowledge_keys_never_used")}
+                  {row.last_used ? t("me_keys_last_used") : t("me_keys_never_used")}
                 </p>
               </div>
               <button
-                aria-label={t("knowledge_keys_revoke")}
+                aria-label={t("me_keys_revoke")}
                 className="rounded-lg p-1.5 text-ink-3 hover:bg-danger/10 hover:text-danger"
                 onClick={() => {
                   void revokeApiKey(row.id).then(() => listApiKeys().then(setKeys));
@@ -435,7 +483,7 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
               </button>
             </li>
           ))}
-          {keys.length === 0 ? <li className="text-[13px] text-ink-3">{t("knowledge_keys_empty")}</li> : null}
+          {keys.length === 0 ? <li className="text-[13px] text-ink-3">{t("me_keys_empty")}</li> : null}
         </ul>
         <button
           className="mt-3 flex w-full items-center justify-between rounded-xl border border-line px-4 py-3 text-start text-[13px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
@@ -443,18 +491,10 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
           onClick={create}
           type="button"
         >
-          {t("knowledge_keys_create")}
+          {t("me_keys_create")}
           <Plus aria-hidden="true" className="size-3.5" />
         </button>
       </div>
     </SettingsCard>
   );
 }
-
-// ------------------------------------------------------------------ shared
-
-/** The one confirm dialog every destructive action funnels through (the
-    knowledge drawer's old pattern).  ALWAYS-MOUNTED with an `open` flag:
-    the dismissal plays its exit animation (useExitPresence) instead of
-    snapping out of the DOM -- the one dialog in the panel that still
-    unmounted instantly. */

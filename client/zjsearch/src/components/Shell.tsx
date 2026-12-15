@@ -81,7 +81,7 @@ function KnowledgeButton({ globals }: { globals: GlobalData }) {
     return null;
   }
   const failed = health === "error";
-  const title = failed ? `${t("me_open")} · ${t("knowledge_unavailable")}` : t("me_open");
+  const title = failed ? `${t("me_open")} · ${t("me_unavailable")}` : t("me_open");
   return (
     <IconButton
       dot={failed ? "danger" : undefined}
