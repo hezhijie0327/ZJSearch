@@ -7,10 +7,10 @@
     Page-private to KnowledgePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { SettingsCard, formatFilesize } from "@hezhijie0327/zjdesign";
+import { formatFilesize, SettingsCard } from "@hezhijie0327/zjdesign";
 import type { LucideIcon } from "lucide-react";
-import { ArrowDown, ArrowUp, Brain, Database, DatabaseZap, FileDown, FileUp, Gauge, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Brain, Database, DatabaseZap, FileDown, Gauge, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { type EmbedUsageTotals, readEmbedUsage } from "@/lib/embed.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { KnowledgeStats } from "@/lib/kb/stats.ts";
@@ -32,12 +32,10 @@ function AdminHeader({ icon: Icon, title }: { icon: LucideIcon; title: string })
 
 export function AdminView({
   onExport,
-  onImport,
   onReset,
   stats,
 }: {
   onExport: () => void;
-  onImport: (file: File) => void;
   onReset: () => void;
   stats: KnowledgeStats | null;
 }) {
@@ -45,7 +43,6 @@ export function AdminView({
   const [embedUsage, setEmbedUsage] = useState<EmbedUsageTotals | undefined>(undefined);
   const [rerankUsage, setRerankUsage] = useState<RerankUsageTotals | undefined>(undefined);
   const [busy, setBusy] = useState<"export" | "import" | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     let live = true;
     void readEmbedUsage().then((totals) => {
@@ -93,8 +90,11 @@ export function AdminView({
                 ["knowledge_usage_thoughts", stats.usage.thoughts, Brain],
                 ["knowledge_usage_cached", stats.usage.cached, Database],
                 ["knowledge_usage_cache_write", stats.usage.cache_write, DatabaseZap],
-              ] as const
-            ).filter(([, value]) => value !== 0)
+              ] as Array<[Parameters<typeof t>[0], number | undefined, typeof ArrowUp]>
+            ).filter(
+              (entry): entry is [Parameters<typeof t>[0], number, typeof ArrowUp] =>
+                typeof entry[1] === "number" && entry[1] !== 0,
+            )
           : [];
         return (
           <SettingsCard>
@@ -223,32 +223,6 @@ export function AdminView({
             <FileDown aria-hidden="true" className="size-3.5" />
           </button>
           <p className="text-xs leading-relaxed text-ink-3">{t("knowledge_admin_export_desc")}</p>
-          <button
-            className="flex w-full items-center justify-between rounded-xl border border-line px-4 py-3 text-start text-[13px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
-            disabled={busy !== null}
-            onClick={() => fileRef.current?.click()}
-            type="button"
-          >
-            {t("knowledge_admin_import")}
-            <FileUp aria-hidden="true" className="size-3.5" />
-          </button>
-          <p className="text-xs leading-relaxed text-ink-3">{t("knowledge_admin_import_desc")}</p>
-          <input
-            accept=".json,application/json"
-            aria-hidden="true"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) {
-                setBusy("import");
-                void Promise.resolve(onImport(file)).finally(() => setBusy(null));
-              }
-            }}
-            ref={fileRef}
-            tabIndex={-1}
-            type="file"
-          />
           <button
             className="flex w-full items-center justify-between rounded-xl border border-danger/40 px-4 py-3 text-start text-[13px] text-danger transition-colors hover:bg-danger/5"
             onClick={onReset}

@@ -9,14 +9,13 @@ import {
   CHIP_OUTLINE_IDLE,
 } from "@hezhijie0327/zjdesign/styles";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { TabStrip } from "@/components/TabStrip.tsx";
 import { AdminView } from "@/features/knowledge/AdminView.tsx";
 import { InspectorView } from "@/features/knowledge/InspectorView.tsx";
 import { MemorySection } from "@/features/knowledge/MemorySection.tsx";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
-import { StoreBootStatus } from "@/features/knowledge/StoreBootStatus.tsx";
 import { KindItemRows, SearchResults, ThreadRows } from "@/features/knowledge/sections.tsx";
 import { TagGraphView } from "@/features/knowledge/TagGraphView.tsx";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
@@ -35,10 +34,9 @@ import {
 import { deleteItem, deleteSource, deleteThread, renameThread, resetAll } from "@/lib/kb/projections.ts";
 import { searchKnowledge } from "@/lib/kb/recall.ts";
 import { type KnowledgeItem, threadUrl } from "@/lib/kb/shared.ts";
-import { exportSnapshot, importSnapshot, SNAPSHOT_VERSION, totalImported } from "@/lib/kb/snapshot.ts";
+import { exportSnapshot, totalImported } from "@/lib/kb/snapshot.ts";
 import { type KnowledgeStats, knowledgeStats } from "@/lib/kb/stats.ts";
 import { useRouter } from "@/lib/router.tsx";
-import { usePgBoot } from "@/lib/usePgBoot.ts";
 
 import { TemplateManagerPanel } from "@/pages/TemplateManager.tsx";
 
@@ -81,13 +79,8 @@ export function KnowledgePage() {
   const t = useT();
   const { navigate } = useRouter();
   const { closeOverlay } = useOverlay();
-  // the store's boot attempt: a retry from the status card re-runs the
-  // boot, so the live subscriptions below must re-attach to the new handle
-  const boot = usePgBoot();
-
   // ── the thread directory (live) ──────────────────────────────────────
   const [threads, setThreads] = useState<ThreadSummary[] | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: boot.attempt is the re-attach TRIGGER -- a retry replaces the store handle, the subscription itself reads nothing from it
   useEffect(() => {
     setThreads(null);
     let alive = true;
@@ -106,7 +99,7 @@ export function KnowledgePage() {
       alive = false;
       for (const sub of subs) sub.unsubscribe();
     };
-  }, [boot.attempt]);
+  }, []);
 
   // ── search (debounced cross-kind hybrid) ─────────────────────────────
   const [query, setQuery] = useState("");
@@ -147,7 +140,6 @@ export function KnowledgePage() {
 
   // ── memories (live, fetched for the memory view) ─────────────────────
   const [memories, setMemories] = useState<MemoryRow[] | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: kind gates the view, boot.attempt re-attaches after a store retry
   useEffect(() => {
     if (kind !== "memory") {
       return;
@@ -169,7 +161,7 @@ export function KnowledgePage() {
       alive = false;
       for (const sub of subs) sub.unsubscribe();
     };
-  }, [kind, boot.attempt]);
+  }, [kind]);
 
   // ── stats (mount + focus + after directory/memories changes) ─────────
   const [stats, setStats] = useState<KnowledgeStats | null>(null);
@@ -346,17 +338,6 @@ export function KnowledgePage() {
   const [confirming, setConfirming] = useState<
     "reset" | { label?: string; message?: string; title?: string; run: () => void } | null
   >(null);
-  // the pending import's promise release: the confirm dialog is SHARED
-  // with every deletion, so a CANCELLED import merge must also resolve
-  // its awaiting promise -- or the admin buttons' busy state would stay
-  // stuck disabled forever (the resolver rides a ref, the dialog's one
-  // cancel callback releases whatever is pending)
-  const importReleaseRef = useRef<(() => void) | null>(null);
-  const releasePendingImport = (): void => {
-    const release = importReleaseRef.current;
-    importReleaseRef.current = null;
-    release?.();
-  };
   const removeItem = (item: KnowledgeItem, after?: () => void) => {
     setConfirming({
       label: item.title || item.url || t("knowledge_title"),
@@ -392,43 +373,6 @@ export function KnowledgePage() {
       toast(t("knowledge_admin_snapshot_failed"), "danger");
     }
   };
-  const runImport = (file: File): Promise<void> =>
-    new Promise<void>((resolve) => {
-      importReleaseRef.current = resolve;
-      void file.text().then((text) => {
-        // validate BEFORE the confirm dialog: a non-snapshot answers at
-        // once, the dialog only opens for a real merge
-        try {
-          const parsed = JSON.parse(text) as { version?: number };
-          if (parsed?.version !== SNAPSHOT_VERSION) {
-            throw new Error("version");
-          }
-        } catch {
-          toast(t("knowledge_admin_snapshot_invalid"), "danger");
-          importReleaseRef.current = null;
-          resolve();
-          return;
-        }
-        setConfirming({
-          message: t("knowledge_admin_import_confirm"),
-          title: t("knowledge_admin_import"),
-          run: () => {
-            importReleaseRef.current = null;
-            void importSnapshot(text)
-              .then((imported) => {
-                toast(t("knowledge_admin_import_done", { n: imported }), "ok");
-                setListingBump((b) => b + 1);
-              })
-              .catch((err: unknown) => {
-                console.warn("zjsearch knowledge: the import failed", err);
-                toast(t("knowledge_admin_snapshot_failed"), "danger");
-              });
-            resolve();
-          },
-        });
-      });
-    });
-
   const navigateThread = (id: string) => {
     // panel context: the drawer fades while the main view swaps to the
     // thread (a thread is a work surface, not a panel page); standalone
@@ -575,11 +519,6 @@ export function KnowledgePage() {
               onSelect={setKind}
             />
 
-            {/* the store's boot is visible here -- the library is the store's
-                own surface: first-use download/init progress, and the
-                degraded/failed verdict with its retry */}
-            <StoreBootStatus />
-
             {/* ── search ── */}
             {contentTab ? (
               <SearchBox
@@ -634,12 +573,7 @@ export function KnowledgePage() {
             {/* ── body ── */}
             <div aria-labelledby={`knowledge-tab-${kind}`} className="mt-5" id="knowledge-panel" role="tabpanel">
               {kind === "admin" ? (
-                <AdminView
-                  onExport={runExport}
-                  onImport={runImport}
-                  onReset={() => setConfirming("reset")}
-                  stats={stats}
-                />
+                <AdminView onExport={runExport} onReset={() => setConfirming("reset")} stats={stats} />
               ) : kind === "templates" ? (
                 <TemplateManagerPanel search={debounced} />
               ) : kind === "memory" ? (
@@ -743,9 +677,6 @@ export function KnowledgePage() {
           flag drives it */}
       <ConfirmDialog
         cancel={() => {
-          // a cancelled import merge must release its awaiting promise
-          // too (the admin buttons' busy state hangs on it)
-          releasePendingImport();
           setConfirming(null);
         }}
         message={

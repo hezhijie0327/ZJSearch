@@ -2,17 +2,14 @@
 
 import { createRoot } from "react-dom/client";
 import { App } from "@/app.tsx";
-import { configureEmbeddings } from "@/lib/embed.ts";
 import "@/lib/kb/debug.ts";
 import { configureAiHost, configureBrowserInput, configureFaviconToken } from "@hezhijie0327/zjdesign/ai";
 import { configureDecision } from "@/lib/decision.ts";
 import { appendRunEvents } from "@/lib/kb/events.ts";
 import type { RunSnapshot } from "@/lib/kb/projections.ts";
 import { settleRun, startRun } from "@/lib/kb/projections.ts";
-import { aiTokenValue, configureEmbeddingDimensions, configureKnowledge } from "@/lib/kb/shared.ts";
+import { aiTokenValue, configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractPageData, parseBootData, parseClientSettings, parseEmbeddedPageData } from "@/lib/pageData.ts";
-import { configurePgEmbedModel } from "@/lib/pglite.ts";
-import { configureRerank } from "@/lib/rerank.ts";
 import { watchSystemTheme } from "@/lib/theme.ts";
 import { type AnyPageData, isErrorPageData, isPendingSearchData, isRedirectPageData } from "@/lib/types.ts";
 import "./styles/global.css";
@@ -76,28 +73,15 @@ async function bootstrap(): Promise<void> {
   watchSystemTheme();
   const initialData = await bootData();
 
-  // the thread-embedding capability rides the page-data globals: handed to
-  // the thread store once, here at boot (absent = the history search hides)
-  const embeddingCap = initialData?.globals.embedding;
-  configureEmbeddings(
-    embeddingCap ? { token: embeddingCap.tk, dimensions: embeddingCap.dimensions, model: embeddingCap.model } : null,
-  );
-  if (embeddingCap?.dimensions) {
-    configureEmbeddingDimensions(embeddingCap.dimensions);
-  }
-  // the vector space's other identity half (the reconcile pass keys on
-  // the model+width pair; a swap invalidates every stored vector)
-  configurePgEmbedModel(embeddingCap?.model ?? "");
-  // the recall's rerank capability (absent = the recall keeps its fused order)
-  const rerankCap = initialData?.globals.rerank;
-  configureRerank(rerankCap ? { token: rerankCap.tk } : null);
+  // the knowledge store is server-side now: its page-data capability is a
+  // plain HMAC token; the embedding model/dimensions live in the server's
+  // settings (the client no longer embeds anything)
+  const knowledgeCap = (initialData?.globals as { knowledge?: { tk?: string } } | undefined)?.knowledge;
   // the SystemOne judgment capability (absent = the browser's decisions lens is off)
   const decisionCap = initialData?.globals.decision;
   configureDecision(decisionCap ? { token: decisionCap.tk } : null);
-  // the knowledge store's AI routes (tag normalization) + the embed-model
-  // name recorded on every embedded row
   const aiCap = initialData?.globals.ai_search ?? initialData?.globals.ai_overview;
-  configureKnowledge({ aiToken: aiCap?.tk, embedModel: embeddingCap?.model });
+  configureKnowledge({ aiToken: aiCap?.tk, knowledgeToken: knowledgeCap?.tk });
   configureBrowserInput(aiCap?.tk, Number(aiCap?.vw), Number(aiCap?.vh));
   // boot payloads of the streamed search page: handled before the app takes
   // over (the static boot skeleton is still on screen until this point)

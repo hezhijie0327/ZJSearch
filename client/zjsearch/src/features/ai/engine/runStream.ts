@@ -10,7 +10,6 @@ import { openWireStream, WireStreamError } from "@hezhijie0327/zjdesign/hooks";
 import type { RefObject } from "react";
 import { HttpError } from "@/lib/http.ts";
 import { type RunKeepalive, startRunKeepalive } from "@/lib/keepalive.ts";
-import { pg } from "@/lib/pglite.ts";
 import type { AiCapability } from "@/lib/types.ts";
 
 export interface RunStreamContext {
@@ -119,12 +118,6 @@ export function createRunStreamConsumer(ctx: RunStreamContext) {
     const runId = `${threadId}:${runNo}`;
     const seenSeq = () => ctx.seqWatermarkRef.current.get(runId) ?? 0;
     const apply = ctx.makeApply(threadId, runNo, refCounts);
-    // the store wakes WITH the stream -- off the submit path since the
-    // submit-posts-immediately budget: the run's own recording needs it
-    // within ~1.5s
-    // anyway (the evt flush), and an early boot means the model's first
-    // live-recall call finds a warm store instead of the 5s race
-    void pg().catch(() => {});
     ctx.settledRef.current = false;
     ctx.lastEventAtRef.current = Date.now();
     const outer = ctx.abortRef.current;

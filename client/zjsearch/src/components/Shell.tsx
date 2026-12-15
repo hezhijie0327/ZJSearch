@@ -22,7 +22,7 @@ import { fetchText } from "@/lib/http.ts";
 import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
 import type { GlobalData } from "@/lib/types.ts";
-import { usePgBoot } from "@/lib/usePgBoot.ts";
+import { useKnowledgeHealth } from "@/lib/useKnowledgeHealth.ts";
 
 /** The toggle writes the simple_style cookie (the server renders the first
  *  paint from it); one adapter instance keeps useTheme's effect deps stable. */
@@ -66,25 +66,17 @@ function LanguageButton({ onLocale }: { onLocale: (tag: string) => void }) {
 function KnowledgeButton({ globals }: { globals: GlobalData }) {
   const t = useT();
   const { openOverlay } = useOverlay();
-  // the store's boot is a background job of THIS button's surface: a dot
-  // on the icon (pulsing while it runs, danger when it settles badly) and
-  // the state in the title -- the library's own drawer carries the full
-  // progress card and the retry
-  const boot = usePgBoot();
+  // the server store's state on THIS button's surface: a danger dot when
+  // the knowledge API is unreachable (the drawer carries the details)
+  const health = useKnowledgeHealth();
   if (!globals.ai_search && !globals.ai_overview) {
     return null;
   }
-  const busy = boot.phase === "booting" || boot.phase === "schema";
-  const failed = boot.phase === "degraded" || boot.phase === "failed";
-  const title = busy
-    ? `${t("knowledge_open")} · ${t("store_boot_opening")}`
-    : failed
-      ? `${t("knowledge_open")} · ${boot.phase === "failed" ? t("store_boot_failed") : t("store_boot_degraded")}`
-      : t("knowledge_open");
+  const failed = health === "error";
+  const title = failed ? `${t("knowledge_open")} · ${t("knowledge_unavailable")}` : t("knowledge_open");
   return (
     <IconButton
-      dot={busy ? "accent" : failed ? "danger" : undefined}
-      dotPulse={busy}
+      dot={failed ? "danger" : undefined}
       label={t("knowledge_open")}
       onClick={() => {
         openOverlay("/zjsearch/knowledge", t("knowledge_open"));

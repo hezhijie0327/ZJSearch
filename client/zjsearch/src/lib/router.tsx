@@ -9,11 +9,9 @@
 import { configureBrowserInput } from "@hezhijie0327/zjdesign/ai";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { configureDecision } from "@/lib/decision.ts";
-import { configureEmbeddings } from "@/lib/embed.ts";
 import { translateFor } from "@/lib/i18n/instance.ts";
 import { configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractBootPageData, extractPageData, parseEmbeddedPageData } from "@/lib/pageData.ts";
-import { configureRerank } from "@/lib/rerank.ts";
 import { buildSearchUrl, type SearchParams, searchParamEntries, urlThemeOverride } from "@/lib/searchParams.ts";
 import {
   type AnyPageData,
@@ -384,14 +382,12 @@ export function RouterProvider({
         setError(parsed.message);
         return;
       }
-      // every landing payload re-configures the thread embeddings: the
-      // capability rides the page-data globals, and the STREAMED takeover's
-      // boot payload carries none (the real one lands late)
-      configureEmbeddings(parsed.globals?.embedding ? { token: parsed.globals.embedding.tk } : null);
-      configureRerank(parsed.globals?.rerank ? { token: parsed.globals.rerank.tk } : null);
+      // every landing payload re-configures the capability tokens; the
+      // server store carries its own HMAC token now
       configureDecision(parsed.globals?.decision ? { token: parsed.globals.decision.tk } : null);
       const aiCapLanding = parsed.globals?.ai_search ?? parsed.globals?.ai_overview;
-      configureKnowledge({ aiToken: aiCapLanding?.tk, embedModel: parsed.globals?.embedding?.model });
+      const knowledgeCapLanding = (parsed.globals as { knowledge?: { tk?: string } } | undefined)?.knowledge;
+      configureKnowledge({ aiToken: aiCapLanding?.tk, knowledgeToken: knowledgeCapLanding?.tk });
       configureBrowserInput(aiCapLanding?.tk, Number(aiCapLanding?.vw), Number(aiCapLanding?.vh));
       setData(parsed);
       setLoading(false);

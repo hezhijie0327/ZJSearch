@@ -1,68 +1,64 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-/** The knowledge store's LIVE subscriptions (PGlite's live plugin): the
-    two listings that must re-render on writes -- the thread directory
-    (re-fires on thread_head writes -- settle/pin/delete -- not on every
-    evt flush) and the memories.  Every other surface polls on demand;
-    these two ride the subscription because they are the always-open
-    views. */
+/** The library's two live views, now a light poll: the thread directory
+    and the memory list re-read every two seconds while their surface is
+    open.  A single-user server store makes polling cheaper than a change
+    feed. */
 
-import { sweepStaleRuns, type ThreadSummary } from "@/lib/kb/listings.ts";
+import { listOp } from "@/lib/kb/api.ts";
+import type { ThreadSummary } from "@/lib/kb/listings.ts";
 import { type MemoryRow, rowToMemory } from "@/lib/kb/memory.ts";
-import { pg } from "@/lib/pglite.ts";
-import type { Pg } from "@/lib/pgliteSchema.ts";
 
-/** A live query's unsubscribe handle. */
 export interface StoreSubscription {
   unsubscribe(): void;
 }
 
-type LiveNamespace = import("@electric-sql/pglite/live").LiveNamespace;
+const POLL_MS = 2000;
 
-async function liveQuery<T>(sql: string, params: unknown[], onUpdate: (rows: T[]) => void): Promise<StoreSubscription> {
-  const db = (await pg()) as Pg & { live: LiveNamespace };
-  const handle = await db.live.query<T>(sql, params, (results) => onUpdate((results.rows ?? []) as T[]));
+function poll<T>(read: () => Promise<T>, onUpdate: (value: T) => void): StoreSubscription {
+  let alive = true;
+  let timer: number | null = null;
+  const tick = async () => {
+    if (!alive) {
+      return;
+    }
+    try {
+      const value = await read();
+      if (alive) {
+        onUpdate(value);
+      }
+    } catch {
+      /* the next tick retries */
+    }
+    if (alive) {
+      timer = window.setTimeout(tick, POLL_MS);
+    }
+  };
+  void tick();
   return {
-    unsubscribe: () => {
-      handle.unsubscribe().catch(() => {
-        /* the session may already be gone */
-      });
+    unsubscribe() {
+      alive = false;
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
     },
   };
 }
 
-/** The thread directory as a live listing (re-fires on thread_head
-    writes -- settle/pin/delete -- not on every evt flush). */
 export function subscribeThreads(onUpdate: (threads: ThreadSummary[]) => void): Promise<StoreSubscription> {
-  void pg().then(() => sweepStaleRuns());
-  return liveQuery<Record<string, unknown>>(
-    `SELECT thread_id AS id, title, preview, runs, sources, reports, updated
-     FROM thread_head ORDER BY updated DESC LIMIT 40`,
-    [],
-    (rows) =>
-      onUpdate(
-        (rows ?? []).map((row) => ({
-          id: String(row.id),
-          title: String(row.title ?? ""),
-          runs: Number(row.runs) || 0,
-          reports: Number(row.reports) || 0,
-          sources: Number(row.sources) || 0,
-          updated: Number(row.updated) || 0,
-          pinned: Number(row.pinned) === 1,
-          preview: String(row.preview ?? ""),
-        })),
-      ),
+  return Promise.resolve(
+    poll(async () => {
+      const response = await listOp<{ threads: ThreadSummary[] }>("threads");
+      return response.threads ?? [];
+    }, onUpdate),
   );
 }
 
-/** The memories as a live listing (the dedicated memory table -- the
-    full row shape: the panel's badges and the confirm gate read
-    kind/state/strength right off the subscription). */
 export function subscribeMemories(onUpdate: (memories: MemoryRow[]) => void): Promise<StoreSubscription> {
-  return liveQuery<Record<string, unknown>>(
-    `SELECT id, kind, body, origin, state, host, strength, last_seen, pinned, created, updated
-     FROM memory ORDER BY pinned DESC, last_seen DESC, strength DESC`,
-    [],
-    (rows) => onUpdate((rows ?? []).map(rowToMemory)),
+  return Promise.resolve(
+    poll(async () => {
+      const response = await listOp<{ memories: MemoryRow[] }>("memories", { limit: 200 });
+      return (response.memories ?? []).map((row) => rowToMemory(row as unknown as Record<string, unknown>));
+    }, onUpdate),
   );
 }

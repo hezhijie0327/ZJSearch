@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
+
+/** The server knowledge store's health as a React-subscribable value (the
+    header's Library dot).  A degraded/error store is the only state worth
+    surfacing -- ready is the silent default. */
+
+import { useEffect, useState } from "react";
+import { fetchJson } from "@/lib/http.ts";
+
+export type KnowledgeHealth = "unknown" | "ready" | "error";
+
+export function useKnowledgeHealth(): KnowledgeHealth {
+  const [state, setState] = useState<KnowledgeHealth>("unknown");
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const health = await fetchJson<{ ready: boolean }>("/zjsearch/knowledge/health");
+        if (alive) {
+          setState(health.ready ? "ready" : "error");
+        }
+      } catch {
+        if (alive) {
+          setState("error");
+        }
+      }
+    };
+    void poll();
+    const timer = window.setInterval(poll, 30_000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+  return state;
+}

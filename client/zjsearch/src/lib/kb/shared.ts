@@ -1,36 +1,31 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-/** The knowledge store's shared foundation (the knowledge base): the pieces every kb
-    module builds on -- the ordered write queue, the capability tokens,
-    the knowledge-row shape and its SQL mapping, the JSON decode helper
-    and the thread url.  The store's full picture lives across the kb/
-    modules: events (the run-event stream), projections (the write
-    paths), recall (the read paths), stats, inspector, live (the
-    subscriptions).  Database failure = the call site degrades (empty
-    list / no-op); there is deliberately no fallback storage. */
-
-import { configurePgDimensions } from "@/lib/pglite.ts";
+/** The knowledge client's shared foundation: the capability token, the
+    ordered write queue and the row/item shapes.  The store itself is now
+    server-side (SQLite + zvec); this module keeps the client's queue and
+    the JSON contract the UI consumes. */
 
 // ------------------------------------------------------------- capability
 
 let aiToken: string | null = null;
 let embedModel: string | null = null;
+let knowledgeToken: string | null = null;
 
-/** The AI Search capability token (tag normalization is an AI route) and
-    the embedding model name (recorded on every embedded row).  Called
-    wherever the embedding capability is configured (boot + landing). */
-export function configureKnowledge(tokens: { aiToken?: string; embedModel?: string }): void {
+/** The page-data capabilities: the AI token (unused by the new store but
+    kept for the ai package seam), the embed model label and the knowledge
+    API token.  Called at boot and on every landing payload. */
+export function configureKnowledge(tokens: { aiToken?: string; embedModel?: string; knowledgeToken?: string }): void {
   if (tokens.aiToken !== undefined) {
     aiToken = tokens.aiToken;
   }
   if (tokens.embedModel !== undefined) {
     embedModel = tokens.embedModel;
   }
+  if (tokens.knowledgeToken !== undefined) {
+    knowledgeToken = tokens.knowledgeToken;
+  }
 }
 
-/** The capability tokens for the write-path trailers (the embed pass and
-    the tag normalization in projections.ts) -- module-private state, so
-    the siblings read them through these accessors. */
 export function aiTokenValue(): string | null {
   return aiToken;
 }
@@ -39,19 +34,19 @@ export function embedModelName(): string | null {
   return embedModel;
 }
 
-/** Called once at boot with the embedding capability's width -- the
-    pgvector column is created at this dimension. */
-export function configureEmbeddingDimensions(dims: number): void {
-  configurePgDimensions(dims);
+/** The HMAC token of the server knowledge API (page-data ``globals.knowledge``). */
+export function knowledgeTokenValue(): string | null {
+  return knowledgeToken;
 }
 
 // ------------------------------------------------------------------- rows
 
 export { newThreadId, threadUrl } from "@hezhijie0327/zjdesign/ai";
 
-export type KnowledgeKind = "run" | "source" | "source_ref" | "document" | "memory" | "call" | "task" | "clarify";
+export type KnowledgeKind = "run" | "source" | "document" | "call" | "task" | "clarify" | "template" | "memory";
 
-/** One knowledge row as the UI consumes it (evt rows never surface). */
+/** One knowledge row as the UI consumes it (the server returns this shape
+    verbatim -- camelCase, parsed JSON fields). */
 export interface KnowledgeItem {
   id: string;
   kind: KnowledgeKind;
@@ -68,7 +63,6 @@ export interface KnowledgeItem {
   refs: number;
   cited: number;
   updated: number;
-  /** the row's raw meta (PGlite hands jsonb back already-parsed) */
   meta: Record<string, unknown>;
 }
 
@@ -80,16 +74,16 @@ export function rowToItem(row: Record<string, unknown>): KnowledgeItem {
       tags = parsed.map(String);
     }
   } catch {
-    /* malformed jsonb stays empty */
+    /* malformed json stays empty */
   }
   return {
     meta: (row.meta ?? {}) as Record<string, unknown>,
     id: String(row.id),
     kind: String(row.kind) as KnowledgeKind,
-    threadId: row.thread_id ? String(row.thread_id) : null,
-    runId: row.run_id ? String(row.run_id) : null,
+    threadId: row.threadId ? String(row.threadId) : null,
+    runId: row.runId ? String(row.runId) : null,
     url: row.url ? String(row.url) : null,
-    urlHash: row.url_hash ? String(row.url_hash) : null,
+    urlHash: row.urlHash ? String(row.urlHash) : null,
     host: row.host ? String(row.host) : null,
     title: String(row.title ?? ""),
     body: String(row.body ?? ""),
@@ -102,34 +96,19 @@ export function rowToItem(row: Record<string, unknown>): KnowledgeItem {
   };
 }
 
-/** The display columns: ``head AS body`` -- every listing/search row
-    carries the 600-char write-time excerpt and NEVER detoasts the full
-    text (the old shape dragged 40 full documents through the WASM just
-    to render 90-char previews).  Full text is the inspector's business:
-    loadItemBody / the corpus columns below. */
-export const ITEM_COLUMNS =
-  "id, kind, thread_id, run_id, url, url_hash, host, title, head AS body, tags, meta, status, n, refs, cited, updated";
-
-/** The corpus columns: the REAL body -- the AI-context paths (the writer
-    corpus, the recall_history index) feed ~1500-char heads to the model
-    and need the whole text, bounded by their own LIMIT. */
-export const CORPUS_COLUMNS =
-  "id, kind, thread_id, run_id, url, url_hash, host, title, body, tags, meta, status, n, refs, cited, updated";
-
 // ---------------------------------------------------------- ordered queue
 
 let queue: Promise<void> = Promise.resolve();
 
-/** The store's ordered write path: every mutation runs through here, in
-    submission order.  A failed task must surface in the console (the
-    fire-and-forget callers would otherwise swallow it and the data loss
-    would read as "the feature is broken"). */
+/** The client's ordered write path: mutations run in submission order so
+    a settle never overtakes its start.  A failed task surfaces in the
+    console (fire-and-forget callers would otherwise swallow it). */
 export function enqueue<T>(task: () => Promise<T>): Promise<T> {
   const run = queue.then(task);
   queue = run.then(
     () => undefined,
     (err: unknown) => {
-      console.warn("zjsearch knowledge store: write failed", err);
+      console.warn("zjsearch knowledge: write failed", err);
     },
   );
   return run;
@@ -144,54 +123,3 @@ export function safeParse(text: string): unknown {
     return {};
   }
 }
-
-// ---------------------------------------------------------------- segments
-
-const SEGMENT_TARGET = 1200;
-/** The long-text segment's packing target -- the same ~1200-char
-    line-boundary recipe the server's writer-feed trim uses (one size,
-    both sides of the wire). */
-
-/** Pack a long text into ~``target``-char segments on the line
-    boundaries (an over-long line hard-splits), capped at
-    ``maxSegments`` pieces -- the tail past the cap stays unsegmented
-    (bounded embed spend, the same doctrine as the server trim).  The
-    segment-embedding consumers share this one packer: the knowledge_vec
-    backfill (projections.ts) and the rerank stage's long-row split
-    (recall.ts).  Empty/blank lines cost nothing and are dropped. */
-export function bodySegments(body: string, maxSegments = 16, target = SEGMENT_TARGET): string[] {
-  const segments: string[] = [];
-  if (!body) {
-    return segments;
-  }
-  let current = "";
-  const flush = (): void => {
-    if (current && segments.length < maxSegments) {
-      segments.push(current);
-    }
-    current = "";
-  };
-  for (const line of body.split("\n")) {
-    if (segments.length >= maxSegments) {
-      return segments;
-    }
-    if (!line.trim()) {
-      continue;
-    }
-    if (line.length > target) {
-      flush();
-      for (let at = 0; at < line.length && segments.length < maxSegments; at += target) {
-        segments.push(line.slice(at, at + target));
-      }
-      continue;
-    }
-    if (current && current.length + line.length + 1 > target) {
-      flush();
-    }
-    current = current ? `${current}\n${line}` : line;
-  }
-  flush();
-  return segments;
-}
-
-// ------------------------------------------------------------------ tags
