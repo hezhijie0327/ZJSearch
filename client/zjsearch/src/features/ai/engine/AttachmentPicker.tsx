@@ -4,7 +4,9 @@ import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { FileText, Paperclip, X } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
+import { fetchJson } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
+import { aiTokenValue } from "@/lib/kb/shared.ts";
 
 /**
  * The AI composer's paperclip: pick (or paste) images AND documents.
@@ -69,28 +71,49 @@ async function compressImage(file: File): Promise<AiSearchAttachment> {
   }
 }
 
-/** Documents read as TEXT: the content IS the attachment (`data` carries
-    it), capped so a mega-markdown cannot flood the request body. */
-async function readDocument(file: File): Promise<AiSearchAttachment> {
-  let text = await file.text();
-  if (text.length > MAX_FILE_CHARS) {
-    text = `${text.slice(0, MAX_FILE_CHARS)}\n\n[... truncated by the client ...]`;
-  }
-  const mime = IS_MD.test(file.name) ? "text/markdown" : "text/plain";
-  return { kind: "file", mime, name: file.name, bytes: file.size, data: text };
-}
+/** Documents (text AND the binary kinds) upload to the server, whose ONE
+    converter extracts the markdown -- the browser never base64-ships a PDF
+    and the run start never pays for the conversion.  A failed upload
+    degrades to reading the text kinds locally (the inline lane the ask
+    payload still understands). */
+async function uploadDocument(file: File): Promise<AiSearchAttachment | null> {
+  const form = new FormData();
+  form.set("tk", aiTokenValue() ?? "");
+  form.append("files", file);
+  try {
+    const out = await fetchJson<{ files: Array<{ name?: string; mime?: string; text?: string; bytes?: number }> }>(
+      "/api/v1/files/upload",
+      { body: form, method: "POST" },
+    );
+    const hit = out.files?.[0];
+    if (!hit?.text) {
+      return null;
+    }
+    return {
+      kind: "file",
+      mime: hit.mime ?? "text/markdown",
+      name: hit.name ?? file.name,
+      bytes: hit.bytes ?? file.size,
+      data: hit.text,
+    };
+  } catch {
+    if (!isDoc(file)) {
+      return null;
+    }
+    let text = await file.text();
+    if (text.length > MAX_FILE_CHARS) {
+      text = `${text.slice(0, MAX_FILE_CHARS)}
 
-/** Binary documents (PDF / Word / PPT / Excel) ship as base64 bytes --
-    the server's markitdown service converts them to markdown. */
-async function readBinaryDoc(file: File, mime: string): Promise<AiSearchAttachment> {
-  const buffer = await file.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  const CHUNK = 0x8000;
-  for (let offset = 0; offset < bytes.length; offset += CHUNK) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + CHUNK));
+[... truncated by the client ...]`;
+    }
+    return {
+      kind: "file",
+      mime: IS_MD.test(file.name) ? "text/markdown" : "text/plain",
+      name: file.name,
+      bytes: file.size,
+      data: text,
+    };
   }
-  return { kind: "file", mime, name: file.name, bytes: file.size, data: btoa(binary) };
 }
 
 import { ImageOff } from "lucide-react";
@@ -137,13 +160,13 @@ export function AttachmentPicker({
             break;
           }
           if (isImage(file)) {
+            // images stay client-side: the canvas downscale is the vision
+            // sweet spot and the data URL is what the model consumes
             next.push(await compressImage(file));
-          } else if (isDoc(file)) {
-            next.push(await readDocument(file));
-          } else {
-            const mime = convertMime(file);
-            if (mime) {
-              next.push(await readBinaryDoc(file, mime));
+          } else if (isDoc(file) || convertMime(file)) {
+            const uploaded = await uploadDocument(file);
+            if (uploaded) {
+              next.push(uploaded);
             }
           }
         }

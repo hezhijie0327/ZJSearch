@@ -35,9 +35,10 @@ import {
   BootStatsTable,
   BootTabCard,
 } from "@/components/BootGhosts.tsx";
-import { fetchText } from "@/lib/http.ts";
+import { fetchJson, fetchText } from "@/lib/http.ts";
 import { type Translate, useT } from "@/lib/i18n/instance.ts";
 import { extractPageData } from "@/lib/pageData.ts";
+import { panelApiUrl } from "@/lib/panelApi.ts";
 import { useRouter } from "@/lib/router.tsx";
 
 import type { AnyPageData } from "@/lib/types.ts";
@@ -157,6 +158,24 @@ export function OverlayProvider({ panels, children }: { panels: OverlayPanels; c
     }
     const controller = new AbortController();
     const isDocument = state.mode === "document";
+    const api = isDocument ? null : panelApiUrl(state.url);
+    if (api) {
+      // an API-backed drawer: the payload IS the JSON document
+      void fetchJson<AnyPageData>(api, { signal: controller.signal })
+        .then((data) => {
+          setState((prev) => (prev && prev.url === state.url ? { ...prev, data, loading: false } : prev));
+        })
+        .catch((err) => {
+          if (!controller.signal.aborted) {
+            setState((prev) =>
+              prev && prev.url === state.url ? { ...prev, loading: false, error: String(err) } : prev,
+            );
+          }
+        });
+      return () => {
+        controller.abort();
+      };
+    }
     void fetchText(state.url, {
       headers: { Accept: isDocument ? "text/plain" : "text/html" },
       signal: controller.signal,

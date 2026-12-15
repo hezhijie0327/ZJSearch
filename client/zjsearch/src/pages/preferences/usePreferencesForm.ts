@@ -157,6 +157,11 @@ export function usePreferencesForm(data: PreferencesPageData) {
       if (queryInTitle) {
         body.query_in_title = "on";
       }
+      if (pastedHash.trim()) {
+        // the export/import round trip: the compressed blob upstream's
+        // decoder understands (the old form's `preferences=` field)
+        body.preferences = pastedHash.trim();
+      }
       for (const category of categories) {
         body[`category_${category}`] = "on";
       }

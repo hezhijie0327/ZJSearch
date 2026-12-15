@@ -20,6 +20,7 @@ def install(app: flask.Flask) -> None:
         browser_input,
         decision,
         embed,
+        files,
         rerank,
         run_host,
         search,
@@ -36,5 +37,6 @@ def install(app: flask.Flask) -> None:
     # is this package.  The store's own writes (settle / archives / memory
     # / tags) are server-side now -- no client-facing ingest routes.
     embed.install(app)
+    files.install(app)
     rerank.install(app)
     browser_input.install(app)

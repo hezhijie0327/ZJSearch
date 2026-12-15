@@ -63,8 +63,11 @@ def _ui(rule: str, endpoint: str, view: t.Callable, methods: tuple[str, ...] = (
 
 # the pages
 _ui("/", "index", upstream.index, ("GET", "POST"))
-_ui("/preferences", "preferences", upstream.preferences, ("GET", "POST"))
-_ui("/stats", "stats", upstream.stats)
+# the two drawer addresses serve the APP SHELL: their payload is the
+# /api/v1 twin (the client opens the drawer from the pathname), so no HTML
+# surface is rendered for them any more
+_ui("/preferences", "preferences", upstream.index)
+_ui("/stats", "stats", upstream.index)
 
 # documents (crawlers, browsers, feed readers)
 _ui("/robots.txt", "robots", upstream.robots)

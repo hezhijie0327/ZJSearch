@@ -262,8 +262,23 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     `accounts` (+ `<account>` DELETE, admin), `stats` (GET, + DELETE =
     admin reset), `favicon` (GET signed bytes / POST mint), `image`,
     `runs` (+ `<key>/{stream,control,keepalive,journal}`), `decision`,
-    `embeddings`, `rerank`, `browser`, `kb/{health,query,search,recall,
-    ingest}` (+ `DELETE /kb/items`, `DELETE /kb`).
+    `embeddings`, `rerank`, `browser`, `files/upload`,
+    `kb/{health,query,search,recall,ingest}` (+ `DELETE /kb/items`,
+    `DELETE /kb`).
+  THE TWO DRAWER ADDRESSES (`/preferences`, `/stats`) SERVE THE APP
+  SHELL: their payload is the `/api/v1` twin (`page_payload.payload_of`
+  renders the upstream view once and lifts its `#page-data` out, so the
+  JSON and the retired HTML share ONE assembly path -- no mirrored
+  context to drift), and the client opens the drawer from the pathname
+  (`lib/panelApi.ts` maps the address to its endpoint; the router's boot
+  effect and `load()` both read it).  The preferences payload also
+  carries the account document and the resolved `ui_locale`.
+  `POST /api/v1/files/upload` is the attachment lane: multipart
+  documents (pdf / office / text / markdown) are converted by the
+  server's ONE converter and answered as text -- stateless on purpose
+  (the text rides the run's own capped `attachments` payload, so there
+  is no upload lifecycle to collect); images stay client-side, where the
+  canvas downscale and the data URL are what the vision model consumes.
   RETIRED (do not reintroduce): `/search` as a page, `/info/*`,
   `/healthz`, `/client<token>.css`, `/rss.xsl`, `/clear_cookies`,
   `/favicon_proxy`, `/image`, `/engine_descriptions.json`,

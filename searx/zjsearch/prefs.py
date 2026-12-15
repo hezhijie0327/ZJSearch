@@ -182,11 +182,21 @@ def ui_locale() -> str:
 
 
 def _api_get() -> flask.Response:
-    doc = dict(load())
-    if _store() is None or not _per_account():
-        # cookie-only deployments answer the live request's values
-        doc = {}
-    return flask.jsonify({"prefs": doc, "ui_locale": ui_locale()})
+    """``GET /api/v1/preferences`` -- the preferences FORM's payload (the
+    catalogue: engines, plugins, locales, the current values) plus the
+    account document and the resolved UI locale.  The drawer renders this
+    object exactly like the page-data it used to scrape from the retired
+    HTML shell."""
+    import searx.webapp as upstream  # pylint: disable=import-outside-toplevel
+
+    from searx.zjsearch.page_payload import payload_of  # pylint: disable=import-outside-toplevel
+
+    payload = payload_of(upstream.preferences)
+    payload["ui_locale"] = ui_locale()
+    payload["prefs"] = dict(load()) if _per_account() else {}
+    response = flask.jsonify(payload)
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 def _api_patch() -> flask.Response:
@@ -196,7 +206,15 @@ def _api_patch() -> flask.Response:
     payload = sxng_request.get_json(silent=True) or {}
     prefs = sxng_request.preferences
     chosen = str(payload.pop("ui_locale", "") or "")
+    blob = str(payload.pop("preferences", "") or "")
     values = {str(k): str(v) for k, v in payload.items() if isinstance(v, (str, int, float, bool))}
+    if blob:
+        # the export/import round trip: the compressed preference blob the
+        # old form accepted as ``preferences=`` (upstream's own decoder)
+        try:
+            prefs.parse_encoded_data(blob)
+        except Exception:  # pylint: disable=broad-exception-caught
+            return flask.jsonify({"error": "unreadable preferences blob"}), 422
     if values:
         try:
             # the preferences FORM speaks the table-wide grammar (absent

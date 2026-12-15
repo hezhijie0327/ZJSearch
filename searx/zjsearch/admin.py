@@ -25,22 +25,14 @@ def _require_admin() -> bool:
 
 
 def stats_view() -> flask.Response:
-    """The instance's engine statistics as JSON (the /stats page's data)."""
-    from searx.engines import engines  # pylint: disable=import-outside-toplevel
-    from searx.metrics import (  # pylint: disable=import-outside-toplevel
-        get_engine_errors,
-        get_engines_stats,
-        get_reliabilities,
-    )
+    """``GET /api/v1/stats`` -- the statistics page's payload as JSON (the
+    stats drawer renders it exactly like the page-data it used to scrape
+    from the retired HTML shell)."""
+    import searx.webapp as upstream  # pylint: disable=import-outside-toplevel
 
-    names = list(engines)
-    response = flask.jsonify(
-        {
-            "stats": get_engines_stats(names),
-            "reliabilities": get_reliabilities(names),
-            "errors": get_engine_errors(names),
-        }
-    )
+    from searx.zjsearch.page_payload import payload_of  # pylint: disable=import-outside-toplevel
+
+    response = flask.jsonify(payload_of(upstream.stats))
     response.headers["Cache-Control"] = "no-cache"
     return response
 

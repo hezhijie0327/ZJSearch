@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { cn } from "@hezhijie0327/zjdesign/styles";
-import { AlertTriangle, Check, Info, LayoutGrid, Palette, Puzzle, SlidersHorizontal } from "lucide-react";
+import { Check, Info, LayoutGrid, Palette, Puzzle, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "@/components/Link.tsx";
 import { TabStrip } from "@/components/TabStrip.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
@@ -37,8 +36,6 @@ export function PreferencesPage({ data }: { data: PreferencesPageData }) {
     }
   }, [savedAt]);
 
-  const isPreview = new URLSearchParams(window.location.search).get("preferences_preview_only") === "true";
-
   const tabs = [
     { id: "general", label: t("general"), icon: <SlidersHorizontal className="size-3.5" /> },
     { id: "ui", label: t("user_interface"), icon: <Palette className="size-3.5" /> },
@@ -49,24 +46,6 @@ export function PreferencesPage({ data }: { data: PreferencesPageData }) {
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-20 sm:px-6">
-      {isPreview ? (
-        <div className="mb-4 flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm text-ink-2 animate-fade-up">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
-          <div>
-            <p>{t("preview_banner")}</p>
-            <ul className="mt-1.5 list-disc ps-5">
-              <li>{t("press_save_to_copy")}</li>
-              <li>
-                {t("view_browser_prefs")}{" "}
-                <Link className="text-accent hover:underline" href="/preferences">
-                  /preferences
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
-      ) : null}
-
       <div className="relative mb-6">
         <TabStrip
           active={tab}

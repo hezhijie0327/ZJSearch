@@ -4,9 +4,8 @@ import { SettingsCard } from "@hezhijie0327/zjdesign";
 import { ChartColumn, Scale, Server } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "@/components/Link.tsx";
-import { fetchText } from "@/lib/http.ts";
+import { fetchJson } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
-import { extractPageData } from "@/lib/pageData.ts";
 import type { PreferencesPageData, StatsPageData } from "@/lib/types.ts";
 import { isStatsPageData } from "@/lib/types.ts";
 import { InstancePage, LicenseContent } from "@/pages/preferences/tabs/instanceParts.tsx";
@@ -38,22 +37,22 @@ export function AboutTab({ data }: { data: PreferencesPageData }) {
   const wantsStats = globals.enable_metrics;
 
   useEffect(() => {
-    const controller = new AbortController();
-    if (wantsStats) {
-      void fetchText("/stats", { headers: { Accept: "text/html" }, signal: controller.signal })
-        .then((html) => {
-          const pageData = extractPageData(html);
-          if (!isStatsPageData(pageData)) {
-            throw new Error("unexpected page data");
-          }
-          setStatsData(pageData);
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setFailed(true);
-          }
-        });
+    if (!wantsStats) {
+      return;
     }
+    const controller = new AbortController();
+    void fetchJson<StatsPageData>("/api/v1/stats", { signal: controller.signal })
+      .then((payload) => {
+        if (!isStatsPageData(payload)) {
+          throw new Error("unexpected stats payload");
+        }
+        setStatsData(payload);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setFailed(true);
+        }
+      });
     return () => {
       controller.abort();
     };

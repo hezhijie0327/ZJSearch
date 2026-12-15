@@ -10,9 +10,11 @@ import { configureBrowserInput } from "@hezhijie0327/zjdesign/ai";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { configureAuth } from "@/lib/auth.ts";
 import { configureDecision } from "@/lib/decision.ts";
+import { fetchJson } from "@/lib/http.ts";
 import { translateFor } from "@/lib/i18n/instance.ts";
 import { configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractBootPageData, extractPageData, parseEmbeddedPageData } from "@/lib/pageData.ts";
+import { panelApiUrl } from "@/lib/panelApi.ts";
 import { buildSearchUrl, type SearchParams, searchParamEntries, urlThemeOverride } from "@/lib/searchParams.ts";
 import {
   type AnyPageData,
@@ -156,6 +158,29 @@ export function RouterProvider({
       abortRef.current = controller;
       setLoading(true);
       setError(null);
+
+      // an API-backed drawer address (preferences / stats): the payload is
+      // the /api/v1 document, not a rendered shell
+      const panelApi = options.body ? null : panelApiUrl(url);
+      if (panelApi) {
+        try {
+          const payload = await fetchJson<AnyPageData>(panelApi, { signal: controller.signal });
+          if (seq !== seqRef.current) {
+            return;
+          }
+          if (historyMode !== "none") {
+            window.history.pushState(null, "", new URL(url, window.location.href).href);
+          }
+          setHref(new URL(url, window.location.href).href);
+          openDrawerPage(payload);
+        } catch (err) {
+          if (!controller.signal.aborted && seq === seqRef.current) {
+            setError(err instanceof Error ? err.message : String(err));
+            setLoading(false);
+          }
+        }
+        return;
+      }
 
       try {
         const resp = await fetch(url, {
@@ -326,6 +351,25 @@ export function RouterProvider({
       document.title = pageTitle(dataRef.current);
     }
   }, []);
+
+  // a direct visit to an API-backed drawer address: the shell payload is
+  // the home page, the drawer comes from the pathname
+  // a direct visit to an API-backed drawer address: the shell payload is
+  // the home page, the drawer comes from the pathname.  Runs ONCE -- the
+  // ref keeps a later shell refresh from re-opening a closed drawer.
+  const bootDrawerChecked = useRef(false);
+  useEffect(() => {
+    if (bootDrawerChecked.current) {
+      return;
+    }
+    bootDrawerChecked.current = true;
+    if (initialData === null || isPanelPageData(initialData)) {
+      return;
+    }
+    if (panelApiUrl(window.location.pathname)) {
+      void load(window.location.href, {}, "none");
+    }
+  }, [initialData, load]);
 
   // the boot payload was a drawer page: the home page loads under the drawer
   useEffect(() => {
