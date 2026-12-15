@@ -448,7 +448,7 @@ def viewport(
     session_id: str, width: t.Any = None, height: t.Any = None
 ) -> dict[str, t.Any]:
     """Resize the ACTIVE page's viewport -- the layout window responsive
-    sites key on, NOT the launch identity (the camoufox fingerprint and
+    sites key on, NOT the launch identity (the camoucat fingerprint and
     its desktop user agent stay).  The SIZE CHOICE is the model's, free
     of any fixed presets (a phone-shaped 440x956, a tablet 768x1024, a
     narrow desktop 1280x800 -- it knows the common viewport vocabulary);

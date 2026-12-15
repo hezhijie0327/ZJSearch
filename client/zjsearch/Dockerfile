@@ -72,7 +72,7 @@ RUN \
         git \
         openssl \
         cmake gfortran libopenblas-dev pkg-config \
-        # indexed-zstd (a camoufox dependency) builds from source when the
+        # indexed-zstd (a camoucat dependency) builds from source when the
         # platform/python lacks a wheel -- it needs the zstd headers
         libzstd-dev \
     && python3 -m venv /app \
@@ -81,7 +81,7 @@ RUN \
     && pip install --no-cache \
         tzdata \
     # the built-in render engine's browser bundle (zjsearch.browser):
-    # XDG_CACHE_HOME pins the camoufox install into /app so the final
+    # XDG_CACHE_HOME pins the camoucat install into /app so the final
     # stage ships it together with the venv (the runtime ENV re-exports
     # the same path)
     && python3 -m searx.zjsearch.ai.browser.install \
@@ -111,9 +111,9 @@ FROM python:${PYTHON_VERSION}-slim AS rebased_searxng
 # the built-in browser's runtime: Xvfb (zjsearch.browser.mode: virtual) and
 # the Firefox/GTK library set -- the SAME base image the venv was built on,
 # so nothing needs hand-copying out of a distroless assembly.  NO system
-# font packages: camoufox ships its bundled font library as the identity's
+# font packages: camoucat ships its bundled font library as the identity's
 # font list and its runtime fontconfig isolates the browser from the
-# system's -- fonts stay at native camoufox handling.
+# system's -- fonts stay at native camoucat handling.
 RUN \
     apt update \
     && apt install -qy --no-install-recommends \

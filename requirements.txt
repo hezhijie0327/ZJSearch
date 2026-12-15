@@ -59,13 +59,14 @@ markitdown[pdf,docx,pptx,xlsx]==0.1.10
 mcp==2.3.0
 
 # zjsearch theme: the page reader's render engine (searx/zjsearch/ai/browser/)
-# -- MIT python package driving the Camoufox anti-detect Firefox build (uBlock
-# Origin rides along as a default addon = the adblock).  The PACKAGE is
+# -- python package driving the Camoucat anti-detect Firefox build (formerly
+# Camoufox; rebranded upstream, the cache dir keeps the camoufox name).  uBlock
+# Origin rides along as a default addon = the adblock.  The PACKAGE is
 # optional at run time (an absent install leaves the reader -- and with it the
 # web_reader tool -- unregistered); the browser BUNDLE downloads at build time
 # via `python -m searx.zjsearch.ai.browser.install` (the Docker recipe lives in
 # AGENTS.md's render-contract section)
-camoufox[geoip]==0.5.9
+camoucat[geoip]==0.5.12
 
 # zjsearch theme: the clock tool's lunar + statutory-holiday calendar
 # engines (searx/zjsearch/ai/tools/clock.py -- solar<->lunar dates,

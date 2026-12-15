@@ -10,7 +10,8 @@
   shaping, tiered structured output, the embedding/rerank/decision
   services;
 - :py:mod:`searx.zjsearch.ai.browser` -- the built-in render engine
-  (Camoufox), beside llm: it renders and extracts, it never calls a model;
+  (Camoucat, formerly Camoufox), beside llm: it renders and extracts, it never
+  calls a model;
 - :py:mod:`searx.zjsearch.ai.agent` -- the provider-agnostic agent
   engine: the timeline-op wire protocol, the phase-machine loop, the
   tool-executor contract, the reasoning echo, the fence splitter;

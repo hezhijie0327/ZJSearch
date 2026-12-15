@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""The built-in render engine: ONE Camoufox (anti-detect Firefox) in a
+"""The built-in render engine: ONE Camoucat (anti-detect Firefox,
+formerly Camoufox) in a
 PERSISTENT context, shared by every read.
 
-Camoufox is the engine choice, not a styling preference: its patches
+Camoucat is the engine choice, not a styling preference: its patches
 live at the C++ level (coherent fingerprint generation, no CDP at all
 -- Firefox speaks Juggler), which is the strongest open position
 against the bot walls the reader is FOR (the JS-heavy, login-walled
@@ -51,7 +52,7 @@ the document-stability budget plus settle plus the ``page.content()``
 serialization of a large DOM."""
 
 WINDOW = (1920, 1080)
-"""The fixed desktop-shaped window, spoofed Camoufox-side (its ``window``
+"""The fixed desktop-shaped window, spoofed Camoucat-side (its ``window``
 option -- NOT a playwright ``viewport``, which deadlocks Juggler when
 the window is spoofed to a different size).  The reader extracts DOM
 text, but a realistic geometry keeps responsive layouts on their
@@ -61,7 +62,7 @@ session's viewport literals ride this constant."""
 
 VIEWPORT_BOUNDS = (240, 16384)
 """The enforced viewport range, BOTH axes -- the platform itself clamps
-nothing (headless camoufox honors 0x0 through 100000x100000 verbatim,
+nothing (headless camoucat honors 0x0 through 100000x100000 verbatim,
 probe-verified), so the usable window is OURS: below ~240px a page
 renders garbage, above ~16384 the screenshots and the compositor turn
 absurd.  Out-of-range sizes CLAMP into it (the feed speaks the applied
@@ -115,7 +116,7 @@ loop -- there is nothing for the worker threads to lock."""
 def _merge_params(launch_kwargs: dict[str, t.Any]) -> None:
     """``zjsearch.browser.params`` merged LAST over the code-built launch
     fields (the openai-transport ``params`` pattern): the deployment's
-    own camoufox ``launch_options`` kwargs -- ``locale``, ``addons``,
+    own camoucat ``launch_options`` kwargs -- ``locale``, ``addons``,
     ``webgl_config``, ``firefox_user_prefs``, ``screen``, ... -- win over
     everything except the code-owned identity/security keys."""
     global _PARAMS_OVERRIDE_WARNED  # pylint: disable=global-statement
@@ -145,14 +146,14 @@ def _kill_stale_holders(profile: str) -> None:
     """One launch-failure self-heal: a previous instance's browser may
     still live and hold the persistent profile's lock (a hard worker
     exit skips the atexit close -- granian's workers do).  Kill the
-    camoufox processes whose command line carries THIS profile path --
+    camoucat processes whose command line carries THIS profile path --
     scoped to the exact directory, nothing else -- and give the OS a
     moment.  Best effort on every platform (no pkill = the error hint
     stands).  Runs OFF the shared loop (the caller awaits it in a
     thread): the pkill + settle would otherwise freeze every other
     network caller for ~2s."""
     try:
-        subprocess.run(["pkill", "-f", f"camoufox.*{profile}"], check=False, timeout=5)  # noqa: S603, S607
+        subprocess.run(["pkill", "-f", f"(camoucat|camoufox).*{profile}"], check=False, timeout=5)  # noqa: S603, S607
         time.sleep(1.0)
     except Exception:  # pylint: disable=broad-except
         pass
@@ -178,8 +179,8 @@ async def _adopt_popup(page: t.Any) -> None:
 
 
 async def _launch() -> "BrowserContext":
-    from camoufox.addons import DefaultAddons  # pylint: disable=import-outside-toplevel
-    from camoufox.async_api import AsyncNewBrowser  # pylint: disable=import-outside-toplevel
+    from camoucat.addons import DefaultAddons  # pylint: disable=import-outside-toplevel
+    from camoucat.async_api import AsyncNewBrowser  # pylint: disable=import-outside-toplevel
     from playwright.async_api import async_playwright  # pylint: disable=import-outside-toplevel
 
     pw = await async_playwright().start()
@@ -202,7 +203,7 @@ async def _launch() -> "BrowserContext":
         # inert for the reader's pure reads, load-bearing the moment the
         # login stage starts touching pages
         "humanize": True,
-        # the identity OS is PINNED, not randomized (camoufox would otherwise
+        # the identity OS is PINNED, not randomized (camoucat would otherwise
         # pick all three per launch): windows is the mainstream desktop claim
         # -- a Linux fingerprint is itself a rarity flag -- and the image
         # build leans on this exact pin to drop the other OSes' exclusive
@@ -214,7 +215,7 @@ async def _launch() -> "BrowserContext":
         # for -- accepted by default; zjsearch.browser.params restores
         # strict validation (params merge last over these launch kwargs).
         # STRICT VALIDATION IS THE DEPLOYMENT'S CALL, NOT OURS: every
-        # programmatic external-trust lane measured dead on camoufox
+        # programmatic external-trust lane measured dead on camoufox-era builds
         # 159.0-beta.43 (2026-11-24, see the AGENTS.md debugging note) --
         # there is no verified trust source to enforce against, so the
         # default stays accept-all until one lands.
@@ -224,7 +225,7 @@ async def _launch() -> "BrowserContext":
         launch_kwargs["proxy"] = browser_config.proxy()
         if browser_config.geoip():
             # the fingerprint must agree with the proxy exit's locale,
-            # timezone and geolocation -- camoufox warns about exactly
+            # timezone and geolocation -- camoucat warns about exactly
             # this leak when a proxy rides without geoip
             launch_kwargs["geoip"] = True
     if not browser_config.adblock():
@@ -263,7 +264,7 @@ async def _launch() -> "BrowserContext":
                 f"the built-in browser could not launch ({_brief(exc)}) --"
                 " install it with `python -m searx.zjsearch.ai.browser.install`;"
                 " a previous instance's browser process may also still hold the"
-                " profile lock -- stop it (pkill -f Camoufox) or point"
+                " profile lock -- stop it (pkill -f Camoucat) or point"
                 " zjsearch.browser.profile elsewhere"
             ) from exc
     await context.route("**/*", gate.gate)
@@ -298,7 +299,7 @@ async def _launch() -> "BrowserContext":
     )
     _register_shutdown()
     logger.info(
-        "zjsearch browser: launched (camoufox, %s, adblock %s, profile %s)",
+        "zjsearch browser: launched (camoucat, %s, adblock %s, profile %s)",
         browser_config.mode(),
         browser_config.adblock(),
         profile,
@@ -311,7 +312,7 @@ _SHUTDOWN_REGISTERED = False
 
 def _register_shutdown() -> None:
     """The atexit hook (registered once, at the first successful launch):
-    close the persistent context so the camoufox process never outlives
+    close the persistent context so the camoucat process never outlives
     the server -- an orphaned browser locks the profile and every later
     launch fails until someone kills it by hand."""
     global _SHUTDOWN_REGISTERED  # pylint: disable=global-statement

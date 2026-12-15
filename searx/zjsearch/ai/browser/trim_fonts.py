@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""Image-build trimmer for the Camoufox font library.
+"""Image-build trimmer for the Camoucat font library (formerly Camoufox).
 
 The browser's ~2GB font library is packed per SPOOF-OS group
 (``fonts/groups.json``: L/M/W letter combinations, each face stored
@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 READ_BY_KEY = {"linux": "lin", "macos": "mac", "windows": "win"}
-"""The spoof OS -> groups.json ``readBy`` key (camoufox's own map)."""
+"""The spoof OS -> groups.json ``readBy`` key (camoucat's own map)."""
 
 
 def main() -> int:
@@ -36,10 +36,10 @@ def main() -> int:
         )
         return 1
     try:
-        from camoufox.pkgman import INSTALL_DIR  # pylint: disable=import-outside-toplevel
+        from camoucat.pkgman import INSTALL_DIR  # pylint: disable=import-outside-toplevel
     except ImportError:
         print(
-            "error: the camoufox package is not installed in this environment"
+            "error: the camoucat package is not installed in this environment"
             " (run the trim inside the build venv, e.g. /app/bin/python3)",
             file=sys.stderr,
         )

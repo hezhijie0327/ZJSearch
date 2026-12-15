@@ -3,7 +3,8 @@
 block, the availability gate and the shared error type.
 
 The block is OPT-IN (``enabled: true``): the engine is a heavyweight
-facility -- a Camoufox (anti-detect Firefox) process, a persistent
+facility -- a Camoucat (anti-detect Firefox, formerly Camoufox)
+process, a persistent
 profile directory holding the cookie store -- and a deployment must
 choose it deliberately.  Off means the page reader has no render
 backend and browser reads never register.  Like every
@@ -48,13 +49,13 @@ def mode() -> str:
       deployment, the surface the user can watch and reach into (the
       login stage's interaction carrier).  Needs a display session.
     - ``virtual-gpu``: a headless Xorg server bound to ONE REAL GPU
-      (camoufox PR #912) -- WebGL/Canvas render on the actual card, so
+      (camoufox-era PR #912, shipped in camoucat) -- WebGL/Canvas render on the actual card, so
       the fingerprint shows the host's own hardware instead of Mesa's
       software rasterizer (the classic automation tell on a
       Windows-claiming profile).  Needs a GPU + driver on the host and
-      its one-time ``camoufox gpu-setup <gpu> | sudo sh``; in Docker,
+      its one-time ``camoucat gpu-setup <gpu> | sudo sh``; in Docker,
       GPU passthrough (``--gpus all`` / ``/dev/dri``).
-    - ``virtual``: camoufox's Xvfb mode for display-less LINUX servers
+    - ``virtual``: camoucat's Xvfb mode for display-less LINUX servers
       (``headless="virtual"``) -- full fingerprint spoofing with a
       virtual framebuffer; needs the SYSTEM Xvfb binary on PATH
       (Debian: ``apt-get install xvfb``), nothing pip-side.
@@ -78,7 +79,7 @@ def profile_dir() -> str:
 
 def proxy() -> dict[str, t.Any] | None:
     """``zjsearch.browser.proxy`` -- the browser's own proxy, passed
-    through to Camoufox in the standard ``{server, bypass, username,
+    through to Camoucat in the standard ``{server, bypass, username,
     password}`` shape.  Firefox does NOT
     inherit the shell's proxy environment, so a deployment that reaches
     the web only through a proxy must name it here (the engine fetches
@@ -88,7 +89,7 @@ def proxy() -> dict[str, t.Any] | None:
 
 
 def adblock() -> bool:
-    """``zjsearch.browser.adblock`` -- default ON: Camoufox ships uBlock
+    """``zjsearch.browser.adblock`` -- default ON: Camoucat ships uBlock
     Origin as a default addon and this keeps it attached (network +
     cosmetic filtering -- ads never load, so their DOM noise never
     reaches the extraction).  ``false`` excludes the addon entirely: the
@@ -101,15 +102,15 @@ def adblock() -> bool:
 def geoip() -> bool:
     """``zjsearch.browser.geoip`` -- align the fingerprint's locale,
     timezone and geolocation with the proxy EXIT's real location
-    (camoufox itself warns loudly that a proxied browser without geoip
+    (camoucat itself warns loudly that a proxied browser without geoip
     leaks the mismatch).  Default OFF: the alignment costs one IP
-    lookup per launch and needs the ``camoufox[geoip]`` extra; any
+    lookup per launch and needs the ``camoucat[geoip]`` extra; any
     deployment that sets ``proxy`` should set this too."""
     return cfg().get("geoip") is True
 
 
 def params() -> dict[str, t.Any]:
-    """``zjsearch.browser.params`` -- pass-through 1:1 into the camoufox
+    """``zjsearch.browser.params`` -- pass-through 1:1 into the camoucat
     launch (its own ``launch_options`` kwargs: ``locale``, ``addons``,
     ``webgl_config``, ``firefox_user_prefs``, ``screen``, ``enable_cache``,
     ...), merged over the code-built fields LAST like the openai-transport
@@ -192,13 +193,13 @@ def allow_hosts() -> frozenset[str]:
 
 def engine_missing() -> str | None:
     """The missing-package name for the install gate (the mcp tool's
-    ``sdk_missing`` pattern), or ``None`` when ``camoufox`` imports."""
+    ``sdk_missing`` pattern), or ``None`` when ``camoucat`` imports."""
     try:
-        import camoufox.async_api  # noqa: F401  pylint: disable=unused-import,import-outside-toplevel
+        import camoucat.async_api  # noqa: F401  pylint: disable=unused-import,import-outside-toplevel
 
         return None
     except ImportError:
-        return "camoufox"
+        return "camoucat"
 
 
 _FALLBACK_WARNED = False
@@ -220,7 +221,7 @@ def ready() -> bool:
     if not _FALLBACK_WARNED:
         _FALLBACK_WARNED = True
         logger.warning(
-            "zjsearch.browser is enabled but the camoufox package is missing"
+            "zjsearch.browser is enabled but the camoucat package is missing"
             " -- run `python -m searx.zjsearch.ai.browser.install`; the"
             " browser reads stay unregistered"
         )
