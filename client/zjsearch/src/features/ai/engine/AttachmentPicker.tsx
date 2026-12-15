@@ -25,23 +25,8 @@ const MAX_FILE_CHARS = 200_000;
 const IS_MD = /\.(md|markdown|mdx|txt)$/i;
 /** The binary document kinds the server converts -- exactly the
     markitdown service's file surface (core/convert.py). */
-const CONVERT_MIMES: Record<string, string> = {
-  pdf: "application/pdf",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  xls: "application/vnd.ms-excel",
-};
-
 const isImage = (file: File) => file.type.startsWith("image/");
 const isDoc = (file: File) => IS_MD.test(file.name) || file.type === "text/markdown" || file.type === "text/plain";
-/** The binary document kinds the server converts -- the mime or "" when
-    the file is not one of them. */
-const convertMime = (file: File): string => {
-  const suffix = file.name.includes(".") ? (file.name.split(".").pop()?.toLowerCase() ?? "") : "";
-  return CONVERT_MIMES[suffix] ?? "";
-};
-
 /** Downscale + re-encode through a canvas: a 4000px phone photo becomes a
     ~200-400KB data URL the vision model can actually use. */
 async function compressImage(file: File): Promise<AiSearchAttachment> {
@@ -71,30 +56,30 @@ async function compressImage(file: File): Promise<AiSearchAttachment> {
   }
 }
 
-/** Documents (text AND the binary kinds) upload to the server, whose ONE
-    converter extracts the markdown -- the browser never base64-ships a PDF
-    and the run start never pays for the conversion.  A failed upload
-    degrades to reading the text kinds locally (the inline lane the ask
-    payload still understands). */
-async function uploadDocument(file: File): Promise<AiSearchAttachment | null> {
+/** Upload ONE attachment (image or document).  The server stores the bytes
+    or the extracted markdown and answers an id; the run carries only the
+    id, so the request body never holds megabytes of base64.  A failed
+    upload falls back to the inline lane for the text kinds. */
+async function uploadFile(file: File, imageData?: string): Promise<AiSearchAttachment | null> {
   const form = new FormData();
   form.set("tk", aiTokenValue() ?? "");
   form.append("files", file);
   try {
-    const out = await fetchJson<{ files: Array<{ name?: string; mime?: string; text?: string; bytes?: number }> }>(
-      "/api/v1/files/upload",
-      { body: form, method: "POST" },
-    );
+    const out = await fetchJson<{
+      files: Array<{ id?: string; kind?: string; name?: string; mime?: string; bytes?: number }>;
+    }>("/api/v1/files/upload", { body: form, method: "POST" });
     const hit = out.files?.[0];
-    if (!hit?.text) {
+    if (!hit?.id) {
       return null;
     }
     return {
-      kind: "file",
-      mime: hit.mime ?? "text/markdown",
+      id: hit.id,
+      kind: hit.kind === "image" ? "image" : "file",
+      mime: hit.mime ?? file.type,
       name: hit.name ?? file.name,
       bytes: hit.bytes ?? file.size,
-      data: hit.text,
+      // the thumbnail's src only -- the wire payload carries the id
+      data: imageData,
     };
   } catch {
     if (!isDoc(file)) {
@@ -159,15 +144,10 @@ export function AttachmentPicker({
           if (next.length >= MAX_ATTACHMENTS) {
             break;
           }
-          if (isImage(file)) {
-            // images stay client-side: the canvas downscale is the vision
-            // sweet spot and the data URL is what the model consumes
-            next.push(await compressImage(file));
-          } else if (isDoc(file) || convertMime(file)) {
-            const uploaded = await uploadDocument(file);
-            if (uploaded) {
-              next.push(uploaded);
-            }
+          const preview = isImage(file) ? (await compressImage(file)).data : undefined;
+          const uploaded = await uploadFile(file, preview);
+          if (uploaded) {
+            next.push(uploaded);
           }
         }
         if (next.length !== items.length) {

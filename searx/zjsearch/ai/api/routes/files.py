@@ -1,25 +1,25 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""``POST /api/v1/files/upload`` -- the attachment upload lane.
+"""``POST /api/v1/files/upload`` -- the ONE attachment lane.
 
-The composer uploads a DOCUMENT here and the SERVER extracts its text
-(the one markitdown converter), instead of the browser base64-ing the
-bytes into the run payload and making the run start pay for the
-conversion.  Images stay client-side (they are compressed in the browser
-and travel as data URLs to the vision model), so this route serves the
-pdf / office / text / markdown kinds only.
+Every composer attachment (images AND documents) uploads here at PICK
+time and comes back as an opaque descriptor; the run's payload carries the
+IDs, and the server builds the model payload from the stored bytes:
 
-The response is the extracted material itself -- no stored id: the text
-rides the run's own ``attachments`` payload (already capped) and the
-server-side projection archives it as a knowledge document exactly like
-before.  A stateless lane buys the normalised URL without an upload
-lifecycle to garbage-collect.
+- an image is answered to the run as a ``data:<mime>;base64,…`` part (what
+  the vision model consumes) -- built HERE, so the browser never ships the
+  same bytes twice;
+- a document is converted ONCE (the one markitdown converter) and its
+  markdown is stored, so the run pays no conversion cost.
 
-Gate: the AI feature flag (404) + the page-data HMAC token (403), like
-every other AI route; the token arrives as a FORM field because the body
-is multipart.
+Unclaimed uploads are swept by the store (24h, see
+``store/services/uploads.py``).  Gate: the AI feature flag (404) + the
+page-data HMAC token (403) -- the token arrives as a FORM field because
+the body is multipart.
 """
 
 from __future__ import annotations
+
+import typing as t
 
 import flask
 
@@ -28,10 +28,17 @@ from searx.zjsearch.ai.core import convert as convert_service
 from searx.zjsearch.ai.core import security
 from searx.zjsearch.ai.runtime.profile import enabled
 from searx.zjsearch.ai.tools import attachments as uploads
+from searx.zjsearch.store.services import uploads as upload_store
 
-# the per-file ceiling mirrors the inline lane's own budget
-_MAX_BYTES = 20 * 1024 * 1024
+# the image ceiling matches the inline lane's own budget (2 MB decoded)
+_MAX_IMAGE_BYTES = 2 * 1024 * 1024
+_MAX_DOC_BYTES = 20 * 1024 * 1024
 _MAX_CHARS = 60_000
+
+
+def _image_mime(item: t.Any) -> str:
+    mime = (item.mimetype or "").lower()
+    return mime if mime in uploads._UPLOAD_MIMES else ""  # pylint: disable=protected-access
 
 
 def _upload_view() -> flask.Response:
@@ -42,14 +49,22 @@ def _upload_view() -> flask.Response:
     out: list[dict[str, object]] = []
     for item in sxng_request.files.getlist("files")[: uploads.MAX_UPLOADS]:
         name = (item.filename or "attachment")[:200]
+        image_mime = _image_mime(item)
+        if image_mime:
+            raw = item.read(_MAX_IMAGE_BYTES + 1)
+            if len(raw) > _MAX_IMAGE_BYTES:
+                out.append({"name": name, "error": "image too large"})
+                continue
+            out.append(upload_store.save("image", image_mime, name, raw))
+            continue
         mime = (item.mimetype or "").lower()
         extension = uploads._doc_extension(mime, name)  # pylint: disable=protected-access
         if extension is None:
-            # a kind the converter cannot read is SPOKEN, not silently dropped
+            # a kind neither branch reads is SPOKEN, never silently dropped
             out.append({"name": name, "error": "unsupported file type"})
             continue
-        raw = item.read(_MAX_BYTES + 1)
-        if len(raw) > _MAX_BYTES:
+        raw = item.read(_MAX_DOC_BYTES + 1)
+        if len(raw) > _MAX_DOC_BYTES:
             out.append({"name": name, "error": "file too large"})
             continue
         try:
@@ -59,16 +74,9 @@ def _upload_view() -> flask.Response:
         if not text.strip():
             out.append({"name": name, "error": "nothing readable in the file"})
             continue
-        out.append(
-            {
-                "name": name,
-                "mime": "text/markdown" if extension != "text" else (mime or "text/plain"),
-                "kind": "file",
-                "bytes": len(raw),
-                "chars": min(len(text), _MAX_CHARS),
-                "text": text[:_MAX_CHARS],
-            }
-        )
+        stored = upload_store.save("file", "text/markdown", name, text[:_MAX_CHARS].encode("utf-8"))
+        stored["chars"] = min(len(text), _MAX_CHARS)
+        out.append(stored)
     response = flask.jsonify({"files": out})
     response.headers["Cache-Control"] = "no-cache"
     return response

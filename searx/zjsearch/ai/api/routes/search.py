@@ -12,6 +12,7 @@ settles as an error BEFORE any content event becomes the plain-text 502
 (prime before streaming, so the status code is honest).
 """
 
+import base64
 import json
 
 from searx.zjsearch.ai.llm.decision import features as decision_features
@@ -56,6 +57,7 @@ from searx.zjsearch.ai.tasks.search.state import (
 )
 from searx.zjsearch.ai.tasks.report import outline as report_outline
 from searx.zjsearch.ai.tools import attachments as uploads
+from searx.zjsearch.store.services import uploads as upload_store
 from searx.zjsearch.ai.runtime import host as run_host
 from searx.zjsearch.ai.runtime import journal as run_journal
 from searx.zjsearch.ai.tasks.search.progress import continuation_note, round_progress
@@ -226,6 +228,46 @@ def parse_resume(raw: t.Any, sources_base: int) -> dict[str, t.Any] | None:
     }
 
 
+def _resolve_uploads(raw: t.Any) -> list[t.Any]:
+    """The composer uploads at PICK time and the run carries IDs: resolve
+    them into the inline attachment shape ``parse_uploads`` reads (an image
+    becomes its data URL HERE -- the browser never shipped the bytes
+    twice).  Unknown / expired ids are dropped, like every other bad
+    attachment."""
+    if not isinstance(raw, list):
+        return []
+    out: list[t.Any] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        upload_id = str(item.get("id") or "").strip()
+        if not upload_id:
+            out.append(item)  # an inline entry (an older client) passes through
+            continue
+        found = upload_store.load(upload_id)
+        if not found:
+            continue
+        if found["kind"] == "image":
+            out.append(
+                {
+                    "kind": "image",
+                    "mime": found["mime"],
+                    "name": found["name"],
+                    "data": "data:" + found["mime"] + ";base64," + base64.b64encode(found["raw"]).decode("ascii"),
+                }
+            )
+        else:
+            out.append(
+                {
+                    "kind": "file",
+                    "mime": "text/markdown",
+                    "name": found["name"],
+                    "data": found["raw"].decode("utf-8", "replace"),
+                }
+            )
+    return out
+
+
 def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many-locals
     degraded: bool = False,
 ) -> flask.Response:
@@ -356,7 +398,8 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
             logger.warning("zjsearch ai search: the store pre-context failed", exc_info=True)
             live_recall = False
             user_memories, site_notes, episodes, recall_entries, past_sources, prior_topics = [], [], [], [], [], []
-    image_parts, attached_files = ([], []) if degraded else uploads.parse_uploads(payload.get("attachments"))
+    raw_attachments = _resolve_uploads(payload.get("attachments"))
+    image_parts, attached_files = ([], []) if degraded else uploads.parse_uploads(raw_attachments)
     # the conversion receipt: the client shipped BYTES, only the server's
     # converter can read PDFs/Office documents -- the extracted markdown
     # rides as a STORAGE-ONLY event the run projection files as a document
@@ -432,7 +475,6 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
         try:
             from searx.zjsearch.store.pipeline import projection as store_projection  # pylint: disable=import-outside-toplevel
 
-            raw_attachments = payload.get("attachments")
             projection = store_projection.open_projection(
                 thread,
                 run_no,

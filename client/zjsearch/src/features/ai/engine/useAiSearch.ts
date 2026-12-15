@@ -300,13 +300,19 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     const signal = controller.signal;
     // the run row, the attachment bytes and the event log are the SERVER
     // projection's: the POST below is the only input
+    // an UPLOADED attachment travels as its id (the server owns the bytes
+    // and rebuilds the model payload); an inline one -- a legacy state or a
+    // failed upload's text fallback -- keeps shipping its data
     const wireAttachments: Array<{
+      id?: string;
       kind: "image" | "file";
       mime: string;
       name?: string;
       bytes?: number;
       data?: string;
-    }> = (attachments ?? []).map(({ kind, mime, name, bytes, data }) => ({ kind, mime, name, bytes, data }));
+    }> = (attachments ?? []).map(({ id, kind, mime, name, bytes, data }) =>
+      id ? { id, kind, mime, name } : { kind, mime, name, bytes, data },
+    );
     void (async () => {
       // the run's knowledge context (active memories, site notes, the past
       // sources/topics, the uploaded file heads and the episodes) is
