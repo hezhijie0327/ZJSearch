@@ -38,10 +38,11 @@ export async function listThreadModes(): Promise<Record<string, string[]>> {
   return response.modes ?? {};
 }
 
-/** Concept tags per thread: the server keeps them on the items; the first
-    pass returns an empty map (the directory reads modes only). */
+/** Concept tags per thread: the run's own tags plus its thread-bound
+    items' tags (the directory's tag chips). */
 export async function listThreadTags(): Promise<Record<string, string[]>> {
-  return {};
+  const response = await listOp<{ tags: Record<string, string[]> }>("thread_tags");
+  return response.tags ?? {};
 }
 
 export async function listReading(limit = 40): Promise<KnowledgeItem[]> {

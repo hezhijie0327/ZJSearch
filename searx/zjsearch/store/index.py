@@ -159,7 +159,7 @@ def upsert_items(rows: list[dict]) -> None:
         for batch in _chunks(rows):
             docs = [
                 zvec.Doc(
-                    id=str(row["id"]),
+                    id=_doc_id(str(row.get("account_id") or "anonymous"), str(row["id"])),
                     vectors={"embedding": row.get("vector") or zero},
                     fields={
                         "account_id": str(row.get("account_id") or "anonymous"),
@@ -186,7 +186,7 @@ def upsert_memories(rows: list[dict]) -> None:
         for batch in _chunks(rows):
             docs = [
                 zvec.Doc(
-                    id=str(row["id"]),
+                    id=_doc_id(str(row.get("account_id") or "anonymous"), str(row["id"])),
                     vectors={"embedding": row.get("vector") or zero},
                     fields={
                         "account_id": str(row.get("account_id") or "anonymous"),
@@ -202,8 +202,19 @@ def upsert_memories(rows: list[dict]) -> None:
         collection.flush()  # type: ignore[union-attr]
 
 
-def _ids(docs) -> list[tuple[str, float]]:
-    return [(str(doc.id), float(doc.score or 0.0)) for doc in docs]
+def _doc_id(account_id: str, item_id: str) -> str:
+    return f"{account_id}:{item_id}"
+
+
+def _ids(docs, account_id: str) -> list[tuple[str, float]]:
+    prefix = f"{account_id}:"
+    result: list[tuple[str, float]] = []
+    for doc in docs:
+        doc_id = str(doc.id)
+        if doc_id.startswith(prefix):
+            doc_id = doc_id[len(prefix):]
+        result.append((doc_id, float(doc.score or 0.0)))
+    return result
 
 
 def _account_filter(account_id: str) -> str:
@@ -234,7 +245,7 @@ def query_items_text(
         if kind_clause:
             clause = f"{clause} AND {kind_clause}"
         docs = collection.query(queries=query, topk=limit, filter=clause)  # type: ignore[union-attr]
-        return _ids(docs)
+        return _ids(docs, account_id)
 
 
 def query_items_vector(
@@ -248,7 +259,7 @@ def query_items_vector(
         if kind_clause:
             clause = f"{clause} AND {kind_clause}"
         docs = collection.query(queries=query, topk=limit, filter=clause)  # type: ignore[union-attr]
-        return _ids(docs)
+        return _ids(docs, account_id)
 
 
 def query_memories_text(account_id: str, keywords: str, limit: int) -> list[tuple[str, float]]:
@@ -269,24 +280,24 @@ def query_memories_vector(account_id: str, vector: list[float], limit: int) -> l
         collection = _ensure()["memories"]
         query = zvec.Query(field_name="embedding", vector=vector)
         clause = f"has_vector = 1 AND {_account_filter(account_id)}"
-        return _ids(collection.query(queries=query, topk=limit, filter=clause))  # type: ignore[union-attr]
+        return _ids(collection.query(queries=query, topk=limit, filter=clause), account_id)  # type: ignore[union-attr]
 
 
-def delete_items(ids: list[str]) -> None:
+def delete_items(account_id: str, ids: list[str]) -> None:
     if not ids:
         return
     with _LOCK:
         collection = _ensure()["items"]
         for batch in _chunks([{"id": value} for value in ids], 512):
-            collection.delete([str(row["id"]) for row in batch])  # type: ignore[union-attr]
+            collection.delete([_doc_id(account_id, str(row["id"])) for row in batch])  # type: ignore[union-attr]
         collection.flush()  # type: ignore[union-attr]
 
 
-def delete_memories(ids: list[str]) -> None:
+def delete_memories(account_id: str, ids: list[str]) -> None:
     if not ids:
         return
     with _LOCK:
         collection = _ensure()["memories"]
         for batch in _chunks([{"id": value} for value in ids], 512):
-            collection.delete([str(row["id"]) for row in batch])  # type: ignore[union-attr]
+            collection.delete([_doc_id(account_id, str(row["id"])) for row in batch])  # type: ignore[union-attr]
         collection.flush()  # type: ignore[union-attr]

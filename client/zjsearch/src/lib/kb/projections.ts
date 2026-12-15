@@ -137,6 +137,7 @@ export function settleRun(threadId: string, run: RunSnapshot): void {
       report: reportOf(run),
       sources: run.sources ?? [],
       tags: run.tags ?? [],
+      findings: run.findings ?? [],
       clarify: run.clarify ?? "",
       plan: run.plan ?? [],
       calls: callsOf(run),

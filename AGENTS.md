@@ -2837,14 +2837,19 @@ retrieval indexes (`vectors/items`, `vectors/memories`) with BM25
 `<path>/vectors/`, `<path>/attachments/`; backup, migration or wipe is a
 directory operation.
 
-- **Account scoping**: every table and both zvec collections carry
-  `account_id`; `db.current_account()` returns `"anonymous"` today.  The
-  authentication layer replaces that value; writes already stamp it.
+- **Account scoping**: every table keys on `(account_id, id)` (the
+  events/citations on their composite keys) and both zvec collections
+  carry `account_id`; zvec document ids are namespaced `account:id`, so
+  the same url hash or thread id in two accounts never collides.
+  `db.current_account()` returns `"anonymous"` today; the authentication
+  layer replaces that one value and every read/write/delete stays scoped.
 - **Retrieval**: the service issues the zvec legs (BM25 + vector), fuses
   them with the existing RRF recipe (`searx/zjsearch/ranking.py`), and
   optionally reranks the head via `ai/llm/rerank.py`; embeddings come
   from `ai/llm/embed.py` on the server — no client embedding, no 16MB
-  engine download.
+  engine download.  The embedding backfill is a single-flight daemon
+  thread; settled findings flow their tags back onto the cited sources
+  (the tag graph's input) and the thread-tag read merges run + item tags.
 - **Client**: `client/zjsearch/src/lib/kb/*` speaks five coarse
   endpoints (`/zjsearch/knowledge/{list,search,recall,ingest,delete}`,
   HMAC-gated by the page-data token); `live.ts` polls every 2s.  The
@@ -2852,6 +2857,9 @@ directory operation.
 - **Single-writer deployment**: granian runs ONE worker by default and
   zvec takes a process-wide lock; never set `GRANIAN_WORKERS > 1`
   against a local store directory.
+- **Memory**: exact-body dedupe plus a cosine near-dup gate (> .92
+  reinforces the stored row instead of duplicating it), fail-open when
+  embeddings are absent.
 - **Reset**: `/delete reset` clears the current account's rows, the zvec
   indexes and the attachments; the AdminView's 重置数据库 calls it.
 - **The browser engine is GONE**: `lib/pglite*`, the worker, the boot

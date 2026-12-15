@@ -270,26 +270,40 @@ def stats() -> dict[str, t.Any]:
         row = db.read_one(sql, params)
         return int(row[0] or 0) if row else 0
 
-    usage = None
+    usage: dict[str, t.Any] = {"input": 0, "output": 0, "thoughts": 0, "cached": 0, "cache_write": 0}
+    has_usage = False
+    for row in db.read(
+        "SELECT usage_json FROM runs WHERE account_id = ? AND usage_json IS NOT NULL",
+        (db.current_account(),),
+    ):
+        parsed = _parse_json(row["usage_json"], {})
+        if not isinstance(parsed, dict):
+            continue
+        has_usage = True
+        for key in ("input", "output", "thoughts", "cached", "cache_write"):
+            try:
+                usage[key] += int(parsed.get(key) or 0)
+            except (TypeError, ValueError):
+                continue
     usage_rows = db.read(
         """SELECT kind, count(*) AS calls, COALESCE(sum(input_tokens),0) AS input,
                   COALESCE(sum(output_tokens),0) AS output, max(model) AS model
            FROM usage_events WHERE account_id = ? GROUP BY kind""",
         (db.current_account(),),
     )
-    if usage_rows:
-        usage = {"input": 0, "output": 0}
-        for row in usage_rows:
-            kind = str(row["kind"])
-            usage["input"] += int(row["input"] or 0)
-            usage["output"] += int(row["output"] or 0)
-            usage[kind] = {
-                "calls": int(row["calls"] or 0),
-                "input": int(row["input"] or 0),
-                "output": int(row["output"] or 0),
-                "tokens": int(row["input"] or 0) + int(row["output"] or 0),
-                "model": row["model"] or "",
-            }
+    for row in usage_rows:
+        kind = str(row["kind"])
+        has_usage = True
+        usage["input"] += int(row["input"] or 0)
+        usage["output"] += int(row["output"] or 0)
+        usage[kind] = {
+            "calls": int(row["calls"] or 0),
+            "input": int(row["input"] or 0),
+            "output": int(row["output"] or 0),
+            "tokens": int(row["input"] or 0) + int(row["output"] or 0),
+            "model": row["model"] or "",
+        }
+    usage = usage if has_usage else None
     model_row = db.read_one(
         "SELECT embed_model FROM items WHERE account_id = ? AND embed_model IS NOT NULL LIMIT 1",
         (db.current_account(),),
@@ -586,7 +600,7 @@ def start_run(payload: dict[str, t.Any]) -> None:
         conn.execute(
             """INSERT INTO runs (account_id, id, thread_id, run_no, q, mode, model, status, started_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, 'streaming', ?)
-               ON CONFLICT (id) DO UPDATE SET q=excluded.q, mode=excluded.mode, started_at=excluded.started_at""",
+               ON CONFLICT (account_id, id) DO UPDATE SET q=excluded.q, mode=excluded.mode, started_at=excluded.started_at""",
             (db.current_account(), run_id, thread_id, run_no, q[:300], str(payload.get("mode") or ""), payload.get("model"), at),
         )
 
@@ -616,11 +630,12 @@ def settle_run(payload: dict[str, t.Any]) -> None:
     with db.write_tx() as conn:
         conn.execute(
             """INSERT INTO runs (account_id, id, thread_id, run_no, q, mode, model, status, answer, usage_json,
-                 phases_json, sections_json, started_at, settled_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT (id) DO UPDATE SET status=excluded.status, answer=excluded.answer,
+                 phases_json, tags_json, sections_json, started_at, settled_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT (account_id, id) DO UPDATE SET status=excluded.status, answer=excluded.answer,
                  usage_json=excluded.usage_json, phases_json=excluded.phases_json,
-                 sections_json=excluded.sections_json, settled_at=excluded.settled_at""",
+                 tags_json=excluded.tags_json, sections_json=excluded.sections_json,
+                 settled_at=excluded.settled_at""",
             (
                 db.current_account(),
                 run_id,
@@ -633,6 +648,7 @@ def settle_run(payload: dict[str, t.Any]) -> None:
                 answer,
                 json.dumps(usage, ensure_ascii=False) if usage else None,
                 json.dumps(payload.get("phases") or [], ensure_ascii=False),
+                json.dumps(tags, ensure_ascii=False),
                 json.dumps(_sections_payload(sections, report), ensure_ascii=False),
                 started,
                 at,
@@ -703,10 +719,40 @@ def settle_run(payload: dict[str, t.Any]) -> None:
             )
             conn.execute(
                 """INSERT INTO citations (account_id, run_id, thread_id, source_id, n, cited) VALUES (?, ?, ?, ?, ?, ?)
-                   ON CONFLICT (run_id, source_id) DO UPDATE SET n=excluded.n, cited=excluded.cited""",
+                   ON CONFLICT (account_id, run_id, source_id) DO UPDATE SET n=excluded.n, cited=excluded.cited""",
                 (db.current_account(), run_id, thread_id, source_id, number, 1 if number in cited_ns else 0),
             )
             indexed.append(source_id)
+        # THE FINDINGS FLOW-BACK: a fact's tags belong to the sources it
+        # cites (the tag graph's whole input) -- merge them onto the
+        # canonical rows, capped like every other tag list.
+        for finding in payload.get("findings") or []:
+            finding_tags = [str(tag) for tag in (finding.get("tags") or []) if str(tag).strip()]
+            if not finding_tags:
+                continue
+            for ref in finding.get("refs") or []:
+                try:
+                    ref_no = int(ref)
+                except (TypeError, ValueError):
+                    continue
+                cited_row = conn.execute(
+                    "SELECT source_id FROM citations WHERE account_id = ? AND run_id = ? AND n = ?",
+                    (db.current_account(), run_id, ref_no),
+                ).fetchone()
+                if cited_row is None:
+                    continue
+                source_id = str(cited_row["source_id"])
+                item_row = conn.execute(
+                    "SELECT tags_json FROM items WHERE account_id = ? AND id = ?",
+                    (db.current_account(), source_id),
+                ).fetchone()
+                if item_row is None:
+                    continue
+                merged = text.unique_tags([*_parse_json(item_row["tags_json"], []), *finding_tags])
+                conn.execute(
+                    "UPDATE items SET tags_json = ? WHERE account_id = ? AND id = ?",
+                    (json.dumps(merged, ensure_ascii=False), db.current_account(), source_id),
+                )
         for call in calls:
             call_id = str(call.get("id") or "")
             if not call_id:
@@ -778,39 +824,71 @@ def archive_document(payload: dict[str, t.Any]) -> None:
     kick_embedding()
 
 
+def _reinforce_memory_row(account: str, memory_id: str) -> None:
+    at = _now_ms()
+    with db.write_tx() as conn:
+        conn.execute(
+            "UPDATE memories SET strength = strength + 1, last_seen = ?, updated = ? WHERE account_id = ? AND id = ?",
+            (at, at, account, memory_id),
+        )
+
+
 def save_memory(payload: dict[str, t.Any]) -> dict[str, t.Any] | None:
     body = str(payload.get("content") or payload.get("body") or "").strip()[:300]
     if not body:
         return None
+    account = db.current_account()
+    # exact-body dedupe first (free), then the cosine near-dup gate: a
+    # rephrased fact reinforces the stored row instead of duplicating it
+    existing = db.read_one(
+        "SELECT id FROM memories WHERE account_id = ? AND body = ?", (account, body)
+    )
+    if existing is not None:
+        _reinforce_memory_row(account, str(existing["id"]))
+        row = db.read_one(
+            "SELECT * FROM memories WHERE account_id = ? AND id = ?", (account, str(existing["id"]))
+        )
+        return _memory_json(row) if row else None
+    if embed_service.enabled() and embed_service.configured():
+        try:
+            result = embed_service.run_batch([body], timeout=8.0)
+        except Exception:  # pylint: disable=broad-exception-caught
+            result = None
+        if result:
+            vectors, model, usage = result
+            _record_usage("embed", model, usage)
+            if vectors:
+                try:
+                    hits = index.query_memories_vector(account, list(vectors[0]), 1)
+                except Exception:  # pylint: disable=broad-exception-caught
+                    hits = []
+                if hits and hits[0][1] < 0.08:  # cosine distance < .08 => cosine > .92
+                    _reinforce_memory_row(account, hits[0][0])
+                    row = db.read_one(
+                        "SELECT * FROM memories WHERE account_id = ? AND id = ?", (account, hits[0][0])
+                    )
+                    return _memory_json(row) if row else None
     at = _now_ms()
+    memory_id = f"mem:{int(at):x}{os.urandom(2).hex()}"
     with db.write_tx() as conn:
-        existing = conn.execute("SELECT id FROM memories WHERE body = ?", (body,)).fetchone()
-        if existing is not None:
-            conn.execute(
-                "UPDATE memories SET strength = strength + 1, last_seen = ?, updated = ? WHERE account_id = ? AND id = ?",
-                (at, at, existing["id"]),
-            )
-            memory_id = str(existing["id"])
-        else:
-            memory_id = f"mem:{int(at):x}{os.urandom(2).hex()}"
-            conn.execute(
-                """INSERT INTO memories (account_id, id, kind, body, origin, state, strength, host, search_text,
-                     created, updated, last_seen) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)""",
-                (
-                    db.current_account(),
-                    memory_id,
-                    str(payload.get("kind") or "fact"),
-                    body,
-                    str(payload.get("origin") or "model"),
-                    str(payload.get("state") or "active"),
-                    payload.get("host"),
-                    text.segment_keywords(body),
-                    at,
-                    at,
-                    at,
-                ),
-            )
-    row = db.read_one("SELECT * FROM memories WHERE id = ?", (memory_id,))
+        conn.execute(
+            """INSERT INTO memories (account_id, id, kind, body, origin, state, strength, host, search_text,
+                 created, updated, last_seen) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)""",
+            (
+                account,
+                memory_id,
+                str(payload.get("kind") or "fact"),
+                body,
+                str(payload.get("origin") or "model"),
+                str(payload.get("state") or "active"),
+                payload.get("host"),
+                text.segment_keywords(body),
+                at,
+                at,
+                at,
+            ),
+        )
+    row = db.read_one("SELECT * FROM memories WHERE account_id = ? AND id = ?", (account, memory_id))
     if row:
         _index_memory(row)
         kick_embedding()
@@ -848,7 +926,7 @@ def delete_item(item_id: str) -> None:
         else:
             conn.execute("DELETE FROM items WHERE account_id = ? AND id = ?", (db.current_account(), item_id))
     try:
-        index.delete_items([item_id])
+        index.delete_items(db.current_account(), [item_id])
     except Exception:  # pylint: disable=broad-exception-caught
         pass
 
@@ -868,7 +946,7 @@ def delete_thread(thread_id: str) -> None:
         conn.execute("DELETE FROM run_resume WHERE account_id = ? AND thread_id = ?", (account, thread_id))
         conn.execute("DELETE FROM threads WHERE account_id = ? AND id = ?", (account, thread_id))
     try:
-        index.delete_items(item_ids)
+        index.delete_items(db.current_account(), item_ids)
     except Exception:  # pylint: disable=broad-exception-caught
         pass
 
@@ -880,7 +958,7 @@ def delete_source(url: str) -> None:
         conn.execute("DELETE FROM citations WHERE account_id = ? AND source_id = ?", (db.current_account(), item_id))
         conn.execute("DELETE FROM items WHERE account_id = ? AND id = ?", (db.current_account(), item_id))
     try:
-        index.delete_items([item_id])
+        index.delete_items(db.current_account(), [item_id])
     except Exception:  # pylint: disable=broad-exception-caught
         pass
 
@@ -918,9 +996,9 @@ def health() -> dict[str, t.Any]:
         "configured": config.configured(),
         "ready": ready,
         "detail": detail,
-        "threads": db.read_one("SELECT count(*) FROM threads WHERE account_id = ?")[0] if ready else 0,
-        "items": db.read_one("SELECT count(*) FROM items")[0] if ready else 0,
-        "memories": db.read_one("SELECT count(*) FROM memories WHERE account_id = ?")[0] if ready else 0,
+        "threads": db.read_one("SELECT count(*) FROM threads WHERE account_id = ?", (db.current_account(),))[0] if ready else 0,
+        "items": db.read_one("SELECT count(*) FROM items WHERE account_id = ?", (db.current_account(),))[0] if ready else 0,
+        "memories": db.read_one("SELECT count(*) FROM memories WHERE account_id = ?", (db.current_account(),))[0] if ready else 0,
     }
 
 def _sections_payload(sections: t.Any, report: t.Any) -> dict[str, t.Any]:
@@ -941,7 +1019,7 @@ def _delete_run(run_id: str) -> None:
         conn.execute("DELETE FROM attachments WHERE account_id = ? AND run_id = ?", (account, run_id))
         conn.execute("DELETE FROM run_resume WHERE account_id = ? AND run_id = ?", (db.current_account(), run_id))
     try:
-        index.delete_items(item_ids)
+        index.delete_items(db.current_account(), item_ids)
     except Exception:  # pylint: disable=broad-exception-caught
         pass
 
@@ -994,7 +1072,7 @@ def forget_memory(memory_id: str) -> None:
     with db.write_tx() as conn:
         conn.execute("DELETE FROM memories WHERE account_id = ? AND id = ?", (db.current_account(), memory_id))
     try:
-        index.delete_memories([memory_id])
+        index.delete_memories(db.current_account(), [memory_id])
     except Exception:  # pylint: disable=broad-exception-caught
         pass
 
@@ -1035,7 +1113,7 @@ def save_template(payload: dict[str, t.Any]) -> dict[str, t.Any] | None:
         conn.execute(
             """INSERT INTO items (account_id, id, kind, title, body, head, search_text, tags_json, meta_json, status, created, updated)
                VALUES (?, ?, 'template', ?, ?, '', ?, '[]', '{}', 'done', ?, ?)
-               ON CONFLICT (id) DO UPDATE SET title=excluded.title, body=excluded.body,
+               ON CONFLICT (account_id, id) DO UPDATE SET title=excluded.title, body=excluded.body,
                  search_text=excluded.search_text, updated=excluded.updated""",
             (db.current_account(), template_id, name, body, text.segment_keywords(name), at, at),
         )
@@ -1098,7 +1176,7 @@ def save_attachments(thread_id: str, run_id: str, items: list[dict[str, t.Any]])
             conn.execute(
                 """INSERT INTO attachments (account_id, id, run_id, thread_id, kind, mime, name, bytes, storage_path, created)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                   ON CONFLICT (id) DO UPDATE SET kind=excluded.kind, mime=excluded.mime, name=excluded.name,
+                   ON CONFLICT (account_id, id) DO UPDATE SET kind=excluded.kind, mime=excluded.mime, name=excluded.name,
                      bytes=excluded.bytes, storage_path=excluded.storage_path""",
                 (
                     db.current_account(),
@@ -1153,7 +1231,7 @@ def save_resume(run_id: str, thread_id: str, resume_key: str | None = None, cont
         conn.execute(
             """INSERT INTO run_resume (account_id, run_id, thread_id, resume_key, context_json, updated)
                VALUES (?, ?, ?, ?, ?, ?)
-               ON CONFLICT (run_id) DO UPDATE SET
+               ON CONFLICT (account_id, run_id) DO UPDATE SET
                  resume_key = COALESCE(excluded.resume_key, run_resume.resume_key),
                  context_json = COALESCE(excluded.context_json, run_resume.context_json),
                  updated = excluded.updated""",
@@ -1277,3 +1355,42 @@ def _embed_worker() -> None:
     finally:
         with _EMBED_LOCK:
             _EMBED_RUNNING = False
+
+
+def list_thread_tags() -> dict[str, list[str]]:
+    """Per-thread concept tags: the run's own tags plus its thread-bound
+    items' tags (the directory's tag chips)."""
+    account = db.current_account()
+    found: dict[str, list[str]] = {}
+    for row in db.read(
+        "SELECT thread_id, tags_json FROM runs WHERE account_id = ? AND tags_json <> '[]'", (account,)
+    ):
+        if row["thread_id"]:
+            found.setdefault(str(row["thread_id"]), []).extend(_parse_json(row["tags_json"], []))
+    for row in db.read(
+        "SELECT thread_id, tags_json FROM items WHERE account_id = ? AND thread_id IS NOT NULL AND tags_json <> '[]'",
+        (account,),
+    ):
+        found.setdefault(str(row["thread_id"]), []).extend(_parse_json(row["tags_json"], []))
+    return {key: sorted({str(tag) for tag in value if str(tag)}) for key, value in found.items()}
+
+
+def episodes(query: str, limit: int = 6) -> list[dict[str, t.Any]]:
+    """The related-episodes read: recent threads, cross-encoder ordered
+    when a query rides along."""
+    rows = list_threads(24)
+    query = (query or "").strip()
+    if query and len(rows) >= 2 and rerank_service.enabled() and rerank_service.configured():
+        docs = [f"{row['title']} — {row['preview'][:200]}" for row in rows]
+        try:
+            outcome = rerank_service.rerank(query, docs)
+        except Exception:  # pylint: disable=broad-exception-caught
+            outcome = None
+        if outcome:
+            order, tokens = outcome
+            if order and len(order) == len(docs):
+                rows = [rows[index] for index in order if index < len(rows)]
+                _record_usage(
+                    "rerank", None, {"input": int(tokens or 0)} if not isinstance(tokens, dict) else tokens
+                )
+    return rows[:limit]

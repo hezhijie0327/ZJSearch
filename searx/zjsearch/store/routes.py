@@ -71,8 +71,12 @@ def _view_list() -> flask.Response:
         return _json({"body": service.item_body(str(payload.get("id") or ""))})
     if op == "templates":
         return _json({"templates": service.templates()})
+    if op == "thread_tags":
+        return _json({"tags": service.list_thread_tags()})
     if op == "episodes":
-        return _json({"episodes": service.list_threads(24)[: _int(payload, "limit", 6)]})
+        return _json(
+            {"episodes": service.episodes(str(payload.get("q") or ""), _int(payload, "limit", 6))}
+        )
     if op == "events":
         return _json({"events": service.run_events(str(payload.get("runId") or ""), str(payload.get("threadId") or ""))})
     if op == "attachments":

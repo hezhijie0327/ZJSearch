@@ -41,7 +41,7 @@ from searx.sqlitedb import SQLiteAppl
 from searx.zjsearch.store import config
 
 _DB_NAME = "zjsearch.db"
-_DB_SCHEMA = 2
+_DB_SCHEMA = 3
 
 _DB: "KnowledgeDB | None" = None
 _DB_LOCK = threading.Lock()
@@ -55,16 +55,17 @@ class KnowledgeDB(SQLiteAppl):
         "threads": """\
 CREATE TABLE IF NOT EXISTS threads (
   account_id   TEXT NOT NULL DEFAULT 'anonymous',
-  id           TEXT PRIMARY KEY,
+  id           TEXT NOT NULL,
   title        TEXT NOT NULL DEFAULT '',
   title_manual INTEGER NOT NULL DEFAULT 0,
   preview      TEXT NOT NULL DEFAULT '',
   created      REAL NOT NULL,
-  updated      REAL NOT NULL)""",
+  updated      REAL NOT NULL,
+  PRIMARY KEY (account_id, id))""",
         "runs": """\
 CREATE TABLE IF NOT EXISTS runs (
   account_id   TEXT NOT NULL DEFAULT 'anonymous',
-  id           TEXT PRIMARY KEY,
+  id           TEXT NOT NULL,
   thread_id    TEXT NOT NULL,
   run_no       INTEGER NOT NULL,
   q            TEXT NOT NULL,
@@ -75,8 +76,10 @@ CREATE TABLE IF NOT EXISTS runs (
   usage_json   TEXT,
   phases_json  TEXT,
   sections_json TEXT,
+  tags_json    TEXT NOT NULL DEFAULT '[]',
   started_at   REAL,
-  settled_at   REAL)""",
+  settled_at   REAL,
+  PRIMARY KEY (account_id, id))""",
         "run_events": """\
 CREATE TABLE IF NOT EXISTS run_events (
   account_id   TEXT NOT NULL DEFAULT 'anonymous',
@@ -84,11 +87,11 @@ CREATE TABLE IF NOT EXISTS run_events (
   seq          INTEGER NOT NULL,
   payload_json TEXT NOT NULL,
   at           REAL NOT NULL,
-  PRIMARY KEY (run_id, seq))""",
+  PRIMARY KEY (account_id, run_id, seq))""",
         "items": """\
 CREATE TABLE IF NOT EXISTS items (
   account_id   TEXT NOT NULL DEFAULT 'anonymous',
-  id           TEXT PRIMARY KEY,
+  id           TEXT NOT NULL,
   kind         TEXT NOT NULL,
   thread_id    TEXT,
   run_id       TEXT,
@@ -105,7 +108,8 @@ CREATE TABLE IF NOT EXISTS items (
   n            INTEGER,
   embed_model  TEXT,
   created      REAL NOT NULL,
-  updated      REAL NOT NULL)""",
+  updated      REAL NOT NULL,
+  PRIMARY KEY (account_id, id))""",
         "citations": """\
 CREATE TABLE IF NOT EXISTS citations (
   account_id   TEXT NOT NULL DEFAULT 'anonymous',
@@ -114,11 +118,11 @@ CREATE TABLE IF NOT EXISTS citations (
   source_id    TEXT NOT NULL,
   n            INTEGER NOT NULL,
   cited        INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (run_id, source_id))""",
+  PRIMARY KEY (account_id, run_id, source_id))""",
         "memories": """\
 CREATE TABLE IF NOT EXISTS memories (
   account_id   TEXT NOT NULL DEFAULT 'anonymous',
-  id           TEXT PRIMARY KEY,
+  id           TEXT NOT NULL,
   kind         TEXT NOT NULL,
   body         TEXT NOT NULL,
   origin       TEXT NOT NULL,
@@ -129,11 +133,12 @@ CREATE TABLE IF NOT EXISTS memories (
   embed_model  TEXT,
   created      REAL NOT NULL,
   updated      REAL NOT NULL,
-  last_seen    REAL NOT NULL)""",
+  last_seen    REAL NOT NULL,
+  PRIMARY KEY (account_id, id))""",
         "attachments": """\
 CREATE TABLE IF NOT EXISTS attachments (
   account_id   TEXT NOT NULL DEFAULT 'anonymous',
-  id           TEXT PRIMARY KEY,
+  id           TEXT NOT NULL,
   run_id       TEXT NOT NULL,
   thread_id    TEXT NOT NULL,
   kind         TEXT NOT NULL,
@@ -141,15 +146,17 @@ CREATE TABLE IF NOT EXISTS attachments (
   name         TEXT NOT NULL DEFAULT '',
   bytes        INTEGER NOT NULL DEFAULT 0,
   storage_path TEXT NOT NULL,
-  created      REAL NOT NULL)""",
+  created      REAL NOT NULL,
+  PRIMARY KEY (account_id, id))""",
         "run_resume": """\
 CREATE TABLE IF NOT EXISTS run_resume (
   account_id   TEXT NOT NULL DEFAULT 'anonymous',
-  run_id       TEXT PRIMARY KEY,
+  run_id       TEXT NOT NULL,
   thread_id    TEXT NOT NULL,
   resume_key   TEXT,
   context_json TEXT,
-  updated      REAL NOT NULL)""",
+  updated      REAL NOT NULL,
+  PRIMARY KEY (account_id, run_id))""",
         "usage_events": """\
 CREATE TABLE IF NOT EXISTS usage_events (
   account_id   TEXT NOT NULL DEFAULT 'anonymous',
@@ -184,6 +191,12 @@ CREATE TABLE IF NOT EXISTS meta (
     def __init__(self) -> None:
         os.makedirs(config.data_path(), exist_ok=True)
         super().__init__(os.path.join(config.data_path(), _DB_NAME))
+        # additive migration: pre-tags stores gain the column without a
+        # DB_SCHEMA bump (SQLiteAppl would otherwise demand a rebuild)
+        try:
+            self.DB.execute("ALTER TABLE runs ADD COLUMN tags_json TEXT NOT NULL DEFAULT '[]'")
+        except sqlite3.OperationalError:
+            pass
 
     def _connect(self) -> sqlite3.Connection:
         conn = super()._connect()
