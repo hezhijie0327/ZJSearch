@@ -98,7 +98,7 @@ RUN \
     # .gz/.br siblings for the zjsearch artifacts -- -f makes this pass
     # deterministic over them (gzip exits 1 "already exists" without it,
     # find swallows the failure and the siblings silently stay stale);
-    # .wasm/.data join the filter for the PGLite engine's --best brotli
+    # .wasm/.data join the filter for any shipped WASM assets
     # (WhiteNoise only serves on-disk .gz/.br siblings, per Accept-Encoding)
     && find searx/static \( -name '*.html' -o -name '*.css' -o -name '*.js' \
         -o -name '*.svg' -o -name '*.ttf' -o -name '*.eot' \

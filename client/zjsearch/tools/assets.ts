@@ -62,75 +62,11 @@ export function plgAssets(PATH: { dist: string; root: string }): import("vite").
           await fs.copyFile(path.join(PATH.dist, file), path.join(rootStatic, file));
         }
       }
-      // the PGlite WORKER SIDE: vite emits the worker AND its Emscripten
-      // bundles at the dist ROOT (pglite/initdb wasm, the pglite.data FS
-      // bundle, the three extension tars), and the worker resolves EVERY one
-      // of them against `self.location` -- i.e. /static/pg.worker-*.js's own
-      // directory, the static root.  A missing bundle is not a graceful
-      // degradation: the FS bundle check throws (`Invalid FS bundle size`)
-      // inside the worker, PGliteWorker.create never resolves, and boot()
-      // falls back to the MAIN-THREAD engine -- every store write (the live
-      // run's 1.5s evt flush above all) then runs WASM Postgres + the
-      // IndexedDB fsync on the main thread, the research page's ~1s freezes
-      // (the "page unresponsive" jam).  REBUILT from scratch like chunk/: a hash
-      // change must not leave stale artifacts at the static root.
-      const workerArtifact = /^(pglite|initdb|vector|pg_trgm|pg_textsearch).*\.(wasm|data|gz|br)$/;
-      // the worker bundle is `pglite.worker-<hash>.js` (the module is
-      // src/lib/pglite.worker.ts) — the old pg.worker name must keep
-      // matching in the cleanup so stale artifacts can't linger
-      const workerBundle = /^(pg\.worker|pglite\.worker).*\.js(\.(gz|br))?$/;
-      for (const file of await fs.readdir(rootStatic)) {
-        if (workerArtifact.test(file) || workerBundle.test(file)) {
-          await fs.rm(path.join(rootStatic, file), { force: true });
-        }
-      }
-      for (const file of await fs.readdir(PATH.dist)) {
-        if (workerArtifact.test(file) || /^(pg\.worker|pglite\.worker).*\.js$/.test(file)) {
-          await fs.copyFile(path.join(PATH.dist, file), path.join(rootStatic, file));
-        }
-      }
-      // THE DIST COPY DIES HERE: the served copies live at the static root
-      // (the built worker bakes ONLY those hashed URLs -- grep-verified),
-      // so the dist originals are dead weight in every deployment that
-      // ships searx/ wholesale (~16.6MB per image).  Deleted only while
-      // UNLINKED (st.nlink === 1): nlink > 1 means an out-of-band hardlink
-      // flow shares the inode (the Windows local-verification links into
-      // themes/zjsearch) -- deleting our name there saves no space and
-      // would leave the flow's link sources missing.  emptyOutDir rebuilds
-      // them next build either way.
-      let distFreed = 0;
-      for (const file of await fs.readdir(PATH.dist)) {
-        if (!workerArtifact.test(file) && !/^pg\.worker.*\.js$/.test(file)) {
-          continue;
-        }
-        const distFile = path.join(PATH.dist, file);
-        const st = await fs.stat(distFile);
-        if (st.nlink > 1) {
-          continue;
-        }
-        distFreed += st.size;
-        await fs.rm(distFile, { force: true });
-      }
-      if (distFreed > 0) {
-        console.log(
-          `zjsearch-assets: dist dedup freed ${(distFreed / 1024 / 1024).toFixed(1)}MB (served copies live at the static root)`,
-        );
-      }
       // the CSS chunks' url(...) references (KaTeX woff2/woff/ttf) resolve
       // against the root-level CSS files -> /static/assets/...
-      // THE UNHASHED TWINS SHIP: vite/emscripten also emit assets/pglite.wasm,
-      // pglite.data, initdb.wasm and the three plain tar.gz, and the
-      // MAIN-THREAD fallback engine (worker-less webviews: module workers
-      // unsupported or blocked) resolves exactly these unhashed names
-      // relative to /static/assets/ -- the live verification caught every
-      // one 404ing into the FS-bundle size check (live diagnosis
-      // 2026-10-26).  The worker's baked URLs are the hashed static-root
-      // names only (grep-verified -- `assets/` appears nowhere in
-      // pg.worker-*.js), so the worker lane ignores these copies.  They
-      // change only with the pglite version and keep their literal names,
-      // so they stay on WhiteNoise's DEFAULT caching (no immutable).
-      // a clean build (fresh tmp, emptied dist) may not have emitted an
-      // assets/ at all — copying a missing directory must not fail the
+      // the root-level CSS files reference their fonts (KaTeX woff2/woff/
+      // ttf) under assets/; a clean build (fresh tmp, emptied dist) may not
+      // have emitted one — copying a missing directory must not fail the
       // pipeline; the chunk/ rebuild below tolerates the same emptiness
       const distAssets = path.join(PATH.dist, "assets");
       if (existsSync(distAssets)) {
@@ -149,17 +85,14 @@ export function plgAssets(PATH: { dist: string; root: string }): import("vite").
 /** WhiteNoise (the static layer in webapp.py) never compresses on the fly:
     it only serves on-disk ``.gz``/``.br`` SIBLINGS of a file, negotiated by
     Accept-Encoding (verified against whitenoise 6.12).  Without this pass
-    the PGLite engine's WASM + FS bundles (~16MB raw) and the JS chunks ride
-    every cold page load / store boot UNCOMPRESSED -- and the first AI
-    search of a browser session pays that on its critical path (the recall
-    lane boots the store before the run's POST can fire).  gzip-9 + brotli-9
-    at build time: ~16.6MB -> ~5.4MB gz / ~4.9MB br on the wire (~3x); the
-    Docker image's own find step (`client/zjsearch/Dockerfile`) brotlis at
-    --best and overwrites these for its filter set.  Identity clients and
-    every already-compressed artifact (the extension tars, woff2) are
-    skipped by the gain guard.  A fresh sibling takes effect only after the
-    instance restart -- the same rule the bundles already follow (WhiteNoise
-    indexes files once at import). */
+    the JS chunks and the static assets ride every cold page load
+    UNCOMPRESSED.  gzip-9 + brotli-9 at build time; the Docker image's own
+    find step (`client/zjsearch/Dockerfile`) brotlis at --best and
+    overwrites these for its filter set.  Identity clients and every
+    already-compressed artifact (woff2) are skipped by the gain guard.  A
+    fresh sibling takes effect only after the instance restart -- the same
+    rule the bundles already follow (WhiteNoise indexes files once at
+    import). */
 const GZIPPABLE = /\.(js|css|wasm|data|json|ttf|svg)$/;
 
 async function gzipPublished(rootStatic: string): Promise<void> {

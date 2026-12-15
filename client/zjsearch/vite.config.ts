@@ -107,9 +107,8 @@ export default {
       // the dynamic import stays unresolved-at-rest
       external: ["three"],
       // Upstream node_modules noise, warning-only, every build:
-      //   EVAL -- pglite's emscripten dist ships two direct `eval` calls;
       //   MODULE_LEVEL_DIRECTIVE -- lucide-react's RSC "use client" markers.
-      // Keep both out of the build output; anything app-authored still shows.
+      // Keep it out of the build output; anything app-authored still shows.
       onwarn: (warning, warn) => {
         const id = typeof warning.id === "string" ? warning.id : "";
         if (id.includes("node_modules") && (warning.code === "EVAL" || warning.code === "MODULE_LEVEL_DIRECTIVE")) {
