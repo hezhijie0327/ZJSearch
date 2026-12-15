@@ -54,6 +54,11 @@ out=${2:-zjsearch-theme.patch}
 
 cd "$(dirname "$0")/../.."
 
+# intent-to-add first: a NEW file is invisible to `git diff` until git
+# tracks it, and an image built from this patch would fail importing the
+# very module the patch forgot (the Docker build applies it to a clean
+# clone).  `-N` records the path WITHOUT staging content.
+git add -N -- client/zjsearch searx requirements.txt >/dev/null 2>&1 || true
 git diff --text "$base" -- client/zjsearch searx requirements.txt ':(exclude)searx/static' \
     ':(exclude)client/zjsearch/patch' > "$out"
 

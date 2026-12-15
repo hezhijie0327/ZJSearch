@@ -61,6 +61,10 @@ Set-Location (Join-Path $PSScriptRoot "..\..")
 
 # byte-exact redirect through cmd: PowerShell's own ">" re-encodes git output
 # (UTF-16 / BOM), which git apply would reject
+# intent-to-add: a NEW file is invisible to `git diff` until git tracks
+# it (the twin of make-patch.sh's step -- the Docker build applies this
+# patch to a clean clone)
+cmd /c "git add -N -- client/zjsearch searx requirements.txt 2>nul"
 cmd /c "git diff --text $Base -- client/zjsearch searx requirements.txt `"(exclude)searx/static`" `"(exclude)client/zjsearch/patch`" > `"$Out`""
 
 $content = Get-Content $Out -Raw

@@ -58,7 +58,7 @@ FROM python:${PYTHON_VERSION}-slim AS build_zjsearch
 
 WORKDIR /app
 
-COPY --from=build_zjsearch_frontend /tmp/BUILDTMP/SEARXNG/requirements.txt /app/requirements.txt
+COPY --from=build_zjsearch_frontend /tmp/BUILDTMP/SEARXNG/requirements.txt /tmp/BUILDTMP/SEARXNG/requirements-server.txt /app/
 COPY --from=build_zjsearch_frontend /tmp/BUILDTMP/SEARXNG/searx /app/searx
 
 ENV \
@@ -77,7 +77,7 @@ RUN \
         libzstd-dev \
     && python3 -m venv /app \
     && . /app/bin/activate \
-    && pip install --no-cache -r requirements.txt \
+    && pip install --no-cache -r requirements.txt -r requirements-server.txt \
     && pip install --no-cache \
         tzdata \
     # the built-in render engine's browser bundle (zjsearch.browser):
@@ -143,10 +143,21 @@ COPY --from=rebased_searxng / /
 ENV \
     PYTHONPATH="/app" \
     SEARXNG_SETTINGS_PATH="/config/settings.yml" \
-    XDG_CACHE_HOME="/app"
+    XDG_CACHE_HOME="/app" \
+    GRANIAN_PROCESS_NAME="zjsearch" \
+    GRANIAN_INTERFACE="wsgi" \
+    GRANIAN_HOST="0.0.0.0" \
+    GRANIAN_PORT="8888" \
+    GRANIAN_WEBSOCKETS="false" \
+    GRANIAN_BLOCKING_THREADS="4" \
+    GRANIAN_WORKERS_KILL_TIMEOUT="30s" \
+    GRANIAN_BLOCKING_THREADS_IDLE_TIMEOUT="5m"
 
 EXPOSE 8888/tcp
 
 ENTRYPOINT ["/app/bin/python"]
 
-CMD ["-m", "searx.zjsearch.webapp"]
+# the hijacked entrypoint's app object.  `python -m searx.zjsearch.webapp`
+# stays the DEVELOPMENT runner (settings' server.port -> werkzeug); the
+# image serves through granian (requirements-server.txt).
+CMD ["-m", "granian", "searx.zjsearch.webapp:app"]
