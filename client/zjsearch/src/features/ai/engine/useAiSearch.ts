@@ -638,6 +638,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         // the no-research writer path reads them without any tool)
         recall_history: docFiles.map((hit) => ({ url: "", title: hit.title, text: hit.text })),
         live_recall: true,
+        run_no: runNo,
       };
       // the consumption machinery (the seq guard, the stream watchdog,
       // the reattach ladder, the heartbeat, the background kicks) is the

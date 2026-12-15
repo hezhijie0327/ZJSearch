@@ -1020,6 +1020,19 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
                 "zjsearch ai search: journal index failed -- reload matcher degraded",
                 exc_info=True,
             )
+        # THE RELIABLE RESUME ADDRESS: the client's own saveRunHost is a
+        # fire-and-forget fetch -- a closing tab can cancel it, leaving the
+        # reload recovery with no run key.  The SERVER knows the key and
+        # the run ordinal, so it records the address here (fail-open: the
+        # store is a convenience, never the run's critical path).
+        run_no = int(payload.get("run_no") or 0)
+        if run_no > 0:
+            try:
+                from searx.zjsearch.store import service as store_service  # pylint: disable=import-outside-toplevel
+
+                store_service.save_resume(f"{thread}:{run_no}", thread, resume_key=handle.key)
+            except Exception:  # pylint: disable=broad-exception-caught
+                logger.warning("zjsearch ai search: the store resume key failed", exc_info=True)
     # the subagent pump observes the run's control plane NON-destructively
     # (peek over read): a user stop/preempt must reach the RUNNING
     # subagents -- today the delegation batch blocked the stop until every
