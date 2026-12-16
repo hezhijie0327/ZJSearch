@@ -7,7 +7,10 @@ import {
   CHIP_OUTLINE,
   CHIP_OUTLINE_ACTIVE,
   CHIP_OUTLINE_IDLE,
+  cn,
+  EYEBROW,
 } from "@hezhijie0327/zjdesign/styles";
+import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
@@ -21,7 +24,7 @@ import { TagGraphView } from "@/features/knowledge/TagGraphView.tsx";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import { loadItemBody, loadThreadAnswer, type ThreadAnswer } from "@/lib/kb/inspector.ts";
-import { listReading, listThreadModes, listThreadTags, type ThreadSummary } from "@/lib/kb/listings.ts";
+import { itemsByTag, listReading, listThreadModes, listThreadTags, type ThreadSummary } from "@/lib/kb/listings.ts";
 import { type StoreSubscription, subscribeMemories, subscribeThreads } from "@/lib/kb/live.ts";
 import {
   confirmProcedure,
@@ -35,13 +38,14 @@ import { deleteItem, deleteSource, deleteThread, renameThread, resetAll } from "
 import { searchKnowledge } from "@/lib/kb/recall.ts";
 import { type KnowledgeItem, threadUrl } from "@/lib/kb/shared.ts";
 import { type KnowledgeStats, knowledgeStats } from "@/lib/kb/stats.ts";
+import { graphSnapshot, type TagGraph } from "@/lib/kb/tags.ts";
 import { useRouter } from "@/lib/router.tsx";
 
 import { TemplateManagerPanel } from "@/pages/TemplateManager.tsx";
 
-/** The library listings paginate -- 40 rows in one card read as an
-    endless strip; a compact pager keeps the panel scannable. */
-const READING_PAGE_SIZE = 10;
+/** The library listings paginate -- a short page keeps the merged
+    graph + list panel scannable. */
+const READING_PAGE_SIZE = 6;
 
 /**
  * The knowledge base (`/knowledge`): the server research
@@ -130,7 +134,7 @@ export function MePage() {
   // ── view tab: the overview archive (the classic page's AI overview) leads,
   // then the research threads, sources, documents, memories; the graph is
   // a VIEW (global, memory rows carry no tags) and admin closes the bar ──
-  const [kind, setKind] = useState<KindFilter | "graph" | "templates" | "admin">("run");
+  const [kind, setKind] = useState<KindFilter | "templates" | "admin">("run");
   // the one-shot listings (feed / kind directories) are not live: a bump
   // re-fetches them after a pin or a delete lands
   const [listingBump, setListingBump] = useState(0);
@@ -186,36 +190,45 @@ export function MePage() {
 
   // ── the kind directory (a filter chip's own listing, non-search) ────
   const [kindItems, setKindItems] = useState<KnowledgeItem[] | null>(null);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [tagItems, setTagItems] = useState<KnowledgeItem[] | null>(null);
+  const [tagSearchItems, setTagSearchItems] = useState<KnowledgeItem[] | null>(null);
   const [readingPage, setReadingPage] = useState(0);
   // the reading tab's evidence filter (the run rail's sources-card
   // vocabulary: cited / read / all -- zero-yield filters fall back to all
   // at the chips' own count, the list never reads as empty-by-default)
   const [readFilter, setReadFilter] = useState<"cited" | "crawled" | "all">("all");
-  const filteredKindItems = useMemo(() => {
-    const rows = kindItems ?? [];
-    if (readFilter === "all") {
+  const readingBase = tagFilter ? tagItems : kindItems;
+  const scopedKindItems = useMemo(() => {
+    const rows = readingBase ?? [];
+    if (!since) {
       return rows;
     }
-    return rows.filter((item) => (readFilter === "cited" ? item.cited > 0 : Boolean(item.meta?.crawled)));
-  }, [kindItems, readFilter]);
-  const readFilterCounts = useMemo(() => {
-    const rows = kindItems ?? [];
-    return {
-      all: rows.length,
-      cited: rows.filter((item) => item.cited > 0).length,
-      crawled: rows.filter((item) => Boolean(item.meta?.crawled)).length,
-    };
-  }, [kindItems]);
+    return rows.filter((item) => item.updated >= since);
+  }, [readingBase, since]);
+  const filteredKindItems = useMemo(() => {
+    if (readFilter === "all") {
+      return scopedKindItems;
+    }
+    return scopedKindItems.filter((item) => (readFilter === "cited" ? item.cited > 0 : Boolean(item.meta?.crawled)));
+  }, [scopedKindItems, readFilter]);
+  const readFilterCounts = useMemo(
+    () => ({
+      all: scopedKindItems.length,
+      cited: scopedKindItems.filter((item) => item.cited > 0).length,
+      crawled: scopedKindItems.filter((item) => Boolean(item.meta?.crawled)).length,
+    }),
+    [scopedKindItems],
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: the filters RESET the page -- the listed values are the triggers, not the effect's reads
   useEffect(() => {
     setReadingPage(0);
-  }, [debounced]);
+  }, [debounced, time, readFilter, tagFilter]);
   const readingPages = Math.max(1, Math.ceil(filteredKindItems.length / READING_PAGE_SIZE));
   const readingPageSafe = Math.min(readingPage, readingPages - 1);
-  const kindListing = !searching && kind === "reading";
   // biome-ignore lint/correctness/useExhaustiveDependencies: listingBump only re-fetches the one-shot listing
   useEffect(() => {
-    if (!kindListing || threadsLen < -1) {
+    if (kind !== "reading" || searching || threadsLen < -1) {
       setKindItems(null);
       return;
     }
@@ -230,7 +243,53 @@ export function MePage() {
     return () => {
       cancelled = true;
     };
-  }, [kind, kindListing, threadsLen, listingBump]);
+  }, [kind, searching, threadsLen, listingBump]);
+  // a graph tag filter fetches its own content (the top-40 listing cannot
+  // guarantee the tag's members) and narrows to the reading kinds
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listingBump re-fetches after a delete/reset
+  useEffect(() => {
+    if (kind !== "reading" || searching || !tagFilter) {
+      setTagItems(null);
+      return;
+    }
+    let cancelled = false;
+    setTagItems(null);
+    itemsByTag(tagFilter, 60)
+      .then((rows) => {
+        if (!cancelled) {
+          setTagItems(rows.filter((row) => row.kind === "source" || row.kind === "document"));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setTagItems([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [kind, searching, tagFilter, listingBump]);
+
+  // the library's tag snapshot (the graph lens above the reading list and
+  // the unified search's tag hits)
+  const [graph, setGraph] = useState<TagGraph | null>(null);
+  const [graphError, setGraphError] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listingBump/threadsLen are explicit refresh triggers
+  useEffect(() => {
+    if (kind !== "reading") {
+      return;
+    }
+    let cancelled = false;
+    setGraphError(false);
+    graphSnapshot(40)
+      .then((value) => {
+        if (!cancelled) setGraph(value);
+      })
+      .catch(() => {
+        if (!cancelled) setGraphError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [kind, listingBump, threadsLen]);
 
   // ── panel views: the inspector is an in-panel view over whatever tab is
   // open (the panel NAVIGATES, it never stacks a second drawer) ──────────
@@ -430,12 +489,85 @@ export function MePage() {
     for (const item of results ?? []) {
       if (!wanted.includes(item.kind)) continue;
       if (since && item.updated < since) continue;
+      if (
+        kind === "reading" &&
+        readFilter !== "all" &&
+        !(readFilter === "cited" ? item.cited > 0 : Boolean(item.meta?.crawled))
+      ) {
+        continue;
+      }
       const list = groups.get(item.kind) ?? [];
       list.push(item);
       groups.set(item.kind, list);
     }
     return groups;
-  }, [results, kind, since]);
+  }, [results, kind, since, readFilter]);
+
+  const tagHits = useMemo(() => {
+    const q = debounced.trim().toLowerCase();
+    if (!q) {
+      return [];
+    }
+    const nodes = graph?.nodes ?? [];
+    const exact = nodes.filter((node) => node.tag.toLowerCase() === q);
+    const partial = nodes.filter((node) => node.tag.toLowerCase() !== q && node.tag.toLowerCase().includes(q));
+    return [...exact, ...partial].slice(0, 8);
+  }, [graph, debounced]);
+  const primaryTagHit = kind === "reading" && searching ? (tagHits[0]?.tag ?? null) : null;
+  // a unified search that hits a tag also surfaces THAT tag's materials
+  // right away (the same query doubles as a tag lookup)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listingBump re-fetches after a delete/reset
+  useEffect(() => {
+    if (kind !== "reading" || !searching || !primaryTagHit) {
+      setTagSearchItems(null);
+      return;
+    }
+    let cancelled = false;
+    setTagSearchItems(null);
+    const cutoff = time === "week" ? Date.now() - WEEK : time === "month" ? Date.now() - MONTH : 0;
+    itemsByTag(primaryTagHit, 60)
+      .then((rows) => {
+        if (!cancelled) {
+          setTagSearchItems(
+            rows
+              .filter((row) => row.kind === "source" || row.kind === "document")
+              .filter((item) => !cutoff || item.updated >= cutoff),
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setTagSearchItems([]);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [kind, searching, primaryTagHit, time, listingBump]);
+  const visibleTagSearchItems = useMemo(
+    () =>
+      (tagSearchItems ?? []).filter((item) =>
+        readFilter === "all" ? true : readFilter === "cited" ? item.cited > 0 : Boolean(item.meta?.crawled),
+      ),
+    [tagSearchItems, readFilter],
+  );
+  const tagSectionIds = useMemo(
+    () => new Set(visibleTagSearchItems.slice(0, READING_PAGE_SIZE).map((item) => item.id)),
+    [visibleTagSearchItems],
+  );
+  const contentGroups = useMemo(() => {
+    if (!tagSectionIds.size) {
+      return searchByKind;
+    }
+    const out = new Map<string, KnowledgeItem[]>();
+    for (const [kindKey, items] of searchByKind) {
+      const rest = items.filter((item) => !tagSectionIds.has(item.id));
+      if (rest.length) {
+        out.set(kindKey, rest);
+      }
+    }
+    return out;
+  }, [searchByKind, tagSectionIds]);
 
   const memoryList = useMemo(() => {
     const rows = memories ?? [];
@@ -444,18 +576,20 @@ export function MePage() {
     return rows.filter((memory) => memory.content.toLowerCase().includes(needle));
   }, [memories, debounced]);
 
-  // the search box serves the five content kinds; the time/pinned filter
-  // row only the four list kinds (memories are a timeline -- they neither
-  // pin nor take a time filter, the timeline groups by day itself)
-  const contentTab = kind !== "graph" && kind !== "admin";
-  const listTab = kind === "run" || kind === "reading";
-  const viewTabs: Array<{ id: KindFilter | "graph" | "templates" | "admin"; label: string; icon: ReactNode }> = [
+  // the search box serves the content kinds; the time filter row only the
+  // list kinds (memories are a timeline -- they neither pin nor take a time
+  // filter, the timeline groups by day itself)
+  const contentTab = kind !== "admin";
+  const searchLabel =
+    kind === "templates"
+      ? t("knowledge_search_templates")
+      : kind === "reading"
+        ? t("knowledge_search_reading")
+        : t("knowledge_search_placeholder");
+  const viewTabs: Array<{ id: KindFilter | "templates" | "admin"; label: string; icon: ReactNode }> = [
     // the research directory leads: the overview lives INSIDE its threads
     { id: "run", label: t("knowledge_kind_run"), icon: <KNOWLEDGE_KIND_ICONS.run className="size-3.5" /> },
     { id: "reading", label: t("knowledge_tab_reading"), icon: <KNOWLEDGE_KIND_ICONS.reading className="size-3.5" /> },
-    // the graph learns the SOURCES' tags -- it sits beside the reading
-    // tab it is derived from, before memory
-    { id: "graph", label: t("knowledge_graph"), icon: <KNOWLEDGE_KIND_ICONS.graph className="size-3.5" /> },
     { id: "memory", label: t("knowledge_kind_memory"), icon: <KNOWLEDGE_KIND_ICONS.memory className="size-3.5" /> },
     {
       id: "templates",
@@ -464,7 +598,6 @@ export function MePage() {
     },
     { id: "admin", label: t("me_account_tab"), icon: <KNOWLEDGE_KIND_ICONS.admin className="size-3.5" /> },
   ];
-  const graphOpen = kind === "graph";
 
   return (
     <>
@@ -477,11 +610,15 @@ export function MePage() {
             onBack={() => setView("library")}
             onOpenGraph={(tag) => {
               // the inspector REPLACES the tab body while an item is open --
-              // the handover leaves the reading pane first, then the graph
-              // tab mounts with the tag focused
+              // the handover returns to the library, clears any active search
+              // and focuses the tag in the graph at its top
               setGraphFocus(tag);
+              setTagFilter(tag);
+              setReadFilter("all");
+              setQuery("");
+              setDebounced("");
               setView("library");
-              setKind("graph");
+              setKind("reading");
             }}
             onOpenThread={navigateThread}
             onRemove={(item) => removeItem(item, () => setView("library"))}
@@ -506,17 +643,17 @@ export function MePage() {
               <SearchBox
                 className="mt-3"
                 clearLabel={t("clear")}
-                label={t("knowledge_search_placeholder")}
+                label={searchLabel}
                 onChange={(value) => setQuery(value)}
                 onClear={() => setQuery("")}
-                placeholder={kind === "templates" ? t("knowledge_search_templates") : t("knowledge_search_placeholder")}
+                placeholder={searchLabel}
                 value={query}
                 variant="panel"
               />
             ) : null}
 
-            {/* ── toolbar: the time/pinned filters, list kinds only ── */}
-            {listTab ? (
+            {/* ── filter bar: directly under the search box ── */}
+            {kind === "run" || kind === "reading" ? (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 <Dropdown
                   ariaLabel={t("knowledge_time_filter")}
@@ -547,6 +684,19 @@ export function MePage() {
                         </button>
                       );
                     })}
+                    {tagFilter ? (
+                      <button
+                        className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_ACTIVE}`}
+                        onClick={() => {
+                          setTagFilter(null);
+                        }}
+                        title={t("clear")}
+                        type="button"
+                      >
+                        {tagFilter}
+                        <X aria-hidden="true" className="size-3" />
+                      </button>
+                    ) : null}
                   </>
                 ) : null}
               </div>
@@ -583,20 +733,113 @@ export function MePage() {
                     toast(t("saved"), "ok");
                   }}
                 />
-              ) : graphOpen ? (
-                // the graph carries its own search card: pull it up to the
-                // list tabs' 12px search position (the body wraps at mt-5)
-                <div className="-mt-2">
+              ) : kind === "reading" ? (
+                <div className="space-y-5">
                   <TagGraphView
+                    activeTag={tagFilter}
+                    error={graphError}
                     focusTag={graphFocus}
+                    graph={graph}
                     onFocusConsumed={() => setGraphFocus(null)}
-                    onOpenInspector={setView}
-                    onOpenThread={(id) => openThreadInspector(id, t("knowledge_kind_run"))}
                     onSelectTag={(tag) => {
-                      setQuery(tag);
-                      setKind("run");
+                      setTagFilter(tag);
+                      if (tag) {
+                        setReadFilter("all");
+                        setQuery("");
+                        setDebounced("");
+                      }
                     }}
+                    query={debounced}
                   />
+                  {searching ? (
+                    <div className="space-y-4">
+                      {tagHits.length > 0 ? (
+                        <section aria-label={t("knowledge_graph")}>
+                          <p className={cn(EYEBROW, "px-2 pb-2")}>
+                            {t("knowledge_graph")} · {tagHits.length}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 px-2">
+                            {tagHits.map((node) => (
+                              <button
+                                className={`${CHIP_OUTLINE} ${tagFilter === node.tag ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE}`}
+                                key={node.tag}
+                                onClick={() => {
+                                  setTagFilter(node.tag);
+                                  setReadFilter("all");
+                                  setQuery("");
+                                  setDebounced("");
+                                }}
+                                type="button"
+                              >
+                                {node.tag} <span className="text-ink-3 tabular-nums">{node.uses}</span>
+                              </button>
+                            ))}
+                          </div>
+                          {primaryTagHit ? (
+                            <div className="mt-3">
+                              {tagSearchItems === null ? (
+                                <BootRowsCard rows={3} />
+                              ) : (
+                                <KindItemRows
+                                  emptyIcon={KNOWLEDGE_KIND_ICONS.reading}
+                                  emptyLine={t("knowledge_reading_empty_line")}
+                                  items={visibleTagSearchItems.slice(0, READING_PAGE_SIZE)}
+                                  label={`${primaryTagHit} · ${visibleTagSearchItems.length}`}
+                                  onOpenInspector={setView}
+                                  onOpenThread={(item) => openThreadInspector(item.threadId ?? "", item.title)}
+                                  onRemove={removeItem}
+                                />
+                              )}
+                            </div>
+                          ) : null}
+                        </section>
+                      ) : null}
+                      {results === null || contentGroups.size > 0 || tagHits.length === 0 ? (
+                        <SearchResults
+                          groups={contentGroups}
+                          loading={results === null}
+                          onOpen={setView}
+                          onOpenThread={(item) => openThreadInspector(item.threadId ?? "", item.title)}
+                          onRemove={removeItem}
+                        />
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div>
+                      {readingBase === null ? (
+                        <div className="mt-4">
+                          <BootRowsCard rows={5} />
+                        </div>
+                      ) : (
+                        <>
+                          <div
+                            className="mt-4 animate-fade-in"
+                            key={`${readingPageSafe}:${tagFilter ?? ""}:${readFilter}:${time}:${debounced}`}
+                          >
+                            <KindItemRows
+                              emptyIcon={KNOWLEDGE_KIND_ICONS.reading}
+                              emptyLine={t("knowledge_reading_empty_line")}
+                              items={filteredKindItems.slice(
+                                readingPageSafe * READING_PAGE_SIZE,
+                                readingPageSafe * READING_PAGE_SIZE + READING_PAGE_SIZE,
+                              )}
+                              label={`${t("knowledge_tab_reading")} · ${filteredKindItems.length}`}
+                              onOpenInspector={setView}
+                              onOpenThread={(item) => openThreadInspector(item.threadId ?? "", item.title)}
+                              onRemove={removeItem}
+                            />
+                          </div>
+                          <div className="mt-4">
+                            <CompactPager
+                              onPage={(p) => setReadingPage(p)}
+                              page={readingPageSafe}
+                              pages={readingPages}
+                            />
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               ) : searching ? (
                 <SearchResults
@@ -606,29 +849,6 @@ export function MePage() {
                   onOpenThread={(item) => openThreadInspector(item.threadId ?? "", item.title)}
                   onRemove={removeItem}
                 />
-              ) : kindListing ? (
-                kindItems === null ? (
-                  <BootRowsCard rows={5} />
-                ) : (
-                  <>
-                    <div className="animate-fade-in" key={readingPageSafe}>
-                      <KindItemRows
-                        emptyIcon={KNOWLEDGE_KIND_ICONS.reading}
-                        emptyLine={t("knowledge_reading_empty_line")}
-                        items={filteredKindItems.slice(
-                          readingPageSafe * READING_PAGE_SIZE,
-                          readingPageSafe * READING_PAGE_SIZE + READING_PAGE_SIZE,
-                        )}
-                        onOpenInspector={setView}
-                        onOpenThread={(item) => openThreadInspector(item.threadId ?? "", item.title)}
-                        onRemove={removeItem}
-                      />
-                    </div>
-                    <div className="mt-4">
-                      <CompactPager onPage={(p) => setReadingPage(p)} page={readingPageSafe} pages={readingPages} />
-                    </div>
-                  </>
-                )
               ) : (
                 <ThreadRows
                   loading={threads === null}
@@ -672,8 +892,12 @@ export function MePage() {
           if (confirming === "reset") {
             resetAll();
             toast(t("me_reset_done"), "accent");
-            setKind("graph");
+            setTagFilter(null);
+            setQuery("");
+            setDebounced("");
+            setKind("reading");
             refreshStats();
+            setListingBump((b) => b + 1);
           } else if (confirming) {
             // the run owns its own toast (a deletion says deleted, an
             // import says imported)

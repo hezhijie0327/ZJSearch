@@ -1,24 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { EmptyState, formatDate, SearchBox } from "@hezhijie0327/zjdesign";
-import {
-  CARD_GLASS,
-  CHIP_BTN,
-  CHIP_OUTLINE,
-  CHIP_OUTLINE_IDLE,
-  CHIP_SOLID_SM,
-  cn,
-  EYEBROW,
-  SCROLLBAR_NONE,
-} from "@hezhijie0327/zjdesign/styles";
-import { X } from "lucide-react";
+import { EmptyState } from "@hezhijie0327/zjdesign";
+import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
+import { ChevronDown, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KIND_LABEL_KEYS, KNOWLEDGE_KIND_ICONS, META_CHIP } from "@/features/knowledge/rowParts.tsx";
+import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
-import { itemsByTag } from "@/lib/kb/listings.ts";
-import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 import type { TagGraph } from "@/lib/kb/tags.ts";
-import { graphSnapshot } from "@/lib/kb/tags.ts";
 
 /**
  * The knowledge page's TAG GRAPH (the GraphRAG view): nodes are concept
@@ -28,13 +16,12 @@ import { graphSnapshot } from "@/lib/kb/tags.ts";
  * (repulsion + springs + centering on a canvas) -- d3-force's algorithm
  * without the dependency, per the no-new-deps budget.
  *
- * Interaction: wheel zooms around the cursor, dragging empty space pans,
- * dragging a tag moves it, a click selects it -- selection opens the
- * LOCATE PANEL: the content carrying the tag (runs / answers / sources /
- * documents, each clickable to its thread or reading pane) plus the
- * one-hop neighbor chips and the filter action.  Double-click applies
- * the filter directly.  Colors ride the theme tokens (edges ink-3, the
- * selection accent-strong) at canvas-tuned alphas.
+ * The graph is the LIBRARY'S TAG LENS, not a second content surface:
+ * clicking a tag filters the library list below in place, and the
+ * unified library search highlights matching tags as you type.  The
+ * selected tag's one-hop neighbors stay one click away.  Wheel zooms
+ * around the cursor, dragging empty space pans, dragging a tag moves
+ * it; colors ride the theme tokens at canvas-tuned alphas.
  */
 
 const LAYOUT_W = 1200;
@@ -76,31 +63,34 @@ interface SimNode {
 }
 
 export function TagGraphView({
+  activeTag = null,
+  graph,
+  error = false,
+  query = "",
   onSelectTag,
-  onOpenInspector,
-  onOpenThread,
-  /** a tag handed over from elsewhere in the drawer (the inspector's tag
-      chips): focus the node + open its locate panel once, then hand back */
   focusTag = null,
   onFocusConsumed,
 }: {
-  onSelectTag: (tag: string) => void;
-  onOpenInspector: (item: KnowledgeItem) => void;
-  onOpenThread: (id: string) => void;
+  /** the library's active tag filter (controlled by the parent) */
+  activeTag?: string | null;
+  graph: TagGraph | null;
+  error?: boolean;
+  /** the unified library search text -- matching tags stay lit */
+  query?: string;
+  onSelectTag: (tag: string | null) => void;
+  /** a tag handed over from elsewhere in the drawer (the inspector's tag
+      chips): focus the node once the layout landed, then hand back */
   focusTag?: string | null;
   onFocusConsumed?: () => void;
 }) {
   const t = useT();
-  const [graph, setGraph] = useState<TagGraph | null>(null);
-  const [search, setSearch] = useState("");
-  const [error, setError] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [selectedItems, setSelectedItems] = useState<KnowledgeItem[] | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const simRef = useRef<SimNode[]>([]);
   const edgesRef = useRef<TagGraph["edges"]>([]);
   const hoverRef = useRef<string | null>(null);
-  const selectedRef = useRef<string | null>(null);
+  const selectedRef = useRef<string | null>(activeTag);
+  const queryRef = useRef("");
   const frameRef = useRef(0);
   /** wakes the simulation loop after it settled (see the sleep below) --
       the interaction effect's handlers and the focus/select paths call it */
@@ -109,56 +99,35 @@ export function TagGraphView({
   const viewRef = useRef({ panX: 0, panY: 0, zoom: 1 });
   const fitRef = useRef<() => void>(() => undefined);
 
+  // the parent owns the active tag (toolbar chip / inspector handover can
+  // clear or set it); mirror it into the draw loop's ref and wake the
+  // sleeping graph on a change
   useEffect(() => {
-    let cancelled = false;
-    graphSnapshot(40)
-      .then((value) => {
-        if (!cancelled) setGraph(value);
-      })
-      .catch(() => {
-        if (!cancelled) setError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // selecting a tag loads its content (the locate panel)
-  const firstSelect = useRef(true);
+    if (selectedRef.current !== activeTag) {
+      selectedRef.current = activeTag;
+      wakeRef.current();
+    }
+  }, [activeTag]);
   useEffect(() => {
-    if (firstSelect.current) {
-      firstSelect.current = false;
-      return;
-    }
-    if (!selected) {
-      setSelectedItems(null);
-      return;
-    }
-    let cancelled = false;
-    itemsByTag(selected, 20)
-      .then((rows) => {
-        if (!cancelled) setSelectedItems(rows);
-      })
-      .catch(() => {
-        if (!cancelled) setSelectedItems([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selected]);
+    queryRef.current = query.trim().toLowerCase();
+    wakeRef.current();
+  }, [query]);
 
-  const select = useCallback((tag: string | null) => {
-    const next = selectedRef.current === tag ? null : tag;
-    if (next !== selectedRef.current) {
+  const select = useCallback(
+    (tag: string | null) => {
+      const next = selectedRef.current === tag ? null : tag;
+      if (next === selectedRef.current) {
+        return;
+      }
       selectedRef.current = next;
       // the highlight state changed -- a sleeping graph must redraw
       wakeRef.current();
-    }
-    setSelected(next);
-  }, []);
+      onSelectTag(next);
+    },
+    [onSelectTag],
+  );
 
-  // the search box: pan/zoom the view onto the picked node and open its
-  // locate panel -- the canvas equivalent of the listings' search box
+  // pan/zoom the view onto the picked node (a handover from the inspector)
   const focusNode = useCallback(
     (tag: string) => {
       const node = simRef.current.find((n) => n.tag === tag);
@@ -173,13 +142,24 @@ export function TagGraphView({
         const zoom = Math.max(viewRef.current.zoom, 0.9);
         viewRef.current = { zoom, panX: cw / 2 - node.x * zoom, panY: ch / 2 - node.y * zoom };
       }
-      // a tag outside the snapshot's top-40 has no node to center on -- it
-      // still selects (the locate panel's own itemsByTag query works
-      // without a node)
-      select(tag);
+      // a tag outside the snapshot's top-40 has no node to center on --
+      // it still becomes the active library filter
+      if (selectedRef.current !== tag) {
+        selectedRef.current = tag;
+        wakeRef.current();
+      }
+      onSelectTag(tag);
     },
-    [select],
+    [onSelectTag],
   );
+
+  // a hand-over from the inspector must surface the graph even when the
+  // card was collapsed by the reader
+  useEffect(() => {
+    if (focusTag) {
+      setCollapsed(false);
+    }
+  }, [focusTag]);
 
   // the handover tag (the inspector's tag chips): focus + open the locate
   // panel once the graph landed AND the layout effect initialized the
@@ -201,7 +181,7 @@ export function TagGraphView({
 
   // ── the simulation + render loop ─────────────────────────────────────
   useEffect(() => {
-    if (!graph || graph.nodes.length === 0) {
+    if (!graph || graph.nodes.length === 0 || collapsed) {
       return;
     }
     const canvas = canvasRef.current;
@@ -278,8 +258,6 @@ export function TagGraphView({
       };
     });
     edgesRef.current = graph.edges;
-    selectedRef.current = null;
-    setSelected(null);
     // fit the fixed layout into the canvas
     const cw = canvas.clientWidth || 700;
     const ch = canvas.clientHeight || 420;
@@ -453,6 +431,7 @@ export function TagGraphView({
       const accentStrong = styles.getPropertyValue("--accent-strong").trim() || "#8c6800";
       const accent = styles.getPropertyValue("--accent").trim() || "#8c6800";
       const sel = selectedRef.current;
+      const q = queryRef.current;
       const nodes = simRef.current;
       for (const edge of edgesRef.current) {
         const a = index.get(edge.a);
@@ -461,8 +440,9 @@ export function TagGraphView({
           continue;
         }
         const active = sel !== null && (edge.a === sel || edge.b === sel);
+        const hit = !q || edge.a.toLowerCase().includes(q) || edge.b.toLowerCase().includes(q);
         ctx.strokeStyle = active ? accentStrong : ink3;
-        ctx.globalAlpha = active ? 0.85 : 0.5;
+        ctx.globalAlpha = active ? 0.85 : !hit ? 0.08 : 0.5;
         ctx.lineWidth = active ? 2 : 0.7 + Math.min(edge.w, 6) * 0.4;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
@@ -482,9 +462,12 @@ export function TagGraphView({
           edgesRef.current.some(
             (edge) => (edge.a === sel && edge.b === node.tag) || (edge.b === sel && edge.a === node.tag),
           );
+        const hit = !q || node.tag.toLowerCase().includes(q);
         ctx.font = `${isSelected || isHover ? 600 : 500} ${Math.round(13 * scale)}px system-ui, sans-serif`;
         ctx.fillStyle = isSelected ? accentStrong : isNeighbor || isHover ? accent : ink;
-        ctx.globalAlpha = sel !== null && !isSelected && !isNeighbor && !isHover ? 0.25 : 1;
+        const dimmedBySelection = sel !== null && !isSelected && !isNeighbor && !isHover;
+        const dimmedByQuery = Boolean(q) && !hit && !isHover && !isSelected;
+        ctx.globalAlpha = dimmedBySelection || dimmedByQuery ? 0.18 : 1;
         ctx.fillText(node.tag, node.x, node.y);
         ctx.globalAlpha = 1;
       }
@@ -565,7 +548,7 @@ export function TagGraphView({
       window.removeEventListener("resize", onResize);
       wakeRef.current = () => undefined;
     };
-  }, [graph]);
+  }, [graph, collapsed]);
 
   // ── hit testing + pointer interaction (zoom / pan / drag / select) ───
   const toLayout = useCallback((clientX: number, clientY: number): { x: number; y: number } | null => {
@@ -607,7 +590,7 @@ export function TagGraphView({
   useEffect(() => {
     // the canvas element exists only once the graph data landed -- re-bind
     // the interaction when it appears (a mount-time bind silently no-ops)
-    if (!graph) {
+    if (!graph || collapsed) {
       return;
     }
     const canvas = canvasRef.current;
@@ -711,190 +694,109 @@ export function TagGraphView({
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
     };
-  }, [graph, tagAt, toLayout, select]);
+  }, [graph, collapsed, tagAt, toLayout, select]);
 
+  const selected = activeTag;
   return (
-    <div className="relative">
-      <SearchBox
-        label={t("knowledge_graph_search")}
-        onChange={(value) => setSearch(value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            setSearch("");
-          }
-          if (event.key === "Enter") {
-            const q = search.trim().toLowerCase();
-            const hit = graph?.nodes
-              .filter((node) => node.tag.toLowerCase().includes(q))
-              .map((node) => node.tag)
-              .find(Boolean);
-            if (hit) {
-              focusNode(hit);
-              setSearch("");
-            }
-          }
-        }}
-        placeholder={t("knowledge_graph_search")}
-        value={search}
-        variant="panel"
-      />
-      {search.trim() ? (
-        <div className="absolute inset-x-0 top-full z-90 mt-1 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-pop">
-          {(() => {
-            const q = search.trim().toLowerCase();
-            const hits = (graph?.nodes ?? []).filter((node) => node.tag.toLowerCase().includes(q)).slice(0, 6);
-            if (hits.length === 0) {
-              return <p className="px-3 py-2 text-xs text-ink-3">{t("knowledge_thread_no_match")}</p>;
-            }
-            return hits.map((node) => (
-              <button
-                className="block w-full truncate rounded-lg px-3 py-1.5 text-start text-[13px] text-ink transition-colors hover:bg-surface-2"
-                key={node.tag}
-                onClick={() => {
-                  focusNode(node.tag);
-                  setSearch("");
-                }}
-                type="button"
-              >
-                {node.tag}
-                <span className="ms-1.5 text-ink-3">{node.uses}</span>
-              </button>
-            ));
-          })()}
+    <section aria-label={t("knowledge_graph")} className="space-y-2">
+      <div className="flex items-center justify-between gap-2 px-2 pt-1">
+        <p className={cn(EYEBROW, "min-w-0 truncate")}>
+          {t("knowledge_graph")}
+          {graph ? (
+            <span>
+              {" · "}
+              {t("knowledge_graph_stats", { links: String(graph.edges.length), tags: String(graph.nodes.length) })}
+            </span>
+          ) : null}
+        </p>
+        <button
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? t("expand") : t("collapse")}
+          className={cn(CHIP_BTN, "-me-1 shrink-0 text-ink-3")}
+          onClick={() => {
+            setCollapsed((value) => !value);
+          }}
+          title={collapsed ? t("expand") : t("collapse")}
+          type="button"
+        >
+          <ChevronDown aria-hidden="true" className={`size-4 transition-transform ${collapsed ? "" : "rotate-180"}`} />
+        </button>
+      </div>
+      {!collapsed ? (
+        <div className="rounded-2xl border border-line bg-surface/30">
+          {error ? (
+            <div className="px-4 py-8 text-center text-sm text-ink-3">{t("knowledge_graph_error")}</div>
+          ) : !graph ? (
+            <div className="space-y-3 p-3">
+              {Array.from({ length: 4 }, (_, i) => (
+                <span className="zjs-skeleton block h-6 rounded-lg" key={i} />
+              ))}
+            </div>
+          ) : graph.nodes.length === 0 ? (
+            <EmptyState
+              icon={<KNOWLEDGE_KIND_ICONS.graph />}
+              line={t("knowledge_graph_empty_line")}
+              title={t("knowledge_graph_empty")}
+            />
+          ) : (
+            <>
+              <div className="p-3">
+                <div className="overflow-hidden rounded-xl border border-line bg-surface">
+                  <canvas
+                    className="block h-[240px] w-full touch-none sm:h-[300px]"
+                    ref={canvasRef}
+                    style={{ width: "100%" }}
+                  />
+                </div>
+                <p className="mt-1.5 px-1 text-xs text-ink-3">{t("knowledge_graph_hint")}</p>
+              </div>
+              {selected ? (
+                <div className="border-t border-line px-3 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="min-w-0 flex-1 truncate font-serif text-[15px] font-semibold text-ink"
+                      dir="auto"
+                      title={selected}
+                    >
+                      {selected}
+                    </span>
+                    <button
+                      aria-label={t("clear")}
+                      className={cn(CHIP_BTN, "-me-1 shrink-0 text-ink-3")}
+                      onClick={() => onSelectTag(null)}
+                      title={t("clear")}
+                      type="button"
+                    >
+                      <X aria-hidden="true" className="size-4" />
+                    </button>
+                  </div>
+                  {graph.edges.some((edge) => edge.a === selected || edge.b === selected) ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {graph.edges
+                        .filter((edge) => edge.a === selected || edge.b === selected)
+                        .slice(0, 8)
+                        .map((edge) => {
+                          const neighbor = edge.a === selected ? edge.b : edge.a;
+                          return (
+                            <button
+                              className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`}
+                              key={neighbor}
+                              onClick={() => onSelectTag(neighbor)}
+                              type="button"
+                            >
+                              {neighbor}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
       ) : null}
-      {error ? (
-        <div className={cn("mt-2 rounded-2xl border border-line px-4 py-10 text-center text-sm text-ink-3")}>
-          {t("knowledge_graph_error")}
-        </div>
-      ) : !graph ? (
-        <div className="mt-2 h-[420px] space-y-3 rounded-2xl border border-line p-4">
-          {Array.from({ length: 5 }, (_, i) => (
-            <span className="zjs-skeleton block h-6 rounded-lg" key={i} />
-          ))}
-        </div>
-      ) : graph.nodes.length === 0 ? (
-        // the ONE empty-state language (the AGENTS.md contract): icon disc
-        // + title + guidance on the torn note -- not a bare paragraph
-        <EmptyState
-          className="mt-2"
-          icon={<KNOWLEDGE_KIND_ICONS.graph />}
-          line={t("knowledge_graph_empty_line")}
-          title={t("knowledge_graph_empty")}
-        />
-      ) : (
-        <>
-          <p className={cn(EYEBROW, "px-2 pb-2 pt-3")}>
-            {t("knowledge_graph")} · {graph.nodes.length}
-          </p>
-          <div className="relative animate-fade-up rounded-2xl border border-line">
-            <canvas
-              className="block h-[420px] w-full touch-none"
-              ref={canvasRef}
-              style={{ height: "420px", width: "100%" }}
-            />
-            {/* the locate panel: the content carrying the selected tag.  The
-                panel speaks the knowledge LIST's language -- serif titles, the
-                mono date + outlined meta chips, the filter-chip tier for the
-                neighbors -- on GLASS (it floats OVER the canvas, the materials
-                doctrine's chrome tier). */}
-            {selected ? (
-              <div
-                className={cn(
-                  CARD_GLASS,
-                  "absolute bottom-3 end-3 top-3 z-90 flex w-72 flex-col overflow-hidden shadow-pop",
-                )}
-              >
-                <div className="flex items-center gap-1.5 border-b border-glass-line px-4 py-2.5">
-                  <span
-                    className="min-w-0 flex-1 truncate font-serif text-[15px] font-semibold text-ink"
-                    dir="auto"
-                    title={selected}
-                  >
-                    {selected}
-                  </span>
-                  <button className={CHIP_SOLID_SM} onClick={() => onSelectTag(selected)} type="button">
-                    {t("knowledge_graph_filter")}
-                  </button>
-                  <button
-                    aria-label={t("close")}
-                    className={cn(CHIP_BTN, "-me-1 shrink-0 text-ink-3")}
-                    onClick={() => select(null)}
-                    type="button"
-                  >
-                    <X aria-hidden="true" className="size-4" />
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5 border-b border-glass-line px-4 py-2.5">
-                  {graph.edges
-                    .filter((edge) => edge.a === selected || edge.b === selected)
-                    .slice(0, 8)
-                    .map((edge) => {
-                      const neighbor = edge.a === selected ? edge.b : edge.a;
-                      return (
-                        <button
-                          className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`}
-                          key={neighbor}
-                          onClick={() => select(neighbor)}
-                          type="button"
-                        >
-                          {neighbor}
-                        </button>
-                      );
-                    })}
-                </div>
-                <div className="border-b border-glass-line px-4 py-2">
-                  <p className={EYEBROW}>{t("knowledge_graph_items")}</p>
-                </div>
-                <div className={cn("min-h-0 flex-1 overflow-y-auto", SCROLLBAR_NONE)}>
-                  {selectedItems === null ? (
-                    // the ghost rows: a lone ellipsis is not a loading state
-                    // (the skeleton-coverage contract)
-                    <div className="space-y-2 px-4 py-3">
-                      {Array.from({ length: 3 }, (_, i) => (
-                        <span className="zjs-skeleton block h-9 rounded-lg" key={i} />
-                      ))}
-                    </div>
-                  ) : selectedItems.length === 0 ? (
-                    <p className="px-4 py-3 text-[13px] text-ink-3">{t("knowledge_kind_empty")}</p>
-                  ) : (
-                    selectedItems.map((item) => (
-                      <button
-                        className="flex w-full flex-col gap-1 rounded-xl px-4 py-3 text-start transition-colors hover:bg-surface-2/40"
-                        key={item.id}
-                        onClick={() => {
-                          if (item.kind === "source" || item.kind === "document") {
-                            onOpenInspector(item);
-                            return;
-                          }
-                          if (item.threadId) {
-                            onOpenThread(item.threadId);
-                          }
-                        }}
-                        type="button"
-                      >
-                        <span
-                          className="line-clamp-2 font-serif text-[15px] font-semibold leading-snug text-ink"
-                          dir="auto"
-                        >
-                          {item.title || item.body.slice(0, 60) || item.url}
-                        </span>
-                        <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
-                          <span className="shrink-0 font-mono">{formatDate(new Date(item.updated).toISOString())}</span>
-                          <span className={META_CHIP}>{t(KIND_LABEL_KEYS[item.kind] ?? "knowledge_kind_source")}</span>
-                          {item.host ? <span className={META_CHIP}>{item.host}</span> : null}
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </>
-      )}
-    </div>
+    </section>
   );
 }
 

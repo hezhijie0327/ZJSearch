@@ -360,10 +360,10 @@ export function SearchResults({
             <p className={cn(EYEBROW, "px-2 pb-2")}>
               {t(labelKey)} · {items.length}
             </p>
-            <div className="divide-y divide-line/70">
+            <div className="space-y-2">
               {items.map((item) => (
                 <div
-                  className="group flex items-start gap-3 rounded-xl px-2 py-4 transition-colors hover:bg-surface-2/40"
+                  className="group flex items-start gap-3 rounded-xl border border-line bg-surface/30 px-3 py-3 transition-colors hover:border-accent/40 hover:bg-surface-2/40"
                   key={item.id}
                 >
                   <button
@@ -445,12 +445,12 @@ export function KindItemRows({
   return (
     <section aria-label={label}>
       {label ? <p className={cn(EYEBROW, "px-2 pb-2")}>{label}</p> : null}
-      <div className="divide-y divide-line/70">
+      <div className="space-y-2">
         {items.map((item) => {
           const isSource = item.kind === "source";
           return (
             <div
-              className="group flex items-start gap-3 rounded-xl px-2 py-4 transition-colors hover:bg-surface-2/40"
+              className="group flex items-start gap-3 rounded-xl border border-line bg-surface/30 px-3 py-3 transition-colors hover:border-accent/40 hover:bg-surface-2/40"
               key={item.id}
             >
               <div className="min-w-0 flex-1">
@@ -484,7 +484,7 @@ export function KindItemRows({
                   }}
                   type="button"
                 >
-                  <span className="line-clamp-1 font-serif text-base font-semibold leading-snug text-ink">
+                  <span className="line-clamp-2 font-serif text-base font-semibold leading-snug text-ink">
                     {item.title || item.url}
                   </span>
                 </button>
