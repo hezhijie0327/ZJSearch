@@ -85,8 +85,20 @@ def _control_view(run_key: str) -> t.Any:
         flask.abort(404, description="unknown run")
     action = str(payload.get("action") or "")
     error = ""
+    if action == "state":
+        # the reload rehydration: pending steer queue / template / shape
+        return apikit.json({"ok": True, **handle.control_state()})
     if action == "stop":
         handle.control.stop()
+        # unblock a wait_user window immediately: the stop directive ends
+        # the research at the next boundary, and the human's operation
+        # window must not hold the run hostage for its remaining countdown
+        try:
+            from searx.zjsearch.ai.browser import session as browser_session  # pylint: disable=import-outside-toplevel
+
+            browser_session.finish_wait()
+        except Exception:  # pylint: disable=broad-exception-caught
+            pass
     elif action in ("steer", "preempt"):
         text = str(payload.get("text") or "").strip()
         if not text:
@@ -159,7 +171,7 @@ def _control_view(run_key: str) -> t.Any:
         if not handle.control.reorder(texts):
             flask.abort(409, description="stale queue view")
     else:
-        error = "action must be stop / steer / preempt / wrap / template / shape / reorder"
+        error = "action must be state / stop / steer / preempt / wrap / template / shape / reorder"
     if error:
         flask.abort(422, description=error)
     return apikit.json({"ok": True})

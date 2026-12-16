@@ -840,29 +840,33 @@ def wait_user_frames(
         )
     session.reset_wait(session_id)
     deadline = time.monotonic() + max(10, min(int(seconds), 600))
+    session.set_wait_deadline(session_id, deadline)
     failures = 0
-    while True:
-        remaining = int(deadline - time.monotonic())
-        if remaining <= 0:
-            return
-        if session.wait_done(session_id):
-            return
-        try:
-            # the wait window is the wire's heaviest lane (a frame every
-            # poll for up to ten minutes) -- its frames ride at the
-            # leaner wait quality (the client scales them anyway)
-            frame = session.frame(session_id, quality=40)
-            failures = 0
-        except SessionError:
-            failures += 1
-            if failures >= 3:
+    try:
+        while True:
+            remaining = int(deadline - time.monotonic())
+            if remaining <= 0:
                 return
+            if session.wait_done(session_id):
+                return
+            try:
+                # the wait window is the wire's heaviest lane (a frame every
+                # poll for up to ten minutes) -- its frames ride at the
+                # leaner wait quality (the client scales them anyway)
+                frame = session.frame(session_id, quality=40)
+                failures = 0
+            except SessionError:
+                failures += 1
+                if failures >= 3:
+                    return
+                time.sleep(_WAIT_POLL_S)
+                continue
+            frame["wait_left"] = remaining
+            frame["agent"] = session_id
+            yield frame
             time.sleep(_WAIT_POLL_S)
-            continue
-        frame["wait_left"] = remaining
-        frame["agent"] = session_id
-        yield frame
-        time.sleep(_WAIT_POLL_S)
+    finally:
+        session.set_wait_deadline(session_id, None)
 
 
 def wait_user_snapshot(

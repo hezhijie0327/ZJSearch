@@ -83,7 +83,7 @@ import {
   RunDeleteButton,
   StructureIdentityCard,
 } from "@/features/ai/engine/structureCards.tsx";
-import type { AiSearchCall, AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
+import type { AiControlState, AiSearchCall, AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 
 const RUN_TITLE_PREVIEW_PX = 113;
@@ -155,12 +155,15 @@ function AiSearchRunSectionImpl({
   onSetShape,
   onDeleteRun,
   onSubmitClarify,
+  pendingControl,
 }: {
   run: AiSearchRun;
   isFirst: boolean;
   isLast: boolean;
   /** true while THIS run is the one streaming */
   live: boolean;
+  /** server-pending controls restored after a reload (structure pick) */
+  pendingControl?: AiControlState | null;
   /** citation-chip meta: the thread's sources up to and including this run */
   sourceMeta: AiSourceMeta[];
   onCite?: (index: number) => void;
@@ -1038,6 +1041,8 @@ function AiSearchRunSectionImpl({
                     onClearTemplate={() => onClearTemplate?.() ?? Promise.resolve(false)}
                     onPick={onSetTemplate}
                     onSetShape={onSetShape}
+                    restoredShape={pendingControl?.shape ?? null}
+                    restoredTemplate={pendingControl?.template ?? null}
                     shape={run.mode === "report" || run.mode === "deck" ? run.mode : null}
                   />
                 );
@@ -1165,5 +1170,6 @@ export const AiSearchRunSection = memo(
     prev.sourceMeta === next.sourceMeta &&
     prev.isFirst === next.isFirst &&
     prev.isLast === next.isLast &&
-    prev.live === next.live,
+    prev.live === next.live &&
+    prev.pendingControl === next.pendingControl,
 );

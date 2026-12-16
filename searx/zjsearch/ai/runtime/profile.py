@@ -93,8 +93,21 @@ def capability() -> dict[str, str] | None:
     """The page-data ``ai_search`` payload (the shared token + model label
     + the configured default history-search mode); ``None`` when AI search
     is off or the transport is unconfigured -- the client hides its
-    ``[classic|AI]`` mode switch then."""
+    ``[classic|AI]`` mode switch then.  When the built-in browser is ready
+    the payload also carries its launch viewport (``vw``/``vh``) so the
+    takeover's coordinate math never owns a server constant."""
     payload = llm_config.feature_capability("ai_search")
     if payload is None:
         return None
-    return {**payload, "history_mode": history_search_mode()}
+    out = {**payload, "history_mode": history_search_mode()}
+    try:
+        from searx.zjsearch.ai.browser import config as browser_config  # pylint: disable=import-outside-toplevel
+
+        if browser_config.ready():
+            from searx.zjsearch.ai.browser.engine import WINDOW  # pylint: disable=import-outside-toplevel
+
+            out["vw"] = str(WINDOW[0])
+            out["vh"] = str(WINDOW[1])
+    except Exception:  # pylint: disable=broad-exception-caught
+        pass
+    return out

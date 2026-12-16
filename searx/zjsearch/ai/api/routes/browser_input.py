@@ -3,9 +3,12 @@
 takeover's input forwarding -- the user's clicks/wheel/keys on the live
 mirror land here and are executed on the interactive session's page
 (viewport-space coordinates; the SSRF gate already guards any navigation
-these inputs trigger, model actions and user actions share it).  The
-stack's first client-to-server live channel: the run's NDJSON stays
-one-way server-to-client."""
+these inputs trigger, model actions and user actions share it).  Its
+``state`` op is the resume counterpart: the browser session outlives
+the run stream, so a reloaded page pulls the current frame + wait
+window without needing a live wire frame.  The stack's first
+client-to-server live channel: the run's NDJSON stays one-way
+server-to-client."""
 
 import logging
 
@@ -35,6 +38,25 @@ def _browser_input_view() -> flask.Response:
     if kind == "done":
         session.finish_wait(session_id)
         return apikit.json({"ok": True})
+    if kind == "state":
+        # the reload rehydration: the browser session outlives the run
+        # stream and its frames are volatile (stripped from replay), so a
+        # refreshed page pulls the current live frame + countdown once and
+        # reattaches to the run stream for the live tail
+        try:
+            frame = session.state(session_id)
+        except session.SessionError as exc:
+            return apikit.json({"error": str(exc)}, 502)
+        sessions = session.cached_sessions(session_id)
+        if frame is not None:
+            remaining = session.wait_left(session_id)
+            if remaining is not None:
+                frame["wait_left"] = remaining
+            frame["agent"] = session_id
+            sessions[session_id] = frame
+        if not sessions:
+            return apikit.json({"ok": True, "active": False})
+        return apikit.json({"ok": True, "active": True, "frame": frame, "sessions": sessions})
     if kind == "peek":
         # the rail card's MANUAL tab preview: one annotated frame of the
         # requested in-session tab (the model's mirror follows the ACTIVE

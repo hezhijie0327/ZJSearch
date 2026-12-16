@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { parseDepthMode } from "@/features/ai/engine/depth.tsx";
 import { continueBrief } from "@/features/ai/engine/ledger.ts";
 import type { ReportTemplate, TemplateShape } from "@/features/ai/engine/reportTemplates.ts";
-import type { AiSearchAttachment, AiSearchMode, Core, EntryIndex } from "@/features/ai/engine/runModel.ts";
+import type { AiSearchAttachment, AiSearchMode, AiSearchRun, Core, EntryIndex } from "@/features/ai/engine/runModel.ts";
 import { createRunStreamConsumer, REATTACH_PROBE_MS, type ResumePayload } from "@/features/ai/engine/runStream.ts";
 import { applyEvent, emptyRun, interruptPending, LATE_KINDS, settle } from "@/features/ai/engine/timeline.ts";
 import { fetchJson, HttpError } from "@/lib/http.ts";
@@ -79,7 +79,54 @@ const IDLE: Core = {
   threadId: "",
 };
 
+/** The server-pending control plane restored after a reload: the
+    guide-lane steer queue (delivery order) and the output-structure
+    pick (template and/or shape flip) waiting for the write boundary. */
+export interface AiControlState {
+  steers: string[];
+  template: ReportTemplate | null;
+  shape: TemplateShape | "direct" | null;
+}
+
+const EMPTY_CONTROL: AiControlState = { steers: [], template: null, shape: null };
+
+/** Normalize the server's sanitized template payload back to the
+    picker's ReportTemplate shape. */
+function normalizeControlTemplate(raw: unknown): ReportTemplate | null {
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+  const obj = raw as { name?: unknown; id?: unknown; shape?: unknown; sections?: unknown };
+  if (!Array.isArray(obj.sections)) {
+    return null;
+  }
+  const sections = obj.sections
+    .filter((section): section is Record<string, unknown> => Boolean(section) && typeof section === "object")
+    .map((section) => ({
+      title: String(section.title ?? "").trim(),
+      brief: String(section.brief ?? "").trim(),
+      key_questions: Array.isArray(section.key_questions)
+        ? section.key_questions.map((question) => String(question))
+        : [],
+      optional: Boolean(section.optional),
+    }))
+    .filter((section) => section.title);
+  if (!sections.length) {
+    return null;
+  }
+  const name = String(obj.name ?? "").trim() || "Template";
+  return {
+    id: String(obj.id ?? "").trim() || `pending-${name}`,
+    name,
+    shape: obj.shape === "deck" ? "deck" : "report",
+    sections,
+  };
+}
+
 export interface AiSearchState extends Core {
+  /** server-pending controls (steer queue + structure pick), restored on
+      reload; empty when no live host answered */
+  control: AiControlState;
   start(
     q: string,
     lang: string,
@@ -145,6 +192,7 @@ export interface AiSearchState extends Core {
 
 export function useAiSearch(capability: AiCapability | undefined): AiSearchState {
   const [core, setCore] = useState<Core>(IDLE);
+  const [controlState, setControlState] = useState<AiControlState>(EMPTY_CONTROL);
   const abortRef = useRef<AbortController | null>(null);
   // the conversation identity rides a ref: start() mints it synchronously
   // and beginRun (called right after) must POST the NEW id, not the stale
@@ -175,6 +223,9 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
   const lastEventAtRef = useRef(0);
   const beatOkAtRef = useRef(0);
   const waitWindowRef = useRef(false);
+  // one browser state pull at a time (a busy session answers slow; the
+  // poll must never stack captures behind a long model action)
+  const browserSyncInFlightRef = useRef(false);
   const settledRef = useRef(false);
   // B-3: a continue-path stop that raced a dead network -- the resumed
   // run's header time re-sends it once (the network that delivered the
@@ -282,6 +333,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     }
     runKeyRef.current = "";
     continuingRef.current = false;
+    setControlState(EMPTY_CONTROL);
     // a NEW run's host seqs from 1: the watermark resets with it (an
     // attach on the SAME handle continues the sequence -- only beginRun
     // resets).  A continued run mints a NEW handle for the same runNo,
@@ -634,7 +686,12 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
             run_key: staleKey,
             after_seq: seqWatermarkRef.current.get(`${threadIdRef.current}:${last.runNo}`) ?? 0,
           },
-          undefined,
+          () => {
+            // the reattached stream continues the run; rehydrate the live
+            // browser session and pending controls too
+            void syncBrowserState(last.runNo);
+            void syncRunControl(staleKey);
+          },
           REATTACH_PROBE_MS,
         ).catch((error: unknown) => ({ settled: false, error, attachError: error as unknown }));
         if (outcome.settled) {
@@ -828,7 +885,134 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
 
   const reset = () => {
     abortRef.current?.abort();
+    setControlState(EMPTY_CONTROL);
     setCore(IDLE);
+  };
+
+  /** Rehydrate the live browser session after a reload: its frames ride
+      the volatile run stream (replays strip the JPEGs) and the session
+      outlives the page, so one state pull restores the mirror/takeover
+      frame, its tab strip and the wait_user countdown while the stream
+      reattaches for the live tail.  Fail-open: the stream stays truth. */
+  const syncBrowserState = async (runNo: number): Promise<void> => {
+    if (!capability || browserSyncInFlightRef.current) {
+      return;
+    }
+    browserSyncInFlightRef.current = true;
+    try {
+      const out = await fetchJson<{
+        active?: boolean;
+        frame?: Record<string, unknown> | null;
+        sessions?: Record<string, Record<string, unknown>>;
+      }>("/api/v1/browser", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tk: capability.tk, type: "state", session: "lead" }),
+      });
+      const frames: Array<[string, Record<string, unknown>]> = [];
+      if (out.frame) {
+        frames.push(["lead", out.frame]);
+      }
+      for (const [sid, frame] of Object.entries(out.sessions ?? {})) {
+        if (sid !== "lead" && frame && typeof frame === "object") {
+          frames.push([sid, frame]);
+        }
+      }
+      if (!frames.length) {
+        waitWindowRef.current = false;
+        return;
+      }
+      waitWindowRef.current = out.frame?.wait_left !== undefined;
+      setCore((prev) => {
+        const target = prev.runs.find((item) => item.runNo === runNo);
+        if (!target || (target.status !== "streaming" && target.status !== "awaiting")) {
+          return prev;
+        }
+        let next = prev;
+        for (const [sid, frame] of frames) {
+          next = applyEvent(next, { ...frame, e: "browser", agent: sid }, Date.now, runNo);
+        }
+        return next;
+      });
+    } catch {
+      // the state pull is best-effort; the live stream remains the truth
+    } finally {
+      browserSyncInFlightRef.current = false;
+    }
+  };
+
+  /** Rehydrate the pending control plane after a reload: the guide-lane
+      steer queue and the structure pick survive on the run host while the
+      page does not.  Fail-open (no host / old server = empty state). */
+  const syncRunControl = async (runKey: string): Promise<void> => {
+    if (!capability || !runKey) {
+      return;
+    }
+    try {
+      const out = await fetchJson<{
+        ok?: boolean;
+        steers?: unknown;
+        template?: unknown;
+        shape?: unknown;
+      }>(`/api/v1/runs/${encodeURIComponent(runKey)}/control`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tk: capability.tk, run_key: runKey, action: "state" }),
+      });
+      if (runKeyRef.current !== runKey) {
+        return;
+      }
+      const shape =
+        out.shape === "direct" ? "direct" : out.shape === "report" || out.shape === "deck" ? out.shape : null;
+      setControlState({
+        steers: Array.isArray(out.steers) ? out.steers.map((steer) => String(steer)).filter(Boolean) : [],
+        template: normalizeControlTemplate(out.template),
+        shape,
+      });
+    } catch {
+      // best-effort: the live stream remains the truth
+    }
+  };
+
+  /** The DEFINITIVE end of reload recovery: the host is gone and the
+      journal has no settle -- the optimistic streaming run falls back to
+      the interrupted state (pending calls sweep, pending outline
+      sections fail, the dead mirror unmounts). */
+  const interruptedAfterReload = (runNo: number): void => {
+    waitWindowRef.current = false;
+    setControlState(EMPTY_CONTROL);
+    setCore((prev) => {
+      const idx = prev.runs.findIndex((item) => item.runNo === runNo);
+      if (idx < 0) {
+        return prev;
+      }
+      const target = prev.runs[idx];
+      if (target?.status !== "streaming") {
+        return prev;
+      }
+      const dead: AiSearchRun = {
+        ...target,
+        status: "done",
+        ask: null,
+        browser: null,
+        browserSessions: {},
+        wrappingUp: false,
+        ...(target.outline
+          ? {
+              outline: {
+                ...target.outline,
+                sections: target.outline.sections.map((section) =>
+                  section.status === "done" || section.status === "failed"
+                    ? section
+                    : { ...section, status: "failed" as const },
+                ),
+              },
+            }
+          : {}),
+      };
+      const runs = prev.runs.map((item, index) => (index === idx ? dead : item));
+      return { ...prev, runs: interruptPending(runs), phase: "done" };
+    });
   };
 
   /** The store-empty fallback of the reload recovery: the browser's copy
@@ -878,12 +1062,31 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         apply(raw);
       }
     };
-    await openWireStream(`/api/v1/runs/${runKeyRef.current}/stream`, {
+    await openWireStream("/api/v1/runs/journal", {
       body: { tk: capability.tk, thread: threadId, after_seq: 0 },
       signal: controller.signal,
       onEvent: wrapped as (event: Record<string, unknown>) => void,
     }).catch(() => {});
-    return seeded;
+    if (!seeded || controller.signal.aborted) {
+      return seeded;
+    }
+    void syncBrowserState(runNo);
+    void syncRunControl(runKeyRef.current);
+    if (settledRef.current) {
+      return true;
+    }
+    // the journal is the live shadow's snapshot UP TO NOW: a run still
+    // executing keeps going on its host handle -- attach for the tail
+    const afterSeq = seqWatermarkRef.current.get(`${threadId}:${runNo}`) ?? 0;
+    await consumeRunStream(
+      threadId,
+      runNo,
+      `/api/v1/runs/${runKeyRef.current}/stream`,
+      { tk: capability.tk, run_key: runKeyRef.current, after_seq: afterSeq },
+      undefined,
+      REATTACH_PROBE_MS,
+    ).catch(() => {});
+    return true;
   };
 
   const resume = async (threadId: string): Promise<boolean> => {
@@ -926,7 +1129,16 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         if (entry.runId !== runId) {
           continue;
         }
-        const seq = (entry.event as { seq?: unknown } | null)?.seq;
+        const evt = entry.event as { seq?: unknown; e?: unknown } | null;
+        if (String(evt?.e ?? "").startsWith("client.")) {
+          // an attempt bootstrap (start / clarify / retry / resume) opens
+          // a FRESH host handle whose wire seq restarts at 1 -- accumulating
+          // across it kept a previous attempt's larger seq as the watermark
+          // and made the new handle's early events look already seen
+          wireSeq = 0;
+          continue;
+        }
+        const seq = evt?.seq;
         if (typeof seq === "number" && seq > wireSeq) {
           wireSeq = seq;
         }
@@ -939,38 +1151,66 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     // replay, let alone auto-open a takeover for a run that is over);
     // and an outline section still pending/writing at replay end is a
     // DEAD section (the settle guard's replay twin -- its terminal
-    // snapshot never arrived) -- failed, so the TOC never spins forever
-    const runs = interruptPending(
-      core.runs.map((run) => ({
-        ...run,
-        status: run.status === "streaming" || run.status === "awaiting" ? ("done" as const) : run.status,
-        ask: null,
-        browser: null,
-        wrappingUp: false,
-        ...(run.outline
-          ? {
-              outline: {
-                ...run.outline,
-                sections: run.outline.sections.map((section) =>
-                  section.status === "done" || section.status === "failed"
-                    ? section
-                    : { ...section, status: "failed" as const },
-                ),
-              },
-            }
-          : {}),
-      })),
-    );
-    setCore({ ...core, runs, phase: "done", error: null });
+    // snapshot never arrived) -- failed, so the TOC never spins forever.
+    // EXCEPTION: the last run still marked streaming may be LIVE on the
+    // server actually being worked on (reload recovery probes the host
+    // right below) -- it keeps its pending rows and streaming state until
+    // the probe proves the host gone, never pre-emptively sweeping them
+    // to interrupted while the server is still working.
+    const last = core.runs[core.runs.length - 1];
+    const live = last?.status === "streaming";
+    // the clarify gate / ask_user PARK is a server-settled awaiting state
+    // whose ask event is in the stored log: the card CAN come back (the
+    // next submit carries clarify_state=answered and the server treats
+    // the run as its clarify continuation) -- dropping it on reload left
+    // a recoverable question lost
+    const awaiting = last?.status === "awaiting" && last.ask !== null;
+    const normalizeDead = (run: AiSearchRun): AiSearchRun => ({
+      ...run,
+      status: run.status === "streaming" || run.status === "awaiting" ? ("done" as const) : run.status,
+      ask: null,
+      browser: null,
+      browserSessions: {},
+      wrappingUp: false,
+      ...(run.outline
+        ? {
+            outline: {
+              ...run.outline,
+              sections: run.outline.sections.map((section) =>
+                section.status === "done" || section.status === "failed"
+                  ? section
+                  : { ...section, status: "failed" as const },
+              ),
+            },
+          }
+        : {}),
+    });
+    const sweepRun = (run: AiSearchRun): AiSearchRun => interruptPending([run])[0] ?? run;
+    const runs = live
+      ? core.runs.map((run, index) =>
+          index === core.runs.length - 1
+            ? { ...run, ask: null, browser: null, browserSessions: {}, wrappingUp: false }
+            : sweepRun(normalizeDead(run)),
+        )
+      : awaiting
+        ? core.runs.map((run, index) =>
+            index === core.runs.length - 1
+              ? sweepRun({ ...run, browser: null, browserSessions: {}, wrappingUp: false })
+              : sweepRun(normalizeDead(run)),
+          )
+        : interruptPending(core.runs.map(normalizeDead));
+    setCore({ ...core, runs, phase: live ? "streaming" : awaiting ? "awaiting" : "done", error: null });
     // THE RELOAD RECOVERY: a run that was IN FLIGHT at the disconnect
     // gets its true ending back -- probe the host (still live? the
     // reattach replays the missed tail), fall through to the journal
     // (the settled tail across restarts / past the terminal TTL), and
-    // only then accept the interrupted state.  Awaiting runs stay
-    // interrupted: their clarify card never survives a reload, and a
-    // recovered ask without its card is a silent wait.
-    const last = core.runs[core.runs.length - 1];
-    if (last && last.status === "streaming") {
+    // only then accept the interrupted state.  An awaiting clarify / ask
+    // keeps its ask card above (the stored ask event rides the replay,
+    // the next submit is its continuation); only the live stream needs
+    // the host probe.
+    if (live && last) {
+      settledRef.current = false;
+      waitWindowRef.current = false;
       void recoverAfterReload(threadId, last, events);
     }
     return true;
@@ -1000,6 +1240,8 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       }
       const evt = entry.event as { seq?: unknown; e?: unknown } | null;
       if (String(evt?.e ?? "").startsWith("client.")) {
+        // the latest bootstrap marker restarts the host handle's seq at 1
+        afterSeq = 0;
         continue;
       }
       if (typeof evt?.seq === "number") {
@@ -1015,6 +1257,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     void (async () => {
       const runKey = await loadRunHost(runId).catch(() => null);
       if (!runKey || sawUnsequenced) {
+        interruptedAfterReload(run.runNo);
         return;
       }
       // wake the run up: the fold's phase guard drops events on a done
@@ -1033,15 +1276,13 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
           item.runNo === run.runNo && item.status === "done" ? { ...item, status: "streaming" as const } : item,
         ),
       }));
+      // the browser session outlives the stream: pull its current frame +
+      // wait window once so the mirror/takeover is operable immediately
+      void syncBrowserState(run.runNo);
+      void syncRunControl(runKey);
       const giveUp = () => {
         if (!controller.signal.aborted) {
-          setCore((prev) => ({
-            ...prev,
-            phase: "done",
-            runs: prev.runs.map((item) =>
-              item.runNo === run.runNo && item.status === "streaming" ? { ...item, status: "done" as const } : item,
-            ),
-          }));
+          interruptedAfterReload(run.runNo);
         }
       };
       const outcome = await consumeRunStream(
@@ -1078,8 +1319,44 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     })();
   };
 
+  // THE BROWSER CONTROL CONTINUITY: the browser session is a server-side
+  // live lane whose frames ride the volatile run stream -- a dropped
+  // network or a buffered browse batch must not take the takeover away
+  // while the run is still executing.  While a run streams, pull the
+  // session state on a slow beat (and on reconnect/visibility return):
+  // the state pull rehydrates the mirror frame + wait_user countdown
+  // even when the stream is briefly gone; skip the beat while wait_user
+  // frames are themselves arriving (they already refresh every ~2s).
+  const syncBrowserStateRef = useRef(syncBrowserState);
+  syncBrowserStateRef.current = syncBrowserState;
+  const lastRunRef = core.runs[core.runs.length - 1];
+  const streamRunNo = core.phase === "streaming" && lastRunRef ? lastRunRef.runNo : null;
+  useEffect(() => {
+    if (streamRunNo === null || !capability) {
+      return;
+    }
+    const tick = () => {
+      if (document.visibilityState !== "visible") {
+        return;
+      }
+      if (waitWindowRef.current && Date.now() - lastEventAtRef.current < 4000) {
+        return;
+      }
+      void syncBrowserStateRef.current(streamRunNo);
+    };
+    const timer = setInterval(tick, 2500);
+    window.addEventListener("online", tick);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", tick);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [streamRunNo, capability]);
+
   return {
     ...core,
+    control: controlState,
     start,
     followup,
     submitClarify,

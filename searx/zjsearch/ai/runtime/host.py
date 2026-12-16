@@ -99,6 +99,18 @@ class ControlBox:
         with self._lock:
             return self._stop
 
+    def snapshot(self) -> dict[str, t.Any]:
+        """Read-only view of the pending control plane (the reload
+        rehydration): queued steer texts in delivery order, the pending
+        template/shape picks and the stop flag."""
+        with self._lock:
+            return {
+                "stopped": self._stop,
+                "steers": [text for text, _meta in self._steers],
+                "template": self._pending_template,
+                "shape": self._pending_shape,
+            }
+
     def steer(self, text: str, preempt: bool = False, meta: dict | None = None) -> bool:
         """Queue one steering message; ``False`` when the guide lane's
         queue is full (the endpoint answers 422).  ``meta`` rides the
@@ -451,6 +463,16 @@ class RunHandle:
     def terminal_expired(self, now: float) -> bool:
         with self._lock:
             return self._finished and self._settled and now - self._settled_at >= TERMINAL_TTL
+
+    def control_state(self) -> dict[str, t.Any]:
+        """The pending control plane + run lifecycle flags (the reload
+        state read -- the client restores steer chips and the structure
+        pick, and learns a wrap/stop already landed)."""
+        state = self.control.snapshot()
+        with self._lock:
+            state["wrap"] = self._wrap
+            state["settled"] = self._settled
+        return state
 
 
 _HOSTS: dict[str, RunHandle] = {}

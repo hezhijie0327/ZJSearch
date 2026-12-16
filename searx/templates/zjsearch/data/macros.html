@@ -61,7 +61,7 @@ pipeline features without any Python changes. -#}
   ,"ai_overview": {"tk": {{ zjs_ai.ai_overview.tk|tojson }}, "model": {{ zjs_ai.ai_overview.model|tojson }} }
   {%- endif %}
   {%- if zjs_ai.ai_search %}
-  ,"ai_search": {"tk": {{ zjs_ai.ai_search.tk|tojson }}, "model": {{ zjs_ai.ai_search.model|tojson }} }
+  ,"ai_search": {"tk": {{ zjs_ai.ai_search.tk|tojson }}, "model": {{ zjs_ai.ai_search.model|tojson }}{% if zjs_ai.ai_search.vw %}, "vw": {{ zjs_ai.ai_search.vw|tojson }}, "vh": {{ zjs_ai.ai_search.vh|tojson }}{% endif %} }
   {%- endif %}
   {%- if zjs_ai.embedding %}
   ,"embedding": {"tk": {{ zjs_ai.embedding.tk|tojson }}, "model": {{ zjs_ai.embedding.model|tojson }}, "dimensions": {{ zjs_ai.embedding.dimensions }} }

@@ -180,6 +180,8 @@ def parse_template(payload: t.Any) -> dict[str, t.Any] | None:
         return None
     return {
         "name": str(payload.get("name") or "").strip()[:80] or "template",
+        "id": str(payload.get("id") or "").strip()[:80],
+        "shape": "deck" if str(payload.get("shape") or "").strip() == "deck" else "report",
         "sections": sections,
     }
 

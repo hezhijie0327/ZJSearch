@@ -19,6 +19,21 @@ export interface AiSteerChip {
 export function useAiSteer(aiSearch: AiSearchState) {
   const [chips, setChips] = useState<AiSteerChip[]>([]);
 
+  // the reload rehydration: the run host's pending guide-lane queue seeds
+  // the chips once per snapshot (a later wire `steer` step retires them
+  // through the effect below; the snapshot identity stays stable)
+  const restoredSteers = aiSearch.control.steers;
+  useEffect(() => {
+    if (!restoredSteers.length) {
+      return;
+    }
+    setChips((prev) => {
+      const known = new Set(prev.map((chip) => chip.text));
+      const add = restoredSteers.filter((text) => !known.has(text));
+      return add.length ? [...prev, ...add.map((text) => ({ text, state: "pending" as const }))] : prev;
+    });
+  }, [restoredSteers]);
+
   // retirement + cleanup: a folded steer step retires its chip; leaving
   // the streaming phase (settle / error / stop) clears whatever is left
   useEffect(() => {

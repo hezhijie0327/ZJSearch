@@ -28,6 +28,7 @@ import concurrent.futures
 import logging
 import re
 import threading
+import time
 import typing as t
 import uuid
 from pathlib import Path
@@ -235,6 +236,12 @@ class _Session:  # pylint: disable=too-few-public-methods
         # chooser simply errors on set_files
         self.filechooser: tuple[t.Any, float] | None = None
         self.wait_done = threading.Event()
+        # the active wait_user window's monotonic deadline (None outside a
+        # window): the reload state query reports wait_left from it
+        self.wait_until: float | None = None
+        # the last captured mirror frame (the reload state query's cached
+        # fallback for background sessions -- no extra capture needed)
+        self.last_frame: dict[str, t.Any] | None = None
         self.mark: dict[str, t.Any] | None = None
         self.names: dict[str, str] = {}
         # the session's current VIEWPORT ({"width", "height"} or None =
@@ -276,6 +283,7 @@ def close(session_id: str) -> None:
         sess.page = None
         sess.pages = []
         sess.active = 0
+        sess.last_frame = None
         sess.wait_done.set()
 
         async def run() -> None:
@@ -353,10 +361,27 @@ async def _ensure_page(sess: _Session) -> "Page":
     return page
 
 
+def _live_page(sess: _Session) -> "Page":
+    """The session's live active page WITHOUT minting one: a state query
+    must not launch a blank page on an idle session."""
+    live = [pg for pg in sess.pages if not pg.is_closed()]
+    if not live:
+        raise SessionError("no live browser page")
+    sess.pages = live
+    if sess.page is None or sess.page.is_closed() or sess.page not in live:
+        sess.active = max(0, min(sess.active, len(live) - 1))
+        sess.page = live[sess.active]
+    return sess.page
+
+
 def finish_wait(session_id: str = LEAD) -> None:
     """The Lightbox's finish signal: end the pending wait_user window at
-    the next poll."""
-    get(session_id).wait_done.set()
+    the next poll.  No-op when the session was never created."""
+    sid = session_id or LEAD
+    with _SESSIONS_LOCK:
+        sess = _SESSIONS.get(sid)
+    if sess is not None:
+        sess.wait_done.set()
 
 
 def reset_wait(session_id: str = LEAD) -> None:
@@ -366,6 +391,25 @@ def reset_wait(session_id: str = LEAD) -> None:
 
 def wait_done(session_id: str = LEAD) -> bool:
     return get(session_id).wait_done.is_set()
+
+
+def set_wait_deadline(session_id: str, until: float | None) -> None:
+    """Record (or clear) the live wait_user window's deadline -- the
+    state query's wait_left, so a reloaded page restores the countdown
+    and the auto-opened takeover at the right moment."""
+    get(session_id).wait_until = until
+
+
+def wait_left(session_id: str = LEAD) -> int | None:
+    """The pending wait_user window's remaining seconds, or None when no
+    window is active (never creates a session entry)."""
+    sid = session_id or LEAD
+    with _SESSIONS_LOCK:
+        sess = _SESSIONS.get(sid)
+    if sess is None or sess.wait_until is None or sess.wait_done.is_set():
+        return None
+    remaining = int(sess.wait_until - time.monotonic())
+    return remaining if remaining > 0 else None
 
 
 def _resolve_selector(ref: str) -> tuple[str, int]:
@@ -1031,7 +1075,11 @@ def set_mark(session_id: str, mark: dict[str, t.Any]) -> None:
 
 
 def frame(
-    session_id: str = LEAD, tab_index: int | None = None, quality: int = 55
+    session_id: str = LEAD,
+    tab_index: int | None = None,
+    quality: int = 55,
+    ensure: bool = True,
+    lock_timeout: float | None = None,
 ) -> dict[str, t.Any]:
     """The mirror frame: the viewport capture at mirror quality wearing
     the ref annotation overlay (browser-use's visual -- every scanned
@@ -1046,10 +1094,14 @@ def frame(
     active page's own frame.  Every frame carries the session's tab
     strip so the client can offer the peek lane at all."""
     sess = get(session_id)
-    with sess.lock:
+    if lock_timeout is None:
+        sess.lock.acquire()
+    elif not sess.lock.acquire(timeout=max(0.05, float(lock_timeout))):
+        raise SessionError("the browser session is busy")
+    try:
 
         async def run() -> dict[str, t.Any]:
-            page = await _ensure_page(sess)
+            page = await _ensure_page(sess) if ensure else _live_page(sess)
             if tab_index is not None:
                 sess.pages = [pg for pg in sess.pages if not pg.is_closed()]
                 idx = int(tab_index)
@@ -1093,10 +1145,61 @@ def frame(
             return out
 
         out = _run(run())
+    finally:
+        sess.lock.release()
     mark = sess.mark if tab_index is None else None
     if mark:
         out.update(mark)
+    try:
+        sess.last_frame = dict(out)
+    except Exception:  # pylint: disable=broad-exception-caught
+        pass
     return out
+
+
+def cached_sessions(session_id: str = LEAD) -> dict[str, dict[str, t.Any]]:
+    """The OTHER live sessions' last cached mirror frames (the read-only
+    subagent mirrors): restored on reload without an extra capture.  A
+    busy session answers its cache directly (the lock check is
+    non-blocking); sessions with no live page are skipped."""
+    skip = session_id or LEAD
+    with _SESSIONS_LOCK:
+        items = list(_SESSIONS.items())
+    out: dict[str, dict[str, t.Any]] = {}
+    for sid, sess in items:
+        if sid == skip or not sid.startswith("sub-"):
+            continue
+        frame = sess.last_frame
+        if frame is None:
+            continue
+        if sess.lock.acquire(blocking=False):
+            try:
+                alive = any(not pg.is_closed() for pg in sess.pages)
+            finally:
+                sess.lock.release()
+            if not alive:
+                continue
+        out[sid] = {**frame, "agent": sid}
+    return out
+
+
+def state(session_id: str = LEAD, quality: int = 55) -> dict[str, t.Any] | None:
+    """One live session's current mirror frame, or None when no page is
+    open -- the reload state pull (the browser session outlives the run
+    stream while its frames are volatile; the client rehydrates the
+    mirror/takeover from here).  Never launches a page; a busy session
+    (a model action holds its lock) answers "busy" instead of queueing
+    a capture ahead of the next action."""
+    sid = session_id or LEAD
+    with _SESSIONS_LOCK:
+        if sid not in _SESSIONS:
+            return None
+    try:
+        return frame(sid, quality=quality, ensure=False, lock_timeout=1.5)
+    except SessionError as exc:
+        if "no live browser page" in str(exc):
+            return None
+        raise
 
 
 def extract(
@@ -1732,6 +1835,7 @@ def close_tabs(session_id: str = LEAD) -> dict[str, t.Any]:
         sess.page = None
         sess.pages = []
         sess.active = 0
+        sess.last_frame = None
         sess.mark = None
         sess.names = {}
 

@@ -691,10 +691,17 @@ export function applyEvent(
       // R3B: the frames carry their session id (agent) -- the lead's
       // frame also rides run.browser (the takeover's auto-open watch)
       const sid = String(event.agent || "lead");
+      const prevView = sid === "lead" ? run.browser : run.browserSessions?.[sid];
+      const incomingImg = String(event.img ?? "");
+      const url = String(event.url ?? "");
+      // a replay (host backlog / journal) strips the volatile JPEG: keep
+      // the last good frame of the SAME page instead of blanking a live
+      // mirror on reattach (a same-page state refresh then stays visible)
+      const img = incomingImg || (prevView && prevView.url === url ? prevView.img : "");
       const view = {
-        url: String(event.url ?? ""),
+        url,
         title: String(event.title ?? ""),
-        img: String(event.img ?? ""),
+        img,
         w: Number(event.w) || sessionViewport().w,
         h: Number(event.h) || sessionViewport().h,
         ...(event.wait_left !== undefined ? { waitLeft: Number(event.wait_left) || 0 } : {}),

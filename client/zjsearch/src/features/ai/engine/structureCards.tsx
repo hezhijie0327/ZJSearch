@@ -4,7 +4,7 @@ import { RunHeader, toast } from "@hezhijie0327/zjdesign";
 import { CHIP_BTN, CHIP_DANGER, CHIP_GHOST, cn } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import { AlignLeft, Check, ChevronDown, CircleAlert, ListTree, LoaderCircle, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type ReportTemplate,
   TEMPLATE_SHAPE_ICONS,
@@ -124,11 +124,16 @@ export function OutputStructureCard({
   onClearTemplate,
   onSetShape,
   shape,
+  restoredTemplate = null,
+  restoredShape = null,
 }: {
   onPick: (template: ReportTemplate) => Promise<boolean>;
   onClearTemplate: () => Promise<boolean>;
   onSetShape?: (shape: TemplateShape | null) => Promise<boolean>;
   shape: TemplateShape | null;
+  /** the server's pending template / shape pick restored after a reload */
+  restoredTemplate?: ReportTemplate | null;
+  restoredShape?: TemplateShape | "direct" | null;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -144,6 +149,8 @@ export function OutputStructureCard({
   // the submitted note -- only a shape flip steers the researcher)
   const [chosen, setChosen] = useState<StructurePick | null>(null);
   const [flipped, setFlipped] = useState<TemplateShape | null>(null);
+  const userPickedRef = useRef(false);
+  const restoredAppliedRef = useRef(false);
   useEffect(() => {
     let cancelled = false;
     void listTemplates().then((rows) => {
@@ -162,7 +169,36 @@ export function OutputStructureCard({
   useEffect(() => {
     setCurrent((prev) => (prev === "direct" && !directPicked && shape ? `free:${shape}` : prev));
   }, [shape, directPicked]);
-  const all: ReportTemplate[] = [...templatePresets(themeLocaleTag(locale)), ...templates];
+  // the reload rehydration: the server's pending structure pick arrives
+  // after mount -- adopt it once (a pick the reader already made wins)
+  useEffect(() => {
+    if (restoredAppliedRef.current || (!restoredTemplate && !restoredShape)) {
+      return;
+    }
+    restoredAppliedRef.current = true;
+    if (userPickedRef.current) {
+      return;
+    }
+    if (restoredShape === "direct") {
+      setDirectPicked(true);
+      setCurrent("direct");
+      setFlipped(null);
+      return;
+    }
+    if (restoredTemplate) {
+      setCurrent(restoredTemplate.id);
+    } else if (restoredShape) {
+      setCurrent(`free:${restoredShape}`);
+    }
+    if (restoredShape === "report" || restoredShape === "deck") {
+      setFlipped(restoredShape);
+    }
+  }, [restoredTemplate, restoredShape]);
+  const baseTemplates = [...templatePresets(themeLocaleTag(locale)), ...templates];
+  const all: ReportTemplate[] =
+    restoredTemplate && !baseTemplates.some((item) => item.id === restoredTemplate.id)
+      ? [...baseTemplates, restoredTemplate]
+      : baseTemplates;
   const options: Array<{
     id: string;
     label: string;
@@ -225,6 +261,7 @@ export function OutputStructureCard({
       setChosen(null);
       return;
     }
+    userPickedRef.current = true;
     if (chosen.kind === "direct") {
       // the back-to-the-direct-answer pick: every pending deliverable
       // signal withdraws server-side (template + shape + the model's
