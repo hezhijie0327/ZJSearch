@@ -13,7 +13,6 @@ import {
   Field,
   FormDialog,
   formatFilesize,
-  formatTokens,
   Input,
   SettingsCard,
   StatTile,
@@ -37,7 +36,6 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
-import { type EmbedUsageTotals, readEmbedUsage } from "@/lib/embed.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import {
   type AdminAccountUsage,
@@ -50,14 +48,13 @@ import {
   revokeApiKey,
   wipeAccount,
 } from "@/lib/kb/keys.ts";
-import type { KnowledgeStats } from "@/lib/kb/stats.ts";
-import { type RerankUsageTotals, readRerankUsage } from "@/lib/rerank.ts";
+import type { KnowledgeStats, KnowledgeUsage } from "@/lib/kb/stats.ts";
 
 type StatsLens = Pick<
   KnowledgeStats,
   "threads" | "runs" | "answers" | "sources" | "documents" | "memories" | "events" | "approxBytes"
 > & {
-  usage?: KnowledgeStats["usage"];
+  usage?: KnowledgeUsage | null;
 };
 
 function AdminHeader({ icon: Icon, title, badge }: { icon: LucideIcon; title: string; badge?: string }) {
@@ -76,8 +73,7 @@ function AdminHeader({ icon: Icon, title, badge }: { icon: LucideIcon; title: st
 
 /** The STORAGE tiles every account's footprint wears (the owner's own
     tiles and the admin's per-account tiles share the ONE anatomy).  The
-    model's token spend is a different unit and a different question -- it
-    rides `UsageStrip` below, separated by a rule. */
+    model's token spend rides the dedicated usage card below. */
 function StatsTiles({ stats, cols = 2 }: { stats: StatsLens; cols?: 2 | 4 }) {
   const t = useT();
   const rows: Array<{ label: string; value: string }> = [
@@ -104,8 +100,8 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
   const [me, setMe] = useState<AuthMe | null>(null);
   const [meFailed, setMeFailed] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const [embedUsage, setEmbedUsage] = useState<EmbedUsageTotals | undefined>(undefined);
-  const [rerankUsage, setRerankUsage] = useState<RerankUsageTotals | undefined>(undefined);
+  const admin = Boolean(me?.admin && me.mode === "oidc");
+  const [accounts, setAccounts] = useState<AdminAccountUsage[] | null>(null);
   useEffect(() => {
     let live = true;
     void readMe()
@@ -119,20 +115,41 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
           setMeFailed(true);
         }
       });
-    void readEmbedUsage().then((totals) => {
-      if (live) {
-        setEmbedUsage(totals);
-      }
-    });
-    void readRerankUsage().then((totals) => {
-      if (live) {
-        setRerankUsage(totals);
-      }
-    });
     return () => {
       live = false;
     };
   }, []);
+  useEffect(() => {
+    if (!admin) {
+      setAccounts(null);
+      return;
+    }
+    let live = true;
+    void readAdminAccounts()
+      .then((rows) => {
+        if (live) {
+          setAccounts(rows);
+        }
+      })
+      .catch(() => {
+        if (live) {
+          setAccounts([]);
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [admin]);
+  const reloadAccounts = () => {
+    if (!admin) {
+      return;
+    }
+    void readAdminAccounts()
+      .then(setAccounts)
+      .catch(() => {
+        setAccounts([]);
+      });
+  };
   const display = me?.display || me?.account || "";
   if (!me && !meFailed) {
     // the identity read is in flight: the account view's own boot ghost,
@@ -196,114 +213,19 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
           <AdminHeader icon={Database} title={t("me_storage_title")} />
           {me ? (
             <div className="mt-3">
-              <AccountStorageList me={me} onReset={onReset} stats={stats} />
+              <AccountStorageList
+                accounts={accounts}
+                me={me}
+                onAccountsChanged={reloadAccounts}
+                onReset={onReset}
+                stats={stats}
+              />
             </div>
           ) : null}
         </div>
       </SettingsCard>
 
       <ApiKeysCard me={me} />
-
-      {/* model usage */}
-      {(() => {
-        const embed = embedUsage?.calls ? embedUsage : undefined;
-        const llm = stats?.usage;
-        if (!llm && !embed) {
-          return null;
-        }
-        const llmTiles = stats?.usage
-          ? (
-              [
-                ["me_usage_input", stats.usage.input, ArrowUp],
-                ["me_usage_output", stats.usage.output, ArrowDown],
-                ["me_usage_thoughts", stats.usage.thoughts, Brain],
-                ["me_usage_cached", stats.usage.cached, Database],
-                ["me_usage_cache_write", stats.usage.cache_write, DatabaseZap],
-              ] as Array<[Parameters<typeof t>[0], number | undefined, typeof ArrowUp]>
-            ).filter(
-              (entry): entry is [Parameters<typeof t>[0], number, typeof ArrowUp] =>
-                typeof entry[1] === "number" && entry[1] !== 0,
-            )
-          : [];
-        return (
-          <SettingsCard>
-            <div className="px-5 py-5 sm:px-6">
-              <AdminHeader icon={Gauge} title={t("me_usage_title")} />
-              {llmTiles.length > 0 ? (
-                <>
-                  <p className="mt-4 text-xs font-medium text-ink-3">{t("me_usage_group_llm")}</p>
-                  <dl className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2">
-                    {llmTiles.map(([label, value, Icon]) => (
-                      <StatTile
-                        icon={<Icon aria-hidden="true" className="size-3" />}
-                        key={label}
-                        label={t(label)}
-                        mono
-                        unit={t("me_usage_tokens")}
-                        value={value.toLocaleString()}
-                      />
-                    ))}
-                  </dl>
-                </>
-              ) : null}
-              {embed || stats?.usage?.rerank || rerankUsage?.calls || stats?.usage?.decision ? (
-                <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-6 gap-y-4">
-                  {embed ? (
-                    <div>
-                      <p className="text-xs font-medium text-ink-3">{t("me_usage_embedding")}</p>
-                      <dl className="mt-2">
-                        <StatTile
-                          icon={<ArrowUp aria-hidden="true" className="size-3" />}
-                          label={t("me_usage_input")}
-                          mono
-                          unit={t("me_usage_tokens")}
-                          value={embed.input.toLocaleString()}
-                        />
-                      </dl>
-                    </div>
-                  ) : null}
-                  {stats?.usage?.rerank || rerankUsage?.calls
-                    ? (() => {
-                        const rerankInput = (stats?.usage?.rerank?.tokens ?? 0) + (rerankUsage?.input ?? 0);
-                        return (
-                          <div>
-                            <p className="text-xs font-medium text-ink-3">{t("me_usage_rerank")}</p>
-                            <dl className="mt-2">
-                              <StatTile
-                                icon={<ArrowUp aria-hidden="true" className="size-3" />}
-                                label={t("me_usage_input")}
-                                mono
-                                unit={t("me_usage_tokens")}
-                                value={rerankInput.toLocaleString()}
-                              />
-                            </dl>
-                          </div>
-                        );
-                      })()
-                    : null}
-                  {stats?.usage?.decision ? (
-                    <div>
-                      <p className="text-xs font-medium text-ink-3">{t("me_usage_decision")}</p>
-                      <dl className="mt-2">
-                        <StatTile
-                          icon={<ArrowUp aria-hidden="true" className="size-3" />}
-                          label={t("me_usage_input")}
-                          mono
-                          unit={t("me_usage_tokens")}
-                          value={stats.usage.decision.tokens.toLocaleString()}
-                        />
-                      </dl>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-              {llmTiles.length === 0 && !embed && !stats?.usage?.rerank && !stats?.usage?.decision ? (
-                <p className="mt-4 text-[13px] text-ink-3">{t("me_usage_empty")}</p>
-              ) : null}
-            </div>
-          </SettingsCard>
-        );
-      })()}
 
       {/* signing out ends the session: ask once, then hand over to the
           server's logout round trip */}
@@ -320,43 +242,71 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
   );
 }
 
-/** The billing lens: the account's model spend, in TOKENS, on its own row
-    under a rule -- a different unit from the storage tiles above, so it
-    never reads as one more row of them.  Compact figures (`1100733` ->
-    `1.1M`) with the exact count in the title. */
-function UsageStrip({ usage }: { usage?: KnowledgeStats["usage"] }) {
+function UsageBreakdown({ usage }: { usage?: KnowledgeUsage | null }) {
   const t = useT();
-  if (!usage || (!usage.input && !usage.output)) {
-    return null;
+  const llmTiles = usage
+    ? (
+        [
+          ["me_usage_input", usage.input, ArrowUp],
+          ["me_usage_output", usage.output, ArrowDown],
+          ["me_usage_thoughts", usage.thoughts, Brain],
+          ["me_usage_cached", usage.cached, Database],
+          ["me_usage_cache_write", usage.cache_write, DatabaseZap],
+        ] as Array<[Parameters<typeof t>[0], number | undefined, typeof ArrowUp]>
+      ).filter(
+        (entry): entry is [Parameters<typeof t>[0], number, typeof ArrowUp] =>
+          typeof entry[1] === "number" && entry[1] !== 0,
+      )
+    : [];
+  const embedTokens = usage?.embedding ? usage.embedding.tokens || usage.embedding.input || 0 : 0;
+  const rerankTokens = usage?.rerank ? usage.rerank.tokens || usage.rerank.input || 0 : 0;
+  const decisionTokens = usage?.decision ? usage.decision.tokens || usage.decision.input || 0 : 0;
+  const side = [
+    { key: "embedding", title: t("me_usage_embedding"), tokens: embedTokens },
+    { key: "rerank", title: t("me_usage_rerank"), tokens: rerankTokens },
+    { key: "decision", title: t("me_usage_decision"), tokens: decisionTokens },
+  ].filter((item) => item.tokens > 0);
+  if (llmTiles.length === 0 && side.length === 0) {
+    return <p className="mt-4 text-[13px] text-ink-3">{t("me_usage_empty")}</p>;
   }
-  const rows: Array<{ label: string; value: number; icon: typeof ArrowUp }> = [
-    { label: t("me_usage_input"), value: usage.input ?? 0, icon: ArrowUp },
-    { label: t("me_usage_output"), value: usage.output ?? 0, icon: ArrowDown },
-  ];
   return (
-    <div className="mt-3 border-t border-line pt-3">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
-        <Gauge aria-hidden="true" className="size-3.5 shrink-0" />
-        {t("me_usage_title")}
-        <span className="font-normal">· {t("me_usage_tokens")}</span>
-      </p>
-      <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {rows.map((row) => {
-          const Icon = row.icon;
-          return (
-            <StatTile
-              icon={<Icon aria-hidden="true" className="size-3 shrink-0" />}
-              key={row.label}
-              label={row.label}
-              mono
-              title={row.value.toLocaleString()}
-              unit={t("me_usage_tokens")}
-              value={formatTokens(row.value)}
-            />
-          );
-        })}
-      </dl>
-    </div>
+    <>
+      {llmTiles.length > 0 ? (
+        <>
+          <p className="mt-4 text-xs font-medium text-ink-3">{t("me_usage_group_llm")}</p>
+          <dl className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2">
+            {llmTiles.map(([label, value, Icon]) => (
+              <StatTile
+                icon={<Icon aria-hidden="true" className="size-3" />}
+                key={label}
+                label={t(label)}
+                mono
+                unit={t("me_usage_tokens")}
+                value={value.toLocaleString()}
+              />
+            ))}
+          </dl>
+        </>
+      ) : null}
+      {side.length > 0 ? (
+        <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-6 gap-y-4">
+          {side.map((item) => (
+            <div key={item.key}>
+              <p className="text-xs font-medium text-ink-3">{item.title}</p>
+              <dl className="mt-2">
+                <StatTile
+                  icon={<ArrowUp aria-hidden="true" className="size-3" />}
+                  label={t("me_usage_input")}
+                  mono
+                  unit={t("me_usage_tokens")}
+                  value={item.tokens.toLocaleString()}
+                />
+              </dl>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -364,22 +314,24 @@ function UsageStrip({ usage }: { usage?: KnowledgeStats["usage"] }) {
     their own row (expanded by default, the wipe is the self reset); an
     admin sees EVERY account -- self, members, the shared anonymous --
     each expandable, each wipeable through the admin lever. */
-function AccountStorageList({ me, onReset, stats }: { me: AuthMe; onReset: () => void; stats: KnowledgeStats | null }) {
+function AccountStorageList({
+  accounts,
+  me,
+  onAccountsChanged,
+  onReset,
+  stats,
+}: {
+  accounts: AdminAccountUsage[] | null;
+  me: AuthMe;
+  onAccountsChanged: () => void;
+  onReset: () => void;
+  stats: KnowledgeStats | null;
+}) {
   const t = useT();
   const admin = me.admin && me.mode === "oidc";
-  const [accounts, setAccounts] = useState<AdminAccountUsage[] | null>(null);
   const [wiping, setWiping] = useState<string | null>(null);
   const [wipeTarget, setWipeTarget] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(me.account);
-  const reload = () => {
-    void readAdminAccounts().then(setAccounts);
-  };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reload is a stable closure over setAccounts
-  useEffect(() => {
-    if (admin) {
-      reload();
-    }
-  }, [admin]);
   type Row = { account: string; lens: StatsLens | AdminAccountUsage; isSelf: boolean };
   const zeroLens: StatsLens = {
     threads: 0,
@@ -435,7 +387,10 @@ function AccountStorageList({ me, onReset, stats }: { me: AuthMe; onReset: () =>
             {isOpen && (
               <div className="border-t border-line px-3 py-3">
                 <StatsTiles cols={4} stats={row.lens} />
-                <UsageStrip usage={row.lens.usage} />
+                <div className="mt-3 border-t border-line pt-3">
+                  <AdminHeader icon={Gauge} title={t("me_usage_title")} />
+                  <UsageBreakdown usage={row.lens.usage} />
+                </div>
                 <div className="mt-3 flex justify-end">
                   <button
                     className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/5 disabled:opacity-50"
@@ -474,7 +429,7 @@ function AccountStorageList({ me, onReset, stats }: { me: AuthMe; onReset: () =>
           setWiping(target);
           void wipeAccount(target)
             .then(() => {
-              reload();
+              onAccountsChanged();
               setExpanded(null);
             })
             .finally(() => setWiping(null));

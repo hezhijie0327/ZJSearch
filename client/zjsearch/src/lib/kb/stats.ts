@@ -5,6 +5,26 @@
 
 import { listOp } from "@/lib/kb/api.ts";
 
+export interface KnowledgeUsageBucket {
+  calls?: number;
+  input?: number;
+  output?: number;
+  tokens?: number;
+  model?: string;
+}
+
+export interface KnowledgeUsage {
+  input: number;
+  output: number;
+  thoughts?: number;
+  cached?: number;
+  cache_write?: number;
+  rerank?: KnowledgeUsageBucket;
+  decision?: KnowledgeUsageBucket;
+  embedding?: KnowledgeUsageBucket;
+  gates?: KnowledgeUsageBucket;
+}
+
 export interface KnowledgeStats {
   threads: number;
   runs: number;
@@ -15,16 +35,7 @@ export interface KnowledgeStats {
   events: number;
   approxBytes: number;
   embedModel: string | null;
-  usage: {
-    input: number;
-    output: number;
-    thoughts?: number;
-    cached?: number;
-    cache_write?: number;
-    rerank?: { calls: number; tokens: number };
-    decision?: { calls: number; tokens: number };
-    embed?: { calls: number; tokens: number; model?: string };
-  } | null;
+  usage: KnowledgeUsage | null;
 }
 
 export async function knowledgeStats(): Promise<KnowledgeStats> {

@@ -668,7 +668,10 @@ def admin_account_usage() -> list[dict[str, t.Any]]:
         accounts = [
             str(row[0])
             for row in conn.execute(
-                "SELECT DISTINCT account_id FROM threads UNION SELECT DISTINCT account_id FROM items"
+                """SELECT DISTINCT account_id FROM threads
+                   UNION SELECT DISTINCT account_id FROM items
+                   UNION SELECT DISTINCT account_id FROM runs
+                   UNION SELECT DISTINCT account_id FROM usage_events"""
             )
         ]
     out = []
