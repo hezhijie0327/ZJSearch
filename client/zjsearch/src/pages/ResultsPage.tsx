@@ -238,6 +238,20 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   const [researchMode, setResearchMode] = useState<AiSearchMode>(() =>
     parseDepthMode(new URLSearchParams(window.location.search).get("mode")),
   );
+  // the decision model's depth move follows the composer: the depth
+  // probe's tier fold re-stamps the streaming run's mode and the
+  // follow-up submits researchMode -- adopt it on every CHANGE of the
+  // last run's depth (a manual pick never rewrites run.mode, so it
+  // always outranks; the URL param keeps riding the displayed value
+  // through buildParams)
+  const lastRunMode = aiSearch.runs[aiSearch.runs.length - 1]?.mode;
+  const seenRunMode = useRef<AiSearchMode | undefined>(undefined);
+  useEffect(() => {
+    if (lastRunMode && lastRunMode !== seenRunMode.current && lastRunMode !== "overview") {
+      setResearchMode(lastRunMode);
+    }
+    seenRunMode.current = lastRunMode;
+  }, [lastRunMode]);
   // one submit body for the composer's form, its Enter key and the ⚡ —
   // `preempt` only means something while steering (the in-flight turn is
   // cut and the run continues on the steered course)

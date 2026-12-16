@@ -770,7 +770,23 @@ export function applyEvent(
           record,
         };
       });
-      runs[lastIdx] = { ...run, decisions: [...(run.decisions ?? []), ...items] };
+      // THE DEPTH PROBE's client surface: the decision model's tier move
+      // (rung 0 downgrades balanced->speed, rung 3+ upgrades one step up)
+      // re-stamps the run's mode -- the title badge and the follow-up
+      // composers read it.  The row rides the preflight decisions batch
+      // exactly once (the rounds' judgment marks skip it), so the fold is
+      // replay-stable; only the three research tiers fold -- a report/deck
+      // run never moves server-side and its mode IS the format record
+      // (the flip fold owns that).
+      const probeRow = items.find((row) => row.purpose === "depth_probe");
+      const probeTier = probeRow?.record?.upgrade ?? probeRow?.record?.downgrade;
+      runs[lastIdx] = {
+        ...run,
+        decisions: [...(run.decisions ?? []), ...items],
+        ...(probeTier === "speed" || probeTier === "balanced" || probeTier === "deep"
+          ? { mode: probeTier as AiSearchMode }
+          : {}),
+      };
       return { ...core, runs };
     }
     case "findings": {

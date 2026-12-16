@@ -16,8 +16,12 @@ import { useT } from "@/lib/i18n/instance.ts";
     `deck: true` (see useAiSearch's body); legacy `?mode=deck` URLs keep
     parsing.  Server-side mirror: SEARCH_MODES in runs/profile.py (the
     three research depths; the report/deck flags are the output shapes
-    on top). */
-const DEPTH_MODES: readonly AiSearchMode[] = ["speed", "balanced", "report", "deck"];
+    on top).  Bare `deep` parses too: the depth probe's tier move lands
+    there (the journal records the run's EFFECTIVE mode and the `mode`
+    URL param carries it once the composer adopts the move -- the
+    composer itself never submits it, the deep pick rides the report
+    format). */
+const DEPTH_MODES: readonly AiSearchMode[] = ["speed", "balanced", "deep", "report", "deck"];
 
 /** Parse a raw `mode` param: anything unknown falls back to balanced.
     Legacy `?mode=deck` URLs keep landing on deep + the deck format. */
@@ -25,9 +29,10 @@ export function parseDepthMode(raw: string | null | undefined): AiSearchMode {
   return DEPTH_MODES.includes(raw as AiSearchMode) ? (raw as AiSearchMode) : "balanced";
 }
 
-/** True when the mode sits in the deep tier (either output shape). */
+/** True when the mode sits in the deep tier (bare, or either output
+    shape on top of it). */
 function isDeepMode(mode: AiSearchMode): boolean {
-  return mode === "report" || mode === "deck";
+  return mode === "deep" || mode === "report" || mode === "deck";
 }
 
 /**
