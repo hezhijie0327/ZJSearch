@@ -263,8 +263,10 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     `me`, `keys` (+ `<id>` DELETE), `preferences` (GET/PATCH/DELETE),
     `accounts` (+ `<account>` DELETE, admin), `stats` (GET, + DELETE =
     admin reset), `favicon` (GET signed bytes / POST mint), `image`,
-    `runs` (+ `<key>/{stream,control,keepalive,journal}`), `decision`,
-    `embeddings`, `rerank`, `browser`, `files/upload`,
+    `runs` (+ `<key>/{stream,control,keepalive,journal}`; control `state`
+    restores the pending steer/template/shape plane), `decision`,
+    `embeddings`, `rerank`, `browser` (POST input / state rehydration),
+    `files/upload`,
     `kb/{health,query,search,recall,ingest}` (+ `DELETE /kb/items`,
     `DELETE /kb`).
   THE TWO DRAWER ADDRESSES (`/preferences`, `/stats`) SERVE THE APP
@@ -286,8 +288,9 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   `/healthz`, `/client<token>.css`, `/rss.xsl`, `/clear_cookies`,
   `/favicon_proxy`, `/image`, `/engine_descriptions.json`,
   `/autocompleter`, `/config`,
-  `/metrics`, `/stats/errors`, `/logo/*`, `/zjsearch/*` (the client's
-  package routes come from `configureAiRoutes`, see the client section).
+  `/metrics`, `/stats/errors`, `/logo/*`, `/zjsearch/*` (the AI package
+  owns no routes: ZJSearch installs its transport through
+  `configureAiTransport`, see the client section).
   THE PREFS DOCUMENT LIVES IN THE STORE (`searx/zjsearch/prefs.py`):
   the upstream Preferences serializer still runs untouched, but the
   preferences view's `Set-Cookie` output is HARVESTED into the account
