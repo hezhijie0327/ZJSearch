@@ -178,11 +178,17 @@ def _api_http_error(err):
 application = app
 
 # granian's runtime knobs (the interface and the address are CLI arguments
-# below, because they come from the deployment's settings)
+# below, because they come from the deployment's settings).  BLOCKING
+# THREADS is the concurrency cap in WSGI mode -- one thread per in-flight
+# request for its WHOLE duration, and this app's lanes are long-lived
+# (the streamed search holds one for the engine round, an AI run's
+# NDJSON stream holds one for minutes), so headroom is the point; the
+# pool spawns on demand and idles back out.  WORKERS stays 1: the run
+# host, the browser session and the executors are in-process state.
 _GRANIAN_ENV = {
     "GRANIAN_PROCESS_NAME": "zjsearch",
     "GRANIAN_WEBSOCKETS": "false",
-    "GRANIAN_BLOCKING_THREADS": "4",
+    "GRANIAN_BLOCKING_THREADS": "16",
     "GRANIAN_WORKERS_KILL_TIMEOUT": "30s",
     "GRANIAN_BLOCKING_THREADS_IDLE_TIMEOUT": "5m",
 }
