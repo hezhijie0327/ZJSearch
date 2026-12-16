@@ -189,7 +189,7 @@ Key directories:
 ```sh
 make themes.zjsearch        # pnpm install + vite build -> searx/static/themes/zjsearch
 make themes.zjsearch.lint   # biome + tsc --noEmit + audit-cjk + audit-deps (run inside client/zjsearch;
-                            # audit-deps = scripts/audit-deps.py, the coupling gate — see AUDIT.md §7)
+                            # audit-deps = scripts/audit-deps.py, the coupling gate — see AUDIT.md §8)
 make themes.zjsearch.dev    # vite dev server (HMR), proxies API calls to :8888
 make run                    # dev instance on http://127.0.0.1:8888 (granian, reloads ./searx)
 pnpm run audit              # Lighthouse gate (inside client/zjsearch): boots its own instance
@@ -214,7 +214,7 @@ lockfile, untouched).
 - No test infrastructure by design: `client/zjsearch` has no vitest/jest setup
   and must not gain `*.test.*` files or test dependencies (user decision).
   Quality gates are `make themes.zjsearch.lint` (biome + tsc + audit-cjk +
-  audit-deps — the import-graph coupling gate, AUDIT.md §7) and a successful
+  audit-deps — the import-graph coupling gate, AUDIT.md §8) and a successful
   `make themes.zjsearch` build.
 - Theme changes require `make themes.zjsearch`; the browser caches assets for 30 s
   (WhiteNoise), reload twice or wait after rebuilding. On Windows also RESTART the
@@ -251,13 +251,15 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   `searx/webapp.py` carries NO fork changes (running it directly yields
   the pristine upstream app).  THE SURFACE IS CLOSED: paths are NOUNS and
   the METHOD is the verb; every route below is one we actually serve.
-  - pages: `/` · `/preferences` · `/stats` · `/knowledge` ·
-    `/thread/<id>` · `/debug/{thread,overview,spend}` · `/login` ·
-    `/login/start` · `/login/callback` · `/logout`
+  - pages: `/` · `/search` · `/preferences` · `/stats` · `/knowledge` ·
+    `/thread/<id>` · `/debug/{thread,overview,spend}` ·
+    `/login/start` · `/login/callback` · `/logout` (there is NO `/login`
+    page: the sign-in is the client's AuthGate dialog)
   - documents: `/robots.txt` · `/manifest.json` · `/opensearch.xml` ·
     `/favicon.ico` · `/sw.js` · `/static/*` (WhiteNoise)
-  - `/api/v1`: `search` (<= the ONE search route: html stream AND
-    `format=json|csv|rss`), `suggest`, `config`, `engines` (descriptions),
+  - `/api/v1`: `search` (the PROGRAMMATIC lane: `format=json|csv|rss`;
+    the HTML page is `/search`, the API answers 404 for `format=html`),
+    `suggest`, `config`, `engines` (descriptions),
     `me`, `keys` (+ `<id>` DELETE), `preferences` (GET/PATCH/DELETE),
     `accounts` (+ `<account>` DELETE, admin), `stats` (GET, + DELETE =
     admin reset), `favicon` (GET signed bytes / POST mint), `image`,
@@ -273,13 +275,14 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   (`lib/panelApi.ts` maps the address to its endpoint; the router's boot
   effect and `load()` both read it).  The preferences payload also
   carries the account document and the resolved `ui_locale`.
-  `POST /api/v1/files/upload` is the attachment lane: multipart
-  documents (pdf / office / text / markdown) are converted by the
-  server's ONE converter and answered as text -- stateless on purpose
-  (the text rides the run's own capped `attachments` payload, so there
-  is no upload lifecycle to collect); images stay client-side, where the
-  canvas downscale and the data URL are what the vision model consumes.
-  RETIRED (do not reintroduce): `/search` as a page, `/info/*`,
+  `POST /api/v1/files/upload` is the attachment lane: every picked
+  attachment (images AND documents) uploads AT PICK TIME and comes back
+  as an opaque descriptor; the run POST carries only the ids and the
+  server builds the model payload from the stored bytes (a data URL for
+  an image, the converted markdown for a document).  Images are still
+  downscaled client-side before upload; unclaimed uploads are swept
+  after 24h, so there is no upload lifecycle for the client to manage.
+  RETIRED (do not reintroduce): `/info/*`,
   `/healthz`, `/client<token>.css`, `/rss.xsl`, `/clear_cookies`,
   `/favicon_proxy`, `/image`, `/engine_descriptions.json`,
   `/autocompleter`, `/config`,
@@ -312,8 +315,8 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   is `anonymous` (one shared public account, today's behaviour) or
   `oidc` (session cookie + `Authorization: Bearer zjsk_…` API keys,
   FULL capability; the OIDC authorization-code flow is discovery-driven
-  and unauthenticated requests 302 to `/login` / answer 401 on the
-  API).  Background executors (driver thread, projection defer queue,
+  and unauthenticated requests 302 to `/?auth=required` -- the client
+  pops the AuthGate dialog -- or answer 401 on the API).  Background executors (driver thread, projection defer queue,
   tag worker) capture the account at submit time and restore it via
   `auth.service.run_as` — a new out-of-request executor MUST do the
   same or rows land on the shared account.
@@ -584,9 +587,9 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     default over the `/rerank` industry convention — Cohere/Jina/
     bigmodel/SiliconFlow; `dashscope` native TextReRank, with the
     compatible-api's `/reranks` reachable via `path: /reranks`; the
-    browser's recall proxy is `POST /zjsearch/knowledge/rerank`, HMAC-gated
+    browser's recall proxy is `POST /api/v1/rerank`, HMAC-gated
     like the embed one), the decision SERVICE (`decision` — named
-    questions in one forward pass, `POST /zjsearch/ask/decision`
+    questions in one forward pass, `POST /api/v1/decision`
     the browser proxy; the client's helper is `lib/decision.ts`,
     helper-only by design until a consumer lands), the HMAC gate
     (`security`) and the shared route prologue (`http`).  Adding a
@@ -1017,7 +1020,7 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   the same run ghost with a holding-bar title, in the thread's own
   48/68/72rem measure), `doc` (the debug overview's reading column),
   `hero` (the centered greeting + ask card — also what the four drawer
-  pages' addresses boot into: `/zjsearch/knowledge`, `/preferences`,
+  pages' addresses boot into: `/knowledge`, `/preferences`,
   `/stats` and `/info/…` resolve to HOME + the open drawer, so their
   templates set `boot_shape = 'hero'`; the drawer itself slides in when
   React mounts and its own `PanelSkeleton` covers the chunk load) and
@@ -1426,7 +1429,7 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   emitted `class=&#34;centered&#34;` (a broken literal-quote class token that
   silently disabled centered alignment). Conditional HTML fragments in
   templates must use `{% if %}` blocks, never inline-`if` string literals.
-- Plain-str python functions interpolated inside the data macros are AUTOESCAPED (macros.html is a .html template) — `image_proxify(url)` emitted `&amp;h=` into the JSON page-data, nothing decodes that back, and EVERY proxied image 400'd (`amp;h` is not the signature param). Macro calls themselves are immune (their output is Markup) and `X|tojson` filters the raw value before any escaping — the dangerous shape is a bare `{{ plain_str_fn() }}` inside a macro. Anything URL-shaped or structured that enters the JSON payload from a plain-str function needs `|safe` (tojson handles the script-tag escaping; `noscript.html`/`rss.xsl` are genuine HTML/XML contexts where autoescaping stays correct).
+- Plain-str python functions interpolated inside the data macros are AUTOESCAPED (macros.html is a .html template) — `image_proxify(url)` emitted `&amp;h=` into the JSON page-data, nothing decodes that back, and EVERY proxied image 400'd (`amp;h` is not the signature param). Macro calls themselves are immune (their output is Markup) and `X|tojson` filters the raw value before any escaping — the dangerous shape is a bare `{{ plain_str_fn() }}` inside a macro. Anything URL-shaped or structured that enters the JSON payload from a plain-str function needs `|safe` (tojson handles the script-tag escaping; `noscript.html` / `opensearch_response_rss.xml` are genuine HTML/XML contexts where autoescaping stays correct).
 - Text result cards are STRICTLY equal height — every slot is fixed, empty
   or not (the owner's call, 2026-12, replacing "grow for real content"):
   pretty URL 1 line, title `line-clamp-1`, the META row's `min-h-5` slot
@@ -1554,7 +1557,7 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   consumer FAILS OPEN — the submission route's `index_run` only degrades
   the reload matcher, the replay route answers 404 — a broken shadow
   must never 500 the run itself.  `POST
-  /zjsearch/ask/run/journal {tk, run_key, after_seq}` replays the stored
+  /api/v1/runs/<run_key>/journal {tk, after_seq}` replays the stored
   lines as NDJSON (the settle rides inside).  THE RELOAD RECOVERY:
   `resume()` detects an unfinished last run, and — the run key is
   persisted out-of-log (kind `runhost`) and the evt rows now KEEP the
@@ -1702,7 +1705,7 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   `app.test_client()` in-process -- a 200 with NDJSON means the app
   is fine, look at the server layer.  OBSERVING A LIVE RUN over the
   wire needs no browser: POST
-  `/zjsearch/ask/search {tk, q, lang, mode}` and read the NDJSON --
+  `/api/v1/runs {tk, q, lang, mode}` and read the NDJSON --
   `settle`'s `halt_reason`, the `ctx` snapshots (grep for
   `<mcp_servers>`), the `call` settlements' `n` (zero-result
   behavior).  THE WSL VENV TRAP (same session, learned the hard
@@ -2282,12 +2285,11 @@ a later, explicit opt-in.  Touch devices hold every editable control at
 
 ## NoJS / RSS surface (same brand, own tokens)
 
-`noscript.html` + the `.zjs-noscript` block in `styles/noscript.css` and `rss.xsl`
-are the JavaScript-free faces of the theme (basic search, results,
-pagination; the RSS feed renders through the XSL stylesheet, whose CSS is
-an embedded `<style>` block — the XSL is the only fetch a feed viewer
-makes, so it is self-contained by design and NOT part of the client
-build; upstream `simple` instead links a dedicated built rss.css).  Rules:
+`noscript.html` + the `.zjs-noscript` block in `styles/noscript.css`, and
+the RSS document (`/api/v1/search?format=rss` →
+`opensearch_response_rss.xml`; the retired `/rss.xsl` and its dedicated
+rss.css are gone) are the JavaScript-free faces of the theme (basic
+search, results, pagination).  Rules:
 
 - Their palettes mirror the app tokens exactly (light `--accent #8c6800`,
   `--ink-3 #716c61`; dark tokens match `.dark`) — the earlier lighter
@@ -2698,7 +2700,7 @@ thread and every wire event publishes into a per-run handle (seq-stamped
 buffer + subscribers); the HTTP response is just the FIRST SUBSCRIBER.
 A dropped connection is a DETACH, not a death: the run finishes its
 current round, holds at the round boundary, and `POST
-/zjsearch/ask/run/attach` (body: run_key from the `X-Zjs-Run-Id` response
+/api/v1/runs/<run_key>/stream` (body: tk from the page-data; run_key from the `X-Zjs-Run-Id` response
 header + after_seq) replays the SAME run — the client's `useAiSearch`
 tracks the last seen `seq` (stripped before the evt log) and retries the
 attach with backoff before falling back to the local error settle.  A
@@ -2707,7 +2709,7 @@ wraps gracefully at its next boundary — halt note to the writer AND the
 settle — so every run ends with a real terminal state (the 2h stale
 sweep stops firing for this class); a finished handle stays fetchable
 for a TTL (1h) then the sweep drops it.  Stopping is an INSTRUCTION:
-`POST /zjsearch/ask/run/control {action:"stop"}` (the client's stop
+`POST /api/v1/runs/<run_key>/control {action:"stop"}` (the client's stop
 button fires it before aborting) — the loop sees the flag mid-turn
 (1s-sliced event waits; an interrupted turn is an `interrupted` outcome,
 never `died`) or at the boundary, skips the writer, settles
@@ -2735,7 +2737,7 @@ settleRun; everything else post-settle stays dropped.  THE BACKGRAOUND
 TAB KEEPAIVE (E): a backgrounded tab's fetch dies to the OS or its
 timers throttle — the grace window now counts from the LAST HEARTBEAT:
 `RunHandle.touch()` restarts the detach clock and `POST
-/zjsearch/ask/run/keepalive {run_key}` beats every 45s from an INLINE
+/api/v1/runs/<run_key>/keepalive {tk}` beats every 45s from an INLINE
 BLOB WORKER (`lib/keepalive.ts` — a worker's timers are NOT throttled
 by tab visibility, the window's setInterval clamps to ~1/min under
 Chrome's intensive throttling).  A living tab whose fetch the OS
@@ -3234,13 +3236,13 @@ same fact still settles a duplicate instead of a second row.
 
 ## The AI debug stages — the simulator and its coverage contract
 
-TWO addresses, no query flags: `/zjsearch/debug/thread` (the literal
+TWO addresses, no query flags: `/debug/thread` (the literal
 `debug` thread id -- the route special-cases it before the UUID regex
 and the client diverts on `data.thread === "debug"`) replays wire-event
 SCRIPTS (`src/features/ai/engine/debug/` -- ONE module per
 scenario; the catalog and its COVERAGE MAP live in `debug/scenarios.ts`)
 through the REAL fold and the REAL run
-section, and `/zjsearch/debug/overview` (a SYNTHETIC host -- the real
+section, and `/debug/overview` (a SYNTHETIC host -- the real
 AI Overview card lives on the results page and has no route of its own)
 replays the card's RAW stream chunks through the REAL `AiAnswerCard`
 (`AI_OVERVIEW_SCENARIOS`: streaming mid-states, citation chips, the
@@ -3592,7 +3594,7 @@ cascade POLICY (BM25 fusion, head selection, splice) stays in
 
 The DECISION capability (`zjsearch.decision`,
 `llm/decision.py` + `api/routes/decision.py`: ``POST
-/zjsearch/ask/decision``, HMAC-gated like the embed proxy): one forward
+/api/v1/decision``, HMAC-gated like the embed proxy): one forward
 pass answers NAMED questions about a state -- choice / score / noul,
 each with its probability distribution -- no text generation.  TWO SDK
 families, pre-embedded selection (`zjsearch.decision.sdk`, the registry
@@ -3878,8 +3880,11 @@ Python edits — the repo policy forbids them):
   separator in `get_static_file_list()` first.
 - Start the app directly, mirroring `manage`'s `webapp.run` env vars:
   `SEARXNG_SETTINGS_PATH=<settings.yml> GRANIAN_INTERFACE=wsgi
-  GRANIAN_HOST=127.0.0.1 GRANIAN_PORT=8888 local/py3/Scripts/granian
-  searx.webapp:app` (needs the `granian[pname,reload]` extra for the
+  GRANIAN_HOST=127.0.0.1 GRANIAN_PORT=8888 local/py3-win/Scripts/granian
+  searx.zjsearch.webapp:app` -- or simply
+  `local/py3-win/Scripts/python.exe -m searx.zjsearch.webapp` (the
+  module's `__main__` reads `server.bind_address`/`port` from the
+  settings). Granian needs the `granian[pname,reload]` extra for the
   `GRANIAN_PROCESS_NAME`/reload vars; they can simply be omitted).
 - Granian workers inherit the listening socket. Killing the shell wrapper (or
   a task manager's "stop") can leave an orphan worker bound to :8888; a second

@@ -69,10 +69,11 @@ const SEARCH_PATHS = [
 ];
 
 /** The standalone AI thread page: a fresh gate browser carries no stored
-    thread (the conversation is browser-local by design), so this audits the
-    page shell + the not-found empty state — the same composition language
-    as the results empty state.  Not a search page: SEO stays enforceable. */
-const THREAD_PATH = "/zjsearch/ai/thread/00000000-0000-4000-8000-000000000000";
+    thread (the conversation lives in the server store by design), so this
+    audits the page shell + the not-found empty state — the same composition
+    language as the results empty state.  Not a search page: SEO stays
+    enforceable. */
+const THREAD_PATH = "/thread/00000000-0000-4000-8000-000000000000";
 
 /** Floors.  Every search page's SEO category is EXEMPT (null): upstream
     robots.txt disallows `/*?*q=*` and upstream wants search pages
@@ -85,7 +86,7 @@ function thresholdsFor(path) {
       ? { performance: 85, accessibility: 100, "best-practices": 100, seo: 95, "agentic-browsing": 100 }
       : { performance: 90, accessibility: 100, "best-practices": 100, seo: 95, "agentic-browsing": 100 };
   }
-  if (path.includes("ai=1") || path.includes("ai_overview=1") || path.startsWith("/zjsearch/ai/thread/")) {
+  if (path.includes("ai=1") || path.includes("ai_overview=1") || path.startsWith("/thread/")) {
     // the THREAD page belongs here by the same reasoning: its resume is
     // an NDJSON replay (the async ThreadGhost phase), the report document
     // streams section by section, and the research box folds at the
@@ -288,7 +289,11 @@ async function main() {
   console.log(`booting offline audit instance on :${PORT} …`);
   // granian's stderr surfaces (boot errors would otherwise die silently
   // behind the waitFor timeout)
-  const server = spawn(granian, ["searx.webapp:app"], { cwd: ROOT, env, stdio: ["ignore", "ignore", "inherit"] });
+  const server = spawn(granian, ["searx.zjsearch.webapp:app"], {
+    cwd: ROOT,
+    env,
+    stdio: ["ignore", "ignore", "inherit"],
+  });
   let chrome;
   let nojsServer;
   let failed = false;
