@@ -3,10 +3,11 @@
 import { createRoot } from "react-dom/client";
 import { App } from "@/app.tsx";
 import "@/lib/kb/debug.ts";
-import { configureAiHost, configureBrowserInput, configureFaviconToken } from "@hezhijie0327/zjdesign/ai";
+import { configureBrowserViewport } from "@hezhijie0327/zjdesign/ai";
+import { installAiTransport } from "@/lib/aiTransport.ts";
 import { configureAuth } from "@/lib/auth.ts";
 import { configureDecision } from "@/lib/decision.ts";
-import { aiTokenValue, configureKnowledge } from "@/lib/kb/shared.ts";
+import { configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractPageData, parseBootData, parseClientSettings, parseEmbeddedPageData } from "@/lib/pageData.ts";
 import { watchSystemTheme } from "@/lib/theme.ts";
 import { type AnyPageData, isErrorPageData, isPendingSearchData, isRedirectPageData } from "@/lib/types.ts";
@@ -83,7 +84,7 @@ async function bootstrap(): Promise<void> {
   configureAuth(
     (initialData?.globals as { auth?: { mode: "anonymous" | "oidc"; authenticated: boolean } } | undefined)?.auth,
   );
-  configureBrowserInput(aiCap?.tk, Number(aiCap?.vw), Number(aiCap?.vh));
+  configureBrowserViewport(Number(aiCap?.vw), Number(aiCap?.vh));
   // boot payloads of the streamed search page: handled before the app takes
   // over (the static boot skeleton is still on screen until this point)
   if (initialData && isRedirectPageData(initialData)) {
@@ -114,15 +115,7 @@ async function bootstrap(): Promise<void> {
   createRoot(container).render(<App initialData={initialData} settings={settings} />);
 }
 
-// The AI overview package's host seam: the SERVER projection persists
-// every run-derived row now, so the three persistence hooks are no-ops --
-// the interface itself is the external package's, not ours to drop.
-configureAiHost({
-  appendRunEvents: () => undefined,
-  startRun: () => undefined,
-  settleRun: () => undefined,
-});
-configureFaviconToken(aiTokenValue);
+installAiTransport();
 
 void bootstrap();
 

@@ -15,6 +15,7 @@ import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx"
 import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
 import { DepthControls, parseDepthMode } from "@/features/ai/engine/depth.tsx";
 import { composeGapsFollowup } from "@/features/ai/engine/ledger.ts";
+import { takeOverviewHandoff } from "@/features/ai/engine/overviewHandoff.ts";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
@@ -25,17 +26,6 @@ import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
 import type { AiThreadPageData } from "@/lib/types.ts";
 import { useSendKeyBehavior, useSendKeyLabels } from "@/lib/useSendKey.ts";
-
-/** The overview card's follow-up hand-off (the ZJDesign AiOverview's
-    zjs-overview-thread session payload): the question + thread plus the
-    composer's depth/attachment picks (the attachments travel as their
-    client-side payload — data URLs, text content, base64 bytes). */
-interface OverviewThreadHandoff {
-  q: string;
-  thread: string;
-  mode?: string;
-  attachments?: AiSearchAttachment[];
-}
 
 // the debug stage LAZY-loads behind the `debug` thread id: its fixture catalog is
 // ~1,500 lines of QA-only data that otherwise rides EVERY real thread
@@ -154,22 +144,11 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
     if (resuming || aiSearch.phase !== "done" || followupHandoffFired.current) {
       return;
     }
-    const raw = window.sessionStorage.getItem("zjs-overview-thread");
-    if (!raw) {
-      return;
-    }
-    let handoff: OverviewThreadHandoff | null = null;
-    try {
-      handoff = JSON.parse(raw) as OverviewThreadHandoff;
-    } catch {
-      handoff = null;
-    }
-    if (!handoff || handoff.thread !== data.thread) {
-      window.sessionStorage.removeItem("zjs-overview-thread");
+    const handoff = takeOverviewHandoff(data.thread);
+    if (!handoff) {
       return;
     }
     followupHandoffFired.current = true;
-    window.sessionStorage.removeItem("zjs-overview-thread");
     // the overview composer's picks ride along: its depth becomes THIS
     // run's depth (validated -- anything unknown falls back to balanced),
     // its staged attachments fire as the run's manual attachments
@@ -335,6 +314,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
                 onWrap={() => {
                   aiSearch.wrap();
                 }}
+                pendingControl={index === aiSearch.runs.length - 1 ? aiSearch.control : null}
                 run={run}
                 sourceMeta={
                   run.sources.map((source) => ({

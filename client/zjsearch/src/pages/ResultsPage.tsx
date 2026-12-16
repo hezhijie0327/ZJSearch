@@ -12,7 +12,6 @@ import {
   OverviewTrigger,
   splitAnswerStream,
   useCopyToast,
-  useOverview,
 } from "@hezhijie0327/zjdesign/ai";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
@@ -50,10 +49,12 @@ import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
 import { DepthControls, parseDepthMode } from "@/features/ai/engine/depth.tsx";
 import { composeGapsFollowup } from "@/features/ai/engine/ledger.ts";
 import { OverviewFollowup } from "@/features/ai/engine/OverviewFollowup.tsx";
+import { writeOverviewHandoff } from "@/features/ai/engine/overviewHandoff.ts";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, type AiSearchRun, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
+import { useOverview } from "@/features/ai/engine/useOverview.ts";
 import { readCookie } from "@/lib/cookies.ts";
 import { focusSearchInput, useHotkeys } from "@/lib/hotkeys.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
@@ -1107,6 +1108,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                       onWrap={() => {
                         aiSearch.wrap();
                       }}
+                      pendingControl={index === aiSearch.runs.length - 1 ? aiSearch.control : null}
                       run={run}
                       sourceMeta={runSourceMetas[index] ?? EMPTY_META}
                     />
@@ -1293,7 +1295,13 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                 <div className={`zjs-answer-lane mt-3 space-y-3 ${overview.open ? "pt-3" : ""}`}>
                   {overview.open ? (
                     <OverviewCard
-                      host={{ navigate, search }}
+                      host={{
+                        search,
+                        followupThread: (threadId, payload) => {
+                          writeOverviewHandoff(threadId, payload);
+                          navigate(threadUrl(threadId));
+                        },
+                      }}
                       onCite={jumpToAiSource}
                       q={data.q}
                       renderFollowup={(submit) => (

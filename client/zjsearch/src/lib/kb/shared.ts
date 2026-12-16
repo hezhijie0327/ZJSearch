@@ -33,7 +33,17 @@ export function knowledgeTokenValue(): string | null {
 
 // ------------------------------------------------------------------- rows
 
-export { newThreadId, threadUrl } from "@hezhijie0327/zjdesign/ai";
+/** A fresh conversation identity (the thread url's uuid). */
+export function newThreadId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}-4${Math.random().toString(16).slice(2, 11)}`;
+}
+
+/** The standalone AI thread page's address (this app owns its routes). */
+export function threadUrl(id: string): string {
+  return `/thread/${encodeURIComponent(id)}`;
+}
 
 export type KnowledgeKind = "run" | "source" | "document" | "call" | "task" | "clarify" | "template" | "memory";
 

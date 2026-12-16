@@ -42,3 +42,42 @@ export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> 
 export async function fetchStreamed(url: string, init?: RequestInit): Promise<Response> {
   return request(url, init);
 }
+
+/** Streaming POST: JSON body in, plain-text chunks out (the AI overview's
+    transport).  HTTP errors keep the `HTTP <status>` contract and carry a
+    truncated body excerpt as the error detail (the endpoint answers
+    failures with a plain-text upstream reason); body chunks are decoded
+    incrementally. */
+export async function fetchStream(
+  url: string,
+  body: unknown,
+  onChunk: (text: string) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await fetch(url, {
+    body: JSON.stringify(body),
+    headers: { "Content-Type": "application/json" },
+    method: "POST",
+    signal,
+  });
+  if (!response.ok || !response.body) {
+    const detail = await response
+      .text()
+      .then((text) => text.replace(/\s+/g, " ").trim().slice(0, 240))
+      .catch(() => "");
+    throw new HttpError(response.status, detail);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      onChunk(decoder.decode(value, { stream: true }));
+    }
+  } finally {
+    decoder.decode();
+  }
+}

@@ -6,7 +6,7 @@
  * via pushState.  On network failures we fall back to a full page load.
  */
 
-import { configureBrowserInput } from "@hezhijie0327/zjdesign/ai";
+import { configureBrowserViewport } from "@hezhijie0327/zjdesign/ai";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { configureAuth } from "@/lib/auth.ts";
 import { configureDecision } from "@/lib/decision.ts";
@@ -436,7 +436,7 @@ export function RouterProvider({
       configureAuth(
         (parsed.globals as { auth?: { mode: "anonymous" | "oidc"; authenticated: boolean } } | undefined)?.auth,
       );
-      configureBrowserInput(aiCapLanding?.tk, Number(aiCapLanding?.vw), Number(aiCapLanding?.vh));
+      configureBrowserViewport(Number(aiCapLanding?.vw), Number(aiCapLanding?.vh));
       setData(parsed);
       setLoading(false);
       document.title = pageTitle(parsed);
