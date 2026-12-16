@@ -13,7 +13,7 @@ across restarts.
 Write path: :py:meth:`searx.zjsearch.ai.runtime.host.RunHandle.publish`
 calls the wired ``append`` outside its lock, one row per event (the
 driver thread is the only writer for a run).  Read path: the
-``/api/v1/run/journal`` route replays ``seq > after_seq`` as NDJSON
+``/api/v1/runs/journal`` route replays ``seq > after_seq`` as NDJSON
 -- the SAME wire format the attach endpoint serves, consumed by the
 client's existing fold.  Rows expire (``JOURNAL_TTL``); a run whose
 journal is gone is back to the storage question it always was.
@@ -83,10 +83,8 @@ CREATE TABLE IF NOT EXISTS run_journal (
 
     SQL_INDEX = """INSERT INTO run_index (thread_id, run_key, q, mode, run_no) VALUES (?, ?, ?, ?, ?)
 ON CONFLICT (run_key) DO UPDATE SET q = excluded.q, mode = excluded.mode, run_no = excluded.run_no"""
-    SQL_LATEST_FOR_THREAD = (
-        """SELECT run_key, q, mode, run_no FROM run_index
+    SQL_LATEST_FOR_THREAD = """SELECT run_key, q, mode, run_no FROM run_index
 WHERE thread_id = ? ORDER BY created DESC, rowid DESC LIMIT 1"""
-    )
     SQL_APPEND = "INSERT OR IGNORE INTO run_journal (key, seq, line) VALUES (?, ?, ?)"
     SQL_CAP = "SELECT 1 FROM run_journal WHERE key = ? AND seq >= ? LIMIT 1"
     SQL_TAIL = "SELECT line FROM run_journal WHERE key = ? AND seq > ? ORDER BY seq"
@@ -105,9 +103,7 @@ DELETE FROM run_journal WHERE key IN (
         # ALTER keeps every pre-existing shadow (a DB_SCHEMA bump would
         # unlink 72h of replayable runs for a cosmetic field)
         try:
-            self.DB.execute(
-                "ALTER TABLE run_index ADD COLUMN run_no INTEGER NOT NULL DEFAULT 1"
-            )
+            self.DB.execute("ALTER TABLE run_index ADD COLUMN run_no INTEGER NOT NULL DEFAULT 1")
         except sqlite3.OperationalError:
             pass  # the column already exists
 
@@ -127,9 +123,7 @@ DELETE FROM run_journal WHERE key IN (
         from the indexed count for the thread (the client numbers its
         runs the same way -- one per registration)."""
         with self._lock, self.DB as conn:
-            row = conn.execute(
-                "SELECT COUNT(*) FROM run_index WHERE thread_id = ?", (thread_id[:64],)
-            ).fetchone()
+            row = conn.execute("SELECT COUNT(*) FROM run_index WHERE thread_id = ?", (thread_id[:64],)).fetchone()
             run_no = int(row[0] if row else 0) + 1
             conn.execute(
                 self.SQL_INDEX,
@@ -140,12 +134,8 @@ DELETE FROM run_journal WHERE key IN (
         """The thread's newest journaled run: ``(run_key, q, mode,
         run_no)``, or ``None`` when this thread has no journaled run."""
         with self._lock:
-            row = self.DB.execute(
-                self.SQL_LATEST_FOR_THREAD, (thread_id[:64],)
-            ).fetchone()
-        return (
-            (str(row[0]), str(row[1]), str(row[2]), int(row[3] or 1)) if row else None
-        )
+            row = self.DB.execute(self.SQL_LATEST_FOR_THREAD, (thread_id[:64],)).fetchone()
+        return (str(row[0]), str(row[1]), str(row[2]), int(row[3] or 1)) if row else None
 
     def append(self, key: str, seq: int, line: str) -> None:
         # the documented row cap, actually enforced: one PK-indexed probe
@@ -238,7 +228,5 @@ def journal() -> RunJournal:
             try:
                 _JOURNAL.sweep()
             except sqlite3.Error:
-                logger.warning(
-                    "zjsearch run journal: initial sweep failed", exc_info=True
-                )
+                logger.warning("zjsearch run journal: initial sweep failed", exc_info=True)
         return _JOURNAL

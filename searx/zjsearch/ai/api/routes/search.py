@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""AI Search: the ``POST /api/v1/ask`` route.
+"""AI Search: the ``POST /api/v1/runs`` route.
 
 Thin by design (Vane's api.ts, Morphic's app/api/chat/route.ts): parse
 and authorize the request, run the pre-flight gates, assemble
@@ -15,6 +15,7 @@ settles as an error BEFORE any content event becomes the plain-text 502
 import base64
 import json
 
+from searx.zjsearch import apikit
 from searx.zjsearch.ai.llm.decision import features as decision_features
 from searx.zjsearch.auth import service as auth_service
 from searx.zjsearch.ai.prompts.notes import RESUME_NOTE, RESUME_NOTE_WRITE
@@ -77,7 +78,6 @@ from searx.zjsearch.ai.tools import (
 logger = logging.getLogger(__name__)
 
 _URL_RE = re.compile(r"https?://[^\s<>\"']+")
-
 
 
 def _ask_shape(arguments: str) -> dict[str, t.Any] | None:
@@ -391,8 +391,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
                 past_sources = past["sources"][:6]
                 prior_topics = past["topics"][:8]
                 recall_entries = [
-                    {"url": "", "title": str(file["title"]), "text": str(file["text"])}
-                    for file in past["files"]
+                    {"url": "", "title": str(file["title"]), "text": str(file["text"])} for file in past["files"]
                 ]
         except Exception:  # pylint: disable=broad-exception-caught
             logger.warning("zjsearch ai search: the store pre-context failed", exc_info=True)
@@ -473,7 +472,9 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     projection = None
     if thread:
         try:
-            from searx.zjsearch.store.pipeline import projection as store_projection  # pylint: disable=import-outside-toplevel
+            from searx.zjsearch.store.pipeline import (
+                projection as store_projection,
+            )  # pylint: disable=import-outside-toplevel
 
             projection = store_projection.open_projection(
                 thread,
@@ -1081,7 +1082,9 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
         # store is the projection, never the run's critical path).
         if run_no > 0:
             try:
-                from searx.zjsearch.store.services import writes as store_writes  # pylint: disable=import-outside-toplevel
+                from searx.zjsearch.store.services import (
+                    writes as store_writes,
+                )  # pylint: disable=import-outside-toplevel
 
                 store_writes.save_resume(f"{thread}:{run_no}", thread, resume_key=handle.key)
             except Exception:  # pylint: disable=broad-exception-caught
@@ -1254,5 +1257,4 @@ def install(app: flask.Flask) -> None:
             package,
         )
         return
-    app.add_url_rule("/api/v1/runs", "zjsearch_runs", _search, methods=["POST"])
-
+    app.add_url_rule(apikit.rule("/runs"), "zjsearch_runs", _search, methods=["POST"])

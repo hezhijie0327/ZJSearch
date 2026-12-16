@@ -21,7 +21,7 @@ import typing as t
 
 import flask
 
-from searx.zjsearch.ai.api import http
+from searx.zjsearch import apikit
 from searx.zjsearch.ai.core import security
 
 from searx.zjsearch.store import config
@@ -31,10 +31,7 @@ logger = logging.getLogger(__name__)
 
 
 def _json(payload: t.Any, status: int = 200) -> flask.Response:
-    response = flask.jsonify(payload)
-    response.status_code = status
-    response.headers["Cache-Control"] = "no-cache"
-    return response
+    return apikit.json(payload, status)
 
 
 def _int(payload: dict[str, t.Any], key: str, default: int, low: int = 0, high: int = 200) -> int:
@@ -50,7 +47,7 @@ def _view_health() -> flask.Response:
 
 
 def _view_list() -> flask.Response:
-    payload = http.token_payload(gate=config.configured())
+    payload = apikit.require_token(config.configured())
     op = str(payload.get("op") or "")
     if op == "threads":
         return _json({"threads": reads.list_threads(_int(payload, "limit", 40), _int(payload, "offset", 0))})
@@ -90,7 +87,7 @@ def _view_list() -> flask.Response:
 
 
 def _view_search() -> flask.Response:
-    payload = http.token_payload(gate=config.configured())
+    payload = apikit.require_token(config.configured())
     query = str(payload.get("q") or "").strip()
     if not query:
         return _json({"error": "q is required"}, 422)
@@ -99,7 +96,7 @@ def _view_search() -> flask.Response:
 
 
 def _view_recall() -> flask.Response:
-    payload = http.token_payload(gate=config.configured())
+    payload = apikit.require_token(config.configured())
     query = str(payload.get("q") or "").strip()
     if not query:
         return _json({"error": "q is required"}, 422)
@@ -112,13 +109,13 @@ def _view_ingest() -> flask.Response:
     """The user's explicit mutations only.  A run's start/settle/events/
     archives/attachments/resume checkpoints are written by the server-side
     projection, so those ops do not exist here."""
-    payload = http.token_payload(gate=config.configured())
+    payload = apikit.require_token(config.configured())
     op = str(payload.get("op") or "")
     body = payload.get("payload") if isinstance(payload.get("payload"), dict) else {}
     if op == "memory_save":
         return _json({"memory": writes.save_memory(body)})
     if op == "memory_update":
-        writes.update_memory(str(body.get("id") or ""), str(body.get("content") or ""))
+        writes.update_memory(str(body.get("id") or ""), str(body.get("content") or ""), body.get("tags"))
     elif op == "memory_forget":
         writes.forget_memory(str(body.get("id") or ""))
     elif op == "memory_reinforce":
@@ -141,7 +138,7 @@ def _view_ingest() -> flask.Response:
 def _view_delete_items() -> flask.Response:
     """``DELETE /api/v1/kb/items`` -- one item, a run's data, a thread (its
     whole subtree) or a source by url; the selector rides the body."""
-    payload = http.token_payload(gate=config.configured())
+    payload = apikit.require_token(config.configured())
     op = str(payload.get("op") or "")
     if op == "item":
         writes.delete_item(str(payload.get("id") or ""))
@@ -159,7 +156,7 @@ def _view_delete_items() -> flask.Response:
 def _view_reset() -> flask.Response:
     """``DELETE /api/v1/kb`` -- the caller's whole library (the account
     reset; the admin lever is ``DELETE /api/v1/accounts/<account>``)."""
-    http.token_payload(gate=config.configured())
+    apikit.require_token(config.configured())
     writes.reset()
     return _json({"ok": True})
 
@@ -175,10 +172,10 @@ def capability() -> dict[str, t.Any] | None:
 def install(app: flask.Flask) -> None:
     if not config.configured():
         return
-    app.add_url_rule("/api/v1/kb/health", "zjsearch_kb_health", _view_health, methods=["GET"])
-    app.add_url_rule("/api/v1/kb/query", "zjsearch_kb_query", _view_list, methods=["POST"])
-    app.add_url_rule("/api/v1/kb/search", "zjsearch_kb_search", _view_search, methods=["POST"])
-    app.add_url_rule("/api/v1/kb/recall", "zjsearch_kb_recall", _view_recall, methods=["POST"])
-    app.add_url_rule("/api/v1/kb/ingest", "zjsearch_kb_ingest", _view_ingest, methods=["POST"])
-    app.add_url_rule("/api/v1/kb/items", "zjsearch_kb_delete_items", _view_delete_items, methods=["DELETE"])
-    app.add_url_rule("/api/v1/kb", "zjsearch_kb_reset", _view_reset, methods=["DELETE"])
+    app.add_url_rule(apikit.rule("/kb/health"), "zjsearch_kb_health", _view_health, methods=["GET"])
+    app.add_url_rule(apikit.rule("/kb/query"), "zjsearch_kb_query", _view_list, methods=["POST"])
+    app.add_url_rule(apikit.rule("/kb/search"), "zjsearch_kb_search", _view_search, methods=["POST"])
+    app.add_url_rule(apikit.rule("/kb/recall"), "zjsearch_kb_recall", _view_recall, methods=["POST"])
+    app.add_url_rule(apikit.rule("/kb/ingest"), "zjsearch_kb_ingest", _view_ingest, methods=["POST"])
+    app.add_url_rule(apikit.rule("/kb/items"), "zjsearch_kb_delete_items", _view_delete_items, methods=["DELETE"])
+    app.add_url_rule(apikit.rule("/kb"), "zjsearch_kb_reset", _view_reset, methods=["DELETE"])

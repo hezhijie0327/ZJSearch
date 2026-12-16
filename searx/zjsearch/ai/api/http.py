@@ -13,8 +13,6 @@ import typing as t
 
 import flask
 
-from searx.extended_types import sxng_request
-from searx.zjsearch.ai.core import security
 from searx.zjsearch.ai.llm import jsongate
 
 logger = logging.getLogger(__name__)
@@ -23,15 +21,13 @@ logger = logging.getLogger(__name__)
 def token_payload(gate: bool) -> dict[str, t.Any]:
     """The shared prologue every AI endpoint opens with: the feature gate
     (404) then the HMAC page-data token (403) -- the parsed JSON payload
-    on success.  :py:func:`authorize` adds the question/context contract
-    on top; the proxy endpoints (tags / embed / decision) consume the
-    payload directly."""
-    if not gate:
-        flask.abort(404)
-    payload = sxng_request.get_json(silent=True) or {}
-    if not security.check_token(str(payload.get("tk") or "")):
-        flask.abort(403)
-    return payload
+    on success.  The implementation is the ``/api/v1`` kit's
+    (:func:`searx.zjsearch.apikit.require_token`); ``authorize`` adds the
+    question/context contract on top, the proxy endpoints (tags / embed /
+    decision) consume the payload directly."""
+    from searx.zjsearch import apikit  # pylint: disable=import-outside-toplevel
+
+    return apikit.require_token(gate)
 
 
 def authorize(gate: bool, *, context: bool = False) -> tuple[dict[str, t.Any], str, str]:

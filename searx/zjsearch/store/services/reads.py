@@ -131,8 +131,7 @@ def list_kind(kind: str, limit: int = 40) -> list[dict[str, t.Any]]:
 
 def items_by_tag(tag: str, limit: int = 20) -> list[dict[str, t.Any]]:
     rows = db.read(
-        _ITEM_SELECT
-        + """ WHERE i.account_id = ? AND i.kind IN ('source','document')
+        _ITEM_SELECT + """ WHERE i.account_id = ? AND i.kind IN ('source','document')
               AND EXISTS (SELECT 1 FROM json_each(i.tags_json) WHERE json_each.value = ?)
               ORDER BY i.updated DESC LIMIT ?""",
         (db.current_account(), tag, limit),
@@ -158,7 +157,9 @@ def list_memories(limit: int = 40) -> list[dict[str, t.Any]]:
 
 
 def templates() -> list[dict[str, t.Any]]:
-    rows = db.read("SELECT * FROM items WHERE account_id = ? AND kind='template' ORDER BY created", (db.current_account(),))
+    rows = db.read(
+        "SELECT * FROM items WHERE account_id = ? AND kind='template' ORDER BY created", (db.current_account(),)
+    )
     result: list[dict[str, t.Any]] = []
     for row in rows:
         body = _parse_json(row["body"], None)
@@ -170,7 +171,7 @@ def templates() -> list[dict[str, t.Any]]:
 
 
 def stats(account: str | None = None) -> dict[str, t.Any]:
-    owner = account or owner
+    owner = account or db.current_account()
 
     def scalar(sql: str, params: tuple = ()) -> int:
         params = (owner, *params)
@@ -179,6 +180,22 @@ def stats(account: str | None = None) -> dict[str, t.Any]:
 
     usage: dict[str, t.Any] = {"input": 0, "output": 0, "thoughts": 0, "cached": 0, "cache_write": 0}
     has_usage = False
+
+    def fold_bucket(kind: str, report: dict[str, t.Any], model: str = "") -> None:
+        """One SIDE-model bucket into the usage document: calls plus the
+        numeric fields the class reports (tokens for the input-only models,
+        input/output for the LLM gates).  The TOP-LEVEL input/output stay
+        the main model's -- folding a side bucket's tokens there would read
+        as LLM prompt spend."""
+        bucket = usage.setdefault(kind, {"calls": 0, "input": 0, "output": 0, "tokens": 0, "model": ""})
+        for field in ("calls", "input", "output", "tokens"):
+            try:
+                bucket[field] = int(bucket.get(field) or 0) + int(report.get(field) or 0)
+            except (TypeError, ValueError):
+                continue
+        if model:
+            bucket["model"] = model
+
     for row in db.read(
         "SELECT usage_json FROM runs WHERE account_id = ? AND usage_json IS NOT NULL",
         (owner,),
@@ -192,6 +209,12 @@ def stats(account: str | None = None) -> dict[str, t.Any]:
                 usage[key] += int(parsed.get(key) or 0)
             except (TypeError, ValueError):
                 continue
+        # the settle's own side-model buckets (rerank / decision / embedding
+        # / gates) ride the SAME usage document -- the client's tiles read
+        # them per kind
+        for key, value in parsed.items():
+            if isinstance(value, dict):
+                fold_bucket(str(key), value)
     usage_rows = db.read(
         """SELECT kind, count(*) AS calls, COALESCE(sum(input_tokens),0) AS input,
                   COALESCE(sum(output_tokens),0) AS output, max(model) AS model
@@ -199,17 +222,20 @@ def stats(account: str | None = None) -> dict[str, t.Any]:
         (owner,),
     )
     for row in usage_rows:
-        kind = str(row["kind"])
+        # the events lane names the embedding class `embed`; the settle
+        # bucket is `embedding` -- ONE key for the client
+        kind = "embedding" if str(row["kind"]) == "embed" else str(row["kind"])
         has_usage = True
-        usage["input"] += int(row["input"] or 0)
-        usage["output"] += int(row["output"] or 0)
-        usage[kind] = {
-            "calls": int(row["calls"] or 0),
-            "input": int(row["input"] or 0),
-            "output": int(row["output"] or 0),
-            "tokens": int(row["input"] or 0) + int(row["output"] or 0),
-            "model": row["model"] or "",
-        }
+        fold_bucket(
+            kind,
+            {
+                "calls": row["calls"],
+                "input": row["input"],
+                "output": row["output"],
+                "tokens": int(row["input"] or 0) + int(row["output"] or 0),
+            },
+            str(row["model"] or ""),
+        )
     usage = usage if has_usage else None
     model_row = db.read_one(
         "SELECT embed_model FROM items WHERE account_id = ? AND embed_model IS NOT NULL LIMIT 1",
@@ -358,9 +384,9 @@ def recall(query: str, kinds: list[str] | None = None, limit: int = 8, rerank: b
         if vector:
             memory_vector_hits = index.query_memories_vector(db.current_account(), vector, fetch_n)
             _rrf(memory_scores, [item_id for item_id, _ in memory_vector_hits], 1.0)
-    merged: list[tuple[str, float, str]] = [
-        (item_id, score, "item") for item_id, score in scores.items()
-    ] + [(item_id, score, "memory") for item_id, score in memory_scores.items()]
+    merged: list[tuple[str, float, str]] = [(item_id, score, "item") for item_id, score in scores.items()] + [
+        (item_id, score, "memory") for item_id, score in memory_scores.items()
+    ]
     if not merged:
         return []
     merged.sort(key=lambda row: row[1], reverse=True)
@@ -392,7 +418,12 @@ def recall(query: str, kinds: list[str] | None = None, limit: int = 8, rerank: b
                     "refs": 0,
                     "cited": 0,
                     "updated": float(row["updated"] or 0),
-                    "meta": {"mkind": row["kind"], "origin": row["origin"], "state": row["state"], "strength": row["strength"]},
+                    "meta": {
+                        "mkind": row["kind"],
+                        "origin": row["origin"],
+                        "state": row["state"],
+                        "strength": row["strength"],
+                    },
                 }
             )
     if rerank and len(result) >= 2 and rerank_service.enabled() and rerank_service.configured():
@@ -504,7 +535,13 @@ def load_attachments(thread_id: str) -> dict[str, list[dict[str, t.Any]]]:
         else:
             data = f"data:{row['mime']};base64," + __import__("base64").b64encode(raw).decode("ascii")
         grouped.setdefault(str(row["run_id"]), []).append(
-            {"kind": kind, "mime": str(row["mime"] or ""), "name": str(row["name"] or ""), "bytes": int(row["bytes"] or 0), "data": data}
+            {
+                "kind": kind,
+                "mime": str(row["mime"] or ""),
+                "name": str(row["name"] or ""),
+                "bytes": int(row["bytes"] or 0),
+                "data": data,
+            }
         )
     return grouped
 
@@ -524,16 +561,37 @@ def export_snapshot() -> dict[str, t.Any]:
     return {
         "version": 2,
         "exportedAt": now_ms(),
-        "threads": [dict(row) for row in db.read("SELECT * FROM threads WHERE account_id = ? ORDER BY updated DESC", (db.current_account(),))],
-        "runs": [dict(row) for row in db.read("SELECT * FROM runs WHERE account_id = ? ORDER BY settled_at DESC", (db.current_account(),))],
-        "items": [dict(row) for row in db.read("SELECT * FROM items WHERE account_id = ? ORDER BY updated DESC", (db.current_account(),))],
-        "citations": [dict(row) for row in db.read("SELECT * FROM citations WHERE account_id = ?", (db.current_account(),))],
-        "memories": [dict(row) for row in db.read("SELECT * FROM memories WHERE account_id = ? ORDER BY last_seen DESC", (db.current_account(),))],
+        "threads": [
+            dict(row)
+            for row in db.read(
+                "SELECT * FROM threads WHERE account_id = ? ORDER BY updated DESC", (db.current_account(),)
+            )
+        ],
+        "runs": [
+            dict(row)
+            for row in db.read(
+                "SELECT * FROM runs WHERE account_id = ? ORDER BY settled_at DESC", (db.current_account(),)
+            )
+        ],
+        "items": [
+            dict(row)
+            for row in db.read(
+                "SELECT * FROM items WHERE account_id = ? ORDER BY updated DESC", (db.current_account(),)
+            )
+        ],
+        "citations": [
+            dict(row) for row in db.read("SELECT * FROM citations WHERE account_id = ?", (db.current_account(),))
+        ],
+        "memories": [
+            dict(row)
+            for row in db.read(
+                "SELECT * FROM memories WHERE account_id = ? ORDER BY last_seen DESC", (db.current_account(),)
+            )
+        ],
     }
 
 
 # ------------------------------------------------------- embedding backfill
-
 
 
 def list_thread_tags() -> dict[str, list[str]]:
@@ -541,9 +599,7 @@ def list_thread_tags() -> dict[str, list[str]]:
     items' tags (the directory's tag chips)."""
     account = db.current_account()
     found: dict[str, list[str]] = {}
-    for row in db.read(
-        "SELECT thread_id, tags_json FROM runs WHERE account_id = ? AND tags_json <> '[]'", (account,)
-    ):
+    for row in db.read("SELECT thread_id, tags_json FROM runs WHERE account_id = ? AND tags_json <> '[]'", (account,)):
         if row["thread_id"]:
             found.setdefault(str(row["thread_id"]), []).extend(_parse_json(row["tags_json"], []))
     for row in db.read(
@@ -569,9 +625,7 @@ def episodes(query: str, limit: int = 6) -> list[dict[str, t.Any]]:
             order, tokens = outcome
             if order and len(order) == len(docs):
                 rows = [rows[index] for index in order if index < len(rows)]
-                record_usage(
-                    "rerank", None, {"input": int(tokens or 0)} if not isinstance(tokens, dict) else tokens
-                )
+                record_usage("rerank", None, {"input": int(tokens or 0)} if not isinstance(tokens, dict) else tokens)
     return rows[:limit]
 
 
@@ -588,9 +642,17 @@ def health() -> dict[str, t.Any]:
         "configured": config.configured(),
         "ready": ready,
         "detail": detail,
-        "threads": db.read_one("SELECT count(*) FROM threads WHERE account_id = ?", (db.current_account(),))[0] if ready else 0,
-        "items": db.read_one("SELECT count(*) FROM items WHERE account_id = ?", (db.current_account(),))[0] if ready else 0,
-        "memories": db.read_one("SELECT count(*) FROM memories WHERE account_id = ?", (db.current_account(),))[0] if ready else 0,
+        "threads": (
+            db.read_one("SELECT count(*) FROM threads WHERE account_id = ?", (db.current_account(),))[0] if ready else 0
+        ),
+        "items": (
+            db.read_one("SELECT count(*) FROM items WHERE account_id = ?", (db.current_account(),))[0] if ready else 0
+        ),
+        "memories": (
+            db.read_one("SELECT count(*) FROM memories WHERE account_id = ?", (db.current_account(),))[0]
+            if ready
+            else 0
+        ),
     }
 
 
@@ -603,7 +665,12 @@ def admin_account_usage() -> list[dict[str, t.Any]]:
     owner sees (one stats() per distinct account), the shared anonymous
     account sorting last -- the admin is the max permission."""
     with db.write_tx() as conn:
-        accounts = [str(row[0]) for row in conn.execute("SELECT DISTINCT account_id FROM threads UNION SELECT DISTINCT account_id FROM items")]
+        accounts = [
+            str(row[0])
+            for row in conn.execute(
+                "SELECT DISTINCT account_id FROM threads UNION SELECT DISTINCT account_id FROM items"
+            )
+        ]
     out = []
     for entry in accounts:
         one = stats(entry)

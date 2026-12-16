@@ -179,6 +179,11 @@ def api_key_account(key: str) -> str | None:
             ).fetchone()
             if row is None:
                 return None
+            # a key minted while the deployment ran anonymous belongs to the
+            # SHARED account: after a switch to oidc it must not authenticate
+            # anyone (it would bypass the login round trip)
+            if str(row[0]) == ANONYMOUS:
+                return None
             conn.execute(
                 "UPDATE api_keys SET last_used = ? WHERE key_hash = ?",
                 (time.time() * 1000, key_hash(key)),

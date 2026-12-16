@@ -209,9 +209,17 @@ def start_run(payload: dict[str, t.Any], reset: bool = False) -> None:
             """INSERT INTO runs (account_id, id, thread_id, run_no, q, mode, model, status, started_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, 'streaming', ?)
                ON CONFLICT (account_id, id) DO UPDATE SET q=excluded.q, mode=excluded.mode,
-                 status='streaming', started_at=excluded.started_at, settled_at=NULL"""
-            + reset_sql,
-            (db.current_account(), run_id, thread_id, run_no, q[:300], str(payload.get("mode") or ""), payload.get("model"), at),
+                 status='streaming', started_at=excluded.started_at, settled_at=NULL""" + reset_sql,
+            (
+                db.current_account(),
+                run_id,
+                thread_id,
+                run_no,
+                q[:300],
+                str(payload.get("mode") or ""),
+                payload.get("model"),
+                at,
+            ),
         )
 
 
@@ -253,6 +261,20 @@ def _reinforce_memory_row(account: str, memory_id: str) -> None:
         )
 
 
+def _clean_tags(raw: t.Any) -> str:
+    """A memory's concept tags as the stored JSON array: trimmed, capped at
+    40 chars each, deduped and limited to 8 -- the same vocabulary the
+    source/document rows carry."""
+    if not isinstance(raw, list):
+        return "[]"
+    seen: list[str] = []
+    for item in raw:
+        tag = str(item).strip()[:40]
+        if tag and tag not in seen:
+            seen.append(tag)
+    return json.dumps(seen[:8], ensure_ascii=False)
+
+
 def save_memory(payload: dict[str, t.Any]) -> dict[str, t.Any] | None:
     body = str(payload.get("content") or payload.get("body") or "").strip()[:300]
     if not body:
@@ -260,14 +282,10 @@ def save_memory(payload: dict[str, t.Any]) -> dict[str, t.Any] | None:
     account = db.current_account()
     # exact-body dedupe first (free), then the cosine near-dup gate: a
     # rephrased fact reinforces the stored row instead of duplicating it
-    existing = db.read_one(
-        "SELECT id FROM memories WHERE account_id = ? AND body = ?", (account, body)
-    )
+    existing = db.read_one("SELECT id FROM memories WHERE account_id = ? AND body = ?", (account, body))
     if existing is not None:
         _reinforce_memory_row(account, str(existing["id"]))
-        row = db.read_one(
-            "SELECT * FROM memories WHERE account_id = ? AND id = ?", (account, str(existing["id"]))
-        )
+        row = db.read_one("SELECT * FROM memories WHERE account_id = ? AND id = ?", (account, str(existing["id"])))
         return _memory_json(row) if row else None
     if embed_service.enabled() and embed_service.configured():
         try:
@@ -284,16 +302,14 @@ def save_memory(payload: dict[str, t.Any]) -> dict[str, t.Any] | None:
                     hits = []
                 if hits and hits[0][1] < 0.08:  # cosine distance < .08 => cosine > .92
                     _reinforce_memory_row(account, hits[0][0])
-                    row = db.read_one(
-                        "SELECT * FROM memories WHERE account_id = ? AND id = ?", (account, hits[0][0])
-                    )
+                    row = db.read_one("SELECT * FROM memories WHERE account_id = ? AND id = ?", (account, hits[0][0]))
                     return _memory_json(row) if row else None
     at = now_ms()
     memory_id = f"mem:{int(at):x}{os.urandom(2).hex()}"
     with db.write_tx() as conn:
         conn.execute(
-            """INSERT INTO memories (account_id, id, kind, body, origin, state, strength, host, search_text,
-                 created, updated, last_seen) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)""",
+            """INSERT INTO memories (account_id, id, kind, body, origin, state, strength, host, tags_json,
+                 search_text, created, updated, last_seen) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)""",
             (
                 account,
                 memory_id,
@@ -302,6 +318,7 @@ def save_memory(payload: dict[str, t.Any]) -> dict[str, t.Any] | None:
                 str(payload.get("origin") or "model"),
                 str(payload.get("state") or "active"),
                 payload.get("host"),
+                _clean_tags(payload.get("tags")),
                 text.segment_keywords(body),
                 at,
                 at,
@@ -316,16 +333,23 @@ def save_memory(payload: dict[str, t.Any]) -> dict[str, t.Any] | None:
     return None
 
 
-def update_memory(memory_id: str, content: str) -> None:
+def update_memory(memory_id: str, content: str, tags: t.Any = None) -> None:
     body = (content or "").strip()[:300]
     if not body or not memory_id:
         return
     at = now_ms()
     with db.write_tx() as conn:
-        conn.execute(
-            "UPDATE memories SET body=?, search_text=?, updated=?, last_seen=? WHERE account_id=? AND id=?",
-            (body, text.segment_keywords(body), at, at, db.current_account(), memory_id),
-        )
+        if tags is None:
+            conn.execute(
+                "UPDATE memories SET body=?, search_text=?, updated=?, last_seen=? WHERE account_id=? AND id=?",
+                (body, text.segment_keywords(body), at, at, db.current_account(), memory_id),
+            )
+        else:
+            conn.execute(
+                "UPDATE memories SET body=?, tags_json=?, search_text=?, updated=?, last_seen=?"
+                " WHERE account_id=? AND id=?",
+                (body, _clean_tags(tags), text.segment_keywords(body), at, at, db.current_account(), memory_id),
+            )
     row = db.read_one("SELECT * FROM memories WHERE account_id = ? AND id = ?", (db.current_account(), memory_id))
     if row:
         _index_memory(row)
@@ -404,7 +428,13 @@ def append_events(run_id: str, events: list[dict[str, t.Any]]) -> None:
                 continue
             conn.execute(
                 "INSERT OR IGNORE INTO run_events (account_id, run_id, seq, payload_json, at) VALUES (?, ?, ?, ?, ?)",
-                (db.current_account(), run_id, seq, json.dumps(event.get("data") or {}, ensure_ascii=False), float(event.get("occurredAt") or now_ms())),
+                (
+                    db.current_account(),
+                    run_id,
+                    seq,
+                    json.dumps(event.get("data") or {}, ensure_ascii=False),
+                    float(event.get("occurredAt") or now_ms()),
+                ),
             )
 
 
@@ -532,7 +562,9 @@ def delete_item(item_id: str) -> None:
             return
         kind = str(row["kind"])
         if kind == "source":
-            conn.execute("DELETE FROM citations WHERE account_id = ? AND source_id = ?", (db.current_account(), item_id))
+            conn.execute(
+                "DELETE FROM citations WHERE account_id = ? AND source_id = ?", (db.current_account(), item_id)
+            )
         elif kind == "document":
             removed_files = _attachment_paths([str(row["run_id"])]) if row["run_id"] else []
         conn.execute("DELETE FROM items WHERE account_id = ? AND id = ?", (db.current_account(), item_id))
@@ -545,8 +577,14 @@ def delete_item(item_id: str) -> None:
 
 def delete_thread(thread_id: str) -> None:
     account = db.current_account()
-    item_ids = [str(row["id"]) for row in db.read("SELECT id FROM items WHERE account_id = ? AND thread_id = ?", (account, thread_id))]
-    run_ids = [str(row["id"]) for row in db.read("SELECT id FROM runs WHERE account_id = ? AND thread_id = ?", (account, thread_id))]
+    item_ids = [
+        str(row["id"])
+        for row in db.read("SELECT id FROM items WHERE account_id = ? AND thread_id = ?", (account, thread_id))
+    ]
+    run_ids = [
+        str(row["id"])
+        for row in db.read("SELECT id FROM runs WHERE account_id = ? AND thread_id = ?", (account, thread_id))
+    ]
     removed_files = _attachment_paths(run_ids)
     with db.write_tx() as conn:
         conn.execute("DELETE FROM citations WHERE account_id = ? AND thread_id = ?", (account, thread_id))
@@ -609,11 +647,24 @@ def reset() -> None:
 
 def reset_account_data(account: str) -> int:
     """ONE account's nuclear option (the admin's storage lever): every
-    row, index doc and attachment file of ``account`` goes.  Returns the
-    number of attachment files removed."""
+    row, index doc, attachment file AND the identity furniture (API keys,
+    preferences, unclaimed uploads) of ``account`` goes.  Returns the
+    number of files removed.
+
+    This is the ACCOUNT wipe, not the library reset: ``DELETE
+    /api/v1/kb`` keeps the caller's keys and preferences (they are not
+    library data), while an admin deleting an account must leave nothing
+    behind -- a surviving key would keep authenticating the deleted
+    account."""
     rows = db.read("SELECT storage_path FROM attachments WHERE account_id = ?", (account,))
     paths = [str(row["storage_path"] or "") for row in rows if str(row["storage_path"] or "")]
+    uploads = db.read("SELECT storage_path FROM uploads WHERE account_id = ?", (account,))
+    paths += [str(row["storage_path"] or "") for row in uploads if str(row["storage_path"] or "")]
     db.reset(account)
+    with db.write_tx() as conn:
+        conn.execute("DELETE FROM api_keys WHERE account_id = ?", (account,))
+        conn.execute("DELETE FROM prefs WHERE account_id = ?", (account,))
+        conn.execute("DELETE FROM uploads WHERE account_id = ?", (account,))
     index.reset_account(account)
     _drop_files(paths)
     return len(paths)

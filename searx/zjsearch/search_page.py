@@ -303,7 +303,7 @@ def _render_context(webapp, template_name: str, **kwargs):  # pylint: disable=un
 
 class ZjsearchAiModeSearch(ZjsearchStreamedSearch):
     """AI search mode (``ai=1``): the raw query's engine fan-out is SKIPPED
-    -- every search on this page is driven by the agent (``POST /api/v1/ask``),
+    -- every search on this page is driven by the agent (``POST /api/v1/runs``),
     so running the classic search would double the engine load and duplicate
     the results.  The payload resolves immediately with an empty result set;
     the client renders the agent experience and falls back to the classic
@@ -427,9 +427,15 @@ def _format_response(output_format: str) -> t.Any:
     document)."""
     from searx import webapp  # pylint: disable=import-outside-toplevel,cyclic-import
     from searx import webutils  # pylint: disable=import-outside-toplevel
+    from searx.exceptions import SearxParameterException  # pylint: disable=import-outside-toplevel
 
     if output_format not in ("json", "csv", "rss"):
         return flask.jsonify({"error": "format must be json|csv|rss"}), 422
+    # the deployment decides which shapes it serves: a format the settings
+    # do not list is refused, exactly like the upstream /search does
+    formats = (settings.get("search") or {}).get("formats") or []
+    if formats and output_format not in formats:
+        return flask.jsonify({"error": f"format {output_format} is not enabled on this instance"}), 403
     if not sxng_request.form.get("q"):
         return flask.jsonify({"error": "q required"}), 400
     try:
@@ -438,7 +444,12 @@ def _format_response(output_format: str) -> t.Any:
         )
         import searx.search  # pylint: disable=import-outside-toplevel
 
-        result_container = searx.search.SearchWithPlugins(search_query, sxng_request, sxng_request.user_plugins).search()
+        result_container = searx.search.SearchWithPlugins(
+            search_query, sxng_request, sxng_request.user_plugins
+        ).search()
+    except SearxParameterException:
+        # a malformed parameter is the CALLER's error, not a server failure
+        return flask.jsonify({"error": "invalid search parameters"}), 400
     except Exception:  # pylint: disable=broad-exception-caught
         logger.exception("api search error")
         return flask.jsonify({"error": "search error"}), 500
@@ -446,7 +457,11 @@ def _format_response(output_format: str) -> t.Any:
         return flask.redirect(result_container.redirect_url)
     _score_ordered(result_container)
     if output_format == "json":
-        return flask.Response(webutils.get_json_response(search_query, result_container), mimetype="application/json")
+        response = flask.Response(
+            webutils.get_json_response(search_query, result_container), mimetype="application/json"
+        )
+        response.headers["Cache-Control"] = "no-cache"
+        return response
     if output_format == "csv":
         csv_stream = webutils.CSVWriter(StringIO())
         webutils.write_csv_response(csv_stream, result_container)
@@ -455,7 +470,9 @@ def _format_response(output_format: str) -> t.Any:
         response.headers.add("Content-Disposition", f"attachment;Filename=zjsearch_-_{search_query.query}.csv")
         return response
     return flask.Response(
-        webapp.render("opensearch_response_rss.xml", results=result_container.get_ordered_results(), q=sxng_request.form["q"]),
+        webapp.render(
+            "opensearch_response_rss.xml", results=result_container.get_ordered_results(), q=sxng_request.form["q"]
+        ),
         mimetype="text/xml",
     )
 

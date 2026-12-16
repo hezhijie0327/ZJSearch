@@ -31,6 +31,7 @@ import time
 import flask
 from searx.extended_types import sxng_request
 
+from searx.zjsearch import apikit
 from searx.zjsearch.auth import service as auth_service
 
 logger = logging.getLogger(__name__)
@@ -187,16 +188,21 @@ def _api_get() -> flask.Response:
     account document and the resolved UI locale.  The drawer renders this
     object exactly like the page-data it used to scrape from the retired
     HTML shell."""
+    if sxng_request.args.get("preferences"):
+        # the old form's import lane is a WRITE: it must not ride a GET
+        return apikit.json({"error": "use PATCH with the preferences blob"}, 422)
     import searx.webapp as upstream  # pylint: disable=import-outside-toplevel
 
     from searx.zjsearch.page_payload import payload_of  # pylint: disable=import-outside-toplevel
 
     payload = payload_of(upstream.preferences)
+    # the cookie jar is BROWSER state, not a preferences document: the
+    # upstream payload carries it for the HTML page's cookie list, and it
+    # includes the session cookie -- never echo it to an API caller
+    payload.pop("cookies", None)
     payload["ui_locale"] = ui_locale()
     payload["prefs"] = dict(load()) if _per_account() else {}
-    response = flask.jsonify(payload)
-    response.headers["Cache-Control"] = "no-cache"
-    return response
+    return apikit.json(payload)
 
 
 def _api_patch() -> flask.Response:
@@ -214,7 +220,7 @@ def _api_patch() -> flask.Response:
         try:
             prefs.parse_encoded_data(blob)
         except Exception:  # pylint: disable=broad-exception-caught
-            return flask.jsonify({"error": "unreadable preferences blob"}), 422
+            return apikit.json({"error": "unreadable preferences blob"}, 422)
     if values:
         try:
             # the preferences FORM speaks the table-wide grammar (absent
@@ -226,14 +232,14 @@ def _api_patch() -> flask.Response:
             else:
                 prefs.parse_dict(values)
         except Exception:  # pylint: disable=broad-exception-caught
-            return flask.jsonify({"error": "invalid preferences"}), 422
+            return apikit.json({"error": "invalid preferences"}, 422)
     if chosen and chosen not in UI_LOCALES:
-        return flask.jsonify({"error": "ui_locale must be en|zh-CN"}), 422
+        return apikit.json({"error": "ui_locale must be en|zh-CN"}, 422)
     if not _per_account():
         # cookie deployments: answer the SAME Set-Cookie the upstream
         # form save writes (plus the language choice) -- the next request
         # parses them exactly like /preferences' own save
-        resp = flask.jsonify({"ok": True, "ui_locale": chosen or ui_locale()})
+        resp = apikit.json({"ok": True, "ui_locale": chosen or ui_locale()})
         if values:
             probe = flask.Response()
             prefs.save(probe)
@@ -242,6 +248,10 @@ def _api_patch() -> flask.Response:
         if chosen:
             resp.set_cookie("ui_locale", chosen)
         return resp
+    if _store() is None:
+        # an account exists but the store does not: a 2xx here would claim
+        # a save that never happened
+        return apikit.json({"error": "preferences store is not configured"}, 503)
     doc = load()
     if chosen:
         doc["ui_locale"] = chosen
@@ -251,19 +261,27 @@ def _api_patch() -> flask.Response:
         doc.update(_document_from(probe, _harvestable()))
     store(None, doc)
     sxng_request.zjs_prefs = doc  # type: ignore[attr-defined]
-    return flask.jsonify({"ok": True, "prefs": doc, "ui_locale": ui_locale()})
+    return apikit.json({"ok": True, "prefs": doc, "ui_locale": ui_locale()})
 
 
 def _api_delete() -> flask.Response:
+    if _per_account() and _store() is None:
+        return apikit.json({"error": "preferences store is not configured"}, 503)
     clear()
     sxng_request.zjs_prefs = {}  # type: ignore[attr-defined]
-    return flask.jsonify({"ok": True, "ui_locale": ui_locale()})
+    resp = apikit.json({"ok": True, "ui_locale": ui_locale()})
+    if not _per_account():
+        # cookie deployments: DELETE must actually drop the preference
+        # cookies, not just answer ok
+        for name in _harvestable():
+            resp.delete_cookie(name)
+    return resp
 
 
 def install(app: flask.Flask) -> None:
-    app.add_url_rule("/api/v1/preferences", "zjs_prefs_get", _api_get, methods=["GET"])
-    app.add_url_rule("/api/v1/preferences", "zjs_prefs_patch", _api_patch, methods=["PATCH"])
-    app.add_url_rule("/api/v1/preferences", "zjs_prefs_delete", _api_delete, methods=["DELETE"])
+    app.add_url_rule(apikit.rule("/preferences"), "zjs_prefs_get", _api_get, methods=["GET"])
+    app.add_url_rule(apikit.rule("/preferences"), "zjs_prefs_patch", _api_patch, methods=["PATCH"])
+    app.add_url_rule(apikit.rule("/preferences"), "zjs_prefs_delete", _api_delete, methods=["DELETE"])
     app.jinja_env.globals["zjs_ui_locale"] = ui_locale
     app.before_request(apply_to_request)
     app.after_request(_harvest)

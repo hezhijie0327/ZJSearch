@@ -40,7 +40,9 @@ changes and its one-time install hook is gone.
 
 import typing as t
 
+import flask
 import searx.webapp as upstream  # isort:skip -- the bootstrap must run first
+from searx.zjsearch import apikit
 from searx.zjsearch import search_page as zjs_stream
 from searx.zjsearch.auth import route as auth_route
 
@@ -50,6 +52,7 @@ app = upstream.app
 # the upstream rules and their view mapping go; the upstream
 # before_request hooks (preference cookies, limiter) stay -- they are the
 # machinery every request still needs.
+from werkzeug.exceptions import HTTPException  # pylint: disable=wrong-import-position,import-outside-toplevel
 from werkzeug.routing import Map  # pylint: disable=wrong-import-position,import-outside-toplevel
 
 app.url_map = Map()
@@ -62,6 +65,25 @@ def _ui(rule: str, endpoint: str, view: t.Callable, methods: tuple[str, ...] = (
     app.add_url_rule(rule, endpoint=endpoint, view_func=view, methods=list(methods))
 
 
+def _robots() -> flask.Response:
+    """The closed surface's crawler contract (the upstream view hard-codes
+    the retired ``/info`` / ``/image`` addresses).  The API, the per-account
+    pages and the QA stages are not crawlable; a search page's ``?q=`` URL
+    is excluded wholesale."""
+    body = """User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /thread/
+Disallow: /debug/
+Disallow: /knowledge
+Disallow: /preferences
+Disallow: /stats
+Disallow: /login
+Disallow: /*?*q=*
+"""
+    return flask.Response(body, mimetype="text/plain")
+
+
 # the pages
 _ui("/", "index", upstream.index, ("GET", "POST"))
 # /preferences and /stats are CLIENT routes with no server surface at all:
@@ -71,7 +93,7 @@ _ui("/", "index", upstream.index, ("GET", "POST"))
 # of a 404 document.
 
 # documents (crawlers, browsers, feed readers)
-_ui("/robots.txt", "robots", upstream.robots)
+_ui("/robots.txt", "robots", _robots)
 _ui("/manifest.json", "manifest", upstream.manifest)
 _ui("/opensearch.xml", "opensearch", upstream.opensearch)
 _ui("/favicon.ico", "favicon", upstream.favicon)
@@ -80,22 +102,28 @@ _ui("/favicon.ico", "favicon", upstream.favicon)
 # lives at `/api/v1/search` (json|csv|rss) -- each route answers only its
 # own shape and points at the other for anything else
 _ui("/search", "search", zjs_stream.search_view, ("GET", "POST"))
-_ui("/api/v1/search", "zjs_api_search", zjs_stream.api_search_view, ("GET", "POST"))
-_ui("/api/v1/config", "zjs_api_config", upstream.config)
-_ui("/api/v1/engines", "engine_descriptions", upstream.engine_descriptions)
+_ui(apikit.rule("/search"), "zjs_api_search", zjs_stream.api_search_view, ("GET", "POST"))
+_ui(apikit.rule("/config"), "zjs_api_config", upstream.config)
+_ui(apikit.rule("/engines"), "engine_descriptions", upstream.engine_descriptions)
 # the signed asset proxies keep their endpoint names (the signers inside
 # the upstream helpers build the URLs through url_for)
-_ui("/api/v1/image", "image_proxy", upstream.image_proxy)
+_ui(apikit.rule("/image"), "image_proxy", upstream.image_proxy)
 
 # the zjsearch packages
 from searx.zjsearch import admin as admin_routes  # pylint: disable=wrong-import-position,import-outside-toplevel
 from searx.zjsearch import favicon as favicon_routes  # pylint: disable=wrong-import-position,import-outside-toplevel
 from searx.zjsearch import prefs as prefs_routes  # pylint: disable=wrong-import-position,import-outside-toplevel
 from searx.zjsearch.ai import install as ai_install  # pylint: disable=wrong-import-position,import-outside-toplevel
-from searx.zjsearch.store import install as store_install  # pylint: disable=wrong-import-position,import-outside-toplevel
+from searx.zjsearch.store import (
+    install as store_install,
+)  # pylint: disable=wrong-import-position,import-outside-toplevel
 from searx.zjsearch.pwa import install as pwa_install  # pylint: disable=wrong-import-position,import-outside-toplevel
-from searx.zjsearch.static_cache import install as static_cache_install  # pylint: disable=wrong-import-position,import-outside-toplevel
-from searx.zjsearch.suggestions import install as suggestions_install  # pylint: disable=wrong-import-position,import-outside-toplevel
+from searx.zjsearch.static_cache import (
+    install as static_cache_install,
+)  # pylint: disable=wrong-import-position,import-outside-toplevel
+from searx.zjsearch.suggestions import (
+    install as suggestions_install,
+)  # pylint: disable=wrong-import-position,import-outside-toplevel
 
 from searx.zjsearch import print_banner as zjs_banner  # pylint: disable=wrong-import-position,import-outside-toplevel
 
@@ -123,9 +151,28 @@ def _client_route_shell(err):
     from searx.extended_types import sxng_request  # pylint: disable=import-outside-toplevel
 
     path = sxng_request.path.rstrip("/") or "/"
+    if path.startswith("/api/"):
+        # the API never answers an HTML document: one JSON error shape
+        return flask.jsonify({"error": "not_found"}), 404
     if sxng_request.method == "GET" and path in CLIENT_ROUTES:
         return upstream.index()
     return upstream.page_not_found(err)
+
+
+@app.errorhandler(HTTPException)
+def _api_http_error(err):
+    """Every HTTPException raised under ``/api/`` answers the ONE JSON
+    error shape (the route code's ``flask.abort(403)`` used to fall
+    through to Flask's HTML error page).  Non-API requests keep their
+    document faces."""
+    from searx.extended_types import sxng_request  # pylint: disable=import-outside-toplevel
+
+    if not sxng_request.path.startswith("/api/"):
+        return err.get_response()
+    payload = {"error": str(err.name or "error").lower().replace(" ", "_")}
+    if err.description:
+        payload["message"] = err.description
+    return flask.jsonify(payload), err.code
 
 
 application = app

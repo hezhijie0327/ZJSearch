@@ -10,6 +10,7 @@ import logging
 
 import flask
 
+from searx.zjsearch import apikit
 from searx.zjsearch.ai.api import http
 from searx.zjsearch.ai.llm import decision
 
@@ -24,16 +25,18 @@ def _decision_view() -> flask.Response:
     questions = payload.get("questions")
     images = payload.get("images")
     if state is None or not isinstance(questions, dict) or not questions or len(questions) > MAX_QUESTIONS:
-        return (
-            flask.jsonify({"error": f"state plus 1..{MAX_QUESTIONS} questions (choice / score / noul) are required"}),
-            422,
+        return apikit.json(
+            {"error": f"state plus 1..{MAX_QUESTIONS} questions (choice / score / noul) are required"}, 422
         )
     if images is not None and not (isinstance(images, list) and all(isinstance(url, str) for url in images)):
-        return flask.jsonify({"error": "images must be a list of urls"}), 422
+        return apikit.json({"error": "images must be a list of urls"}, 422)
     result = decision.evaluate(state, questions, timeout=15.0, images=images)
     if result is None:
-        return flask.jsonify({"error": "decision upstream failed"}), 502
-    return flask.jsonify(result)
+        return apikit.json({"error": "decision upstream failed"}, 502)
+    # the proxy call's spend joins the account's usage ledger (the run's own
+    # decision calls already ride the settle's usage document)
+    apikit.record_usage("decision", str(result.get("model") or ""), result.get("usage"))
+    return apikit.json(result)
 
 
 def capability() -> dict[str, str] | None:
@@ -46,4 +49,4 @@ def install(app: flask.Flask) -> None:
     package install.  Silent when not configured."""
     if not decision.available():
         return
-    app.add_url_rule("/api/v1/decision", "zjsearch_ask_decision", _decision_view, methods=["POST"])
+    app.add_url_rule(apikit.rule("/decision"), "zjsearch_ask_decision", _decision_view, methods=["POST"])

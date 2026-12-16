@@ -13,6 +13,7 @@ import typing as t
 
 import flask
 
+from searx.zjsearch import apikit
 from searx.zjsearch.ai.api import http
 from searx.zjsearch.ai.core import security
 from searx.zjsearch.ai.llm import config as llm_config
@@ -34,21 +35,19 @@ def _rerank_view() -> flask.Response:
     query = payload.get("query")
     documents = payload.get("documents")
     if not isinstance(query, str) or not query.strip():
-        return flask.jsonify({"error": "query must be a non-empty string"}), 422
+        return apikit.json({"error": "query must be a non-empty string"}, 422)
     if (
         not isinstance(documents, list)
         or len(documents) < 2
         or len(documents) > MAX_DOCUMENTS
         or not all(isinstance(doc, str) and doc.strip() for doc in documents)
     ):
-        return (
-            flask.jsonify({"error": f"documents must be a list of 2..{MAX_DOCUMENTS} non-empty strings"}),
-            422,
-        )
+        return apikit.json({"error": f"documents must be a list of 2..{MAX_DOCUMENTS} non-empty strings"}, 422)
     order, tokens = rerank.rerank(query.strip(), [doc[:MAX_DOC_CHARS] for doc in documents])
     if order is None:
-        return flask.jsonify({"error": "rerank upstream failed"}), 502
-    return flask.jsonify({"order": order, "tokens": tokens})
+        return apikit.json({"error": "rerank upstream failed"}, 502)
+    apikit.record_usage("rerank", None, {"input": int(tokens or 0)})
+    return apikit.json({"order": order, "tokens": tokens})
 
 
 def capability() -> dict[str, t.Any] | None:
@@ -66,4 +65,4 @@ def install(app: flask.Flask) -> None:
     if not rerank.configured():
         logger.warning("zjsearch.rerank is enabled but base_url/model are missing -- recall reranking stays off")
         return
-    app.add_url_rule("/api/v1/rerank", "zjsearch_knowledge_rerank", _rerank_view, methods=["POST"])
+    app.add_url_rule(apikit.rule("/rerank"), "zjsearch_knowledge_rerank", _rerank_view, methods=["POST"])

@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""The run host's live channels: ``POST /api/v1/run/attach`` (the
+"""The run host's live channels: ``POST /api/v1/runs/<run_key>/stream`` (the
 REATTACH endpoint -- replay a run's event buffer after ``after_seq`` and
 follow the live tail; the SAME run, never a restart), ``POST
-/api/v1/run/control`` (the inbound control plane -- stop /
-steer / preempt / wrap / template / shape), ``POST /api/v1/run/keepalive``
+/api/v1/runs/<run_key>/control`` (the inbound control plane -- stop /
+steer / preempt / wrap / template / shape), ``POST /api/v1/runs/<run_key>/keepalive``
 (the backgrounded tab's heartbeat -- the detach grace counts from the
 last beat, so a living tab whose fetch the OS dropped keeps its run
-alive), ``POST /api/v1/run/journal`` (the LATE COLLECTOR -- a
+alive), ``POST /api/v1/runs/<run_key>/journal`` (the LATE COLLECTOR -- a
 settled run's durable shadow: the journaled wire lines after
 ``after_seq``, serving windows the host's memory buffers cannot --
 beyond the terminal TTL and across process restarts).
@@ -29,6 +29,7 @@ import typing as t
 
 import flask
 
+from searx.zjsearch import apikit
 from searx.zjsearch.ai.api import http
 from searx.zjsearch.ai.llm import config as llm_config
 from searx.zjsearch.ai.runtime import host as run_host
@@ -81,7 +82,7 @@ def _control_view(run_key: str) -> t.Any:
     payload = http.token_payload(gate=_gate())
     handle = run_host.get(run_key)
     if handle is None:
-        return flask.jsonify({"ok": False, "error": "unknown run"}), 404
+        flask.abort(404, description="unknown run")
     action = str(payload.get("action") or "")
     error = ""
     if action == "stop":
@@ -156,12 +157,12 @@ def _control_view(run_key: str) -> t.Any:
         # order; the next wire steer step resyncs the chips anyway).
         texts = [str(text) for text in (payload.get("texts") or []) if str(text).strip()]
         if not handle.control.reorder(texts):
-            return flask.jsonify({"ok": False, "error": "stale queue view"}), 409
+            flask.abort(409, description="stale queue view")
     else:
         error = "action must be stop / steer / preempt / wrap / template / shape / reorder"
     if error:
-        return flask.jsonify({"ok": False, "error": error}), 422
-    return flask.jsonify({"ok": True})
+        flask.abort(422, description=error)
+    return apikit.json({"ok": True})
 
 
 def _keepalive_view(run_key: str) -> t.Any:
@@ -173,9 +174,9 @@ def _keepalive_view(run_key: str) -> t.Any:
     http.token_payload(gate=_gate())
     handle = run_host.get(run_key)
     if handle is None:
-        return flask.jsonify({"ok": False, "error": "unknown run"}), 404
+        flask.abort(404, description="unknown run")
     alive = handle.touch()
-    return flask.jsonify({"ok": True, "alive": alive})
+    return apikit.json({"ok": True, "alive": alive})
 
 
 def _journal_view(run_key: str = "") -> t.Any:
@@ -233,10 +234,12 @@ def install(app: flask.Flask) -> None:
     # every live channel carries the HMAC token in the BODY (a token in a
     # query string lands in access logs), so the method stays POST on all
     # four -- the path names the run, the body names the operation
-    app.add_url_rule("/api/v1/runs/<run_key>/stream", "zjsearch_run_stream", _attach_view, methods=["POST"])
-    app.add_url_rule("/api/v1/runs/<run_key>/control", "zjsearch_run_control", _control_view, methods=["POST"])
-    app.add_url_rule("/api/v1/runs/<run_key>/keepalive", "zjsearch_run_keepalive", _keepalive_view, methods=["POST"])
-    app.add_url_rule("/api/v1/runs/<run_key>/journal", "zjsearch_run_journal", _journal_view, methods=["POST"])
+    app.add_url_rule(apikit.rule("/runs/<run_key>/stream"), "zjsearch_run_stream", _attach_view, methods=["POST"])
+    app.add_url_rule(apikit.rule("/runs/<run_key>/control"), "zjsearch_run_control", _control_view, methods=["POST"])
+    app.add_url_rule(
+        apikit.rule("/runs/<run_key>/keepalive"), "zjsearch_run_keepalive", _keepalive_view, methods=["POST"]
+    )
+    app.add_url_rule(apikit.rule("/runs/<run_key>/journal"), "zjsearch_run_journal", _journal_view, methods=["POST"])
     # a run key is unknown to a reloaded page: the journal's thread
     # fallback needs an address that carries no key at all
-    app.add_url_rule("/api/v1/runs/journal", "zjsearch_run_journal_thread", _journal_view, methods=["POST"])
+    app.add_url_rule(apikit.rule("/runs/journal"), "zjsearch_run_journal_thread", _journal_view, methods=["POST"])

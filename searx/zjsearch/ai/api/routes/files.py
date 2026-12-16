@@ -23,6 +23,7 @@ import typing as t
 
 import flask
 
+from searx.zjsearch import apikit
 from searx.extended_types import sxng_request
 from searx.zjsearch.ai.core import convert as convert_service
 from searx.zjsearch.ai.core import security
@@ -68,7 +69,9 @@ def _upload_view() -> flask.Response:
             out.append({"name": name, "error": "file too large"})
             continue
         try:
-            text = raw.decode("utf-8", "replace") if extension == "text" else convert_service.to_markdown(raw, extension)
+            text = (
+                raw.decode("utf-8", "replace") if extension == "text" else convert_service.to_markdown(raw, extension)
+            )
         except Exception:  # pylint: disable=broad-exception-caught
             text = ""
         if not text.strip():
@@ -77,10 +80,13 @@ def _upload_view() -> flask.Response:
         stored = upload_store.save("file", "text/markdown", name, text[:_MAX_CHARS].encode("utf-8"))
         stored["chars"] = min(len(text), _MAX_CHARS)
         out.append(stored)
-    response = flask.jsonify({"files": out})
+    response = apikit.json({"files": out})
+    # the upload lane CREATES resources: 201 with the per-file descriptors
+    # (a refused file rides its own `error` inside the list)
+    response.status_code = 201
     response.headers["Cache-Control"] = "no-cache"
     return response
 
 
 def install(app: flask.Flask) -> None:
-    app.add_url_rule("/api/v1/files/upload", "zjsearch_files_upload", _upload_view, methods=["POST"])
+    app.add_url_rule(apikit.rule("/files/upload"), "zjsearch_files_upload", _upload_view, methods=["POST"])

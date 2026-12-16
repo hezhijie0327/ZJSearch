@@ -11,17 +11,16 @@ resets them.
 public ``searx.metrics.initialize()`` (the configured keys come back with
 it -- a bare ``clear()`` would delete them and the next search would raise)
 and drops the recorded engine errors.
+
+Every answer composes :mod:`searx.zjsearch.apikit` (the ONE response shape
+and permission lane).
 """
 
 from __future__ import annotations
 
 import flask
 
-from searx.zjsearch.auth import service
-
-
-def _require_admin() -> bool:
-    return service.is_admin(service.current_account())
+from searx.zjsearch import apikit
 
 
 def stats_view() -> flask.Response:
@@ -32,15 +31,12 @@ def stats_view() -> flask.Response:
 
     from searx.zjsearch.page_payload import payload_of  # pylint: disable=import-outside-toplevel
 
-    response = flask.jsonify(payload_of(upstream.stats))
-    response.headers["Cache-Control"] = "no-cache"
-    return response
+    return apikit.json(payload_of(upstream.stats))
 
 
 def stats_reset() -> flask.Response:
     """ADMIN: zero the instance's engine metrics."""
-    if not _require_admin():
-        return flask.jsonify({"error": "admin only"}), 403
+    apikit.require_admin()
     from searx import get_setting, metrics  # pylint: disable=import-outside-toplevel
     from searx.engines import engines  # pylint: disable=import-outside-toplevel
     from searx.metrics import error_recorder  # pylint: disable=import-outside-toplevel
@@ -50,34 +46,32 @@ def stats_reset() -> flask.Response:
     # would raise on counter()/histogram())
     metrics.initialize(list(engines), bool(get_setting("general.enable_metrics")))
     error_recorder.errors_per_engines.clear()
-    return flask.jsonify({"ok": True})
+    return apikit.json({"ok": True})
 
 
 def accounts_list() -> flask.Response:
     """ADMIN: every account's storage footprint, the anonymous one included."""
-    if not _require_admin():
-        return flask.jsonify({"error": "admin only"}), 403
+    apikit.require_admin()
     from searx.zjsearch.store.services import reads as store_reads  # pylint: disable=import-outside-toplevel
 
-    return flask.jsonify({"accounts": store_reads.admin_account_usage()})
+    return apikit.json({"accounts": store_reads.admin_account_usage()})
 
 
 def account_delete(account: str) -> flask.Response:
-    """ADMIN: drop ONE account's every row, index doc and attachment file
-    (the server's storage lever)."""
-    if not _require_admin():
-        return flask.jsonify({"error": "admin only"}), 403
+    """ADMIN: drop ONE account's every row, index doc, attachment file and
+    identity furniture (keys / preferences / unclaimed uploads)."""
+    apikit.require_admin()
     target = (account or "").strip()
     if not target:
-        return flask.jsonify({"error": "account required"}), 422
+        apikit.api_error(422, "account required")
     from searx.zjsearch.store.services import writes as store_writes  # pylint: disable=import-outside-toplevel
 
     files = store_writes.reset_account_data(target)
-    return flask.jsonify({"ok": True, "files": files})
+    return apikit.json({"ok": True, "files": files})
 
 
 def install(app: flask.Flask) -> None:
-    app.add_url_rule("/api/v1/stats", "zjs_stats", stats_view, methods=["GET"])
-    app.add_url_rule("/api/v1/stats", "zjs_stats_reset", stats_reset, methods=["DELETE"])
-    app.add_url_rule("/api/v1/accounts", "zjs_accounts", accounts_list, methods=["GET"])
-    app.add_url_rule("/api/v1/accounts/<account>", "zjs_account_delete", account_delete, methods=["DELETE"])
+    app.add_url_rule(apikit.rule("/stats"), "zjs_stats", stats_view, methods=["GET"])
+    app.add_url_rule(apikit.rule("/stats"), "zjs_stats_reset", stats_reset, methods=["DELETE"])
+    app.add_url_rule(apikit.rule("/accounts"), "zjs_accounts", accounts_list, methods=["GET"])
+    app.add_url_rule(apikit.rule("/accounts/<account>"), "zjs_account_delete", account_delete, methods=["DELETE"])

@@ -8,6 +8,7 @@ ranking and the image-proxy signing live in
 
 import flask
 
+from searx.zjsearch import apikit
 from searx.extended_types import sxng_request
 from searx.zjsearch.suggestions import service
 
@@ -23,12 +24,19 @@ def _view() -> flask.Response:
             mimetype="application/x-ndjson",
         )
         resp.headers["X-Accel-Buffering"] = "no"
+    elif sxng_request.args.get("format") == "opensearch":
+        # the OpenSearch suggestions contract (what /opensearch.xml's
+        # suggestions Url promises and a browser address bar parses):
+        # [query, [suggestions...], [descriptions], [urls], {metadata}]
+        rows = service.suggest(query).get("items") or []
+        texts = [str(row.get("text") or "") for row in rows if row.get("text")]
+        resp = apikit.json([query, texts, [], [], {}])
     else:
-        resp = flask.jsonify(service.suggest(query))
+        resp = apikit.json(service.suggest(query))
     # both lanes: suggestions are per-query, never cached
     resp.headers["Cache-Control"] = "no-cache"
     return resp
 
 
 def install(app: flask.Flask) -> None:
-    app.add_url_rule("/api/v1/suggest", "zjsearch_suggest", _view, methods=["GET"])
+    app.add_url_rule(apikit.rule("/suggest"), "zjsearch_suggest", _view, methods=["GET"])

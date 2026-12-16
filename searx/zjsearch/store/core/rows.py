@@ -70,6 +70,7 @@ def _memory_json(row) -> dict[str, t.Any]:
         "origin": str(row["origin"]),
         "state": str(row["state"]),
         "host": row["host"] or None,
+        "tags": _parse_json(row["tags_json"], []) if "tags_json" in row.keys() else [],
         "strength": int(row["strength"] or 1),
         "lastSeen": float(row["last_seen"] or 0),
         "pinned": False,
@@ -130,7 +131,9 @@ def _memories_by_ids(ids: list[str]) -> dict[str, t.Any]:
     if not ids:
         return {}
     placeholders = ",".join("?" for _ in ids)
-    rows = db.read(f"SELECT * FROM memories WHERE account_id = ? AND id IN ({placeholders})", [db.current_account(), *ids])
+    rows = db.read(
+        f"SELECT * FROM memories WHERE account_id = ? AND id IN ({placeholders})", [db.current_account(), *ids]
+    )
     return {str(row["id"]): row for row in rows}
 
 

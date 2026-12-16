@@ -18,6 +18,7 @@ for the minting) is retired: one path, two methods.
 
 import flask
 
+from searx.zjsearch import apikit
 from searx.extended_types import sxng_request
 from searx.zjsearch.ai.api import http
 
@@ -31,16 +32,20 @@ def favicon_bytes():
 
 
 def favicon_mint() -> flask.Response:
-    """Mint a host's favicon url (the theme's programmatic half)."""
-    payload = http.token_payload(gate=True)
+    """Mint a host's favicon url (the theme's programmatic half).  Gated
+    like the surfaces that consume it (the knowledge rows / AI sources):
+    a deployment without the AI stack has no page-data token to spend."""
+    from searx.zjsearch.ai.runtime.profile import enabled  # pylint: disable=import-outside-toplevel
+
+    payload = http.token_payload(gate=enabled())
     host = str(payload.get("host") or "").strip()
     if not host:
         flask.abort(422)
     from searx.favicons.proxy import favicon_url  # pylint: disable=import-outside-toplevel
 
-    return flask.jsonify({"favicon": favicon_url(host) or ""})
+    return apikit.json({"favicon": favicon_url(host) or ""})
 
 
 def install(app: flask.Flask) -> None:
-    app.add_url_rule("/api/v1/favicon", "favicon_proxy", favicon_bytes, methods=["GET"])
-    app.add_url_rule("/api/v1/favicon", "zjs_favicon", favicon_mint, methods=["POST"])
+    app.add_url_rule(apikit.rule("/favicon"), "favicon_proxy", favicon_bytes, methods=["GET"])
+    app.add_url_rule(apikit.rule("/favicon"), "zjs_favicon", favicon_mint, methods=["POST"])

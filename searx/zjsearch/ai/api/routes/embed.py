@@ -10,6 +10,7 @@ import typing as t
 
 import flask
 
+from searx.zjsearch import apikit
 from searx.zjsearch.ai.api import http
 from searx.zjsearch.ai.llm import config as llm_config
 from searx.zjsearch.ai.llm import embed
@@ -21,15 +22,13 @@ def _embed_view() -> flask.Response:
     payload = http.token_payload(gate=embed.enabled() and embed.configured())
     texts = payload.get("texts")
     if not isinstance(texts, list) or not texts or len(texts) > embed.MAX_BATCH:
-        return (
-            flask.jsonify({"error": f"texts must be a non-empty list of at most {embed.MAX_BATCH} strings"}),
-            422,
-        )
+        return apikit.json({"error": f"texts must be a non-empty list of at most {embed.MAX_BATCH} strings"}, 422)
     result = embed.run_batch([str(text) for text in texts], timeout=60.0)
     if result is None:
-        return flask.jsonify({"error": "embedding upstream failed"}), 502
+        return apikit.json({"error": "embedding upstream failed"}, 502)
     vectors, model, usage = result
-    return flask.jsonify({"embeddings": vectors, "model": model, "usage": usage})
+    apikit.record_usage("embedding", model, usage)
+    return apikit.json({"embeddings": vectors, "model": model, "usage": usage})
 
 
 def capability() -> dict[str, t.Any] | None:
@@ -62,4 +61,4 @@ def install(app: flask.Flask) -> None:
             package,
         )
         return
-    app.add_url_rule("/api/v1/embeddings", "zjsearch_embeddings", _embed_view, methods=["POST"])
+    app.add_url_rule(apikit.rule("/embeddings"), "zjsearch_embeddings", _embed_view, methods=["POST"])

@@ -57,8 +57,9 @@ def spend_debug_payload() -> flask.Response:
     account -- the browser-proxy routes (decision / embed / rerank /
     tags) and any forgotten-account call (the capture never drops the
     spend, the attribution just degrades to process-wide).  Cleared by a
-    restart."""
-    if not enabled() or not llm_config.configured(llm_config.llm_cfg()):
+    restart.  QA-only: the same theme gate as the other debug stages --
+    a deployment running the upstream themes must not expose its bill."""
+    if not _gated():
         flask.abort(404)
     return flask.jsonify(SERVER_LEDGER.buckets())
 

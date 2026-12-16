@@ -11,6 +11,7 @@ import logging
 
 import flask
 
+from searx.zjsearch import apikit
 from searx.zjsearch.ai.api import http
 from searx.zjsearch.ai.browser import config as browser_config
 from searx.zjsearch.ai.browser import session
@@ -30,10 +31,10 @@ def _browser_input_view() -> flask.Response:
     # lane the run blocks on
     session_id = str(payload.get("session") or "lead")
     if session_id != "lead":
-        return flask.jsonify({"error": "the takeover drives the lead session only"}), 422
+        return apikit.json({"error": "the takeover drives the lead session only"}, 422)
     if kind == "done":
         session.finish_wait(session_id)
-        return flask.jsonify({"ok": True})
+        return apikit.json({"ok": True})
     if kind == "peek":
         # the rail card's MANUAL tab preview: one annotated frame of the
         # requested in-session tab (the model's mirror follows the ACTIVE
@@ -42,11 +43,11 @@ def _browser_input_view() -> flask.Response:
         try:
             index = int(payload.get("index"))
         except (TypeError, ValueError):
-            return flask.jsonify({"error": "peek needs an integer tab index"}), 422
+            return apikit.json({"error": "peek needs an integer tab index"}, 422)
         try:
-            return flask.jsonify({"ok": True, "frame": session.frame(session_id, tab_index=index)})
+            return apikit.json({"ok": True, "frame": session.frame(session_id, tab_index=index)})
         except session.SessionError as exc:
-            return flask.jsonify({"error": str(exc)}), 502
+            return apikit.json({"error": str(exc)}, 502)
     if kind == "close_tab":
         # the viewer's manual tab close from the strip: the tab leaves the
         # session (the model's next tab list / index read sees the updated
@@ -55,20 +56,17 @@ def _browser_input_view() -> flask.Response:
         try:
             index = int(payload.get("index"))
         except (TypeError, ValueError):
-            return flask.jsonify({"error": "close_tab needs an integer tab index"}), 422
+            return apikit.json({"error": "close_tab needs an integer tab index"}, 422)
         try:
             session.tab_close(session_id, index)
         except session.SessionError as exc:
-            return flask.jsonify({"error": str(exc)}), 502
+            return apikit.json({"error": str(exc)}, 502)
         try:
-            return flask.jsonify({"ok": True, "frame": session.frame(session_id)})
+            return apikit.json({"ok": True, "frame": session.frame(session_id)})
         except Exception:  # pylint: disable=broad-exception-caught
-            return flask.jsonify({"ok": True})
+            return apikit.json({"ok": True})
     if kind not in ("click", "drag", "wheel", "type", "key", "back", "forward", "reload"):
-        return (
-            flask.jsonify({"error": "type must be click / drag / wheel / type / key / back / forward / reload"}),
-            422,
-        )
+        return apikit.json({"error": "type must be click / drag / wheel / type / key / back / forward / reload"}, 422)
     try:
         session.session_input(
             session_id,
@@ -83,7 +81,7 @@ def _browser_input_view() -> flask.Response:
             y2=int(payload.get("y2") or 0),
         )
     except session.SessionError as exc:
-        return flask.jsonify({"error": str(exc)}), 502
+        return apikit.json({"error": str(exc)}, 502)
     # every forwarded input returns a FRESH frame: between the model's
     # settlements the takeover would otherwise stare at the stale prior
     # frame (fatally so for back/forward/reload, whose whole effect IS the
@@ -91,10 +89,10 @@ def _browser_input_view() -> flask.Response:
     # frame supersedes it.  A failed capture still answers ok (the action
     # ran; the stale frame stays the truth it was).
     try:
-        return flask.jsonify({"ok": True, "frame": session.frame(session_id)})
+        return apikit.json({"ok": True, "frame": session.frame(session_id)})
     except Exception:  # pylint: disable=broad-exception-caught
         logger.warning("zjsearch_browser_input: post-action frame capture failed", exc_info=True)
-        return flask.jsonify({"ok": True})
+        return apikit.json({"ok": True})
 
 
 def install(app: flask.Flask) -> None:
@@ -102,4 +100,4 @@ def install(app: flask.Flask) -> None:
     package install.  Silent when the built-in browser is not ready."""
     if not browser_config.ready():
         return
-    app.add_url_rule("/api/v1/browser", "zjsearch_browser_input", _browser_input_view, methods=["POST"])
+    app.add_url_rule(apikit.rule("/browser"), "zjsearch_browser_input", _browser_input_view, methods=["POST"])

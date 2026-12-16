@@ -4,7 +4,7 @@ key-management API.
 
 ``before_request`` is the identity bind point: in ``oidc`` mode every
 request gets its account bound (session cookie or bearer key), un-
-authenticated page requests 302 to ``/login`` and un-authenticated
+authenticated page requests 302 to ``/?auth=required`` and un-authenticated
 ``/api/v1`` calls answer 401 JSON; in ``anonymous`` mode it binds the
 shared public account and lets everything through -- today's behaviour.
 """
@@ -16,6 +16,7 @@ import typing as t
 import flask
 from searx.extended_types import sxng_request
 
+from searx.zjsearch import apikit
 from searx.zjsearch.auth import keys as keys_store
 from searx.zjsearch.auth import service
 from searx.zjsearch.auth.providers import oidc
@@ -24,6 +25,7 @@ from searx.zjsearch.auth.providers import oidc
 # itself, the crawler/browser documents)
 PUBLIC_PREFIXES = ("/static", "/login", "/logout", "/sw.js", "/robots.txt")
 PUBLIC_SUFFIXES = ("/manifest.json", "/opensearch.xml", "/favicon.ico", ".css")
+
 
 def _is_public(path: str) -> bool:
     if path.startswith(PUBLIC_PREFIXES):
@@ -42,7 +44,7 @@ def _before_request():
     if service.request_account() is not None:
         return None
     if sxng_request.path.startswith("/api/"):
-        return flask.jsonify({"error": "authentication required"}), 401
+        return apikit.json({"error": "authentication required"}, 401)
     # EVERY content page is gated (the classic search results ride INSIDE
     # the page -- a page pass would leak the search itself): bounce to
     # the home shell, where the client pops the sign-in dialog off
@@ -106,7 +108,7 @@ def me() -> flask.Response:
     account, the auth mode and the role (user | admin)."""
     account = service.current_account()
     display = flask.session.get("zjs_display") or ""
-    return flask.jsonify(
+    return apikit.json(
         {
             "account": account,
             "display": display or account,
@@ -116,19 +118,33 @@ def me() -> flask.Response:
     )
 
 
+def _keys_available() -> None:
+    """API keys only exist where identity does: the anonymous deployment
+    needs no credential, and a key minted there would belong to the shared
+    account -- it must never survive a switch to oidc."""
+    if service.mode() != "oidc":
+        flask.abort(404)
+
+
 def keys_list() -> flask.Response:
-    return flask.jsonify({"keys": keys_store.list_keys(service.current_account())})
+    _keys_available()
+    return apikit.json({"keys": keys_store.list_keys(service.current_account())})
 
 
 def keys_create() -> flask.Response:
+    _keys_available()
     payload = sxng_request.get_json(silent=True) or {}
     key = keys_store.create_key(service.current_account(), str(payload.get("label") or ""))
-    return flask.jsonify({"key": key})
+    # a new resource: 201 with its own address (the id is the locator)
+    resp = apikit.json({"key": key}, 201)
+    resp.headers["Location"] = apikit.rule(f"/keys/{key['id']}")
+    return resp
 
 
 def keys_revoke(key_id: str) -> flask.Response:
+    _keys_available()
     ok = keys_store.revoke_key(service.current_account(), key_id)
-    return flask.jsonify({"ok": ok})
+    return apikit.json({"ok": ok})
 
 
 def install(app: flask.Flask) -> None:
@@ -136,10 +152,10 @@ def install(app: flask.Flask) -> None:
     app.add_url_rule("/login/start", "zjs_auth_login_start", login_start, methods=["GET"])
     app.add_url_rule("/login/callback", "zjs_auth_login_callback", login_callback, methods=["GET"])
     app.add_url_rule("/logout", "zjs_auth_logout", logout, methods=["GET"])
-    app.add_url_rule("/api/v1/me", "zjs_auth_me", me, methods=["GET"])
-    app.add_url_rule("/api/v1/keys", "zjs_auth_keys", keys_list, methods=["GET"])
-    app.add_url_rule("/api/v1/keys", "zjs_auth_keys_create", keys_create, methods=["POST"])
-    app.add_url_rule("/api/v1/keys/<key_id>", "zjs_auth_keys_revoke", keys_revoke, methods=["DELETE"])
+    app.add_url_rule(apikit.rule("/me"), "zjs_auth_me", me, methods=["GET"])
+    app.add_url_rule(apikit.rule("/keys"), "zjs_auth_keys", keys_list, methods=["GET"])
+    app.add_url_rule(apikit.rule("/keys"), "zjs_auth_keys_create", keys_create, methods=["POST"])
+    app.add_url_rule(apikit.rule("/keys/<key_id>"), "zjs_auth_keys_revoke", keys_revoke, methods=["DELETE"])
 
     def _auth_global() -> dict[str, t.Any]:
         account = service.request_account()

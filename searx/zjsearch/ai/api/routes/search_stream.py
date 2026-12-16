@@ -3,7 +3,7 @@
 """The search route's streaming settlement machinery: the NDJSON writer
 (``Ndjson``), the settle-tail replay gate (``SettleTail``), the clarify
 gate's event drain and the hosted-run response -- everything the
-``/api/v1/ask`` view delegates to after it has assembled the
+``/api/v1/runs`` view delegates to after it has assembled the
 payload.  The view itself stays in search.py."""
 
 import json
@@ -21,7 +21,6 @@ from searx.zjsearch.ai.llm import decision
 from searx.zjsearch.ai.runtime import host as run_host
 from searx.zjsearch.ai.tasks.search.gates import generate_title, related_questions
 from searx.zjsearch.ai.tools.memory import extract_insights
-
 
 _CONTENT_EVENTS = (
     "open",
@@ -569,5 +568,3 @@ def hosted_response(handle: run_host.RunHandle) -> flask.Response:
     response = http.streaming_response(rest(), "application/x-ndjson")
     response.headers["X-Zjs-Run-Id"] = handle.key
     return response
-
-
