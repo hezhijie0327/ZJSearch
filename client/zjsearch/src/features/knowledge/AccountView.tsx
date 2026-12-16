@@ -7,7 +7,17 @@
     every account's tiles with the "clear account data" lever.
     Page-private to MePage -- nothing here exports beyond it. */
 
-import { formatFilesize, formatTokens, SettingsCard } from "@hezhijie0327/zjdesign";
+import {
+  ConfirmDialog,
+  EmptyState,
+  Field,
+  FormDialog,
+  formatFilesize,
+  formatTokens,
+  Input,
+  SettingsCard,
+  StatTile,
+} from "@hezhijie0327/zjdesign";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowDown,
@@ -22,9 +32,11 @@ import {
   LogOut,
   Plus,
   Trash2,
+  TriangleAlert,
   UserRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { type EmbedUsageTotals, readEmbedUsage } from "@/lib/embed.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import {
@@ -81,10 +93,7 @@ function StatsTiles({ stats, cols = 2 }: { stats: StatsLens; cols?: 2 | 4 }) {
   return (
     <dl className={cols === 4 ? "grid grid-cols-2 gap-2 sm:grid-cols-4" : "grid grid-cols-2 gap-2"}>
       {rows.map((row) => (
-        <div className="rounded-xl border border-line bg-surface px-3 py-2.5" key={row.label}>
-          <dt className="text-xs text-ink-3">{row.label}</dt>
-          <dd className="mt-0.5 truncate text-sm font-medium text-ink">{row.value}</dd>
-        </div>
+        <StatTile key={row.label} label={row.label} value={row.value} />
       ))}
     </dl>
   );
@@ -93,15 +102,23 @@ function StatsTiles({ stats, cols = 2 }: { stats: StatsLens; cols?: 2 | 4 }) {
 export function AccountView({ onReset, stats }: { onReset: () => void; stats: KnowledgeStats | null }) {
   const t = useT();
   const [me, setMe] = useState<AuthMe | null>(null);
+  const [meFailed, setMeFailed] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const [embedUsage, setEmbedUsage] = useState<EmbedUsageTotals | undefined>(undefined);
   const [rerankUsage, setRerankUsage] = useState<RerankUsageTotals | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    void readMe().then((identity) => {
-      if (live) {
-        setMe(identity);
-      }
-    });
+    void readMe()
+      .then((identity) => {
+        if (live) {
+          setMe(identity);
+        }
+      })
+      .catch(() => {
+        if (live) {
+          setMeFailed(true);
+        }
+      });
     void readEmbedUsage().then((totals) => {
       if (live) {
         setEmbedUsage(totals);
@@ -117,6 +134,14 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
     };
   }, []);
   const display = me?.display || me?.account || "";
+  if (!me && !meFailed) {
+    // the identity read is in flight: the account view's own boot ghost,
+    // never a blank pane (the loading-is-a-shape contract)
+    return <BootRowsCard rows={4} />;
+  }
+  if (meFailed) {
+    return <EmptyState icon={<TriangleAlert />} line={t("save_failed")} title={t("no_data_available")} />;
+  }
   return (
     <div className="space-y-5 animate-fade-in">
       {/* the identity banner */}
@@ -152,13 +177,14 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
               ) : null}
             </div>
             {me.mode === "oidc" ? (
-              <a
+              <button
                 className="flex shrink-0 items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-[13px] text-ink transition-colors hover:bg-surface-2"
-                href="/logout"
+                onClick={() => setLogoutOpen(true)}
+                type="button"
               >
                 <LogOut aria-hidden="true" className="size-3.5" />
                 {t("me_logout")}
-              </a>
+              </button>
             ) : null}
           </div>
         </SettingsCard>
@@ -208,16 +234,14 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
                   <p className="mt-4 text-xs font-medium text-ink-3">{t("me_usage_group_llm")}</p>
                   <dl className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2">
                     {llmTiles.map(([label, value, Icon]) => (
-                      <div className="rounded-xl border border-line bg-surface px-3 py-2.5" key={label}>
-                        <dt className="flex items-center gap-1 text-xs text-ink-3">
-                          <Icon aria-hidden="true" className="size-3" />
-                          {t(label)}
-                        </dt>
-                        <dd className="mt-0.5 font-mono text-sm font-medium text-ink">
-                          {value.toLocaleString()}
-                          <span className="ms-1 text-xs font-sans font-normal text-ink-3">{t("me_usage_tokens")}</span>
-                        </dd>
-                      </div>
+                      <StatTile
+                        icon={<Icon aria-hidden="true" className="size-3" />}
+                        key={label}
+                        label={t(label)}
+                        mono
+                        unit={t("me_usage_tokens")}
+                        value={value.toLocaleString()}
+                      />
                     ))}
                   </dl>
                 </>
@@ -227,16 +251,15 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
                   {embed ? (
                     <div>
                       <p className="text-xs font-medium text-ink-3">{t("me_usage_embedding")}</p>
-                      <div className="mt-2 rounded-xl border border-line bg-surface px-3 py-2.5">
-                        <dt className="flex items-center gap-1 text-xs text-ink-3">
-                          <ArrowUp aria-hidden="true" className="size-3" />
-                          {t("me_usage_input")}
-                        </dt>
-                        <dd className="mt-0.5 font-mono text-sm font-medium text-ink">
-                          {embed.input.toLocaleString()}
-                          <span className="ms-1 text-xs font-sans font-normal text-ink-3">{t("me_usage_tokens")}</span>
-                        </dd>
-                      </div>
+                      <dl className="mt-2">
+                        <StatTile
+                          icon={<ArrowUp aria-hidden="true" className="size-3" />}
+                          label={t("me_usage_input")}
+                          mono
+                          unit={t("me_usage_tokens")}
+                          value={embed.input.toLocaleString()}
+                        />
+                      </dl>
                     </div>
                   ) : null}
                   {stats?.usage?.rerank || rerankUsage?.calls
@@ -245,18 +268,15 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
                         return (
                           <div>
                             <p className="text-xs font-medium text-ink-3">{t("me_usage_rerank")}</p>
-                            <div className="mt-2 rounded-xl border border-line bg-surface px-3 py-2.5">
-                              <dt className="flex items-center gap-1 text-xs text-ink-3">
-                                <ArrowUp aria-hidden="true" className="size-3" />
-                                {t("me_usage_input")}
-                              </dt>
-                              <dd className="mt-0.5 font-mono text-sm font-medium text-ink">
-                                {rerankInput.toLocaleString()}
-                                <span className="ms-1 text-xs font-sans font-normal text-ink-3">
-                                  {t("me_usage_tokens")}
-                                </span>
-                              </dd>
-                            </div>
+                            <dl className="mt-2">
+                              <StatTile
+                                icon={<ArrowUp aria-hidden="true" className="size-3" />}
+                                label={t("me_usage_input")}
+                                mono
+                                unit={t("me_usage_tokens")}
+                                value={rerankInput.toLocaleString()}
+                              />
+                            </dl>
                           </div>
                         );
                       })()
@@ -264,16 +284,15 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
                   {stats?.usage?.decision ? (
                     <div>
                       <p className="text-xs font-medium text-ink-3">{t("me_usage_decision")}</p>
-                      <div className="mt-2 rounded-xl border border-line bg-surface px-3 py-2.5">
-                        <dt className="flex items-center gap-1 text-xs text-ink-3">
-                          <ArrowUp aria-hidden="true" className="size-3" />
-                          {t("me_usage_input")}
-                        </dt>
-                        <dd className="mt-0.5 font-mono text-sm font-medium text-ink">
-                          {stats.usage.decision.tokens.toLocaleString()}
-                          <span className="ms-1 text-xs font-sans font-normal text-ink-3">{t("me_usage_tokens")}</span>
-                        </dd>
-                      </div>
+                      <dl className="mt-2">
+                        <StatTile
+                          icon={<ArrowUp aria-hidden="true" className="size-3" />}
+                          label={t("me_usage_input")}
+                          mono
+                          unit={t("me_usage_tokens")}
+                          value={stats.usage.decision.tokens.toLocaleString()}
+                        />
+                      </dl>
                     </div>
                   ) : null}
                 </div>
@@ -285,6 +304,18 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
           </SettingsCard>
         );
       })()}
+
+      {/* signing out ends the session: ask once, then hand over to the
+          server's logout round trip */}
+      <ConfirmDialog
+        cancelLabel={t("ai_delete_cancel")}
+        confirmLabel={t("me_logout")}
+        message={t("me_logout_confirm")}
+        onCancel={() => setLogoutOpen(false)}
+        onConfirm={() => window.location.assign("/logout")}
+        open={logoutOpen}
+        title={t("me_logout")}
+      />
     </div>
   );
 }
@@ -313,16 +344,15 @@ function UsageStrip({ usage }: { usage?: KnowledgeStats["usage"] }) {
         {rows.map((row) => {
           const Icon = row.icon;
           return (
-            <div className="rounded-xl border border-line bg-surface px-3 py-2.5" key={row.label}>
-              <dt className="flex items-center gap-1 text-xs text-ink-3">
-                <Icon aria-hidden="true" className="size-3 shrink-0" />
-                {row.label}
-              </dt>
-              <dd className="mt-0.5 truncate text-sm font-medium text-ink" title={row.value.toLocaleString()}>
-                {formatTokens(row.value)}
-                <span className="ms-1 text-xs font-normal text-ink-3">{t("me_usage_tokens")}</span>
-              </dd>
-            </div>
+            <StatTile
+              icon={<Icon aria-hidden="true" className="size-3 shrink-0" />}
+              key={row.label}
+              label={row.label}
+              mono
+              title={row.value.toLocaleString()}
+              unit={t("me_usage_tokens")}
+              value={formatTokens(row.value)}
+            />
           );
         })}
       </dl>
@@ -339,6 +369,7 @@ function AccountStorageList({ me, onReset, stats }: { me: AuthMe; onReset: () =>
   const admin = me.admin && me.mode === "oidc";
   const [accounts, setAccounts] = useState<AdminAccountUsage[] | null>(null);
   const [wiping, setWiping] = useState<string | null>(null);
+  const [wipeTarget, setWipeTarget] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(me.account);
   const reload = () => {
     void readAdminAccounts().then(setAccounts);
@@ -414,16 +445,7 @@ function AccountStorageList({ me, onReset, stats }: { me: AuthMe; onReset: () =>
                         onReset();
                         return;
                       }
-                      if (!window.confirm(t("me_wipe_confirm", { name: row.account }))) {
-                        return;
-                      }
-                      setWiping(row.account);
-                      void wipeAccount(row.account)
-                        .then(() => {
-                          reload();
-                          setExpanded(null);
-                        })
-                        .finally(() => setWiping(null));
+                      setWipeTarget(row.account);
                     }}
                     type="button"
                   >
@@ -437,6 +459,29 @@ function AccountStorageList({ me, onReset, stats }: { me: AuthMe; onReset: () =>
         );
       })}
       {rows.length === 0 ? <p className="text-[13px] text-ink-3">{t("me_others_empty")}</p> : null}
+
+      {/* the admin's account wipe asks through the family confirm dialog --
+          never the browser's native confirm */}
+      <ConfirmDialog
+        cancelLabel={t("ai_delete_cancel")}
+        confirmLabel={t("me_wipe")}
+        message={wipeTarget ? t("me_wipe_confirm", { name: wipeTarget }) : ""}
+        onCancel={() => setWipeTarget(null)}
+        onConfirm={() => {
+          const target = wipeTarget;
+          setWipeTarget(null);
+          if (!target) return;
+          setWiping(target);
+          void wipeAccount(target)
+            .then(() => {
+              reload();
+              setExpanded(null);
+            })
+            .finally(() => setWiping(null));
+        }}
+        open={wipeTarget !== null}
+        title={t("me_wipe")}
+      />
     </div>
   );
 }
@@ -447,6 +492,7 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
   const [minted, setMinted] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [label, setLabel] = useState("");
+  const [labelOpen, setLabelOpen] = useState(false);
   useEffect(() => {
     if (me?.mode !== "oidc") {
       return;
@@ -469,6 +515,8 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
     void createApiKey(label.trim() || t("me_keys_label_default"))
       .then((created) => {
         setMinted(created.key);
+        setLabelOpen(false);
+        setLabel("");
         return listApiKeys().then(setKeys);
       })
       .finally(() => setCreating(false));
@@ -495,13 +543,6 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
             </div>
           </div>
         ) : null}
-        <input
-          className="mt-3 w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
-          maxLength={120}
-          onChange={(event) => setLabel(event.target.value)}
-          placeholder={t("me_keys_label_placeholder")}
-          value={label}
-        />
         <ul className="mt-3 space-y-2">
           {keys.map((row) => (
             <li
@@ -531,12 +572,32 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
         <button
           className="mt-3 flex w-full items-center justify-between rounded-xl border border-line px-4 py-3 text-start text-[13px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
           disabled={creating}
-          onClick={create}
+          onClick={() => setLabelOpen(true)}
           type="button"
         >
           {t("me_keys_create")}
           <Plus aria-hidden="true" className="size-3.5" />
         </button>
+        <FormDialog
+          busy={creating}
+          cancelLabel={t("ai_delete_cancel")}
+          description={t("me_keys_desc")}
+          onCancel={() => setLabelOpen(false)}
+          onSubmit={create}
+          open={labelOpen}
+          submitLabel={t("me_keys_create")}
+          title={t("me_keys_create")}
+        >
+          <Field htmlFor="key-label" label={t("me_keys_label")}>
+            <Input
+              id="key-label"
+              maxLength={120}
+              onChange={(event) => setLabel(event.target.value)}
+              placeholder={t("me_keys_label_placeholder")}
+              value={label}
+            />
+          </Field>
+        </FormDialog>
       </div>
     </SettingsCard>
   );

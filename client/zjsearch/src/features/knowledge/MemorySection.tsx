@@ -7,7 +7,7 @@
     Page-private to MePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { EmptyState, formatDate, InlineEdit } from "@hezhijie0327/zjdesign";
+import { EmptyState, Field, FormDialog, formatDate, InlineEdit, Input, Select, Textarea } from "@hezhijie0327/zjdesign";
 import { NoteSheet } from "@hezhijie0327/zjdesign/paper";
 import { CHIP_BTN, CHIP_SOLID_SM, cn } from "@hezhijie0327/zjdesign/styles";
 import { Check, MemoryStick, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -15,12 +15,21 @@ import { useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { META_CHIP } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
-import type { MemoryRow } from "@/lib/kb/memory.ts";
+import type { MemoryKind, MemoryRow } from "@/lib/kb/memory.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
     directory's empty note and each view's own empty state wear the same
     icon -- one map, so they cannot drift apart again (the Layers-era
     empties once disagreed with every tab they lived under). */
+
+/** The add-form's draft: exactly the fields a memory row carries (the
+    content, its kind, its concept tags) -- the form's shape IS the data
+    structure. */
+export interface MemoryDraft {
+  content: string;
+  kind: MemoryKind;
+  tags: string[];
+}
 
 export function MemorySection({
   memories,
@@ -33,51 +42,83 @@ export function MemorySection({
 }: {
   memories: MemoryRow[];
   loading?: boolean;
-  onAdd: (content: string) => void;
+  onAdd: (draft: MemoryDraft) => void;
   onForget: (id: string) => void;
   onSave: (id: string, content: string) => void;
   onConfirm: (id: string) => void;
   onDismiss: (id: string) => void;
 }) {
   const t = useT();
-  const [draft, setDraft] = useState("");
+  const [open, setOpen] = useState(false);
+  const [content, setContent] = useState("");
+  const [kind, setKind] = useState<MemoryKind>("fact");
+  const [tags, setTags] = useState("");
   if (loading) {
     return <BootRowsCard rows={3} />;
   }
   const submit = () => {
-    const text = draft.trim();
+    const text = content.trim();
     if (!text) {
       return;
     }
-    onAdd(text);
-    setDraft("");
+    onAdd({
+      content: text,
+      kind,
+      tags: tags
+        .split(/[,，]/)
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    });
+    setContent("");
+    setTags("");
+    setKind("fact");
+    setOpen(false);
   };
   return (
     <div>
-      <div className="flex items-center gap-2 border-b border-line px-2 pb-3 pt-1">
-        <Plus aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" />
-        <input
-          className="h-6 min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-accent/40"
-          dir="auto"
-          maxLength={300}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) {
-              return;
-            }
-            if (event.key === "Enter") {
-              submit();
-            }
-          }}
-          placeholder={t("knowledge_memory_placeholder")}
-          value={draft}
-        />
-        {draft.trim() ? (
-          <button className={cn(CHIP_SOLID_SM, "shrink-0")} onClick={submit} type="button">
-            {t("knowledge_memory_save")}
-          </button>
-        ) : null}
+      <div className="flex items-center justify-end border-b border-line px-2 pb-3 pt-1">
+        <button className={cn(CHIP_SOLID_SM, "shrink-0")} onClick={() => setOpen(true)} type="button">
+          <Plus aria-hidden="true" className="size-3.5" />
+          {t("knowledge_memory_add")}
+        </button>
       </div>
+
+      {/* the add form: content + kind + tags -- ONE field per stored field */}
+      <FormDialog
+        cancelLabel={t("ai_delete_cancel")}
+        description={t("knowledge_memory_desc")}
+        onCancel={() => setOpen(false)}
+        onSubmit={submit}
+        open={open}
+        submitLabel={t("knowledge_memory_save")}
+        title={t("knowledge_memory_add")}
+      >
+        <Field htmlFor="mem-content" label={t("knowledge_mem_content")} required>
+          <Textarea
+            id="mem-content"
+            maxLength={300}
+            onChange={(event) => setContent(event.target.value)}
+            rows={3}
+            value={content}
+          />
+        </Field>
+        <Field label={t("knowledge_mem_kind")}>
+          <Select
+            label={t("knowledge_mem_kind")}
+            onValueChange={(value) => setKind(value as MemoryKind)}
+            options={[
+              { label: t("knowledge_mem_fact"), value: "fact" },
+              { label: t("knowledge_mem_procedure"), value: "procedure" },
+              { label: t("knowledge_mem_lesson"), value: "lesson" },
+              { label: t("knowledge_mem_gap"), value: "gap" },
+            ]}
+            value={kind}
+          />
+        </Field>
+        <Field hint={t("knowledge_mem_tags_hint")} htmlFor="mem-tags" label={t("knowledge_mem_tags")}>
+          <Input id="mem-tags" onChange={(event) => setTags(event.target.value)} value={tags} />
+        </Field>
+      </FormDialog>
       {memories.length === 0 ? (
         <EmptyState
           className="mt-4"
@@ -163,11 +204,16 @@ function MemoryCard({
             )}
           </span>
           {memory.host ? <span className={META_CHIP}>{memory.host}</span> : null}
+          {memory.tags.map((tag) => (
+            <span className={META_CHIP} key={tag}>
+              {tag}
+            </span>
+          ))}
           {memory.state === "provisional" ? <span className={META_CHIP}>{t("knowledge_mem_pending")}</span> : null}
           <span>{formatDate(new Date(memory.updated).toISOString())}</span>
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+      <div className="hidden shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 sm:flex">
         {memory.state === "provisional" ? (
           <>
             <button

@@ -6,7 +6,7 @@
     event-notifying store so any payload application re-evaluates the
     gate. */
 
-export type AuthGlobal = { mode: "anonymous" | "oidc"; authenticated: boolean };
+export type AuthGlobal = { mode: "anonymous" | "oidc"; authenticated: boolean; admin?: boolean };
 
 let state: AuthGlobal = { mode: "anonymous", authenticated: true };
 const EVENT = "zjs:auth";

@@ -112,7 +112,7 @@ export function RowActions({
 
   return (
     <div
-      className={`flex shrink-0 items-center gap-0.5 ${reveal ? "opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100" : ""}`}
+      className={`${reveal ? "hidden sm:flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100" : "flex shrink-0 items-center gap-0.5"}`}
     >
       {onCopy ? (
         <button

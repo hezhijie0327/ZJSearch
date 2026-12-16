@@ -261,7 +261,7 @@ export function App({ initialData, settings }: { initialData: AnyPageData | null
         <SettingsContext.Provider value={settings}>
           <I18nContext.Provider value={locale}>
             <RouterProvider initialData={initialData}>
-              <AuthGate />
+              <AuthGate brand={initialData?.globals.instance_name ?? "ZJSearch"} />
               <OverlayProvider panels={{ renderPage: renderOverlayPanel }}>
                 <Pages />
               </OverlayProvider>

@@ -16,6 +16,9 @@ export interface MemoryRow {
   origin: MemoryOrigin;
   state: MemoryState;
   host: string | null;
+  /** The concept tags the row is filed under (the same vocabulary the
+      source/document rows carry) */
+  tags: string[];
   strength: number;
   lastSeen: number;
   pinned: boolean;
@@ -33,6 +36,7 @@ export function rowToMemory(row: Record<string, unknown>): MemoryRow {
     origin: String(row.origin ?? "model") as MemoryOrigin,
     state: String(row.state ?? "active") as MemoryState,
     host: row.host ? String(row.host) : null,
+    tags: Array.isArray(row.tags) ? row.tags.map((tag) => String(tag)) : [],
     strength: Number(row.strength) || 1,
     lastSeen: Number(row.lastSeen ?? row.last_seen) || 0,
     pinned: Boolean(row.pinned),
@@ -43,7 +47,13 @@ export function rowToMemory(row: Record<string, unknown>): MemoryRow {
 
 export function saveMemory(
   content: string,
-  init: { kind?: MemoryKind; origin?: MemoryOrigin; host?: string | null; state?: MemoryState } = {},
+  init: {
+    kind?: MemoryKind;
+    origin?: MemoryOrigin;
+    host?: string | null;
+    state?: MemoryState;
+    tags?: string[];
+  } = {},
 ): void {
   const body = content.trim().slice(0, MEMORY_BODY_CAP);
   if (!body) {
@@ -55,11 +65,26 @@ export function saveMemory(
     origin: init.origin ?? "model",
     host: init.host ?? null,
     state: init.state ?? "active",
+    tags: (init.tags ?? [])
+      .map((tag) => tag.trim())
+      .filter(Boolean)
+      .slice(0, 8),
   });
 }
 
-export function updateMemory(id: string, content: string): void {
-  void ingestOp("memory_update", { id, content });
+export function updateMemory(id: string, content: string, tags?: string[]): void {
+  void ingestOp("memory_update", {
+    id,
+    content,
+    ...(tags
+      ? {
+          tags: tags
+            .map((tag) => tag.trim())
+            .filter(Boolean)
+            .slice(0, 8),
+        }
+      : {}),
+  });
 }
 
 export function forgetMemory(id: string): void {

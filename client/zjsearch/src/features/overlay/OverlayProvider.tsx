@@ -225,9 +225,11 @@ export function OverlayProvider({ panels, children }: { panels: OverlayPanels; c
       if (document.querySelector('[role="dialog"][inert]')) {
         return;
       }
-      setState(null);
+      // the ONE close path: Escape must release an address-owned drawer
+      // exactly like the X / backdrop do (closeOverlay -> releasePanel)
+      closeOverlay();
     },
-    [dialogRef],
+    [dialogRef, closeOverlay],
   );
 
   useEffect(() => {

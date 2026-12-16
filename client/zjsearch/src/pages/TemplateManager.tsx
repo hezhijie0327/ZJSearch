@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { EmptyState, SectionLabel, SettingsCard } from "@hezhijie0327/zjdesign";
+import { EmptyState, Field, FormDialog, Input, SectionLabel, SettingsCard } from "@hezhijie0327/zjdesign";
 import {
   CHIP_OUTLINE,
   CHIP_OUTLINE_ACTIVE,
@@ -9,7 +9,7 @@ import {
   SEGMENT_TOUCH_IDLE,
   SEGMENT_TOUCH_SM,
 } from "@hezhijie0327/zjdesign/styles";
-import { Check, FileText, Pencil, Plus, Presentation, Search, Trash2 } from "lucide-react";
+import { Check, FileText, Pencil, Plus, Presentation, Search, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import {
@@ -44,18 +44,27 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
   const t = useT();
   const [templates, setTemplates] = useState<ReportTemplate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [editing, setEditing] = useState<EditingTemplate | null>(null);
   const [error, setError] = useState<string | null>(null);
   // the shape filter: all / report / deck (the list view only)
   const [shapeFilter, setShapeFilter] = useState<TemplateShape | "all">("all");
   useEffect(() => {
     let cancelled = false;
-    void listTemplates().then((rows) => {
-      if (!cancelled) {
-        setTemplates(rows);
-        setLoading(false);
-      }
-    });
+    void listTemplates()
+      .then((rows) => {
+        if (!cancelled) {
+          setTemplates(rows);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          // a failed read is a REAL error face, never a forever skeleton
+          setLoadFailed(true);
+          setLoading(false);
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -118,164 +127,6 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
       refresh();
     });
   };
-  if (editing) {
-    return (
-      <div className="space-y-6 animate-fade-in">
-        <SettingsCard>
-          {/* the band carries the actions: a long form keeps the save action
-              reachable without scrolling to its tail */}
-          <div className="flex items-center gap-2 bg-surface-2/60 px-5 py-2.5 sm:px-6">
-            <p className="text-xs font-medium text-ink-3">{editing.id ? t("template_edit") : t("template_new")}</p>
-            <div className="ms-auto flex items-center gap-2">
-              <button
-                className="h-8 rounded-lg border border-line px-3 text-[13px] text-ink-2 transition-colors hover:text-ink"
-                onClick={() => {
-                  setEditing(null);
-                }}
-                type="button"
-              >
-                {t("close")}
-              </button>
-              <button
-                className="h-8 rounded-lg bg-accent-strong px-4 text-[13px] font-medium text-accent-contrast transition-colors hover:bg-accent-strong-hover"
-                onClick={save}
-                type="button"
-              >
-                {t("template_save")}
-              </button>
-            </div>
-          </div>
-          <div className="space-y-3 px-5 py-4 sm:px-6">
-            <input
-              className="h-9 w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-ink outline-none focus:border-accent-strong"
-              onChange={(event) => {
-                setEditing({ ...editing, name: event.target.value });
-              }}
-              placeholder={t("template_name_ph")}
-              value={editing.name}
-            />
-            {/* the OUTPUT SHAPE: the report|deck pair (the locked
-                FileText|Presentation icon split) -- a deck template's
-                sections are chapters, each chapter's 1-4 slides stay the
-                model's (the hint says so) */}
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs text-ink-3">{t("template_shape")}</p>
-              <div
-                aria-label={t("template_shape")}
-                className="flex items-center gap-1 rounded-xl border border-line p-1"
-                role="radiogroup"
-              >
-                {(["report", "deck"] as const).map((shape) => {
-                  const active = editing.shape === shape;
-                  const Icon = TEMPLATE_SHAPE_ICONS[shape];
-                  return (
-                    <button
-                      aria-checked={active}
-                      className={`flex items-center gap-1.5 ${SEGMENT_TOUCH_SM} ${active ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
-                      key={shape}
-                      onClick={() => {
-                        setEditing({ ...editing, shape });
-                      }}
-                      role="radio"
-                      type="button"
-                    >
-                      <Icon aria-hidden="true" className="size-3.5" />
-                      {shape === "report" ? t("format_report") : t("format_deck")}
-                    </button>
-                  );
-                })}
-              </div>
-              {editing.shape === "deck" ? <p className="text-xs text-ink-3">{t("template_deck_hint")}</p> : null}
-            </div>
-            <div className="space-y-2.5">
-              {editing.sections.map((section, index) => (
-                <div className="space-y-2 rounded-xl border border-line p-3" key={index}>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs tabular-nums text-ink-3">{index + 1}</span>
-                    <input
-                      className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-accent-strong"
-                      onChange={(event) => {
-                        const sections = [...editing.sections];
-                        sections[index] = { ...section, title: event.target.value };
-                        setEditing({ ...editing, sections });
-                      }}
-                      placeholder={
-                        editing.shape === "deck" ? t("template_chapter_title_ph") : t("template_section_title_ph")
-                      }
-                      value={section.title}
-                    />
-                    <button
-                      aria-pressed={section.optional}
-                      className={`flex min-h-6 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[13px] transition-colors ${
-                        section.optional
-                          ? "border-accent-strong bg-accent-soft text-accent"
-                          : "border-line text-ink-3 hover:text-ink"
-                      }`}
-                      onClick={() => {
-                        const sections = [...editing.sections];
-                        sections[index] = { ...section, optional: !section.optional };
-                        setEditing({ ...editing, sections });
-                      }}
-                      type="button"
-                    >
-                      <Check aria-hidden="true" className="size-3" />
-                      {t("template_optional_short")}
-                    </button>
-                    <button
-                      aria-label={t("knowledge_menu_delete")}
-                      className="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-danger"
-                      onClick={() => {
-                        setEditing({ ...editing, sections: editing.sections.filter((_, i) => i !== index) });
-                      }}
-                      title={t("knowledge_menu_delete")}
-                      type="button"
-                    >
-                      <Trash2 aria-hidden="true" className="size-3.5" />
-                    </button>
-                  </div>
-                  <input
-                    className="h-8 w-full rounded-lg border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-accent-strong"
-                    onChange={(event) => {
-                      const sections = [...editing.sections];
-                      sections[index] = { ...section, brief: event.target.value };
-                      setEditing({ ...editing, sections });
-                    }}
-                    placeholder={t("template_section_brief_ph")}
-                    value={section.brief}
-                  />
-                  <input
-                    className="h-8 w-full rounded-lg border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-accent-strong"
-                    onChange={(event) => {
-                      const sections = [...editing.sections];
-                      sections[index] = { ...section, questions: event.target.value };
-                      setEditing({ ...editing, sections });
-                    }}
-                    placeholder={t("template_questions_ph")}
-                    value={section.questions}
-                  />
-                </div>
-              ))}
-            </div>
-            <button
-              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-line text-[13px] text-ink-3 transition-colors hover:border-accent/50 hover:text-ink disabled:opacity-40"
-              disabled={editing.sections.length >= 10}
-              onClick={() => {
-                setEditing({
-                  ...editing,
-                  sections: [...editing.sections, { title: "", brief: "", questions: "", optional: false }],
-                });
-              }}
-              type="button"
-            >
-              <Plus aria-hidden="true" className="size-3.5" />
-              {t("template_add_section")}
-            </button>
-            {error ? <p className="text-xs text-danger">{error}</p> : null}
-          </div>
-        </SettingsCard>
-      </div>
-    );
-  }
   const needle = (search ?? "").trim().toLowerCase();
   // the shape filter first, then the needle across the name AND the
   // section titles (a chapter title is often what the user remembers)
@@ -287,6 +138,10 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
           template.sections.some((section) => section.title.toLowerCase().includes(needle)),
       )
     : byShape;
+  const closeEditing = () => {
+    setEditing(null);
+    setError(null);
+  };
   const filters: Array<{ value: TemplateShape | "all"; label: string; icon?: typeof FileText }> = [
     { value: "all", label: t("template_filter_all") },
     { value: "report", label: t("format_report"), icon: FileText },
@@ -331,6 +186,14 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
         {loading ? (
           // the drawer's own boot ghost (BootRowsCard), not a lone spinner
           <BootRowsCard rows={3} />
+        ) : loadFailed ? (
+          // a failed read is a REAL error face, never a forever skeleton
+          <EmptyState
+            className="py-4"
+            icon={<TriangleAlert />}
+            line={t("save_failed")}
+            title={t("no_data_available")}
+          />
         ) : shown.length === 0 ? (
           templates.length === 0 ? (
             // the ONE empty-state language: the torn note with icon + title
@@ -408,6 +271,145 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
           })
         )}
       </SettingsCard>
+
+      {/* the template editor is the family FORM dialog: one field stack
+          (name / output shape / section rows) on the modal shell */}
+      <FormDialog
+        cancelLabel={t("close")}
+        className="max-w-2xl"
+        onCancel={closeEditing}
+        onSubmit={save}
+        open={editing !== null}
+        submitLabel={t("template_save")}
+        title={editing?.id ? t("template_edit") : t("template_new")}
+      >
+        {editing ? (
+          <>
+            <Field htmlFor="tpl-name" label={t("template_name")}>
+              <Input
+                id="tpl-name"
+                onChange={(event) => {
+                  setEditing({ ...editing, name: event.target.value });
+                }}
+                placeholder={t("template_name_ph")}
+                value={editing.name}
+              />
+            </Field>
+            <Field label={t("template_shape")}>
+              <div
+                aria-label={t("template_shape")}
+                className="flex items-center gap-1 rounded-xl border border-line p-1"
+                role="radiogroup"
+              >
+                {(["report", "deck"] as const).map((shape) => {
+                  const active = editing.shape === shape;
+                  const Icon = TEMPLATE_SHAPE_ICONS[shape];
+                  return (
+                    <button
+                      aria-checked={active}
+                      className={`flex items-center gap-1.5 ${SEGMENT_TOUCH_SM} ${active ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
+                      key={shape}
+                      onClick={() => {
+                        setEditing({ ...editing, shape });
+                      }}
+                      role="radio"
+                      type="button"
+                    >
+                      <Icon aria-hidden="true" className="size-3.5" />
+                      {shape === "report" ? t("format_report") : t("format_deck")}
+                    </button>
+                  );
+                })}
+              </div>
+              {editing.shape === "deck" ? <p className="mt-1.5 text-xs text-ink-3">{t("template_deck_hint")}</p> : null}
+            </Field>
+            <div className="space-y-2.5">
+              {editing.sections.map((section, index) => (
+                <div className="space-y-2 rounded-xl border border-line p-3" key={index}>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs tabular-nums text-ink-3">{index + 1}</span>
+                    <Input
+                      className="min-w-0 flex-1"
+                      onChange={(event) => {
+                        const sections = [...editing.sections];
+                        sections[index] = { ...section, title: event.target.value };
+                        setEditing({ ...editing, sections });
+                      }}
+                      placeholder={
+                        editing.shape === "deck" ? t("template_chapter_title_ph") : t("template_section_title_ph")
+                      }
+                      value={section.title}
+                    />
+                    <button
+                      aria-pressed={section.optional}
+                      className={`flex min-h-6 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[13px] transition-colors ${
+                        section.optional
+                          ? "border-accent-strong bg-accent-soft text-accent"
+                          : "border-line text-ink-3 hover:text-ink"
+                      }`}
+                      onClick={() => {
+                        const sections = [...editing.sections];
+                        sections[index] = { ...section, optional: !section.optional };
+                        setEditing({ ...editing, sections });
+                      }}
+                      type="button"
+                    >
+                      <Check aria-hidden="true" className="size-3" />
+                      {t("template_optional_short")}
+                    </button>
+                    <button
+                      aria-label={t("knowledge_menu_delete")}
+                      className="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-danger"
+                      onClick={() => {
+                        setEditing({ ...editing, sections: editing.sections.filter((_, i) => i !== index) });
+                      }}
+                      title={t("knowledge_menu_delete")}
+                      type="button"
+                    >
+                      <Trash2 aria-hidden="true" className="size-3.5" />
+                    </button>
+                  </div>
+                  <Input
+                    className="w-full"
+                    onChange={(event) => {
+                      const sections = [...editing.sections];
+                      sections[index] = { ...section, brief: event.target.value };
+                      setEditing({ ...editing, sections });
+                    }}
+                    placeholder={t("template_section_brief_ph")}
+                    value={section.brief}
+                  />
+                  <Input
+                    className="w-full"
+                    onChange={(event) => {
+                      const sections = [...editing.sections];
+                      sections[index] = { ...section, questions: event.target.value };
+                      setEditing({ ...editing, sections });
+                    }}
+                    placeholder={t("template_questions_ph")}
+                    value={section.questions}
+                  />
+                </div>
+              ))}
+            </div>
+            <button
+              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-line text-[13px] text-ink-3 transition-colors hover:border-accent/50 hover:text-ink disabled:opacity-40"
+              disabled={editing.sections.length >= 10}
+              onClick={() => {
+                setEditing({
+                  ...editing,
+                  sections: [...editing.sections, { title: "", brief: "", questions: "", optional: false }],
+                });
+              }}
+              type="button"
+            >
+              <Plus aria-hidden="true" className="size-3.5" />
+              {t("template_add_section")}
+            </button>
+            {error ? <p className="text-xs text-danger">{error}</p> : null}
+          </>
+        ) : null}
+      </FormDialog>
     </div>
   );
 }

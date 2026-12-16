@@ -562,8 +562,8 @@ export function MePage() {
                 <MemorySection
                   loading={memories === null}
                   memories={memoryList}
-                  onAdd={(content) => {
-                    saveMemory(content, { kind: "fact", origin: "user" });
+                  onAdd={(draft) => {
+                    saveMemory(draft.content, { kind: draft.kind, origin: "user", tags: draft.tags });
                     toast(t("saved"), "ok");
                   }}
                   onConfirm={(id) => {

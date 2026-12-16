@@ -15,14 +15,20 @@ const PANEL_API: Record<string, string> = {
 };
 
 /** The JSON endpoint behind a drawer address, or null when the panel is a
-    page the server renders (knowledge, static documents). */
+    page the server renders (knowledge, static documents).  The address's
+    QUERY rides along: the engine-detail view is `/stats?engine=<name>` and
+    the stats payload reads `request.args` on the server. */
 export function panelApiUrl(url: string): string | null {
-  let path = url;
+  let parsed: URL;
   try {
-    path = new URL(url, window.location.href).pathname;
+    parsed = new URL(url, window.location.href);
   } catch {
-    /* a bare path already */
+    parsed = new URL(url, window.location.origin);
   }
-  const normalized = path.length > 1 ? path.replace(/\/+$/, "") : path;
-  return PANEL_API[normalized] ?? null;
+  const path = parsed.pathname.length > 1 ? parsed.pathname.replace(/\/+$/, "") : parsed.pathname;
+  const api = PANEL_API[path];
+  if (!api) {
+    return null;
+  }
+  return parsed.search ? `${api}${parsed.search}` : api;
 }
