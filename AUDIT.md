@@ -77,8 +77,12 @@ new code. Kill with the entrypoint's name and verify ONE listener before
 concluding anything about server-side changes:
 
 ```sh
-# POSIX
-pkill -f "searx.zjsearch.webapp"; ps -eo pid,etime,command | grep granian
+# POSIX — the ONLY reliable kill: by PORT. Granian renames its processes
+# with setproctitle ("zjsearch"), so pkill -f "searx.zjsearch.webapp"
+# misses the workers and "restarts" silently stack instances on the same
+# port (requests round-robin old/new code — a "flaky" fix is the symptom).
+for pid in $(lsof -ti :8888 -sTCP:LISTEN); do kill -9 $pid; done
+ps -eo pid,etime,command | grep granian
 # Windows
 taskkill //F //IM python.exe   # or inspect the py3-win process list first
 ```
