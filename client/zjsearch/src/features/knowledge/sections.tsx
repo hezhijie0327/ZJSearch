@@ -20,16 +20,21 @@ import {
   EYEBROW,
 } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
-import { Check, FileDown, FileText, Search } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { FileDown, FileText, Search } from "lucide-react";
+import { useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { Link } from "@/components/Link.tsx";
 import {
   KIND_LABEL_KEYS,
   KNOWLEDGE_KIND_ICONS,
+  KNOWLEDGE_ROW,
+  KNOWLEDGE_ROW_DATE,
+  KNOWLEDGE_ROW_META,
+  KNOWLEDGE_ROW_TITLE,
   META_CHIP,
   MODE_GEAR,
   MODE_ORDER,
+  modeGearKey,
   RowActions,
 } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
@@ -41,61 +46,6 @@ import type { KnowledgeItem } from "@/lib/kb/shared.ts";
     icon -- one map, so they cannot drift apart again (the Layers-era
     empties once disagreed with every tab they lived under). */
 
-function RenameForm({
-  initial,
-  onCancel,
-  onSave,
-}: {
-  initial: string;
-  onCancel: () => void;
-  onSave: (draft: string) => void;
-}) {
-  const t = useT();
-  const [draft, setDraft] = useState(initial);
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
-  return (
-    <form
-      className="flex min-w-0 flex-1 items-center gap-1.5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const trimmed = draft.trim();
-        if (trimmed) {
-          onSave(trimmed);
-        }
-        onCancel();
-      }}
-    >
-      <input
-        className="h-8 min-w-0 flex-1 rounded-lg border border-accent-strong bg-surface px-2 text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-        onChange={(event) => {
-          setDraft(event.target.value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            onCancel();
-          }
-        }}
-        ref={ref}
-        value={draft}
-      />
-      <button
-        aria-label={t("knowledge_rename")}
-        className="grid size-7 shrink-0 place-items-center rounded-full text-accent transition-colors hover:bg-surface-2"
-        title={t("knowledge_rename")}
-        type="submit"
-      >
-        <Check aria-hidden="true" className="size-3.5" />
-      </button>
-    </form>
-  );
-}
-
-/** The thread directory as Vane-style rows: title + meta chips + a hover
-    menu (pin / delete).  Clicking a row navigates to the AI thread page
-    -- the detail view lives THERE, not here. */
 /** The directory's run-mode tags: the thread's distinct run modes as
     compact chips (the overview tier's thread reads the overview label, a
     balanced one the balanced label...). */
@@ -104,7 +54,6 @@ export function ThreadRows({
   onHome,
   onOpen,
   onRemove,
-  onRename,
   threads,
   /** the store subscription is still resolving — hold the directory's
       shape with the boot-ghost rows instead of the final empty state (a
@@ -115,7 +64,6 @@ export function ThreadRows({
   threads: ThreadSummary[];
   onOpen: (thread: ThreadSummary) => void;
   onRemove: (thread: ThreadSummary) => void;
-  onRename?: (thread: ThreadSummary, title: string) => void;
   /** panel context: the empty state's home pill must leave the drawer, an
       anchor would be captured into a fallback panel */
   onHome?: () => void;
@@ -124,8 +72,6 @@ export function ThreadRows({
   const t = useT();
   // the directory's report filter: only threads carrying report-mode runs
   const [reportsOnly, setReportsOnly] = useState(false);
-  // the inline rename: one thread at a time, Enter saves, Escape cancels
-  const [renaming, setRenaming] = useState<{ id: string } | null>(null);
   if (loading) {
     return <BootRowsCard rows={4} />;
   }
@@ -174,78 +120,85 @@ export function ThreadRows({
           title={t("no_results_found")}
         />
       ) : (
-        <div className="space-y-0.5">
-          {shown.map((thread) => (
-            <div
-              className="group relative flex flex-col gap-1.5 rounded-xl px-2 py-5 transition-colors hover:bg-surface-2/40"
-              key={thread.id}
-            >
-              <div className="relative flex items-start justify-between gap-3">
-                {renaming?.id === thread.id ? (
-                  <RenameForm
-                    initial={thread.title || ""}
-                    onCancel={() => {
-                      setRenaming(null);
-                    }}
-                    onSave={(draft) => {
-                      onRename?.(thread, draft);
-                    }}
-                  />
-                ) : (
-                  <>
-                    <button
-                      className="min-w-0 flex-1 text-start font-serif text-xl font-semibold leading-snug text-ink transition-colors hover:text-accent sm:text-2xl"
-                      onClick={() => onOpen(thread)}
-                      title={thread.title}
-                      type="button"
-                    >
-                      <span className="line-clamp-2">{thread.title || t("ai_search")}</span>
-                    </button>
-                    <RowActions
-                      onRemove={() => onRemove(thread)}
-                      onRename={onRename ? () => setRenaming({ id: thread.id }) : undefined}
+        <div className="space-y-2">
+          {shown.map((thread) => {
+            const statusKey = threadStatusKey(thread);
+            return (
+              <div className={KNOWLEDGE_ROW} key={thread.id}>
+                <div className="min-w-0 flex-1">
+                  <button
+                    className="block w-full min-w-0 text-start"
+                    onClick={() => onOpen(thread)}
+                    title={thread.title}
+                    type="button"
+                  >
+                    <span className={KNOWLEDGE_ROW_TITLE}>{thread.title || t("ai_search")}</span>
+                  </button>
+                  {thread.preview ? (
+                    // the answer's head carries the model's inline markdown -- the
+                    // one-line chrome pass (bold, code) renders it; block syntax in
+                    // a two-line clamp stays literal
+                    <Snippet
+                      className="mt-0.5"
+                      contentHtml={inlineMdHtml(thread.preview)}
+                      reserveSpace={false}
+                      textClass="text-xs leading-relaxed text-ink-3"
                     />
-                  </>
-                )}
+                  ) : null}
+                  <span className={KNOWLEDGE_ROW_META}>
+                    <span className={KNOWLEDGE_ROW_DATE}>{formatDate(new Date(thread.updated).toISOString())}</span>
+                    {(() => {
+                      // the ONE gear marker: the thread's tier chip (icon + label,
+                      // the run section's assignment and chip tier) -- the
+                      // report-count badges are gone, the marker names HOW the
+                      // thread ran
+                      const modes = (thread.modes ?? []).map(modeGearKey);
+                      const mode = MODE_ORDER.find((m) => modes.includes(m));
+                      const gear = mode ? MODE_GEAR[mode] : undefined;
+                      if (!gear) {
+                        return null;
+                      }
+                      const Glyph = gear.icon;
+                      return (
+                        <span className={META_CHIP}>
+                          <Glyph aria-hidden="true" className="size-3" />
+                          {t(gear.label)}
+                        </span>
+                      );
+                    })()}
+                    {statusKey ? <span className={META_CHIP}>{t(statusKey)}</span> : null}
+                  </span>
+                </div>
+                <RowActions onRemove={() => onRemove(thread)} />
               </div>
-              {thread.preview ? (
-                // the answer's head carries the model's inline markdown -- the
-                // one-line chrome pass (bold, code) renders it; block syntax in
-                // a two-line clamp stays literal
-                <p
-                  className="relative line-clamp-2 text-[13px] leading-relaxed text-ink-3"
-                  dangerouslySetInnerHTML={{ __html: inlineMdHtml(thread.preview) }}
-                  dir="auto"
-                />
-              ) : null}
-              <div className="relative flex flex-wrap items-center gap-2 text-xs text-ink-3">
-                <span className="shrink-0 font-mono">{formatDate(new Date(thread.updated).toISOString())}</span>
-                {(() => {
-                  // the ONE gear marker: the thread's tier chip (icon + label,
-                  // the run section's assignment and chip tier) -- the
-                  // report-count badges are gone, the marker names HOW the
-                  // thread ran
-                  const modes = thread.modes ?? [];
-                  const mode = MODE_ORDER.find((m) => modes.includes(m));
-                  const gear = mode ? MODE_GEAR[mode] : undefined;
-                  if (!gear) {
-                    return null;
-                  }
-                  const Glyph = gear.icon;
-                  return (
-                    <span className={META_CHIP}>
-                      <Glyph aria-hidden="true" className="size-3" />
-                      {t(gear.label)}
-                    </span>
-                  );
-                })()}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>
   );
+}
+
+/** A thread's unfinished state (the store's latest run has not settled a
+    done answer): the list row and the inspector empty face name the status
+    instead of pretending the research is a source archive. */
+function threadStatusKey(
+  thread: ThreadSummary,
+):
+  | "knowledge_thread_status_running"
+  | "knowledge_thread_status_awaiting"
+  | "knowledge_thread_status_incomplete"
+  | null {
+  if (thread.status === "streaming") {
+    return "knowledge_thread_status_running";
+  }
+  if (thread.status === "awaiting") {
+    return "knowledge_thread_status_awaiting";
+  }
+  if (thread.answered === false || (thread.status && thread.status !== "done")) {
+    return "knowledge_thread_status_incomplete";
+  }
+  return null;
 }
 
 /** The listing's excerpt line: the crawl text is markdown, the listing
@@ -362,10 +315,7 @@ export function SearchResults({
             </p>
             <div className="space-y-2">
               {items.map((item) => (
-                <div
-                  className="group flex items-start gap-3 rounded-xl border border-line bg-surface/30 px-3 py-3 transition-colors hover:border-accent/40 hover:bg-surface-2/40"
-                  key={item.id}
-                >
+                <div className={KNOWLEDGE_ROW} key={item.id}>
                   <button
                     className="min-w-0 flex-1 text-start"
                     onClick={() => {
@@ -379,11 +329,11 @@ export function SearchResults({
                     }}
                     type="button"
                   >
-                    <span className="line-clamp-2 font-serif text-base font-semibold leading-snug text-ink">
+                    <span className={KNOWLEDGE_ROW_TITLE}>
                       {item.title || (item.body ? listingExcerpt(item.body).slice(0, 80) : "") || item.url}
                     </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-3">
-                      <span className="shrink-0 font-mono">{formatDate(new Date(item.updated).toISOString())}</span>
+                    <span className={KNOWLEDGE_ROW_META}>
+                      <span className={KNOWLEDGE_ROW_DATE}>{formatDate(new Date(item.updated).toISOString())}</span>
                       {item.host ? <span className={META_CHIP}>{item.host}</span> : null}
                       {item.cited > 0 ? (
                         <span className={META_CHIP}>{t("knowledge_source_cited", { n: String(item.cited) })}</span>
@@ -449,10 +399,7 @@ export function KindItemRows({
         {items.map((item) => {
           const isSource = item.kind === "source";
           return (
-            <div
-              className="group flex items-start gap-3 rounded-xl border border-line bg-surface/30 px-3 py-3 transition-colors hover:border-accent/40 hover:bg-surface-2/40"
-              key={item.id}
-            >
+            <div className={KNOWLEDGE_ROW} key={item.id}>
               <div className="min-w-0 flex-1">
                 {isSource ? (
                   <a
@@ -484,9 +431,7 @@ export function KindItemRows({
                   }}
                   type="button"
                 >
-                  <span className="line-clamp-2 font-serif text-base font-semibold leading-snug text-ink">
-                    {item.title || item.url}
-                  </span>
+                  <span className={KNOWLEDGE_ROW_TITLE}>{item.title || item.url}</span>
                 </button>
                 {item.body ? (
                   // the engine excerpt, on its own line so its clamp can
@@ -499,8 +444,8 @@ export function KindItemRows({
                     textClass="text-xs leading-relaxed text-ink-3"
                   />
                 ) : null}
-                <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-3">
-                  <span className="shrink-0 font-mono">{formatDate(new Date(item.updated).toISOString())}</span>
+                <span className={KNOWLEDGE_ROW_META}>
+                  <span className={KNOWLEDGE_ROW_DATE}>{formatDate(new Date(item.updated).toISOString())}</span>
                   {item.cited > 0 ? <span>{t("knowledge_source_cited", { n: String(item.cited) })}</span> : null}
                   {isSource && item.meta?.crawled ? (
                     <span className="inline-flex items-center gap-1">

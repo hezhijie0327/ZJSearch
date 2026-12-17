@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { CompactPager, Dropdown, Modal, SearchBox, toast } from "@hezhijie0327/zjdesign";
-import {
-  CHIP_DANGER,
-  CHIP_GHOST,
-  CHIP_OUTLINE,
-  CHIP_OUTLINE_ACTIVE,
-  CHIP_OUTLINE_IDLE,
-  cn,
-  EYEBROW,
-} from "@hezhijie0327/zjdesign/styles";
+import { CompactPager, ConfirmDialog, Dropdown, SearchBox, toast } from "@hezhijie0327/zjdesign";
+import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -34,7 +26,7 @@ import {
   saveMemory,
   updateMemory,
 } from "@/lib/kb/memory.ts";
-import { deleteItem, deleteSource, deleteThread, renameThread, resetAll } from "@/lib/kb/projections.ts";
+import { deleteItem, deleteSource, deleteThread, resetAll } from "@/lib/kb/projections.ts";
 import { searchKnowledge } from "@/lib/kb/recall.ts";
 import { type KnowledgeItem, threadUrl } from "@/lib/kb/shared.ts";
 import { type KnowledgeStats, knowledgeStats } from "@/lib/kb/stats.ts";
@@ -302,6 +294,7 @@ export function MePage() {
   const [inspectedExtras, setInspectedExtras] = useState<{
     sources: ThreadAnswer["sources"];
     usage: ThreadAnswer["usage"];
+    status?: ThreadAnswer["status"];
     report?: ThreadAnswer["report"];
     sections?: ThreadAnswer["sections"];
     sectionThink?: ThreadAnswer["sectionThink"];
@@ -338,6 +331,7 @@ export function MePage() {
           setInspectedExtras({
             sources: result.sources,
             usage: result.usage,
+            status: result.status,
             report: result.report ?? null,
             sections: result.sections ?? null,
             sectionThink: result.sectionThink ?? null,
@@ -725,11 +719,17 @@ export function MePage() {
                     toast(t("knowledge_memory_forgot"), "accent");
                   }}
                   onForget={(id) => {
-                    forgetMemory(id);
-                    toast(t("knowledge_memory_forgot"), "accent");
+                    const content = (memories?.find((row) => row.id === id)?.content ?? "").trim();
+                    setConfirming({
+                      label: content.length > 60 ? `${content.slice(0, 60)}…` : content,
+                      run: () => {
+                        forgetMemory(id);
+                        toast(t("knowledge_memory_forgot"), "accent");
+                      },
+                    });
                   }}
-                  onSave={(id, content) => {
-                    updateMemory(id, content);
+                  onSave={(id, draft) => {
+                    updateMemory(id, draft.content, { kind: draft.kind, tags: draft.tags });
                     toast(t("saved"), "ok");
                   }}
                 />
@@ -863,9 +863,6 @@ export function MePage() {
                       },
                     })
                   }
-                  onRename={(thread, title) => {
-                    void renameThread(thread.id, title);
-                  }}
                   threads={visibleThreads.map((thread) => ({ ...thread, modes: modesById[thread.id] ?? [] }))}
                 />
               )}
@@ -878,9 +875,8 @@ export function MePage() {
       {/* ALWAYS mounted (the dialog owns its exit animation) -- the open
           flag drives it */}
       <ConfirmDialog
-        cancel={() => {
-          setConfirming(null);
-        }}
+        cancelLabel={t("ai_delete_cancel")}
+        confirmLabel={t("ai_delete_ok")}
         message={
           confirming
             ? typeof confirming === "string"
@@ -888,6 +884,9 @@ export function MePage() {
               : (confirming.message ?? t("ai_delete_body", { label: confirming.label ?? "" }))
             : ""
         }
+        onCancel={() => {
+          setConfirming(null);
+        }}
         onConfirm={() => {
           if (confirming === "reset") {
             resetAll();
@@ -915,38 +914,5 @@ export function MePage() {
         }
       />
     </>
-  );
-}
-
-function ConfirmDialog({
-  cancel,
-  message,
-  onConfirm,
-  open,
-  title,
-}: {
-  cancel: () => void;
-  message: string;
-  onConfirm: () => void;
-  open: boolean;
-  title: string;
-}) {
-  const t = useT();
-  // the family Modal owns the scrim, Escape and the exit window
-  return (
-    <Modal className="max-w-md" label={title} onClose={cancel} open={open}>
-      <div className="p-5">
-        <h3 className="text-base font-semibold text-ink">{title}</h3>
-        <p className="mt-2 break-words text-sm leading-relaxed text-ink-2">{message}</p>
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <button className={CHIP_GHOST} onClick={cancel} type="button">
-            {t("ai_delete_cancel")}
-          </button>
-          <button className={CHIP_DANGER} onClick={onConfirm} type="button">
-            {t("ai_delete_ok")}
-          </button>
-        </div>
-      </div>
-    </Modal>
   );
 }

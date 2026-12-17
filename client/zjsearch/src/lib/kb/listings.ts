@@ -14,6 +14,10 @@ export interface ThreadSummary {
   sources: number;
   reports: number;
   modes?: string[];
+  /** the latest run's status ("streaming" | "awaiting" | "done" | "error") */
+  status?: string;
+  /** whether the latest run carries an answer */
+  answered?: boolean;
   updated: number;
   pinned: boolean;
   preview: string;

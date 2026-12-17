@@ -7,13 +7,18 @@
     Page-private to MePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { EmptyState, Field, FormDialog, formatDate, InlineEdit, Input, Select, Textarea } from "@hezhijie0327/zjdesign";
-import { NoteSheet } from "@hezhijie0327/zjdesign/paper";
-import { CHIP_BTN, CHIP_SOLID_SM, cn } from "@hezhijie0327/zjdesign/styles";
-import { Check, MemoryStick, Pencil, Plus, Trash2, X } from "lucide-react";
+import { EmptyState, Field, FormDialog, formatDate, Input, Select, Textarea } from "@hezhijie0327/zjdesign";
+import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
+import { Check, MemoryStick, Pencil, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
-import { META_CHIP } from "@/features/knowledge/rowParts.tsx";
+import {
+  KNOWLEDGE_ROW,
+  KNOWLEDGE_ROW_DATE,
+  KNOWLEDGE_ROW_META,
+  META_CHIP,
+  RowActions,
+} from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { MemoryKind, MemoryRow } from "@/lib/kb/memory.ts";
 
@@ -31,6 +36,32 @@ export interface MemoryDraft {
   tags: string[];
 }
 
+/** The add / edit form's working state: the draft plus the row identity
+    (null = adding).  One form for both -- the edit face is the same field
+    stack prefilled, never a second inline editor. */
+interface MemoryFormState {
+  id: string | null;
+  content: string;
+  kind: MemoryKind;
+  tags: string;
+}
+
+const KIND_OPTIONS: Array<{
+  value: MemoryKind;
+  labelKey: "knowledge_mem_fact" | "knowledge_mem_procedure" | "knowledge_mem_lesson" | "knowledge_mem_gap";
+}> = [
+  { value: "fact", labelKey: "knowledge_mem_fact" },
+  { value: "procedure", labelKey: "knowledge_mem_procedure" },
+  { value: "lesson", labelKey: "knowledge_mem_lesson" },
+  { value: "gap", labelKey: "knowledge_mem_gap" },
+];
+
+function kindLabelKey(
+  kind: MemoryKind,
+): "knowledge_mem_fact" | "knowledge_mem_procedure" | "knowledge_mem_lesson" | "knowledge_mem_gap" {
+  return KIND_OPTIONS.find((option) => option.value === kind)?.labelKey ?? "knowledge_mem_fact";
+}
+
 export function MemorySection({
   memories,
   loading = false,
@@ -44,79 +75,89 @@ export function MemorySection({
   loading?: boolean;
   onAdd: (draft: MemoryDraft) => void;
   onForget: (id: string) => void;
-  onSave: (id: string, content: string) => void;
+  onSave: (id: string, draft: MemoryDraft) => void;
   onConfirm: (id: string) => void;
   onDismiss: (id: string) => void;
 }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const [content, setContent] = useState("");
-  const [kind, setKind] = useState<MemoryKind>("fact");
-  const [tags, setTags] = useState("");
+  const [form, setForm] = useState<MemoryFormState | null>(null);
   if (loading) {
     return <BootRowsCard rows={3} />;
   }
+  const openAdd = () => {
+    setForm({ id: null, content: "", kind: "fact", tags: "" });
+  };
+  const openEdit = (memory: MemoryRow) => {
+    setForm({ id: memory.id, content: memory.content, kind: memory.kind, tags: memory.tags.join(", ") });
+  };
   const submit = () => {
-    const text = content.trim();
+    if (!form) {
+      return;
+    }
+    const text = form.content.trim();
     if (!text) {
       return;
     }
-    onAdd({
+    const draft: MemoryDraft = {
       content: text,
-      kind,
-      tags: tags
+      kind: form.kind,
+      tags: form.tags
         .split(/[,，]/)
         .map((tag) => tag.trim())
         .filter(Boolean),
-    });
-    setContent("");
-    setTags("");
-    setKind("fact");
-    setOpen(false);
+    };
+    if (form.id) {
+      onSave(form.id, draft);
+    } else {
+      onAdd(draft);
+    }
+    setForm(null);
   };
   return (
     <div>
-      <div className="flex items-center justify-end border-b border-line px-2 pb-3 pt-1">
-        <button className={cn(CHIP_SOLID_SM, "shrink-0")} onClick={() => setOpen(true)} type="button">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2 pt-1">
+        <p className={cn(EYEBROW, "min-w-0")}>
+          {t("knowledge_kind_memory")} · {memories.length}
+        </p>
+        <button className={cn(CHIP_OUTLINE, CHIP_OUTLINE_IDLE)} onClick={openAdd} type="button">
           <Plus aria-hidden="true" className="size-3.5" />
           {t("knowledge_memory_add")}
         </button>
       </div>
 
-      {/* the add form: content + kind + tags -- ONE field per stored field */}
+      {/* the add / edit form: content + kind + tags -- ONE field per stored field */}
       <FormDialog
         cancelLabel={t("ai_delete_cancel")}
-        description={t("knowledge_memory_desc")}
-        onCancel={() => setOpen(false)}
+        description={form?.id ? undefined : t("knowledge_memory_desc")}
+        onCancel={() => setForm(null)}
         onSubmit={submit}
-        open={open}
+        open={form !== null}
         submitLabel={t("knowledge_memory_save")}
-        title={t("knowledge_memory_add")}
+        title={form?.id ? t("knowledge_memory_edit_title") : t("knowledge_memory_add")}
       >
         <Field htmlFor="mem-content" label={t("knowledge_mem_content")} required>
           <Textarea
             id="mem-content"
             maxLength={300}
-            onChange={(event) => setContent(event.target.value)}
+            onChange={(event) => setForm((prev) => prev && { ...prev, content: event.target.value })}
             rows={3}
-            value={content}
+            value={form?.content ?? ""}
           />
         </Field>
         <Field label={t("knowledge_mem_kind")}>
           <Select
             label={t("knowledge_mem_kind")}
-            onValueChange={(value) => setKind(value as MemoryKind)}
-            options={[
-              { label: t("knowledge_mem_fact"), value: "fact" },
-              { label: t("knowledge_mem_procedure"), value: "procedure" },
-              { label: t("knowledge_mem_lesson"), value: "lesson" },
-              { label: t("knowledge_mem_gap"), value: "gap" },
-            ]}
-            value={kind}
+            onValueChange={(value) => setForm((prev) => prev && { ...prev, kind: value as MemoryKind })}
+            options={KIND_OPTIONS.map((option) => ({ label: t(option.labelKey), value: option.value }))}
+            value={form?.kind ?? "fact"}
           />
         </Field>
         <Field hint={t("knowledge_mem_tags_hint")} htmlFor="mem-tags" label={t("knowledge_mem_tags")}>
-          <Input id="mem-tags" onChange={(event) => setTags(event.target.value)} value={tags} />
+          <Input
+            id="mem-tags"
+            onChange={(event) => setForm((prev) => prev && { ...prev, tags: event.target.value })}
+            value={form?.tags ?? ""}
+          />
         </Field>
       </FormDialog>
       {memories.length === 0 ? (
@@ -127,22 +168,18 @@ export function MemorySection({
           title={t("knowledge_kind_empty")}
         />
       ) : (
-        // the durable facts as the §7 paper idiom: one taped note sheet the
-        // memories pin to (the metaphor is a note, so the ground is paper)
-        <NoteSheet className="mt-4" list tape={{ seed: "knowledge-memory-sheet" }}>
-          <div className="px-1 py-1">
-            {memories.map((memory) => (
-              <MemoryCard
-                key={memory.id}
-                memory={memory}
-                onConfirm={onConfirm}
-                onDismiss={onDismiss}
-                onForget={onForget}
-                onSave={onSave}
-              />
-            ))}
-          </div>
-        </NoteSheet>
+        <div className="space-y-2">
+          {memories.map((memory) => (
+            <MemoryCard
+              key={memory.id}
+              memory={memory}
+              onConfirm={onConfirm}
+              onDismiss={onDismiss}
+              onEdit={() => openEdit(memory)}
+              onForget={onForget}
+            />
+          ))}
+        </div>
       )}
     </div>
   );
@@ -151,58 +188,26 @@ export function MemorySection({
 function MemoryCard({
   memory,
   onForget,
-  onSave,
   onConfirm,
   onDismiss,
+  onEdit,
 }: {
   memory: MemoryRow;
   onForget: (id: string) => void;
-  onSave: (id: string, content: string) => void;
   onConfirm: (id: string) => void;
   onDismiss: (id: string) => void;
+  onEdit: () => void;
 }) {
   const t = useT();
-  const [editing, setEditing] = useState(false);
-  if (editing) {
-    // the package inline editor: prose-shaped (300-char memories read as
-    // text, not a one-line scroll box), the field only turns accent while
-    // focused, Ctrl/Cmd+Enter saves
-    return (
-      <div className="px-2 py-2.5">
-        <InlineEdit
-          autoGrow
-          label={t("knowledge_memory_edit")}
-          maxLength={300}
-          onCancel={() => {
-            setEditing(false);
-          }}
-          onSave={(next) => {
-            onSave(memory.id, next);
-            setEditing(false);
-          }}
-          value={memory.content}
-        />
-      </div>
-    );
-  }
   return (
-    <div className="group flex items-start rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-2/60">
+    <div className={KNOWLEDGE_ROW}>
       <div className="min-w-0 flex-1">
         <p className="text-sm leading-relaxed text-ink" dir="auto">
           {memory.content}
         </p>
-        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
-          <span className={META_CHIP}>
-            {t(
-              memory.kind === "procedure"
-                ? "knowledge_mem_procedure"
-                : memory.kind === "lesson"
-                  ? "knowledge_mem_lesson"
-                  : memory.kind === "gap"
-                    ? "knowledge_mem_gap"
-                    : "knowledge_mem_fact",
-            )}
-          </span>
+        <span className={KNOWLEDGE_ROW_META}>
+          <span className={KNOWLEDGE_ROW_DATE}>{formatDate(new Date(memory.updated).toISOString())}</span>
+          <span className={META_CHIP}>{t(kindLabelKey(memory.kind))}</span>
           {memory.host ? <span className={META_CHIP}>{memory.host}</span> : null}
           {memory.tags.map((tag) => (
             <span className={META_CHIP} key={tag}>
@@ -210,10 +215,9 @@ function MemoryCard({
             </span>
           ))}
           {memory.state === "provisional" ? <span className={META_CHIP}>{t("knowledge_mem_pending")}</span> : null}
-          <span>{formatDate(new Date(memory.updated).toISOString())}</span>
-        </p>
+        </span>
       </div>
-      <div className="hidden shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 sm:flex">
+      <RowActions onRemove={() => onForget(memory.id)}>
         {memory.state === "provisional" ? (
           <>
             <button
@@ -239,31 +243,13 @@ function MemoryCard({
         <button
           aria-label={t("knowledge_memory_edit")}
           className={CHIP_BTN}
-          onClick={() => {
-            setEditing(true);
-          }}
+          onClick={onEdit}
           title={t("knowledge_memory_edit")}
           type="button"
         >
           <Pencil aria-hidden="true" className="size-3.5" />
         </button>
-        <button
-          aria-label={t("knowledge_memory_forget")}
-          className={`${CHIP_BTN} hover:text-danger`}
-          onClick={() => onForget(memory.id)}
-          title={t("knowledge_memory_forget")}
-          type="button"
-        >
-          <Trash2 aria-hidden="true" className="size-3.5" />
-        </button>
-      </div>
+      </RowActions>
     </div>
   );
 }
-
-// -------------------------------------------------------------- inspector
-
-/** The morphic inspector as an IN-PANEL view: the knowledge panel
-    navigates to the reading pane and back -- it never stacks a second
-    drawer.  The thread action is a button (an anchor to the thread page
-    would be captured by the panel's click-capture into a fallback). */

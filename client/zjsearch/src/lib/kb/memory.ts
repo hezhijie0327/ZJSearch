@@ -72,18 +72,19 @@ export function saveMemory(
   });
 }
 
-export function updateMemory(id: string, content: string, tags?: string[]): void {
+export function updateMemory(id: string, content: string, patch: { kind?: MemoryKind; tags?: string[] } = {}): void {
   void ingestOp("memory_update", {
     id,
     content,
-    ...(tags
+    ...(patch.tags
       ? {
-          tags: tags
+          tags: patch.tags
             .map((tag) => tag.trim())
             .filter(Boolean)
             .slice(0, 8),
         }
       : {}),
+    ...(patch.kind ? { kind: patch.kind } : {}),
   });
 }
 

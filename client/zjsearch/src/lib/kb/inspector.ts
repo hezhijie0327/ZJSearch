@@ -22,6 +22,10 @@ export interface ThreadAnswer {
   answer: string;
   sources: Array<{ n: number; url: string; title: string; host: string; favicon: string; content: string }>;
   usage: OverviewUsage | null;
+  /** the thread's latest run status ("streaming" | "awaiting" | "done" | "error") */
+  status?: string;
+  /** whether the thread has any settled answer */
+  answered?: boolean;
   report?: { title: string; subtitle?: string; deck?: boolean; sections: Array<{ id: string; title: string }> } | null;
   sections?: Record<string, string> | null;
   sectionThink?: Record<string, string> | null;

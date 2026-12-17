@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { EmptyState, Field, FormDialog, Input, SectionLabel, SettingsCard } from "@hezhijie0327/zjdesign";
+import { ConfirmDialog, EmptyState, Field, FormDialog, Input, toast } from "@hezhijie0327/zjdesign";
 import {
+  CHIP_BTN,
   CHIP_OUTLINE,
   CHIP_OUTLINE_ACTIVE,
   CHIP_OUTLINE_IDLE,
+  cn,
+  EYEBROW,
   SEGMENT_TOUCH_ACTIVE,
   SEGMENT_TOUCH_IDLE,
   SEGMENT_TOUCH_SM,
@@ -18,7 +21,13 @@ import {
   type TemplateShape,
   validateTemplate,
 } from "@/features/ai/engine/reportTemplates.ts";
-import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
+import {
+  KNOWLEDGE_KIND_ICONS,
+  KNOWLEDGE_ROW,
+  KNOWLEDGE_ROW_META,
+  KNOWLEDGE_ROW_TITLE,
+  RowActions,
+} from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import { deleteTemplate, listTemplates, saveTemplate } from "@/lib/kb/templates.ts";
 
@@ -46,6 +55,7 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [editing, setEditing] = useState<EditingTemplate | null>(null);
+  const [deleting, setDeleting] = useState<ReportTemplate | null>(null);
   const [error, setError] = useState<string | null>(null);
   // the shape filter: all / report / deck (the list view only)
   const [shapeFilter, setShapeFilter] = useState<TemplateShape | "all">("all");
@@ -75,8 +85,16 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
       onChanged?.();
     });
   };
-  const remove = (id: string) => {
-    void deleteTemplate(id).then(refresh);
+  const confirmDelete = () => {
+    const target = deleting;
+    if (!target) {
+      return;
+    }
+    setDeleting(null);
+    void deleteTemplate(target.id).then(() => {
+      toast(t("knowledge_deleted"), "accent");
+      refresh();
+    });
   };
   const startNew = () => {
     setError(null);
@@ -148,41 +166,41 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
     { value: "deck", label: t("format_deck"), icon: Presentation },
   ];
   return (
-    <div className="space-y-6 animate-fade-in">
-      <SettingsCard>
-        {/* the ONE band language: a "templates · N" label band with the
-            action at its right edge -- same anatomy as the memory tab's
-            band */}
-        <SectionLabel
-          actions={
-            <button className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE} ms-auto`} onClick={startNew} type="button">
+    <div className="animate-fade-in">
+      <section aria-label={t("knowledge_tab_templates")}>
+        {/* the ONE band language: a "templates · N" eyebrow with the shape
+            filter chips + the new action at its right edge -- same anatomy as
+            the memory/research bands */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2 pt-1">
+          <p className={cn(EYEBROW, "min-w-0")}>
+            {t("knowledge_tab_templates")} · {shown.length}
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {!loading && templates.length > 0
+              ? filters.map((filter) => {
+                  const active = shapeFilter === filter.value;
+                  return (
+                    <button
+                      aria-pressed={active}
+                      className={`${CHIP_OUTLINE} ${active ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE}`}
+                      key={filter.value}
+                      onClick={() => {
+                        setShapeFilter(filter.value);
+                      }}
+                      type="button"
+                    >
+                      {filter.icon ? <filter.icon aria-hidden="true" className="size-3" /> : null}
+                      {filter.label}
+                    </button>
+                  );
+                })
+              : null}
+            <button className={cn(CHIP_OUTLINE, CHIP_OUTLINE_IDLE)} onClick={startNew} type="button">
               <Plus aria-hidden="true" className="size-3.5" />
               {t("template_new")}
             </button>
-          }
-          label={`${t("knowledge_tab_templates")} · ${shown.length}`}
-        />
-        {!loading && templates.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5 px-5 pt-4 sm:px-6">
-            {filters.map((filter) => {
-              const active = shapeFilter === filter.value;
-              return (
-                <button
-                  aria-pressed={active}
-                  className={`${CHIP_OUTLINE} ${active ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE}`}
-                  key={filter.value}
-                  onClick={() => {
-                    setShapeFilter(filter.value);
-                  }}
-                  type="button"
-                >
-                  {filter.icon ? <filter.icon aria-hidden="true" className="size-3" /> : null}
-                  {filter.label}
-                </button>
-              );
-            })}
           </div>
-        ) : null}
+        </div>
         {loading ? (
           // the drawer's own boot ghost (BootRowsCard), not a lone spinner
           <BootRowsCard rows={3} />
@@ -208,69 +226,55 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
             <EmptyState className="py-4" icon={<Search />} line={t("no_results_found")} title={t("no_results_found")} />
           )
         ) : (
-          shown.map((template) => {
-            const ShapeIcon = TEMPLATE_SHAPE_ICONS[template.shape ?? "report"];
-            return (
-              <div
-                className="group flex items-center gap-3 px-5 py-5 transition-colors hover:bg-surface-2/40 sm:px-6"
-                key={template.id}
-              >
-                <button
-                  className="min-w-0 flex-1 text-start"
-                  onClick={() => {
-                    startEdit(template);
-                  }}
-                  type="button"
-                >
-                  <span className="flex items-baseline gap-2">
-                    <span
-                      className="shrink-0 self-center text-ink-3"
-                      title={template.shape === "deck" ? t("format_deck") : t("format_report")}
+          <div className="space-y-2">
+            {shown.map((template) => {
+              const ShapeIcon = TEMPLATE_SHAPE_ICONS[template.shape ?? "report"];
+              return (
+                <div className={KNOWLEDGE_ROW} key={template.id}>
+                  <div className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-center gap-1.5 text-xs text-ink-3">
+                      <ShapeIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                      <span className="truncate">
+                        {template.shape === "deck" ? t("format_deck") : t("format_report")}
+                      </span>
+                    </span>
+                    <button
+                      className="mt-1 block w-full min-w-0 text-start"
+                      onClick={() => {
+                        startEdit(template);
+                      }}
+                      type="button"
                     >
-                      <ShapeIcon aria-hidden="true" className="size-3.5" />
-                    </span>
-                    <span className="line-clamp-1 font-serif text-base font-semibold leading-snug text-ink">
-                      {template.name}
-                    </span>
-                    <span className="shrink-0 text-xs text-ink-3">
-                      {template.sections.length} {t("knowledge_tab_sections")}
-                    </span>
-                  </span>
-                  <span className="mt-1 flex items-center gap-2 text-xs text-ink-3">
-                    <span className="min-w-0 flex-1 truncate">
+                      <span className={KNOWLEDGE_ROW_TITLE}>{template.name}</span>
+                    </button>
+                    <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ink-3">
                       {template.sections.map((section) => section.title).join(" / ")}
+                    </p>
+                    <span className={KNOWLEDGE_ROW_META}>
+                      <span>
+                        {template.sections.length} {t("knowledge_tab_sections")}
+                      </span>
                     </span>
-                  </span>
-                </button>
-                <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                  <button
-                    aria-label={t("template_edit")}
-                    className="grid size-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
-                    onClick={() => {
-                      startEdit(template);
-                    }}
-                    title={t("template_edit")}
-                    type="button"
-                  >
-                    <Pencil aria-hidden="true" className="size-3.5" />
-                  </button>
-                  <button
-                    aria-label={t("knowledge_menu_delete")}
-                    className="grid size-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-danger"
-                    onClick={() => {
-                      remove(template.id);
-                    }}
-                    title={t("knowledge_menu_delete")}
-                    type="button"
-                  >
-                    <Trash2 aria-hidden="true" className="size-3.5" />
-                  </button>
+                  </div>
+                  <RowActions onRemove={() => setDeleting(template)}>
+                    <button
+                      aria-label={t("template_edit")}
+                      className={CHIP_BTN}
+                      onClick={() => {
+                        startEdit(template);
+                      }}
+                      title={t("template_edit")}
+                      type="button"
+                    >
+                      <Pencil aria-hidden="true" className="size-3.5" />
+                    </button>
+                  </RowActions>
                 </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
-      </SettingsCard>
+      </section>
 
       {/* the template editor is the family FORM dialog: one field stack
           (name / output shape / section rows) on the modal shell */}
@@ -410,6 +414,16 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
           </>
         ) : null}
       </FormDialog>
+
+      <ConfirmDialog
+        cancelLabel={t("ai_delete_cancel")}
+        confirmLabel={t("ai_delete_ok")}
+        message={t("ai_delete_body", { label: deleting?.name ?? "" })}
+        onCancel={() => setDeleting(null)}
+        onConfirm={confirmDelete}
+        open={deleting !== null}
+        title={t("ai_delete_title")}
+      />
     </div>
   );
 }

@@ -20,13 +20,13 @@ import {
   MemoryStick,
   MessageCircleQuestion,
   Network,
-  Pencil,
   Sparkles,
   Telescope,
   Trash2,
   UserRound,
   Zap,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n/instance.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
@@ -58,6 +58,13 @@ export const MODE_GEAR: Record<
   overview: { icon: Sparkles, label: "mode_overview" },
   deep: { icon: Telescope, label: "mode_deep" },
 };
+
+/** Report/deck are FORMATS on the deep tier (the run section renders both
+    as the deep label), so a stored run mentioning them still maps to the
+    deep gear instead of falling back to the bare kind chip. */
+export function modeGearKey(mode: string): string {
+  return mode === "report" || mode === "deck" ? "deep" : mode;
+}
 
 /** The marker's pick order across a thread's DISTINCT run modes (a mixed
     thread names its richest tier first). */
@@ -92,28 +99,40 @@ export const KIND_LABEL_KEYS: Record<
 
 export const META_CHIP = cn(CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, "px-2");
 
+/** The ONE knowledge row shell (the reading tab's card is the reference):
+    flat bordered card, hover accent edge, leading content column, trailing
+    hover actions.  Every knowledge tab — reading / research / memory /
+    templates — shares this anatomy so the lists read as one surface. */
+export const KNOWLEDGE_ROW =
+  "group flex items-start gap-3 rounded-xl border border-line bg-surface/30 px-3 py-3 transition-colors hover:border-accent/40 hover:bg-surface-2/40";
+export const KNOWLEDGE_ROW_TITLE = "line-clamp-2 font-serif text-base font-semibold leading-snug text-ink";
+export const KNOWLEDGE_ROW_META = "mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-3";
+export const KNOWLEDGE_ROW_DATE = "shrink-0 font-mono";
+export const KNOWLEDGE_ROW_ACTIONS =
+  "hidden shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 sm:flex";
+
 /** The in-panel views' back row: focus lands here on view swap (the
     imperative focus-on-mount pattern -- no autoFocus attribute). */
 
 export function RowActions({
   onCopy,
   onRemove,
-  onRename,
   reveal = true,
+  children,
 }: {
   /** the row's excerpt text (renders the copy seat when present) */
   onCopy?: () => string;
   onRemove: () => void;
-  onRename?: () => void;
+  /** row-specific leading actions (memory adopt/dismiss/edit, template edit) */
+  children?: ReactNode;
   reveal?: boolean;
 }) {
   const t = useT();
   const { copied, copy } = useCopy(1600);
 
   return (
-    <div
-      className={`${reveal ? "hidden sm:flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100" : "flex shrink-0 items-center gap-0.5"}`}
-    >
+    <div className={reveal ? KNOWLEDGE_ROW_ACTIONS : "flex shrink-0 items-center gap-0.5"}>
+      {children}
       {onCopy ? (
         <button
           aria-label={t("knowledge_copy_excerpt")}
@@ -130,17 +149,6 @@ export function RowActions({
           ) : (
             <Copy aria-hidden="true" className="size-3.5" />
           )}
-        </button>
-      ) : null}
-      {onRename ? (
-        <button
-          aria-label={t("knowledge_rename")}
-          className={cn(CHIP_BTN, "text-ink-3")}
-          onClick={onRename}
-          title={t("knowledge_rename")}
-          type="button"
-        >
-          <Pencil aria-hidden="true" className="size-3.5" />
         </button>
       ) : null}
       <button

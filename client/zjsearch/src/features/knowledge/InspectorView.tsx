@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { formatDate } from "@hezhijie0327/zjdesign";
+import { EmptyState, formatDate } from "@hezhijie0327/zjdesign";
 import {
   AiRunFooter,
   type AiSearchSource,
@@ -21,7 +21,15 @@ import {
 } from "@hezhijie0327/zjdesign/ai";
 import { useCopy } from "@hezhijie0327/zjdesign/hooks";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
-import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
+import {
+  CHIP_BTN,
+  CHIP_OUTLINE,
+  CHIP_OUTLINE_IDLE,
+  CHIP_SOLID,
+  cn,
+  EYEBROW,
+  SCROLLBAR_NONE,
+} from "@hezhijie0327/zjdesign/styles";
 import {
   BookOpen,
   Check,
@@ -35,7 +43,14 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { InspectorMarkdown } from "@/features/knowledge/InspectorMarkdown.tsx";
-import { KIND_LABEL_KEYS, META_CHIP, MODE_GEAR, RowActions } from "@/features/knowledge/rowParts.tsx";
+import {
+  KIND_LABEL_KEYS,
+  KNOWLEDGE_KIND_ICONS,
+  META_CHIP,
+  MODE_GEAR,
+  modeGearKey,
+  RowActions,
+} from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { OverviewUsage } from "@/lib/kb/inspector.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
@@ -63,6 +78,35 @@ function snippetText(text: string): string {
     reader sits directly on the drawer's paper ground (DESIGN.md §10 --
     paper is the content substrate), the renderers are the exact family
     answer pipeline. */
+
+/** An unfinished run's status → the metadata chip key (the same vocabulary
+    the research directory's row chip wears). */
+function runStatusKey(
+  status: string,
+): "knowledge_thread_status_running" | "knowledge_thread_status_awaiting" | "knowledge_thread_status_incomplete" {
+  if (status === "streaming") {
+    return "knowledge_thread_status_running";
+  }
+  if (status === "awaiting") {
+    return "knowledge_thread_status_awaiting";
+  }
+  return "knowledge_thread_status_incomplete";
+}
+
+/** An unfinished run's empty face: the status names what happened instead
+    of reading as a source's missing archive. */
+function runEmptyCopy(status: string): {
+  title: "knowledge_run_running_title" | "knowledge_run_awaiting_title" | "knowledge_run_unfinished_title";
+  line: "knowledge_run_running_line" | "knowledge_run_awaiting_line" | "knowledge_run_unfinished_line";
+} {
+  if (status === "streaming") {
+    return { title: "knowledge_run_running_title", line: "knowledge_run_running_line" };
+  }
+  if (status === "awaiting") {
+    return { title: "knowledge_run_awaiting_title", line: "knowledge_run_awaiting_line" };
+  }
+  return { title: "knowledge_run_unfinished_title", line: "knowledge_run_unfinished_line" };
+}
 
 function BackRow({ onClick }: { onClick: () => void }) {
   const t = useT();
@@ -99,6 +143,8 @@ export function InspectorView({
   extras: {
     sources: Array<{ n: number; url: string; title: string; host: string; favicon: string; content: string }>;
     usage: OverviewUsage | null;
+    /** the thread's latest run status -- the unfinished face names it */
+    status?: string;
     report?: {
       title: string;
       subtitle?: string;
@@ -119,6 +165,8 @@ export function InspectorView({
   onRemove: (item: KnowledgeItem) => void;
 }) {
   const t = useT();
+  const runStatus = extras?.status ?? String(item.meta?.status ?? "");
+  const runEmpty = runEmptyCopy(runStatus);
   const isDocument = item.kind === "document";
   // a crawled source reads in the MACHINE pane (the run's reading-pane
   // language -- collected material, not the answer's editorial voice)
@@ -386,7 +434,7 @@ export function InspectorView({
               // keeps the plain kind chip
               if (item.kind === "run") {
                 const mode = String(item.meta?.mode ?? "");
-                const gear = mode ? MODE_GEAR[mode] : undefined;
+                const gear = mode ? MODE_GEAR[modeGearKey(mode)] : undefined;
                 if (gear) {
                   const Glyph = gear.icon;
                   return (
@@ -401,6 +449,9 @@ export function InspectorView({
             })()}
             <span className="shrink-0 font-mono">{formatDate(new Date(item.updated).toISOString())}</span>
             {item.host ? <span className={META_CHIP}>{item.host}</span> : null}
+            {item.kind === "run" && body === "" ? (
+              <span className={META_CHIP}>{t(runStatusKey(runStatus))}</span>
+            ) : null}
             {/* read state, always explicit on sources: the archive chip when
                 the page was collected, the unread chip when only the engine
                 excerpt exists (the body anatomy below follows the chip) */}
@@ -477,7 +528,20 @@ export function InspectorView({
                   <span className="zjs-skeleton block h-4 w-[70%]" />
                 </div>
               ) : body === "" ? (
-                <p className="text-sm text-ink-3">{t("knowledge_inspector_not_read")}</p>
+                // first-person confirmation: no settled answer yet -- named by
+                // status, never the source-archive warning
+                <EmptyState
+                  action={
+                    item.threadId ? (
+                      <button className={CHIP_SOLID} onClick={() => onOpenThread(item.threadId ?? "")} type="button">
+                        {t("knowledge_open_research")}
+                      </button>
+                    ) : undefined
+                  }
+                  icon={<KNOWLEDGE_KIND_ICONS.run />}
+                  line={t(runEmpty.line)}
+                  title={t(runEmpty.title)}
+                />
               ) : (
                 <InspectorMarkdown map={citationMap} meta={citationMeta} onCite={onCite} text={bodyText ?? ""} />
               )

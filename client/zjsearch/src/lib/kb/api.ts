@@ -41,3 +41,11 @@ export async function deleteOp(op: string, extra: Record<string, unknown> = {}):
     body: JSON.stringify({ tk: knowledgeTokenValue() ?? "", op, ...extra }),
   });
 }
+
+export async function resetOp(): Promise<void> {
+  await fetchJson<{ ok: boolean }>("/api/v1/kb", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tk: knowledgeTokenValue() ?? "" }),
+  });
+}
