@@ -154,14 +154,16 @@ def writer_messages(  # pylint: disable=too-many-arguments, too-many-locals, too
                 "This request needs NO web research -- it is a greeting, a chat or a writing task.  Answer directly and naturally in prose; ignore every source and citation rule (no [n] marks, no [*]); do not invent sources.",
             ),
             shared.identity(),
-            # the ZERO-TOOL lane's clock: this lane has no clock tool, so
-            # the current moment bakes into the prompt at write time (the
-            # researched tiers keep <today> date-only -- their clock is
-            # the clock tool's call-time answer)
-            shared.now_line(tz),
             shared.language_directive(lang),
             shared.markdown_surface(),
             shared.reader_voice(),
+            # the ZERO-TOOL lane's clock, LAST: this lane has no clock tool,
+            # so the current moment bakes into the prompt at write time (the
+            # researched tiers keep <today> date-only -- their clock is the
+            # clock tool's call-time answer).  A minute-varying block must
+            # not sit ahead of the byte-stable surface blocks or every
+            # direct run loses their cache.
+            shared.now_line(tz),
         ]
     else:
         # the DOCUMENT shape (report/deck): the tier budget swaps to the
@@ -180,9 +182,16 @@ def writer_messages(  # pylint: disable=too-many-arguments, too-many-locals, too
             ),
             user_tz=tz,
             with_surface=not deck,
-            sources_note=shared.block(
-                "sources_note",
-                f"The numbered sources gathered for this question follow the question below.  [n] labels are global and contiguous; sources [1]..[{sources_base}] predate this thread's question; cite only sources visible in the context.",
+            # per-run AND only when earlier sources exist: a fresh run's
+            # base is 0 and the note would both lie ([1]..[0]) and break the
+            # byte-stable prefix every fresh run shares
+            sources_note=(
+                shared.block(
+                    "sources_note",
+                    f"The numbered sources gathered for this question follow the question below.  [n] labels are global and contiguous; sources [1]..[{sources_base}] predate this thread's question; cite only sources visible in the context.",
+                )
+                if sources_base > 0
+                else None
             ),
         )
         if structure:

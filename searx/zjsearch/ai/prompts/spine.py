@@ -518,12 +518,16 @@ def answer_contract(
     lines.append(figures_rule())
     lines.append(grounding_fallback("sources"))
     lines.append(tool_grounding())
-    if sources_note:
-        lines.append(sources_note)
     if with_surface:
         lines.append(markdown_surface())
     lines.append(reader_voice())
     lines.append(opening_rule())
+    # PER-RUN and LAST: the sources base differs per thread position, so the
+    # note rides AFTER every byte-stable block -- inserting it mid-spine
+    # (where it sat once) cut every follow-up run's cached prefix at the
+    # largest stable blocks behind it.
+    if sources_note:
+        lines.append(sources_note)
     return lines
 
 

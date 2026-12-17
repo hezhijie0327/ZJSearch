@@ -73,6 +73,10 @@ no sweeper."""
 
 _CACHE_TTL_SECONDS = 3600.0
 _CACHE_REFRESH_AT = 1800.0
+_CACHE_REFUSED_MAX = 256
+"""The refusal set's cap: a gateway refusing creates mints one mark per
+prefix; past the cap the set resets (the refused gateway's keys re-probe
+-- one wasted call each, bounded)."""
 _CACHE_MIN_CHARS = 24_000
 """The stable prefix's floor (~6k tokens of English): below it the
 request cannot meet even the smallest generation's minimum cacheable
@@ -152,12 +156,29 @@ async def _cache_create_bg(
             str(exc),
         )
         return
+    finally:
+        # the pending mark is a DEDUPE gate for concurrent cold starts, not a
+        # state: left in it would block this prefix from ever pooling again
+        # (the empty-name/refusal early returns never removed it once)
+        _CACHE_PENDING.discard(key)
+        _sweep_dead_pools()
     name = str(getattr(cached, "name", "") or "")
     if not name:
         return
     created = time.monotonic()
     _CACHE_POOL[key] = {"name": name, "created": created, "deadline": created + _CACHE_TTL_SECONDS}
     logger.debug("zjsearch_ai: gemini explicit cache pooled: %s", name)
+
+
+def _sweep_dead_pools() -> None:
+    """Drop expired pool entries and stale refusal/pending marks: the
+    pools key on the system digest (which carries <today>), so without a
+    sweep they grow one entry per prefix per day for the process's life."""
+    now = time.monotonic()
+    for key in [k for k, v in _CACHE_POOL.items() if now >= v["deadline"]]:
+        _CACHE_POOL.pop(key, None)
+    if len(_CACHE_REFUSED) > _CACHE_REFUSED_MAX:
+        _CACHE_REFUSED.clear()
 
 
 async def _cache_rearm_bg(client: t.Any, key: tuple[str, str, str, str]) -> None:

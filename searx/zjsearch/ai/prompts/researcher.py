@@ -241,18 +241,26 @@ def _how_to_search(mode: str) -> str:
     )
 
 
-def _follow_up(sources_base: int) -> str:
-    """The follow-up numbering contract (empty on a fresh thread)."""
+def _follow_up(sources_base: int, toolset: frozenset[str]) -> str:
+    """The follow-up numbering contract (empty on a fresh thread).  The
+    fresh-search instruction is TOOLSET-GATED: the prompt can never promise
+    a tool the run does not have (the overview tier registers no
+    search_web)."""
     if not sources_base:
         return ""
+    fresh = (
+        f"  Unless the earlier sources already answer THIS follow-up"
+        f" completely, run at least one fresh {SEARCH_WEB_TOOL} for its"
+        f" specifics."
+        if SEARCH_WEB_TOOL in toolset
+        else ""
+    )
     return shared.block(
         "follow_up",
         f"""\
         This is a follow-up in an ongoing research session: sources
         [1]..[{sources_base}] were already found in earlier turns. Your new
-        searches continue the numbering from [{sources_base + 1}].  Unless
-        the earlier sources already answer THIS follow-up completely, run at
-        least one fresh {SEARCH_WEB_TOOL} for its specifics.""",
+        searches continue the numbering from [{sources_base + 1}].{fresh}""",
     )
 
 
@@ -479,7 +487,7 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
             )
             + "\n"
         )
-    follow_up = _follow_up(sources_base)
+    follow_up = _follow_up(sources_base, toolset)
     if follow_up:
         run_context += f"{follow_up}\n"
     facts = [str(x).strip() for x in ((thread_ledger or {}).get("facts") or []) if str(x).strip()]

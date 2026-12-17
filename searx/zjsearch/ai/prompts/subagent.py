@@ -47,15 +47,6 @@ def subagent_messages(
         shared.today_line(tz),
         shared.behavioral_guidelines(),
         shared.block(
-            "delegation",
-            f"""\
-            <title>{parsed['title']}</title>
-            <objective>{parsed['objective']}</objective>
-            <output_format>{parsed['output_format']}</output_format>
-            <tool_guidance>{parsed['tool_guidance']}</tool_guidance>
-            <boundaries>{parsed['boundaries']}</boundaries>""",
-        ),
-        shared.block(
             "discipline",
             f"""\
             - Start WIDE (short broad queries), read the landscape, then
@@ -89,7 +80,23 @@ def subagent_messages(
     tool_notes_block = shared.tool_notes(tool_notes or [])
     if tool_notes_block:
         system_parts.append(tool_notes_block)
-    user = shared.block("subtask", parsed["objective"])
+    # per-delegation material rides the USER message (the two-channel
+    # doctrine: per-run blocks in the system prompt break the cross-delegation
+    # prefix cache -- the discipline/report/tool_notes tail below it is the
+    # byte-stable half every delegation of the same toolset shares)
+    user = "\n".join(
+        [
+            shared.block(
+                "delegation",
+                f"""\
+                <title>{parsed['title']}</title>
+                <output_format>{parsed['output_format']}</output_format>
+                <tool_guidance>{parsed['tool_guidance']}</tool_guidance>
+                <boundaries>{parsed['boundaries']}</boundaries>""",
+            ),
+            shared.block("subtask", parsed["objective"]),
+        ]
+    )
     return [
         {"role": "system", "content": "\n".join(system_parts)},
         {"role": "user", "content": user},
