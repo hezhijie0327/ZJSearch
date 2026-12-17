@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { CompactPager, ConfirmDialog, Dropdown, SearchBox, toast } from "@hezhijie0327/zjdesign";
+import { CompactPager, ConfirmDialog, Dropdown, SearchBox, Tabs, toast } from "@hezhijie0327/zjdesign";
 import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
-import { TabStrip } from "@/components/TabStrip.tsx";
 import { AccountView } from "@/features/knowledge/AccountView.tsx";
 import { InspectorView } from "@/features/knowledge/InspectorView.tsx";
 import { MemorySection } from "@/features/knowledge/MemorySection.tsx";
@@ -620,16 +619,17 @@ export function MePage() {
         ) : (
           <>
             {/* ── kind tabs (the preference-page segmented language) ── */}
-            <TabStrip
-              active={kind}
+            <Tabs
               idPrefix="knowledge-tab"
-              items={viewTabs.map((tab) => ({
+              onSelect={(id) => setKind(id as typeof kind)}
+              selected={kind}
+              tabs={viewTabs.map((tab) => ({
                 controls: "knowledge-panel",
                 icon: tab.icon,
                 id: tab.id,
                 label: tab.label,
               }))}
-              onSelect={setKind}
+              variant="touch"
             />
 
             {/* ── search ── */}

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Tabs } from "@hezhijie0327/zjdesign";
 import { cn } from "@hezhijie0327/zjdesign/styles";
 import { Check, Info, LayoutGrid, Palette, Puzzle, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { TabStrip } from "@/components/TabStrip.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 import { AboutTab } from "@/pages/preferences/tabs/AboutTab.tsx";
@@ -47,16 +47,17 @@ export function PreferencesPage({ data }: { data: PreferencesPageData }) {
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-20 sm:px-6">
       <div className="relative mb-6">
-        <TabStrip
-          active={tab}
+        <Tabs
           idPrefix="prefs-tab"
-          items={tabs.map((item) => ({
+          onSelect={(id) => setTab(id as PrefsTab)}
+          selected={tab}
+          tabs={tabs.map((item) => ({
             controls: `prefs-tab-${item.id}`,
             icon: item.icon,
             id: item.id,
             label: item.label,
           }))}
-          onSelect={setTab}
+          variant="touch"
         />
         <span
           aria-live="polite"
