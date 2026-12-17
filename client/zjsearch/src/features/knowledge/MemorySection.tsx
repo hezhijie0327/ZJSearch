@@ -7,7 +7,7 @@
     Page-private to MePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { EmptyState, Field, FormDialog, formatDate, Input, Select, Textarea } from "@hezhijie0327/zjdesign";
+import { EmptyState, Field, FormDialog, formatDate, Input, Segmented, Textarea } from "@hezhijie0327/zjdesign";
 import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
 import { Check, MemoryStick, Pencil, Plus, X } from "lucide-react";
 import { useState } from "react";
@@ -145,9 +145,13 @@ export function MemorySection({
           />
         </Field>
         <Field label={t("knowledge_mem_kind")}>
-          <Select
+          {/* the type is a direct-pick segmented control — four choices fit
+              one row, no dropdown detour (and it wraps cleanly on narrow
+              viewports instead of overflowing the dialog) */}
+          <Segmented
+            className="max-w-full flex-wrap"
             label={t("knowledge_mem_kind")}
-            onValueChange={(value) => setForm((prev) => prev && { ...prev, kind: value as MemoryKind })}
+            onChange={(value) => setForm((prev) => prev && { ...prev, kind: value as MemoryKind })}
             options={KIND_OPTIONS.map((option) => ({ label: t(option.labelKey), value: option.value }))}
             value={form?.kind ?? "fact"}
           />

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { ConfirmDialog, EmptyState, Field, FormDialog, Input, toast } from "@hezhijie0327/zjdesign";
+import { ConfirmDialog, EmptyState, Field, FormDialog, Input, Segmented, toast } from "@hezhijie0327/zjdesign";
 import {
   CHIP_BTN,
   CHIP_OUTLINE,
@@ -8,9 +8,6 @@ import {
   CHIP_OUTLINE_IDLE,
   cn,
   EYEBROW,
-  SEGMENT_TOUCH_ACTIVE,
-  SEGMENT_TOUCH_IDLE,
-  SEGMENT_TOUCH_SM,
 } from "@hezhijie0327/zjdesign/styles";
 import { Check, FileText, Pencil, Plus, Presentation, Search, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -300,31 +297,19 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
               />
             </Field>
             <Field label={t("template_shape")}>
-              <div
-                aria-label={t("template_shape")}
-                className="flex items-center gap-1 rounded-xl border border-line p-1"
-                role="radiogroup"
-              >
-                {(["report", "deck"] as const).map((shape) => {
-                  const active = editing.shape === shape;
-                  const Icon = TEMPLATE_SHAPE_ICONS[shape];
-                  return (
-                    <button
-                      aria-checked={active}
-                      className={`flex items-center gap-1.5 ${SEGMENT_TOUCH_SM} ${active ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
-                      key={shape}
-                      onClick={() => {
-                        setEditing({ ...editing, shape });
-                      }}
-                      role="radio"
-                      type="button"
-                    >
-                      <Icon aria-hidden="true" className="size-3.5" />
-                      {shape === "report" ? t("format_report") : t("format_deck")}
-                    </button>
-                  );
-                })}
-              </div>
+              {/* compact segmented pick — a two-option choice owns its pill
+                  width, never a full-width bordered row */}
+              <Segmented
+                label={t("template_shape")}
+                onChange={(shape) => {
+                  setEditing({ ...editing, shape: shape as TemplateShape });
+                }}
+                options={[
+                  { value: "report", label: t("format_report") },
+                  { value: "deck", label: t("format_deck") },
+                ]}
+                value={editing.shape}
+              />
               {editing.shape === "deck" ? <p className="mt-1.5 text-xs text-ink-3">{t("template_deck_hint")}</p> : null}
             </Field>
             <div className="space-y-2.5">
