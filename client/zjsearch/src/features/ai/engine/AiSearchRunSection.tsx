@@ -12,6 +12,8 @@ import {
   buildAnswerMarkdown,
   buildCitationMap,
   buildReportMarkdown,
+  ClarifyArchiveCard,
+  ClarifyGate,
   citedSourceNumbers,
   citedSourceRows,
   citeToLinks,
@@ -74,7 +76,6 @@ import { AttachmentPreview } from "@/features/ai/engine/AttachmentPreview.tsx";
     static skeleton's `.zjs-boot-ai-title` clamp so the handover never
     shifts; deep-research briefs pasted as prompts read as a preview +
     expand chip instead of wall-to-wall 30px text. */
-import { AskArchiveCard, ClarifyGate } from "@/features/ai/engine/askFlow.tsx";
 import type { ReportTemplate, TemplateShape } from "@/features/ai/engine/reportTemplates.ts";
 import { StepSegment } from "@/features/ai/engine/stepSegments.tsx";
 import {
@@ -1097,7 +1098,7 @@ function AiSearchRunSectionImpl({
                 </div>
               </section>
             ) : null}
-            {run.clarify !== undefined ? <AskArchiveCard clarify={run.clarify} /> : null}
+            {run.clarify !== undefined ? <ClarifyArchiveCard clarify={run.clarify} /> : null}
             <DecisionsCard decisions={run.decisions ?? []} />
             {run.plan.length > 0 ? (
               <TaskCard live={run.status === "streaming"} onCiteN={handleCite} plan={run.plan} />
