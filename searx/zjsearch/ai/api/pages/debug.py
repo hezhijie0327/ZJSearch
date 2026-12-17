@@ -23,9 +23,14 @@ THEME = "zjsearch"
 
 
 def _gated() -> bool:
-    """The production pages' gate: the feature on, the transport
-    configured, our theme active."""
+    """The QA-stage gate: the deployment OPTS IN via
+    ``zjsearch.feature.debug.enabled: true`` (default OFF -- the theme
+    preference is client-settable, so it cannot be the only fence: an
+    anonymous caller could flip it and read the process-wide spend),
+    the AI transport is configured, and our theme is active."""
     if not enabled() or not llm_config.configured(llm_config.llm_cfg()):
+        return False
+    if not llm_config.feature_cfg("debug").get("enabled", False):
         return False
     return sxng_request.preferences.get_value("theme") == THEME
 

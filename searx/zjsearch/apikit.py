@@ -77,7 +77,10 @@ def require_token(gate: bool = True) -> dict[str, t.Any]:
     if not gate:
         api_error(404, "not enabled")
     payload = sxng_request.get_json(silent=True) or {}
-    if not security.check_token(str(payload.get("tk") or "")):
+    # a GET route cannot ride a JSON body: the header is the body-free lane
+    # (the query string would put the token into access logs)
+    token = str(payload.get("tk") or "") or str(sxng_request.headers.get("X-ZJ-Token") or "")
+    if not security.check_token(token):
         api_error(403, "invalid or expired token")
     return payload
 

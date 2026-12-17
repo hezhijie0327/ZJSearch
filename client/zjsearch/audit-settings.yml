@@ -79,6 +79,11 @@ zjsearch:
   feature:
     ai_overview:
       enabled: true
+    # the QA stages (/debug/thread, /debug/overview, /debug/spend):
+    # deployment opt-in, default OFF (a public deployment must not expose
+    # its process-wide AI spend to a client-settable theme flip)
+    debug:
+      enabled: true
     ai_search:
       enabled: true
   # the same mock server answers the page reader's POST /content with a

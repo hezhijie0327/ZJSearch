@@ -43,6 +43,10 @@ def _int(payload: dict[str, t.Any], key: str, default: int, low: int = 0, high: 
 
 
 def _view_health() -> flask.Response:
+    # the health answer names the store's internal counts and its failure
+    # detail: gated like every sibling /kb route (the token rides the
+    # X-ZJ-Token header -- a GET carries no body)
+    apikit.require_token(config.configured())
     return _json(reads.health())
 
 

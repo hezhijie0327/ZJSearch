@@ -644,7 +644,10 @@ def health() -> dict[str, t.Any]:
         db.read_one("SELECT count(*) FROM items")
         ready = True
     except Exception as err:  # pylint: disable=broad-exception-caught
-        detail = str(err)
+        # the raw exception carries the store path / schema internals: the
+        # wire detail stays a fixed line, the log keeps the exception
+        logger.exception("zjsearch store health check failed: %s", err)
+        detail = "store unavailable"
     return {
         "enabled": config.enabled(),
         "configured": config.configured(),

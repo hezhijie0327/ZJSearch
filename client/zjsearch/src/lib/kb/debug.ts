@@ -6,10 +6,11 @@
 
 import { fetchJson } from "@/lib/http.ts";
 import { listOp } from "@/lib/kb/api.ts";
+import { knowledgeTokenValue } from "@/lib/kb/shared.ts";
 
 if (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") {
   (window as unknown as Record<string, unknown>).__zjsKnowledge = {
-    health: () => fetchJson("/api/v1/kb/health"),
+    health: () => fetchJson("/api/v1/kb/health", { headers: { "X-ZJ-Token": knowledgeTokenValue() ?? "" } }),
     list: listOp,
   };
 }
