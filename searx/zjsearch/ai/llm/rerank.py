@@ -19,7 +19,7 @@ wire:
 Both legs share the fail-open contract: ``(None, 0)`` on any skip, one
 debug line, the caller's previous order stands.  The RANKING POLICY
 (head selection, the BM25 fusion, where the order lands) lives in
-``runs.search.rank`` -- this module is the provider, not the strategy.
+``tasks.search.rank`` -- this module is the provider, not the strategy.
 NOTE: the wires ride their SDKs' own HTTP stacks -- the searx network
 layer (proxies / the named-network escape hatch) applies to neither; a
 rerank gateway behind Tor wants the openai leg pointed at a local

@@ -2,7 +2,7 @@
 """AI Search: the RESEARCHER's message builders.
 
 The researcher half of the researcher/writer split (the writer's
-conversation contract lives in :py:mod:`runs.search.writer`), composed
+conversation contract lives in :py:mod:`tasks.search.writer`), composed
 from the SHARED fragments in :py:mod:`searx.zjsearch.ai.prompts.spine`:
 the researcher gets the round policy and the cross-tool METHOD, never
 the answer contract -- the researcher never writes the answer.

@@ -159,7 +159,7 @@ DELETE FROM run_journal WHERE key IN (
     def sweep(self) -> None:
         """The TTL + rank sweep: rows past ``JOURNAL_TTL`` go, and beyond
         the newest ``_MAX_RUNS`` runs everything goes too.  Piggybacks on
-        the first append of a process (runs are infrequent; no timer)."""
+        ``journal()`` at most once an hour (runs are infrequent; no timer)."""
         with self._lock, self.DB as conn:
             with conn:
                 conn.execute(self.SQL_SWEEP_AGE, (int(time.time()) - JOURNAL_TTL,))
@@ -173,7 +173,11 @@ DELETE FROM run_journal WHERE key IN (
 
 _JOURNAL: RunJournal | None = None
 _JOURNAL_LOCK = threading.Lock()
-_SWEPT = False
+_SWEPT_AT = 0.0
+_SWEEP_INTERVAL = 3600.0
+"""The sweep cadence: once an HOUR (not once per process -- a long-lived
+worker used to sweep only its first caller forever, letting the SQLite
+shadow grow past the documented TTL and run cap)."""
 
 
 def _unlink_db(path: str) -> None:
@@ -216,17 +220,19 @@ def _open_or_rebuild() -> RunJournal:
 
 def journal() -> RunJournal:
     """The process-wide journal (lazy -- SQLiteAppl connects on first
-    use).  The FIRST caller also sweeps the stale rows: one sweep per
-    process is all the TTL enforcement a personal deployment needs."""
+    use).  A caller also sweeps the stale rows when the hour since the
+    last sweep is up (the shadow stays inside the documented TTL + run
+    cap on a long-lived process)."""
     # the process-wide singleton
-    global _JOURNAL, _SWEPT  # pylint: disable=global-statement
+    global _JOURNAL, _SWEPT_AT  # pylint: disable=global-statement
     with _JOURNAL_LOCK:
         if _JOURNAL is None:
             _JOURNAL = _open_or_rebuild()
-        if not _SWEPT:
-            _SWEPT = True
+        now = time.monotonic()
+        if now - _SWEPT_AT >= _SWEEP_INTERVAL:
+            _SWEPT_AT = now
             try:
                 _JOURNAL.sweep()
             except sqlite3.Error:
-                logger.warning("zjsearch run journal: initial sweep failed", exc_info=True)
+                logger.warning("zjsearch run journal: sweep failed", exc_info=True)
         return _JOURNAL

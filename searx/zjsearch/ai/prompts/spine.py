@@ -442,22 +442,18 @@ answers must read as one product.  Tiers differ ONLY by the budget below
 (how much of the grammar a given answer needs), never by which markdown
 forms are permitted."""
 
-_SHAPE_BUDGETS: dict[str, str] = {
-    "speed": """\
-    Budget: COMPACT -- the Search tier, the AI-Overview read.  About
-    150-250 words: a bold-lead opening that names and defines the
+_COMPACT_BUDGET_BODY = textwrap.dedent("""\
+    About 150-250 words: a bold-lead opening that names and defines the
     subject, then only the few facts that matter.  Two or three short
     sections when the facets truly differ, otherwise flowing paragraphs;
     a small list for an enumeration, a table when the question itself is
-    a comparison.  Skip every structure the content does not need.""",
-    "overview": """\
-    Budget: COMPACT -- the Overview tier: the results page's AI Overview
-    card.  About 150-250 words: a bold-lead opening that names and
-    defines the subject, then only the few facts that matter.  Two or
-    three short sections when the facets truly differ, otherwise flowing
-    paragraphs; a small list for an enumeration, a table when the
-    question itself is a comparison.  Skip every structure the content
-    does not need.""",
+    a comparison.  Skip every structure the content does not need.""")
+
+_SHAPE_BUDGETS: dict[str, str] = {
+    # the AI Overview and the speed-tier writer share the COMPACT rung: one
+    # body, only the lead-in names the tier
+    "speed": "Budget: COMPACT -- the Search tier, the AI-Overview read.  " + _COMPACT_BUDGET_BODY,
+    "overview": "Budget: COMPACT -- the Overview tier: the results page's AI Overview card.  " + _COMPACT_BUDGET_BODY,
     "balanced": """\
     Budget: MODERATE -- the Deep Search tier.  A handful of research
     rounds covered the main facets; give the answer 2-4 short "##"

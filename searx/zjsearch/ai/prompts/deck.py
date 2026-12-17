@@ -29,8 +29,7 @@ the cover slide itself."""
 
 DECK_OUTLINE_SYSTEM = (
     f"{report.OUTLINE_EDITOR_LINE}  {_OUTLINE_FREE}"
-    f"  {report.outline_entities_paragraph('chapter')}  "
-    + report._OUTLINE_RESPONSE_CONTRACT  # pylint: disable=protected-access
+    f"  {report.outline_entities_paragraph('chapter')}  " + report.OUTLINE_RESPONSE_CONTRACT
 )
 
 _OUTLINE_TEMPLATE = """\
@@ -45,8 +44,7 @@ key_questions so the chapter's evidence answers THIS question."""
 
 DECK_TEMPLATE_ADAPT_SYSTEM = (
     f"{report.OUTLINE_EDITOR_LINE}  {_OUTLINE_TEMPLATE}"
-    f"  {report.outline_entities_paragraph('chapter')}  "
-    + report._OUTLINE_RESPONSE_CONTRACT  # pylint: disable=protected-access
+    f"  {report.outline_entities_paragraph('chapter')}  " + report.OUTLINE_RESPONSE_CONTRACT
 )
 
 DECK_DOCUMENT_DIALECT = spine.block(

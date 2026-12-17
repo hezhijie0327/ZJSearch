@@ -12,9 +12,9 @@ entry bundles (``zjsearch.min.js/css``, the deliberately-stable
 ``chunk/zjs-results.min.js`` pre-warm URL, the fonts) pass through
 untouched.
 
-webapp.py stays untouched: like every theme feature this rides the theme
-install chain.  ``install(app)`` wraps the WSGI stack AFTER WhiteNoise is
-mounted (webapp.py calls :py:func:`searx.zjsearch.install` at its end).
+``install(app)`` wraps the WSGI stack AFTER WhiteNoise is mounted -- the
+hijacked entrypoint (``searx/zjsearch/webapp.py``) calls it in its install
+chain.
 """
 
 import flask

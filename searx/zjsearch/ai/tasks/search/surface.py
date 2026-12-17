@@ -68,7 +68,7 @@ def build_tool_surface(
     has_outline: bool = False,
 ) -> ToolSurface:
     """Assemble the run's tool surface.  ``mode`` is one of
-    ``runs.profile.SEARCH_MODES``; ``depth_rung`` is the depth probe's
+    ``runtime.profile.SEARCH_MODES``; ``depth_rung`` is the depth probe's
     grade (the delegation tools are the HEAVY deep question's -- rung
     >= 2 mints them); the ``*_on`` flags are the run's availability
     gates (the browser engine, a live recall); ``has_images``/

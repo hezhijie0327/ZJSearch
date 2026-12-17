@@ -14,7 +14,7 @@ from searx.zjsearch.ai.prompts import spine
 OUTLINE_EDITOR_LINE = "You are the outline editor of a research desk."
 """Both outline gates' role line -- one research desk, two deliverables."""
 
-_OUTLINE_RESPONSE_CONTRACT = 'Respond with ONLY: {"title": "...", "subtitle": "...", "sections": [{"title": "...", "brief": "...", "key_questions": ["...", ...]}, ...], "entities": [{"name": "...", "why": "..."}, ...]}'
+OUTLINE_RESPONSE_CONTRACT = 'Respond with ONLY: {"title": "...", "subtitle": "...", "sections": [{"title": "...", "brief": "...", "key_questions": ["...", ...]}, ...], "entities": [{"name": "...", "why": "..."}, ...]}'
 """The JSON contract every outline completion answers with -- identical
 for the free gate, the template adaptation, and the deck's variants."""
 
@@ -79,7 +79,7 @@ OUTLINE_SYSTEM = (
         extra_clause='(when the question asks for "opportunities for X", X itself belongs here unless a section studies it)',
     )
     + "  "
-    + _OUTLINE_RESPONSE_CONTRACT
+    + OUTLINE_RESPONSE_CONTRACT
 )
 
 _OUTLINE_TEMPLATE = """\
@@ -97,7 +97,7 @@ TEMPLATE_ADAPT_SYSTEM = (
     + "  "
     + outline_entities_paragraph("section")
     + "  "
-    + _OUTLINE_RESPONSE_CONTRACT
+    + OUTLINE_RESPONSE_CONTRACT
 )
 
 REPORT_DOCUMENT_SHAPE = spine.block(

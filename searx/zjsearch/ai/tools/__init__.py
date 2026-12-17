@@ -16,7 +16,7 @@ instrument over the EXTERNAL long tail (the MCP servers' tools),
 THE VISIBILITY GATE IS NOT AN AUTHORIZATION GATE.  The executor
 dispatches by name over its full branch set -- a tool's handler runs
 whether or not the run registered its spec (the tools array and the
-prompt are a VISIBILITY decision, made in ``runs.search.surface``).
+prompt are a VISIBILITY decision, made in ``tasks.search.surface``).
 Any tool with side effects -- spending money, fetching arbitrary URLs,
 writing -- must therefore enforce its own gate INSIDE its service:
 the paid-``!bang`` hold in ``search_web``'s ``_search_plan`` and the
@@ -24,7 +24,7 @@ fetch-time SSRF check behind ``inspect_image`` are the precedents.
 Never treat registration as the only thing standing between the model
 and a side effect.
 
-Consumers (``runs.search.executor``, ``api.routes``,
+Consumers (``tasks.search.executor``, ``api.routes``,
 ``prompts.researcher``) import from the package root -- the re-exports
 below are the stable surface: adding a family is one file plus one
 registry entry, never an edit to the importers.

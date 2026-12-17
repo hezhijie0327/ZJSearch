@@ -1,5 +1,5 @@
 {#- zjsearch: search results page, always rendered as a streaming response
-    (searx/zjsearch/stream.py): the early chunk (head, boot skeleton, boot-data
+    (searx/zjsearch/search_page.py): the early chunk (head, boot skeleton, boot-data
     payload, dynamic import of the app bundle) flushes immediately and the app
     boots interactive while the engines run; `streamed` triggers the search on
     first access in the late chunk, which replaces the pending payload through

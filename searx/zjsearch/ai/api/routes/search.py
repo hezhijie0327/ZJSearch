@@ -1095,7 +1095,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     # child burnt its own budget
     state.run_control = handle.control
 
-    # THE TOOL SURFACE, assembled ONCE (runs.search.surface -- one pure
+    # THE TOOL SURFACE, assembled ONCE (tasks.search.surface -- one pure
     # function the smoke scripts can print): tier identity lives there.
     # Search (speed) carries the AI-Overview minimal set (no plan, no
     # ledger, no inventory -- one round has no use for them); Deep Search

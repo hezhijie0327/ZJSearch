@@ -4,17 +4,6 @@
 (subagent spawn/interleave/follow-up drives): one mixin of the
 DispatchMixin composition."""
 
-# SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""AI Search executor: the TOOL DISPATCH.
-
-:class:`DispatchMixin` owns :py:meth:`execute` -- one round of model
-calls turned into tool executions and wire events -- plus the per-call
-plan builder (``_search_plan``: the dedup key, the pool job and the
-receipt scaffolding) and the decision-model verdict formatting.  Meta
-tools (calculate, ledger writes, MCP, memory) run INLINE; the network
-jobs (``search_web``) defer to :py:mod:`.gather`'s pool -- the browse
-tool is the serialized session lane (open -> read, tabs, viewport)."""
-
 import logging
 import typing as t
 import queue
@@ -38,8 +27,6 @@ from searx.zjsearch.ai.tasks.search.state import (
 )
 
 logger = logging.getLogger(__name__)
-
-
 
 
 def _sub_display_rows(calls: list[dict[str, t.Any]]) -> list[dict[str, t.Any]]:

@@ -119,7 +119,7 @@ def anthropic_cache_tail(messages: list[dict[str, t.Any]], ttl: dict[str, t.Any]
     """Mark the LAST content block of the final message as a cache
     breakpoint (Anthropic's incremental agent-loop pattern): the request
     before it is a prefix-cache hit, the new tail is written.  Anthropic
-    allows 4 breakpoints; this design uses 2 (system + tail).  Mutates
+    allows 4 breakpoints; this design uses 3 (system, the last tool, and the message tail).  Mutates
     the pump's throwaway message list in place."""
     marker = ttl or {"type": "ephemeral"}
     if not messages:

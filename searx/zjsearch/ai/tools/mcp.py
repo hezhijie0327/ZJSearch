@@ -311,8 +311,9 @@ def mcp_specs() -> list[dict[str, t.Any]]:
 
 
 def call_mcp_tool_sync(name: str, arguments: dict[str, t.Any]) -> str:
-    """The executor's entry: one tool call, blocking the WSGI thread on
-    the shared loop's result."""
+    """The executor's entry: one tool call run on the gather pool worker
+    (a pool job -- never the WSGI thread), blocking the worker on the
+    shared loop's result."""
     try:
         return asyncio.run_coroutine_threadsafe(call_tool(name, arguments), get_loop()).result(_CALL_TIMEOUT)
     except Exception as exc:  # pylint: disable=broad-except

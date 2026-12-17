@@ -267,7 +267,7 @@ def tools_surface(internal_specs: list[dict[str, t.Any]] | None = None) -> list[
     surface (<= 4 MCP tools) rides the tools array directly instead:
     a discovery instrument for ONE tool is a tax, not a disclosure.
     The index covers the external MCP servers' tools (the internal niche
-    tools ride the surface inline -- ``runs.search.surface``; the
+    tools ride the surface inline -- ``tasks.search.surface``; the
     parameter survives for a future true long tail).  When the index has
     nothing to hold, there is nothing to disclose and the run registers
     no discovery tool at all."""

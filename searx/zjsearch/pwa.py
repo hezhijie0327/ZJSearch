@@ -2,9 +2,9 @@
 """The PWA plumbing: the service worker at the origin root.
 
 ``/sw.js`` must live at the SCOPE ROOT to control ``/search`` and the
-theme pages (``/static/...`` would scope it away), and the upstream
-webapp.py keeps its single theme hook -- so the route registers through
-the theme install chain like every other feature.
+theme pages (``/static/...`` would scope it away) -- the route registers
+through the entrypoint's install chain (``searx/zjsearch/webapp.py``)
+like every other feature.
 
 The worker is deliberately MINIMAL: a pass-through with an offline
 fallback for navigations.  It exists to make the manifest installable;
