@@ -20,6 +20,7 @@ changes ``render``.
 
 import base64
 import json
+import re
 import typing as t
 from io import StringIO
 
@@ -45,6 +46,39 @@ THEME = 'zjsearch'
 # chunk (up to the marker comment) so the browser paints the skeleton from a
 # single write
 SHELL_END = '<!--zjs-shell-->'
+
+
+_MD_MARKERS = ('#', '|', '*', '`', '[', ']')
+_MD_HEADING_RE = re.compile(r"(?m)^(#{1,6})\s+")
+_MD_HEADING_MID_RE = re.compile(r"(?<=\s)#{1,6}\s+(?=[A-Za-z0-9\u4e00-\u9fff])")
+_MD_IMAGE_RE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
+_MD_LINK_RE = re.compile(r"\[([^\]\[]*)\]\(([^)]{1,2048})\)")
+_MD_TABLE_SEP_RE = re.compile(r"(?m)^\s*\|?[\s:|\-]+\|[\s:|\-]*$")
+_MD_BOLD_RE = re.compile(r"(?<!\\)\*\*(.+?)\*\*")
+_MD_ITALIC_RE = re.compile(r"(?<!\\)\*([^*]+)\*(?!\*)")
+_MD_TICKS_RE = re.compile(r"`+([^`]*)`+")
+
+
+def _strip_result_markdown(text: str) -> str:
+    """A fetched page's excerpt rides in as RAW markdown for some engines
+    (the fetcher-class ones return the converted document: headings,
+    link syntax, table separators), and the reader sees those bytes
+    verbatim in every result card.  A CONSERVATIVE cosmetic strip -- only
+    the constructs a snippet never wants: headings, images, link syntax,
+    separator-only table rows, emphasis markers, backticks.  Text inside
+    the constructs is kept; anything else passes through untouched."""
+    if not any(marker in text for marker in _MD_MARKERS):
+        return text
+    text = _MD_HEADING_RE.sub("", text)
+    # folded documents (newlines collapsed to spaces) hide headings mid-line
+    text = _MD_HEADING_MID_RE.sub("", text)
+    text = _MD_IMAGE_RE.sub("", text)
+    text = _MD_LINK_RE.sub(r"\1", text)
+    text = _MD_TABLE_SEP_RE.sub("", text)
+    text = _MD_BOLD_RE.sub(r"\1", text)
+    text = _MD_ITALIC_RE.sub(r"\1", text)
+    text = _MD_TICKS_RE.sub(r"\1", text)
+    return text
 
 
 class ZjsearchStreamedSearch:
@@ -93,9 +127,11 @@ class ZjsearchStreamedSearch:
             previous_result = None
             for result in results:
                 if 'content' in result and result['content']:
-                    result['content'] = highlight_content(escape(result['content'][:1024]), self.search_query.query)
+                    content = _strip_result_markdown(result['content'][:1024])
+                    result['content'] = highlight_content(escape(content), self.search_query.query)
                 if 'title' in result and result['title']:
-                    result['title'] = highlight_content(escape(result['title'] or ''), self.search_query.query)
+                    title = _strip_result_markdown(result['title'] or '')
+                    result['title'] = highlight_content(escape(title), self.search_query.query)
                 if current_template != result.template:
                     result.open_group = True
                     if previous_result:
@@ -224,7 +260,9 @@ class ZjsearchStreamedSearch:
         return self._data.get('search_language')
 
 
-def _render_context(webapp, template_name: str, **kwargs):  # pylint: disable=unused-argument
+def _render_context(
+    webapp, template_name: str, **kwargs
+):  # pylint: disable=unused-argument  # noqa: ARG001 -- upstream render's signature mirror
     # mirror of searx.webapp.render() without the final render_template()
     # call -- helpers are read from the webapp module so this stays in sync
     # by construction; re-check against webapp.render when upstream changes it
@@ -323,12 +361,10 @@ class ZjsearchAiModeSearch(ZjsearchStreamedSearch):
 
 def _search_stream_response(search_query, raw_text_query, selected_locale, streamed=None) -> flask.Response:
     """Build the streaming response for a zjsearch HTML search."""
-    from searx import webapp  # pylint: disable=import-outside-toplevel,cyclic-import
-
     if streamed is None:
         streamed = ZjsearchStreamedSearch(search_query, raw_text_query, selected_locale)
     context = _render_context(
-        webapp,
+        upstream_webapp,
         'results.html',
         # fmt: off
         q=sxng_request.form['q'],
@@ -385,7 +421,10 @@ def _search_stream_response(search_query, raw_text_query, selected_locale, strea
             logger.exception('zjsearch_stream: late chunk failed: %s', exc)
             if shell_done:
                 recovery = flask.current_app.jinja_env.from_string(_late_chunk_recovery)
-                yield recovery.render(context, message=str(exc) or 'internal error')
+                # the message reaches the BROWSER (the client renders it
+                # verbatim): a fixed locale string -- str(exc) would publish
+                # template paths / msgspec field names to an anonymous client
+                yield recovery.render(context, message='')
 
     def _utf8_safe(iterator: t.Iterator[str]) -> t.Iterator[bytes]:
         """Yield UTF-8 bytes with lone surrogates scrubbed ('?'): a live
@@ -425,7 +464,6 @@ def _format_response(output_format: str) -> t.Any:
     format is the ONLY switch: json is the default API shape, csv and rss
     keep upstream parity (the CSV attachment and the opensearch RSS
     document)."""
-    from searx import webapp  # pylint: disable=import-outside-toplevel,cyclic-import
     from searx import webutils  # pylint: disable=import-outside-toplevel
     from searx.exceptions import SearxParameterException  # pylint: disable=import-outside-toplevel
 
@@ -467,10 +505,11 @@ def _format_response(output_format: str) -> t.Any:
         webutils.write_csv_response(csv_stream, result_container)
         csv_stream.stream.seek(0)
         response = flask.Response(csv_stream.stream.read(), mimetype="application/csv")
-        response.headers.add("Content-Disposition", f"attachment;Filename=zjsearch_-_{search_query.query}.csv")
+        csv_name = re.sub(r'[\r\n"]', "", search_query.query) or "results"
+        response.headers.add("Content-Disposition", f"attachment;Filename=zjsearch_-_{csv_name}.csv")
         return response
     return flask.Response(
-        webapp.render(
+        upstream_webapp.render(
             "opensearch_response_rss.xml", results=result_container.get_ordered_results(), q=sxng_request.form["q"]
         ),
         mimetype="text/xml",
@@ -519,10 +558,3 @@ def search_view():  # pylint: disable=too-many-return-statements
         streamed = ZjsearchAiModeSearch(search_query, raw_text_query, selected_locale)
         return _search_stream_response(search_query, raw_text_query, selected_locale, streamed)
     return _search_stream_response(search_query, raw_text_query, selected_locale)
-
-
-def install(app: flask.Flask) -> None:
-    """No-op since the entrypoint takeover: the streaming search rides
-    the ``search`` endpoint the entrypoint registers directly
-    (``zjs_stream.search_view``); there is no before_request hook any
-    more and upstream ``searx/webapp.py`` carries no fork changes."""

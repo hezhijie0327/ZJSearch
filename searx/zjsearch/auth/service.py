@@ -28,14 +28,12 @@ from __future__ import annotations
 import contextvars
 import hashlib
 import hmac
-import os
 import secrets
 import time
 import typing as t
 
 from searx.extended_types import sxng_request
 from searx.zjsearch.ai.core import config as core_config
-from searx.zjsearch.ai.core import security
 
 ANONYMOUS = "anonymous"
 """The shared public account -- the store rows' default and the whole
@@ -106,11 +104,11 @@ def set_account(account: str) -> None:
     _ACCOUNT.set(account or ANONYMOUS)
 
 
-def run_as(account: str, fn: t.Callable[[], t.Any]) -> t.Any:
+def run_as(account: str, func: t.Callable[[], t.Any]) -> t.Any:
     """Run ``fn`` under ``account`` -- the background executors' wrapper."""
     token = _ACCOUNT.set(account or ANONYMOUS)
     try:
-        return fn()
+        return func()
     finally:
         _ACCOUNT.reset(token)
 

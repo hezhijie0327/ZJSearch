@@ -62,10 +62,23 @@ def redirect_uri() -> str:
     return base_url() + "/login/callback"
 
 
+_DISCOVERY_TTL = 300.0
+_DISCOVERY_CACHE: dict[str, tuple[float, dict[str, t.Any]]] = {}
+
+
 def _discovery() -> dict[str, t.Any] | None:
+    """The provider's well-known document, cached per issuer for
+    _DISCOVERY_TTL: one login calls it twice (authorize_url + exchange)
+    and both fetches sat on the login critical path.  The TTL honors the
+    freshness contract (the provider rotates endpoints rarely; five
+    minutes bounds a rotation's visibility)."""
     issuer = str(service.oidc_cfg().get("issuer") or "").rstrip("/")
     if not issuer:
         return None
+    now = time.monotonic()
+    hit = _DISCOVERY_CACHE.get(issuer)
+    if hit and now < hit[0]:
+        return hit[1]
     try:
         resp = requests.get(issuer + "/.well-known/openid-configuration", timeout=DISCOVERY_TIMEOUT)
         resp.raise_for_status()
@@ -73,8 +86,11 @@ def _discovery() -> dict[str, t.Any] | None:
     except Exception as exc:  # pylint: disable=broad-exception-caught
         logger.warning("oidc discovery failed: %r", exc)
         return None
-    if not all(str(doc.get(key) or "").strip() for key in ("authorization_endpoint", "token_endpoint", "userinfo_endpoint")):
+    if not all(
+        str(doc.get(key) or "").strip() for key in ("authorization_endpoint", "token_endpoint", "userinfo_endpoint")
+    ):
         return None
+    _DISCOVERY_CACHE[issuer] = (now + _DISCOVERY_TTL, doc)
     return doc
 
 
@@ -131,9 +147,9 @@ def authorize_url(state: str, verifier: str) -> str | None:
     return query
 
 
-def exchange(code: str, state: str) -> str | None:
-    """The code -> userinfo -> account exchange.  ``None`` on any
-    failure (the login page stays honest)."""
+def exchange(code: str, state: str) -> tuple[str, str] | None:
+    """The code -> userinfo -> account exchange: ``(account, display)``,
+    ``None`` on any failure (the login page stays honest)."""
     signed_state = _check_state(state)
     if signed_state is None:
         return None
@@ -159,17 +175,20 @@ def exchange(code: str, state: str) -> str | None:
             timeout=TOKEN_TIMEOUT,
             allow_redirects=False,
         )
-        logger.warning(
-            "oidc token exchange: status=%s type=%s location=%r body_head=%r",
+        # a successful exchange's body IS the bearer credential: log the
+        # metadata only, never the body (the failure branch below carries
+        # the exception with its own excerpt)
+        logger.info(
+            "oidc token exchange: status=%s type=%s location=%r",
             resp.status_code,
             resp.headers.get("Content-Type"),
             resp.headers.get("Location"),
-            resp.text[:300],
         )
         resp.raise_for_status()
         access = str(resp.json().get("access_token") or "")
         if not access:
-            logger.warning("oidc token exchange returned no access_token: %s", resp.text[:400])
+            # no token in the body: the excerpt carries no credential
+            logger.warning("oidc token exchange returned no access_token: %s", resp.text[:200])
             return None
         profile = requests.get(
             doc["userinfo_endpoint"],
@@ -188,7 +207,4 @@ def exchange(code: str, state: str) -> str | None:
     return account, display
 
 
-# the discovery cache (one fetch per process per login; the provider's
-# own well-known document is the freshness contract)
 __all__ = ["authorize_url", "base_url", "exchange", "new_state", "redirect_uri"]
-

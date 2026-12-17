@@ -129,13 +129,6 @@ def _document_from(response: flask.Response, names: set[str]) -> dict[str, str]:
     return doc
 
 
-def _strip_pref_cookies(response: flask.Response, names: set[str]) -> None:
-    headers = [h for h in response.headers.getlist("Set-Cookie") if _cookie_name(h) not in names]
-    del response.headers["Set-Cookie"]
-    for header in headers:
-        response.headers.add("Set-Cookie", header)
-
-
 def apply_to_request() -> None:
     """The read hook: the stored document lands ON TOP of the cookies."""
     if not _per_account() or _store() is None:
@@ -150,23 +143,10 @@ def apply_to_request() -> None:
         logger.warning("zjsearch prefs: stored document rejected: %s", err)
 
 
-def _harvest(response: flask.Response) -> flask.Response:
-    """The write hook: the preferences view's cookies become the account's
-    document and never reach the browser."""
-    if not _per_account() or _store() is None or sxng_request.path != "/preferences":
-        return response
-    names = _harvestable()
-    harvested = _document_from(response, names)
-    if not harvested:
-        return response
-    doc = load()
-    doc.update(harvested)
-    store(None, doc)
-    sxng_request.zjs_prefs = doc  # type: ignore[attr-defined]
-    _strip_pref_cookies(response, names)
-    return response
-
-
+# The HTML write hook is GONE: the upstream preferences view that emitted
+# the Set-Cookie output is retired with the route surface, so nothing
+# answers `/preferences` with preference cookies any more -- the ONE write
+# path is PATCH /api/v1/preferences (_api_patch), which stores explicitly.
 def ui_locale() -> str:
     """The boot payload's UI locale: the explicit choice, else the browser.
     The deployment settings never take part (the instance ships en/zh-CN)."""
@@ -284,4 +264,3 @@ def install(app: flask.Flask) -> None:
     app.add_url_rule(apikit.rule("/preferences"), "zjs_prefs_delete", _api_delete, methods=["DELETE"])
     app.jinja_env.globals["zjs_ui_locale"] = ui_locale
     app.before_request(apply_to_request)
-    app.after_request(_harvest)
