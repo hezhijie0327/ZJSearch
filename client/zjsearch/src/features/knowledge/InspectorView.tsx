@@ -343,7 +343,9 @@ export function InspectorView({
   const runNo = Number(item.id.split(":").pop()) || 1;
   const hasToc = reportDoc ? !reportDoc.deck : outlineText.trim() !== "";
   const hasTags = item.tags.length > 0 && onOpenGraph !== undefined;
-  const hasRail = hasToc || railSources.length > 0 || hasTags;
+  // the tags lead the pane itself (above the title), so they no longer
+  // count toward the furniture rail
+  const hasRail = hasToc || railSources.length > 0;
   // the report documents carry their own cover/H1 -- the pane heading
   // would print the title twice.  Archived documents ride markitdown and
   // almost always open with their own H1 too: when the stored body starts
@@ -353,66 +355,101 @@ export function InspectorView({
 
   return (
     <div className="animate-fade-in">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <BackRow onClick={onBack} />
-        <div className="flex items-center gap-1">
-          {item.kind === "run" ? (
-            <>
-              <button
-                aria-label={t("copy_md")}
-                className={`${CHIP_BTN} disabled:pointer-events-none disabled:opacity-40`}
-                disabled={copied}
-                onClick={copyMd}
-                title={t("copy_md")}
-                type="button"
-              >
-                {copied ? (
-                  <Check aria-hidden="true" className="size-3.5" />
-                ) : (
-                  <Copy aria-hidden="true" className="size-3.5" />
-                )}
-              </button>
-              <button aria-label={t("print")} className={CHIP_BTN} onClick={printCard} title={t("print")} type="button">
-                <Printer aria-hidden="true" className="size-3.5" />
-              </button>
-            </>
-          ) : null}
-          <RowActions onRemove={() => onRemove(item)} reveal={false} />
-          {item.url ? (
-            <a
-              aria-label={t("open_in_new_tab")}
-              className={CHIP_BTN}
-              href={item.url}
-              rel="noreferrer"
-              target="_blank"
-              title={t("open_in_new_tab")}
-            >
-              <ExternalLink aria-hidden="true" className="size-3.5" />
-            </a>
-          ) : null}
-          {item.threadId ? (
-            item.kind === "run" ? (
-              <button
-                className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`}
-                onClick={() => onOpenThread(item.threadId ?? "")}
-                type="button"
-              >
-                {t("knowledge_open_research")}
-              </button>
-            ) : (
-              <button
-                aria-label={t("knowledge_open_research")}
+      {/* the pane's tool row rides the drawer's scroll: sticky top-0 with a
+        bg apron (-mt-6/pt-6 covers the scroller's pt-4 + the page wrapper's
+        pt-2, -mx/px spans the gutters) — the back lane stays reachable while
+        the document scrolls, so the scroll reflex never lands on the
+        drawer's own X and closes the whole panel */}
+      <div className="sticky top-0 z-10 -mx-4 -mt-6 bg-bg px-4 pt-6 pb-3 sm:-mx-6 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <BackRow onClick={onBack} />
+          <div className="flex items-center gap-1">
+            {item.kind === "run" ? (
+              <>
+                <button
+                  aria-label={t("copy_md")}
+                  className={`${CHIP_BTN} disabled:pointer-events-none disabled:opacity-40`}
+                  disabled={copied}
+                  onClick={copyMd}
+                  title={t("copy_md")}
+                  type="button"
+                >
+                  {copied ? (
+                    <Check aria-hidden="true" className="size-3.5" />
+                  ) : (
+                    <Copy aria-hidden="true" className="size-3.5" />
+                  )}
+                </button>
+                <button
+                  aria-label={t("print")}
+                  className={CHIP_BTN}
+                  onClick={printCard}
+                  title={t("print")}
+                  type="button"
+                >
+                  <Printer aria-hidden="true" className="size-3.5" />
+                </button>
+              </>
+            ) : null}
+            <RowActions onRemove={() => onRemove(item)} reveal={false} />
+            {item.url ? (
+              <a
+                aria-label={t("open_in_new_tab")}
                 className={CHIP_BTN}
-                onClick={() => onOpenThread(item.threadId ?? "")}
-                title={t("knowledge_open_research")}
-                type="button"
+                href={item.url}
+                rel="noreferrer"
+                target="_blank"
+                title={t("open_in_new_tab")}
               >
-                <MessageCircleQuestion aria-hidden="true" className="size-3.5" />
-              </button>
-            )
-          ) : null}
+                <ExternalLink aria-hidden="true" className="size-3.5" />
+              </a>
+            ) : null}
+            {item.threadId ? (
+              item.kind === "run" ? (
+                <button
+                  className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`}
+                  onClick={() => onOpenThread(item.threadId ?? "")}
+                  type="button"
+                >
+                  {t("knowledge_open_research")}
+                </button>
+              ) : (
+                <button
+                  aria-label={t("knowledge_open_research")}
+                  className={CHIP_BTN}
+                  onClick={() => onOpenThread(item.threadId ?? "")}
+                  title={t("knowledge_open_research")}
+                  type="button"
+                >
+                  <MessageCircleQuestion aria-hidden="true" className="size-3.5" />
+                </button>
+              )
+            ) : null}
+          </div>
         </div>
       </div>
+      {/* the item's tags lead the pane: the filing belongs with the title,
+        not buried in the furniture rail below a full screen of document */}
+      {hasTags ? (
+        <section className="mt-4">
+          <p className={cn(EYEBROW, "mb-2 flex items-center gap-1.5")}>
+            <Network aria-hidden="true" className="size-3.5" />
+            {t("knowledge_tags")}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {item.tags.map((tag) => (
+              <button
+                className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`}
+                key={tag}
+                onClick={() => onOpenGraph?.(tag)}
+                type="button"
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {/* answer + rail: THE RESEARCH PAGE'S TWO-COLUMN COMPOSITION -- the
           prose keeps its reading measure on the left, the document's
           furniture rides a sticky rail on the right (stacked below lg,
@@ -635,26 +672,6 @@ export function InspectorView({
           // scroll from lg, stacked after the column below it
           <aside className={cn("mt-8 w-full border-t border-line/70 pt-6", SCROLLBAR_NONE)}>
             <div className="space-y-6">
-              {hasTags ? (
-                <section>
-                  <p className={cn(EYEBROW, "mb-2 flex items-center gap-1.5")}>
-                    <Network aria-hidden="true" className="size-3.5" />
-                    {t("knowledge_tags")}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {item.tags.map((tag) => (
-                      <button
-                        className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`}
-                        key={tag}
-                        onClick={() => onOpenGraph?.(tag)}
-                        type="button"
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
               {/* the outline rides the floating trigger at EVERY width: the
                   drawer stacks its furniture below the answer now, so a card
                   in that stack would sit after a full screen of report. The
