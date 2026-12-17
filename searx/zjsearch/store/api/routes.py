@@ -115,7 +115,9 @@ def _view_ingest() -> flask.Response:
     if op == "memory_save":
         return _json({"memory": writes.save_memory(body)})
     if op == "memory_update":
-        writes.update_memory(str(body.get("id") or ""), str(body.get("content") or ""), body.get("tags"))
+        writes.update_memory(
+            str(body.get("id") or ""), str(body.get("content") or ""), body.get("tags"), body.get("kind")
+        )
     elif op == "memory_forget":
         writes.forget_memory(str(body.get("id") or ""))
     elif op == "memory_reinforce":

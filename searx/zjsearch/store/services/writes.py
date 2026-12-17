@@ -333,22 +333,33 @@ def save_memory(payload: dict[str, t.Any]) -> dict[str, t.Any] | None:
     return None
 
 
-def update_memory(memory_id: str, content: str, tags: t.Any = None) -> None:
+def update_memory(memory_id: str, content: str, tags: t.Any = None, kind: t.Any = None) -> None:
     body = (content or "").strip()[:300]
     if not body or not memory_id:
         return
+    if kind not in ("fact", "procedure", "lesson", "gap"):
+        kind = None
     at = now_ms()
     with db.write_tx() as conn:
-        if tags is None:
+        if tags is None and kind is None:
             conn.execute(
                 "UPDATE memories SET body=?, search_text=?, updated=?, last_seen=? WHERE account_id=? AND id=?",
                 (body, text.segment_keywords(body), at, at, db.current_account(), memory_id),
             )
         else:
             conn.execute(
-                "UPDATE memories SET body=?, tags_json=?, search_text=?, updated=?, last_seen=?"
-                " WHERE account_id=? AND id=?",
-                (body, _clean_tags(tags), text.segment_keywords(body), at, at, db.current_account(), memory_id),
+                "UPDATE memories SET body=?, tags_json=COALESCE(?, tags_json), kind=COALESCE(?, kind),"
+                " search_text=?, updated=?, last_seen=? WHERE account_id=? AND id=?",
+                (
+                    body,
+                    _clean_tags(tags) if tags is not None else None,
+                    kind,
+                    text.segment_keywords(body),
+                    at,
+                    at,
+                    db.current_account(),
+                    memory_id,
+                ),
             )
     row = db.read_one("SELECT * FROM memories WHERE account_id = ? AND id = ?", (db.current_account(), memory_id))
     if row:

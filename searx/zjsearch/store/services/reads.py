@@ -87,7 +87,13 @@ SELECT h.id, h.title, h.preview, h.updated,
      WHERE c.account_id = h.account_id AND c.thread_id = h.id) AS sources,
   (SELECT count(*) FROM runs r
      WHERE r.account_id = h.account_id AND r.thread_id = h.id AND r.status = 'done'
-       AND json_extract(r.sections_json, '$.report') IS NOT NULL) AS reports
+       AND json_extract(r.sections_json, '$.report') IS NOT NULL) AS reports,
+  (SELECT r.status FROM runs r
+     WHERE r.account_id = h.account_id AND r.thread_id = h.id
+     ORDER BY r.run_no DESC LIMIT 1) AS status,
+  (SELECT CASE WHEN r.answer <> '' THEN 1 ELSE 0 END FROM runs r
+     WHERE r.account_id = h.account_id AND r.thread_id = h.id
+     ORDER BY r.run_no DESC LIMIT 1) AS answered
 FROM threads h WHERE h.account_id = ? ORDER BY h.updated DESC LIMIT ? OFFSET ?""",
         (db.current_account(), limit, offset),
     )
@@ -164,9 +170,9 @@ def templates() -> list[dict[str, t.Any]]:
     for row in rows:
         body = _parse_json(row["body"], None)
         if isinstance(body, dict) and isinstance(body.get("sections"), list):
-            result.append(body)
+            result.append({**body, "id": row["id"], "name": row["title"]})
         elif isinstance(body, list) and len(body) >= 2:
-            result.append({"shape": "report", "sections": body})
+            result.append({"id": row["id"], "name": row["title"], "shape": "report", "sections": body})
     return result
 
 
@@ -332,6 +338,8 @@ WHERE c.account_id = ? AND c.run_id = ? ORDER BY c.n""",
         "answer": str(run["answer"]) if run else "",
         "usage": _parse_json(run["usage_json"], None) if run else None,
         "model": run["model"] if run else None,
+        "status": str(latest["status"] or "") if latest else "",
+        "answered": run is not None,
         "report": report,
         "sections": sections,
         "sectionThink": section_think,
