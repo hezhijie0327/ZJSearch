@@ -20,6 +20,7 @@ import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
+import { useComposerDock } from "@/lib/composerDock.ts";
 import { focusSearchInput, type HotkeyTarget, useHotkeys } from "@/lib/hotkeys.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
@@ -105,6 +106,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
   const [sendKey, setSendKey] = useSendKeyBehavior();
   const sendKeyLabels = useSendKeyLabels();
   const followupFormRef = useRef<HTMLFormElement>(null);
+  const composerDockRef = useRef<HTMLDivElement>(null);
   const [followupAttachments, setFollowupAttachments] = useState<AiSearchAttachment[]>([]);
   const [researchMode, setResearchMode] = useState<AiSearchMode>("balanced");
   // the page title IS the research title (the run's question heading) --
@@ -190,6 +192,8 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
       scrollIntoViewAnimated(el, "start");
     }
   });
+
+  useComposerDock(composerDockRef, aiSearch.phase !== "idle" && aiSearch.phase !== "error");
 
   const onRunFallback = useCallback(() => {
     // the failed thread falls back to a classic search of its first question
@@ -351,7 +355,10 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
               // Perplexica's floating follow-up, the takeover page's composer
               // in the thread page's own measure (no fog scrim -- it washed
               // out short content underneath)
-              <div className="sticky bottom-4 z-10 lg:me-[22rem] xl:me-[26rem]">
+              <div
+                className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 lg:me-[22rem] xl:me-[26rem]"
+                ref={composerDockRef}
+              >
                 <form
                   aria-label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
                   className={`overflow-hidden rounded-2xl border bg-surface shadow-card transition-colors focus-within:border-accent ${

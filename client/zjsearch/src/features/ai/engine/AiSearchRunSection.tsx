@@ -1010,7 +1010,12 @@ function AiSearchRunSectionImpl({
                   {/* the floating variant portals to the body — the desktop
                     hiding rides ITS className, not a wrapper (a portaled
                     node escapes hidden ancestors) */}
-                  <AnswerToc className="lg:hidden" markdown={run.answer} scopeRef={answerBodyRef} variant="floating" />
+                  <AnswerToc
+                    className="bottom-[calc(var(--zjs-composer-h,0px)+1.75rem+env(safe-area-inset-bottom))] lg:hidden"
+                    markdown={run.answer}
+                    scopeRef={answerBodyRef}
+                    variant="floating"
+                  />
                 </>
               ) : null}
               {/* the output-structure card lives through EVERY run's whole

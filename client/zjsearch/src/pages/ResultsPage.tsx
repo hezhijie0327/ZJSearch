@@ -55,6 +55,7 @@ import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, type AiSearchRun, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
 import { useOverview } from "@/features/ai/engine/useOverview.ts";
+import { useComposerDock } from "@/lib/composerDock.ts";
 import { readCookie } from "@/lib/cookies.ts";
 import { focusSearchInput, useHotkeys } from "@/lib/hotkeys.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
@@ -228,6 +229,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   const [sendKey, setSendKey] = useSendKeyBehavior();
   const sendKeyLabels = useSendKeyLabels();
   const followupFormRef = useRef<HTMLFormElement>(null);
+  const composerDockRef = useRef<HTMLDivElement>(null);
   const [followupAttachments, setFollowupAttachments] = useState<AiSearchAttachment[]>([]);
   // the composer's guide lane: while the run streams the SAME input box
   // steers it (Enter = next boundary, Shift+Enter/⚡ = preempt)
@@ -669,6 +671,8 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     },
     [t],
   );
+  useComposerDock(composerDockRef, aiSearch.phase !== "idle" && aiSearch.phase !== "error");
+
   const onRunStop = useCallback(() => {
     aiSearchRef.current.stop();
   }, []);
@@ -1142,7 +1146,10 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                     // confinement (lg:w-80 xl:w-96 rail + gap): without it
                     // the composer spans the full column and slides UNDER
                     // the live run's sources rail.
-                    <div className="zjs-print-hide sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 lg:me-[22rem] xl:me-[26rem]">
+                    <div
+                      className="zjs-print-hide sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 lg:me-[22rem] xl:me-[26rem]"
+                      ref={composerDockRef}
+                    >
                       {jumpLatest ? (
                         <div className="relative z-10 mb-2 flex justify-center">
                           <button

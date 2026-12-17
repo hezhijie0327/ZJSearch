@@ -191,7 +191,9 @@ export function Shell({
             scrolls away when the content itself overflows). */}
         <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain ${SCROLLBAR_NONE}`}>
           <div className="flex flex-1 flex-col justify-center">{children}</div>
-          {hideFooter ? null : (
+          {hideFooter ? (
+            <PackageFooter className="lg:hidden" />
+          ) : (
             <div className="sticky bottom-0 z-10">
               <PackageFooter />
             </div>
@@ -205,7 +207,7 @@ export function Shell({
       {loading ? <ProgressBar /> : null}
       {hideTopNav ? null : <TopNav globals={globals} />}
       <div className="flex flex-1 flex-col">{children}</div>
-      {hideFooter ? null : <PackageFooter />}
+      {hideFooter ? <PackageFooter className="lg:hidden" /> : <PackageFooter />}
     </div>
   );
 }
