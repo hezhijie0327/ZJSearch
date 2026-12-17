@@ -451,6 +451,11 @@ def _score_ordered(container: t.Any) -> None:
     API consumer has no client.  JSON, CSV and RSS all read the
     container's cache, so one seed covers every shape."""
     ordered = container.get_ordered_results()
+    if not hasattr(container, "_main_results_sorted"):
+        # upstream renamed the cache field: the API falls back to the
+        # display order instead of silently losing the raw score order
+        logger.warning("zjsearch api search: ResultContainer has no _main_results_sorted; raw score order unavailable")
+        return
     container._main_results_sorted = sorted(  # pylint: disable=protected-access
         ordered,
         key=lambda result: float(result_field(result, "score", 0) or 0),
@@ -507,13 +512,16 @@ def _format_response(output_format: str) -> t.Any:
         response = flask.Response(csv_stream.stream.read(), mimetype="application/csv")
         csv_name = re.sub(r'[\r\n"]', "", search_query.query) or "results"
         response.headers.add("Content-Disposition", f"attachment;Filename=zjsearch_-_{csv_name}.csv")
+        response.headers["Cache-Control"] = "no-cache"
         return response
-    return flask.Response(
+    response = flask.Response(
         upstream_webapp.render(
             "opensearch_response_rss.xml", results=result_container.get_ordered_results(), q=sxng_request.form["q"]
         ),
         mimetype="text/xml",
     )
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 def api_search_view() -> t.Any:

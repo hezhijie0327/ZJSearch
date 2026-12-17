@@ -103,8 +103,25 @@ _ui("/favicon.ico", "favicon", upstream.favicon)
 # own shape and points at the other for anything else
 _ui("/search", "search", zjs_stream.search_view, ("GET", "POST"))
 _ui(apikit.rule("/search"), "zjs_api_search", zjs_stream.api_search_view, ("GET", "POST"))
-_ui(apikit.rule("/config"), "zjs_api_config", upstream.config)
-_ui(apikit.rule("/engines"), "engine_descriptions", upstream.engine_descriptions)
+
+
+def _api_no_cache(view: t.Callable) -> t.Callable:
+    """An upstream JSON GET under the /api/v1 prefix: the upstream views
+    answer a bare jsonify with no cache header -- wrap them so the API
+    prefix carries ONE explicit policy (the limiter config / plugin list
+    must not be shared-cached)."""
+
+    def wrapped(*args, **kwargs):
+        response = flask.make_response(view(*args, **kwargs))
+        response.headers.setdefault("Cache-Control", "no-cache")
+        return response
+
+    wrapped.__name__ = getattr(view, "__name__", "wrapped")
+    return wrapped
+
+
+_ui(apikit.rule("/config"), "zjs_api_config", _api_no_cache(upstream.config))
+_ui(apikit.rule("/engines"), "engine_descriptions", _api_no_cache(upstream.engine_descriptions))
 # the signed asset proxies keep their endpoint names (the signers inside
 # the upstream helpers build the URLs through url_for)
 _ui(apikit.rule("/image"), "image_proxy", upstream.image_proxy)
