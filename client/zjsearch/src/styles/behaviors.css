@@ -22,13 +22,11 @@
    tabs, filters, meta row and related-searches row sit their ink at the
    result rows' p-4 inset (their own trigger padding does the indenting;
    the wrappers in ResultsPage add ps-4 where the package components carry
-   none), and the answer card's accent frame hugs its inner surface panel
-   so the answer text lands on the same line instead of one padding
-   deeper.  Boxes keep the column edge; only the ink shares the line. */
-.zjs-answer-lane > div[class*="border-accent"],
-.zjs-answer-lane section[aria-label] > div[class*="border-accent"] {
-  padding-inline: 0;
-}
+   none), and the answer cards keep the package's own px-4 inset so their
+   ink lands on the same line too (card frame at the column edge, ink one
+   16px inset deeper -- the same box+ink pair as a result row).  Zeroing
+   the card's padding-inline put the stock/weather/calculator content
+   flush against the frame -- never re-add that override. */
 
 /* hero shell (home page) owns its scrolling: the document never scrolls or
    rubber-bands (iOS Safari would otherwise push the whole layout around);
