@@ -274,7 +274,7 @@ progress/retry surface. The drawer is the ONE shell.
 
 | Surface | Query / URL | Expect |
 |---|---|---|
-| Drawer entry | header drawer icon | opens `/knowledge`; the kind tabs (研究 / 资料 / 图谱 / 记忆 / 模板 / 账户) |
+| Drawer entry | header drawer icon | opens `/knowledge`; the kind tabs (研究 / 资料 / 记忆 / 模板 / 账户) -- the tag GRAPH is a VIEW over the reading kinds (a tag chip in the inspector opens it), not a tab |
 | Listings | each tab | every row on the shared row anatomy; every empty state on the package's EmptyState; every loading face on BootRowsCard (never a lone spinner/ellipsis); every delete confirms |
 | Search | the drawer's search box | filters its tab; hybrid search across kinds answers |
 | Store health | `GET /api/v1/kb/health` | `{ready: true}` on a configured store; a degraded/unconfigured store never fakes a real library (the Library dot follows it) |
@@ -662,7 +662,7 @@ layer rules and the shared-token inventory from AGENTS.md, covering:
    transitions on every interactive element; dismissals through
    `useExitPresence`; content swaps (tab panels, pagination) covered by
    the enter animation; a settled page carries ZERO looping animations.
-3. **Plugin behaviour** — the §4.7 matrix plus edge cases (CJK terms,
+3. **Plugin behaviour** — USER-PROVIDED regexes (the `/regex/` syntax lane) compile through a ReDoS fence: a length cap + the nested-quantifier shape refuse to the ESCAPED literal — a compiled pattern can backtrack catastrophically and pin the 16-thread pool (match runs in C, a thread cannot interrupt it). The §4.7 matrix plus edge cases (CJK terms,
    multi-keyword queries, unknown locations = silence).
 4. **Icons** — same concept = same icon everywhere; X = dismiss only;
    failed rows wear the alert family; every remote/volatile image and
@@ -676,7 +676,7 @@ layer rules and the shared-token inventory from AGENTS.md, covering:
    AI takeover, thread, doc, hero, note — all kept in sync by hand);
    every surface's loading state on BootRowsCard/doc ghosts, never a
    lone spinner or ellipsis; the KNOWN-RED map honest.
-6. **Result cards** — every category layout renders its full
+6. **Result cards** — the snippet lane strips RAW MARKDOWN before highlight (`_strip_result_markdown` in search_page.py: headings, images, link syntax, separator-only table rows, emphasis, backticks — fetcher-class engines return the converted document; a folded single-line doc hides `## ` mid-line, the strip covers it). Every category layout renders its full
    presentation; field-shape tolerance (filesize string|number,
    timedelta variants); the fixed slot anatomy + margin language.
 7. **Interface uniformity & surface words** — every empty state on
@@ -729,7 +729,11 @@ layer rules and the shared-token inventory from AGENTS.md, covering:
     contradict; (c) WEIGHT: flag the heavyweight spec descriptions +
     INSTRUCTIONS; (d) BYTE-STABILITY: two same-day builds with
     different round budgets / depth grades must produce an IDENTICAL
-    system prefix; (e) STALE DOCTRINE: prompts teaching a RETIRED
+    system prefix; the per-run blocks (sources base note, delegation,
+    the direct lane's clock) ride AFTER every byte-stable block and
+    BEFORE the per-run USER context — a per-run block interpolated
+    mid-spine cuts every follow-up run's cached prefix at the largest
+    stable blocks behind it (the 99% target lives or dies here); (e) STALE DOCTRINE: prompts teaching a RETIRED
     behavior (the pooled one-shot read lane, the removed write-audit
     phase, retired payload keys, the OLD `/zjsearch/*` route names) must
     read as dead — grep the prompt text against the removed feature's
@@ -860,8 +864,11 @@ layer rules and the shared-token inventory from AGENTS.md, covering:
     split by credential-vs-permission; list endpoints document their
     pagination (`limit`/`cursor`) and filters; `Cache-Control` explicit
     on every GET (the drawer payloads are no-cache; identity reads are
-    private); NDJSON streams negotiate via `Accept`, and the `format=`
-    lane exists ONLY on the search endpoint; one `/api/v1` prefix, no
+    private; the API search's json/csv/rss lanes each set theirs — the
+    borrowed upstream `/api/v1/config` + `/api/v1/engines` views too);
+    an unknown `format=` is a 404, never a silent fallthrough to an
+    existing shape; NDJSON streams negotiate via `Accept`, and the
+    `format=` lane exists ONLY on the search endpoint; one `/api/v1` prefix, no
     unversioned twin; a renamed resource is a NEW path and the old one
     404s — never the same path with changed semantics.
 
@@ -889,6 +896,12 @@ layer rules and the shared-token inventory from AGENTS.md, covering:
 - A rebuild while an instance is RUNNING can serve the new chunk
   TRUNCATED at the old file's byte length — `curl` the chunk and `cmp`
   it against disk; if they differ, RESTART the instance.
+- A drawer address 404ing (knowledge) or `/api/v1/kb/*` answering
+  `not_found` on the LOCAL instance is usually the settings file, not a
+  regression: the kb routes register only when `zjsearch.store.enabled`
+  AND zvec imports — `dev-settings.local.yml` must carry the
+  `store:` block (the tracked dev-settings.yml does), else the whole
+  library lane silently vanishes and the drawer address 404s.
 - dev-settings.yml ships PLACEHOLDER keys (the tree is public) — a
   fresh clone has NO working LLM/embedding/MCP endpoint until the real
   keys are pasted locally; "the AI test failed with 401/403" on a new

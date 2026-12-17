@@ -342,14 +342,18 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   takeover instead of waiting for the engines), then the completed
   `#page-data` settles the real data.
   ResultsPage shows skeletons while `data.pending`.  THE STREAMING
-  ANSWER NEVER RENDERS HALF MARKDOWN: `holdBackTail(md, settled)`
-  (markdownParts.ts) holds the trailing open structure back from the
-  parser while a run streams -- the last unpaired ``` fence, the last
-  unpaired `$$` math block, and a last line ending in an unterminated
-  `[text](url` link; `settled` always returns the full string (wire
-  settle, local settle, stop, replays).  Applied at the render sites
-  (run answer, report sections, the AI overview) BEFORE citeToLinks --
-  never inside the event fold, the reducer stays replay-deterministic
+  ANSWER NEVER RENDERS HALF MARKDOWN and NEW TEXT FADES IN: the package's
+  `MarkdownAnswer` splits the text into top-level remark blocks (the
+  streamdown doctrine -- `@hezhijie0327/zjdesign/markdown`'s
+  `splitBlocks`/`holdBackTail`), mounts each under its stable
+  startOffset key inside an `animate-fade-up` wrapper (a new block fades
+  in once, frozen blocks never re-animate), and holds the open tail back
+  while `settled=false` -- the last unpaired ``` fence, the last unpaired
+  `$$` math block, a last line ending in an unterminated `[text](url`
+  link; `settled` always renders the full string.  The hold lives INSIDE
+  MarkdownAnswer (one place): callers pass the RAW stream text through
+  `citeToLinks` and never holdBackTail themselves -- never hold inside
+  the event fold, the reducer stays replay-deterministic
   (scira's markdownJoinerTransform, in the renderer's own terms). Redirects (external
   bangs, instant-redirect) and mid-stream search errors arrive as late
   payloads (`page_redirect` / `page_error` macros → `globals.page:
@@ -1185,7 +1189,10 @@ BCP-47 tag. Export only what other modules need. Full rationale and the
   target on the Windows local flow.
 - The streamed search page fails SAFE: a late-chunk serialization error
   (a malformed result field reaching a macro) makes `searx.zjsearch.stream`
-  emit a recovery `page_error` payload (a leading `</script>` closes a
+  emit a recovery `page_error` payload whose message is SANITIZED (a
+  fixed/generic string -- `str(exc)` would publish template paths and
+  internal messages to an anonymous client; the client falls back to its
+  own generic line when the message is empty) (a leading `</script>` closes a
   script the failure may have left open; the client prefers the LAST
   parseable `#page-data`, see `parseEmbeddedPageData`). Never let a
   streamed response end silently after the shell — the client would hang
