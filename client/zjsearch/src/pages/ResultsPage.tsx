@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { NumberPager } from "@hezhijie0327/zjdesign";
+import { Pagination } from "@hezhijie0327/zjdesign";
 import {
   type AiSourceMeta,
   aiSourceMeta,
@@ -1395,12 +1395,14 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                 ) : allResults.length > 0 ? (
                   // a zero-result page is final — the NoResults state above
                   // owns it (its later-page variant carries the prev action)
-                  <NumberPager
+                  <Pagination
                     className="mt-6 pb-4"
                     hasNext={data.paging}
-                    labels={{ nav: t("pagination"), next: t("next_page"), prev: t("previous_page") }}
-                    onPage={onPage}
+                    label={t("pagination")}
+                    labels={{ next: t("next_page"), prev: t("previous_page") }}
+                    onPageChange={onPage}
                     page={data.pageno}
+                    variant="labeled"
                   />
                 ) : null}
               </>
