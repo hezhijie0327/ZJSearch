@@ -351,7 +351,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
               // Perplexica's floating follow-up, the takeover page's composer
               // in the thread page's own measure (no fog scrim -- it washed
               // out short content underneath)
-              <div className="sticky bottom-4 z-10 lg:me-80 xl:me-96">
+              <div className="sticky bottom-4 z-10 lg:me-[22rem] xl:me-[26rem]">
                 <form
                   aria-label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
                   className={`overflow-hidden rounded-2xl border bg-surface shadow-card transition-colors focus-within:border-accent ${

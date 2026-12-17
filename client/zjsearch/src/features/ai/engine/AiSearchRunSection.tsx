@@ -480,7 +480,7 @@ function AiSearchRunSectionImpl({
           sticky containing block reaches the run's top, so a full-height
           rail starts with the heading instead of overflowing the viewport
           bottom by the heading's offset. */}
-      <div className="relative lg:flex lg:items-start lg:justify-between lg:gap-0">
+      <div className="relative lg:flex lg:items-start lg:justify-between lg:gap-8">
         <div className="min-w-0 flex-1 space-y-5 lg:max-w-3xl">
           <div className="group/run flex items-start justify-between gap-3">
             {/* the question heading -- text-3xl, the takeover page's run title

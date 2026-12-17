@@ -1142,7 +1142,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                     // confinement (lg:w-80 xl:w-96 rail + gap): without it
                     // the composer spans the full column and slides UNDER
                     // the live run's sources rail.
-                    <div className="zjs-print-hide sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 lg:me-80 xl:me-96">
+                    <div className="zjs-print-hide sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 lg:me-[22rem] xl:me-[26rem]">
                       {jumpLatest ? (
                         <div className="relative z-10 mb-2 flex justify-center">
                           <button
