@@ -1,23 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Kbd } from "@hezhijie0327/zjdesign";
+import type { SearchSuggestion } from "@hezhijie0327/zjdesign";
+import { SearchBox as FamilySearchBox, Kbd } from "@hezhijie0327/zjdesign";
 import type { SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
-import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
-import { useExitPresence } from "@hezhijie0327/zjdesign/hooks";
-import { cn, ICON_BTN, MENU, MENU_ROW } from "@hezhijie0327/zjdesign/styles";
-import { Search, Sparkles, X } from "lucide-react";
-// SubmitEvent is React's own (the DOM global of the same name is shadowed):
-// FormEvent is the deprecated React-19 placeholder
-import {
-  type KeyboardEvent,
-  type SubmitEvent,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { cn, MENU_ROW } from "@hezhijie0327/zjdesign/styles";
+import { Sparkles } from "lucide-react";
+import type { KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { fetchJson, fetchStreamed } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { useSettings } from "@/lib/settings.ts";
@@ -74,10 +63,6 @@ function parseClassicSuggestions(payload: unknown): Suggestion[] {
   const items = Array.isArray(payload[1]) ? (payload[1] as unknown[]) : payload;
   return items.filter((item): item is string => typeof item === "string").map((text) => ({ text }));
 }
-
-/** The suggestion panel's default height cap: 24rem, about seven rich
-    rows — the screen-height limit can only make it shorter. */
-const PANEL_MAX = 384;
 
 /** The ask-AI row's shortcut hint: Option on Apple keyboards (whose key
     is RETURN), Alt+Enter elsewhere — two keycaps, never one string. */
@@ -140,6 +125,11 @@ async function streamSuggestions(q: string, signal: AbortSignal, onRows: (rows: 
   }
 }
 
+/** ZJSearch's search box: the server-side suggestion stream wiring around
+ *  the family `SearchBox` (the ONE chrome — capsule / bare variants live in
+ *  @hezhijie0327/zjdesign). This file owns the data lane only: the NDJSON
+ *  suggest stream + classic fallback, the debounce, the keyboard walk, the
+ *  ghost remainder and the ask-AI hop row. */
 export function SearchBox({
   initialQuery,
   query: controlledQuery,
@@ -171,7 +161,7 @@ export function SearchBox({
   sendKey?: SendKeyBehavior;
   /** the classic search shape (bare variant): a single-line native input —
       no toolbar, no markdown lifting, no line breaks. The AI ask keeps the
-      Lexical composer (toolbar + realtime markdown). */
+      editor composer (toolbar + realtime markdown). */
   plain?: boolean;
   /** the results-column tier: a one-line input row. The hero's plain input
       matches the editor's line height instead, so the [classic|AI] flip
@@ -197,8 +187,7 @@ export function SearchBox({
   // the keyboard-navigated candidate rides as the GHOST: the typed text
   // stays put and the suggestion's remainder renders dimmed after the caret
   // (the Google contract — the TipTap decoration owns the ghost, it never
-  // enters the document). Null = no ghost. Cleared by typing, Escape, and
-  // the fold. */}
+  // enters the document). Null = no ghost.
   const [ghost, setGhost] = useState<string | null>(null);
   // the streamed batches may reorder the list under a keyboard-walked
   // selection: while the user is walking (active >= 0) the fresh rows are
@@ -221,12 +210,8 @@ export function SearchBox({
       pendingRows.current = null;
     }
   }, []);
-  // the bare ask pane renders a textarea or the Lexical surface, the
-  // compact header keeps the single-line input — one ref type for
-  // blur/selection on any of them, wired through a callback ref (a union
-  // RefObject fits none of the element types)
-  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | HTMLDivElement | null>(null);
-  const setInputRef = (el: HTMLInputElement | HTMLTextAreaElement | HTMLDivElement | null) => {
+  const inputRef = useRef<HTMLDivElement | null>(null);
+  const setInputRef = (el: HTMLDivElement | null) => {
     inputRef.current = el;
   };
   const boxRef = useRef<HTMLDivElement>(null);
@@ -234,17 +219,6 @@ export function SearchBox({
   const setQuery = (value: string) => {
     setInnerQuery(value);
     onQueryChange?.(value);
-  };
-
-  /** Focus into a box that already holds a query opens the dropdown too:
-      the results pill mounts prefilled (`initialQuery`) and a back/forward
-      restore hands the text back — `open` used to come from typing alone,
-      so clicking the prefilled pill never showed suggestions.  The fetch
-      effect keys on `open`, so the focus starts the same debounced stream. */
-  const openOnFocus = () => {
-    if (query.trim() && settings.autocomplete && !disableAutocomplete) {
-      setOpen(true);
-    }
   };
 
   // keep the input in sync with server-provided queries (back/forward)
@@ -330,11 +304,6 @@ export function SearchBox({
     }
   };
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    submit(query);
-  };
-
   /** Keep the keyboard-walked row inside the capped listbox's view. INSTANT
       scrollTop math — native smooth scrolling is the silently-dropped
       primitive (lib/motion.ts), and the hover lane must never scroll, so
@@ -382,7 +351,7 @@ export function SearchBox({
     revealActive(slot);
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // IME composition (e.g. pinyin candidates) owns Enter and the arrows —
     // handling them here would submit mid-composition or break candidate
     // navigation
@@ -418,330 +387,185 @@ export function SearchBox({
     }
   };
 
-  // the panel shows while there are suggestions OR the ask-AI row (a
-  // non-empty query + a host that supports the AI hop)
+  const isBare = variant === "bare";
   const askText = query.trim();
   const showAskRow = Boolean(onAskAi && askText);
-  const showDropdown = open && (suggestions.length > 0 || showAskRow);
-  // the list stays mounted through its fade-out window; render the last
-  // non-empty suggestion set so a mid-exit fetch clearing `suggestions`
-  // cannot collapse the fading panel into an empty bordered box
-  const { render: renderSuggest, closing: suggestClosing } = useExitPresence(showDropdown);
-  const lastSuggestions = useRef(suggestions);
-  if (suggestions.length > 0) {
-    lastSuggestions.current = suggestions;
-  }
-  const exitSuggestions = lastSuggestions.current;
-  // the open panel renders the LIVE rows; the snapshot only carries the
-  // close fade (a fresh query with zero rows must not flash the previous
-  // query's list while the ask-AI row holds the panel open)
-  const panelSuggestions = suggestClosing ? exitSuggestions : suggestions;
-  // The panel's height follows the viewport: a fixed 20rem cap let a
-  // low-sitting anchor (the centered hero card) hang the list's tail off
-  // screen.  The panel always opens BELOW its anchor (no upward float) and
-  // scrolls inside the space actually left to the viewport's bottom edge,
-  // so the visible row count follows the screen height.
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [panelMax, setPanelMax] = useState(PANEL_MAX);
-  useLayoutEffect(() => {
-    if (!showDropdown) {
+
+  const handleChange = (value: string) => {
+    // the programmatic set (the autocomplete navigation) echoes back with
+    // the SAME markdown — treating it as fresh typing would clear the
+    // suggestion selection it just set (the dead-arrows bug)
+    if (value === query) {
       return;
     }
-    const measure = () => {
-      const panel = panelRef.current;
-      const anchor = (panel?.offsetParent ?? null) as HTMLElement | null;
-      if (!panel || !anchor) {
+    setQuery(value);
+    setTyped(value);
+    setGhost(null);
+    setActive(-1); // fresh typing clears the suggestion selection
+    setOpen(true);
+  };
+
+  const handleKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+    // the AI hop: Option/Alt+Enter submits the typed query into the AI
+    // research mode (the suggestion panel's last row shows the same shortcut)
+    if (onAskAi && event.altKey && event.key === "Enter") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (query.trim()) {
+        setOpen(false);
+        inputRef.current?.blur();
+        onAskAi(query.trim());
+      }
+      return;
+    }
+    // the combobox keys: the arrows walk the suggestions, Escape restores
+    // the typed query and folds (both surfaces)
+    onKeyDown(event);
+    if (event.defaultPrevented) {
+      return;
+    }
+    if (event.key !== "Enter") {
+      return;
+    }
+    // the slash menu owns Enter while it is open — its ProseMirror keymap
+    // commits the pick and swallows the key; the capture handler here must
+    // neither submit nor stop the event
+    if (inputRef.current?.dataset.zjsSlashOpen === "1") {
+      return;
+    }
+    if (isBare && !plain) {
+      // the AI ask: the send-key behavior gates (the shift-enter mirror);
+      // the navigated suggestion is adopted; otherwise the ask fires — and
+      // without the send key, Shift+Enter is the newline and TipTap splits
+      const sends = sendKey === "shift-enter-send" ? event.shiftKey : !event.shiftKey;
+      if (!sends) {
         return;
       }
-      const rect = anchor.getBoundingClientRect();
-      // the default cap, tightened to the space between the anchor's
-      // bottom and the viewport's bottom (the 24px leaves the 8px gap and
-      // a little breathing room)
-      setPanelMax(Math.max(96, Math.min(PANEL_MAX, window.innerHeight - rect.bottom - 24)));
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => {
-      window.removeEventListener("resize", measure);
-    };
-  }, [showDropdown]);
+      event.preventDefault();
+      event.stopPropagation();
+      if (open && active >= 0 && suggestions[active]) {
+        const selected = suggestions[active];
+        setQuery(selected.text);
+        submit(selected.text);
+      } else {
+        submit(query);
+      }
+      return;
+    }
+    // the classic search and the navbar pill: Enter submits — the
+    // arrow-walked suggestion when one is active (the ghost selection), the
+    // typed text otherwise
+    event.preventDefault();
+    event.stopPropagation();
+    if (open && active >= 0 && suggestions[active]) {
+      const selected = suggestions[active];
+      setQuery(selected.text);
+      submit(selected.text);
+    } else {
+      submit(query);
+    }
+  };
+
+  const suggestionRows: SearchSuggestion[] = suggestions.map((suggestion) => ({
+    image: suggestion.img,
+    label: suggestion.text,
+    subtitle: suggestion.subtitle,
+    title: suggestion.title,
+    value: suggestion.text,
+  }));
+
+  const showDropdown = open && (suggestions.length > 0 || showAskRow);
+
+  const footer = showAskRow ? (
+    // the AI hop's row: the typed query rides into the AI research mode
+    // (the pill's retired [classic|AI] switch's replacement)
+    <button
+      className={cn(MENU_ROW, "shrink-0 gap-3 border-t border-line/70 py-2")}
+      onMouseDown={(event) => {
+        // prevent blur before the hop
+        event.preventDefault();
+        setOpen(false);
+        inputRef.current?.blur();
+        onAskAi?.(askText);
+      }}
+      type="button"
+    >
+      {/* the rich rows' 36px tile: the AI row sits on the same visual tier
+          as the entity thumbnails above it */}
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+        <Sparkles className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1 truncate" dir="auto">
+        {t("suggest_ask_ai", { q: askText })}
+      </span>
+      <span className="flex shrink-0 items-center gap-1">
+        <Kbd>{ASK_AI_KEYS[0]}</Kbd>
+        <span aria-hidden="true" className="text-xs text-ink-3">
+          +
+        </span>
+        <Kbd>{ASK_AI_KEYS[1]}</Kbd>
+      </span>
+    </button>
+  ) : undefined;
 
   return (
-    // the bare (ask-card) root deliberately stays static: its suggestion
-    // panel then anchors to the wrapping card (the nearest positioned
-    // ancestor) and hangs off the card's bottom edge at the card's full
-    // width, instead of floating inset over the card's action row
-    <div className={variant === "bare" ? "w-full" : "relative w-full"} data-zjs-search-input="" ref={boxRef}>
-      <form
-        className={
-          variant === "bare"
-            ? // grows with the ask pane; the row height follows the shape:
-              // the hero's plain input holds the EDITOR's line height
-              // (min-h-[3.25rem]) so the [classic|AI] flip moves only the
-              // toolbar, not the whole card; the compact tier (results
-              // column) keeps the one-line row.  The toolbar floats the
-              // clear button over the editor's first line; the centered
-              // plain row centers it with the input.
-              `relative flex w-full gap-1 ${
-                plain ? (compact ? "min-h-9 items-center" : "min-h-[3.25rem] items-center") : "min-h-9 items-start"
-              }`
-            : // the app-bar pill speaks the ask-card's focus language (the
-              // accent border + soft ring), so the results header and the
-              // hero read as one family.  The trailing edge carries ONLY the
-              // clear X (Google's shape -- no submit circle; Enter submits,
-              // the AI hop lives in the suggestion panel's ask row).
-              `flex h-12 w-full items-center gap-1 rounded-full border border-line bg-surface ps-4 pe-2 shadow-card transition-all focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30`
-        }
-        onFocus={openOnFocus}
-        onSubmit={onSubmit}
-        role="search"
-      >
-        <div className="relative min-w-0 flex-1">
-          {/* THE unified input surface — every variant rides the same
-              TipTap engine: the AI ask (bare, markdown, toolbar, the
-              selection bubble), the classic hero (bare, single-line) and
-              the results navbar pill (compact, single-line). The
-              autocomplete layer wraps it: the suggestion fetch keyed on the
-              typed baseline, the dropdown below, and the combobox keys
-              (arrows/Escape/committing Enter) captured BEFORE TipTap sees
-              them — its own listeners would move the caret and split
-              paragraphs under the open dropdown. */}
-          <TipTapEditor
-            className={
-              variant === "bare"
-                ? "min-w-0 flex-1 rounded-none border-transparent bg-transparent shadow-none focus-within:border-transparent"
-                : "rounded-none border-transparent bg-transparent shadow-none"
-            }
-            /* the bare ask faces share the p-3 surface tier — the [classic|AI]
-               flip must not change the card's height; only the navbar pill
-               (and other non-bare hosts) ride the compact text-base tier */
-            compact={variant !== "bare"}
-            editableProps={{
-              "aria-activedescendant": active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined,
-              "aria-autocomplete": "list",
-              "aria-controls": showDropdown && panelSuggestions.length > 0 ? listboxId : undefined,
-              "aria-expanded": showDropdown ? true : undefined,
-              autoCapitalize: "none",
-              role: "combobox",
-              spellCheck: false,
-            }}
-            editableRef={setInputRef}
-            ghostText={ghost}
-            label={t("search")}
-            maxHeight={variant === "bare" && !plain ? "12rem" : undefined}
-            onChange={(value) => {
-              // the programmatic set (the autocomplete navigation) echoes
-              // back with the SAME markdown — treating it as fresh typing
-              // would clear the suggestion selection it just set (the
-              // dead-arrows bug)
-              if (value === query) {
-                return;
-              }
-              setQuery(value);
-              setTyped(value);
-              setGhost(null);
-              setActive(-1); // fresh typing clears the suggestion selection
-              setOpen(true);
-            }}
-            onKeyDownCapture={(event) => {
-              // the input-method composition owns Enter and the arrows —
-              // handling them here would submit mid-composition or break
-              // candidate navigation
-              if (event.nativeEvent.isComposing) {
-                return;
-              }
-              // the AI hop: Option/Alt+Enter submits the typed query into
-              // the AI research mode (the suggestion panel's last row shows
-              // the same shortcut)
-              if (onAskAi && event.altKey && event.key === "Enter") {
-                event.preventDefault();
-                event.stopPropagation();
-                if (query.trim()) {
-                  setOpen(false);
-                  inputRef.current?.blur();
-                  onAskAi(query.trim());
-                }
-                return;
-              }
-              // the combobox keys: the arrows walk the suggestions, Escape
-              // restores the typed query and folds (both surfaces)
-              onKeyDown(event as unknown as KeyboardEvent<HTMLInputElement>);
-              if (event.defaultPrevented) {
-                return;
-              }
-              if (event.key !== "Enter") {
-                return;
-              }
-              // the slash menu owns Enter while it is open — its ProseMirror
-              // keymap commits the pick and swallows the key; the capture
-              // handler here must neither submit nor stop the event
-              if (inputRef.current?.dataset.zjsSlashOpen === "1") {
-                return;
-              }
-              if (variant === "bare" && !plain) {
-                // the AI ask: the send-key behavior gates (the shift-enter
-                // mirror); the navigated suggestion is adopted; otherwise
-                // the ask fires — and without the send key, Shift+Enter is
-                // the newline and TipTap splits
-                const sends = sendKey === "shift-enter-send" ? event.shiftKey : !event.shiftKey;
-                if (!sends) {
-                  return;
-                }
-                event.preventDefault();
-                event.stopPropagation();
-                if (open && active >= 0 && suggestions[active]) {
-                  const selected = suggestions[active];
-                  setQuery(selected.text);
-                  submit(selected.text);
-                } else {
-                  submit(query);
-                }
-                return;
-              }
-              // the classic search and the navbar pill: Enter submits —
-              // the arrow-walked suggestion when one is active (the ghost
-              // selection), the typed text otherwise
-              event.preventDefault();
-              event.stopPropagation();
-              if (open && active >= 0 && suggestions[active]) {
-                const selected = suggestions[active];
-                setQuery(selected.text);
-                submit(selected.text);
-              } else {
-                submit(query);
-              }
-            }}
-            placeholder={placeholder ?? t("search_placeholder")}
-            singleLine={variant !== "bare" || plain}
-            toolbar={variant === "bare" && !plain}
-            value={query}
-          />
-        </div>
-        {query ? (
-          <button
-            aria-label={t("clear")}
-            className={`${ICON_BTN} ${variant === "bare" ? "mt-1 shrink-0" : ""}`}
-            onClick={() => {
-              // full reset: typed is the autocomplete baseline — leaving it
-              // set keeps the stale dropdown open over an empty input and
-              // lets Escape "restore" text the user just deleted
-              setQuery("");
-              setTyped("");
-              setSuggestions([]);
-              setActive(-1);
-              inputRef.current?.focus();
-            }}
-            type="button"
-          >
-            <X className="size-4.5" />
-          </button>
-        ) : null}
-      </form>
-
-      {renderSuggest && (panelSuggestions.length > 0 || showAskRow) ? (
-        <div
-          className={cn(
-            "absolute inset-x-0 top-full z-90 flex flex-col overflow-hidden",
-            "mt-2",
-            MENU,
-            suggestClosing ? "pointer-events-none animate-fade-out" : "animate-fade-in",
-          )}
-          ref={panelRef}
-          style={{ maxHeight: panelMax }}
-        >
-          {panelSuggestions.length > 0 ? (
-            <ul
-              aria-label={t("search_suggestions")}
-              className="min-h-0 flex-1 overflow-auto"
-              id={listboxId}
-              inert={suggestClosing || undefined}
-              role="listbox"
-            >
-              {panelSuggestions.map((suggestion, index) => (
-                <li key={suggestion.text}>
-                  {/* option role on the button: role=option must not nest
-                  interactive descendants (activedescendant targets this id) */}
-                  <button
-                    aria-selected={index === active}
-                    className={cn(MENU_ROW, "gap-2.5", index === active && "bg-surface-2")}
-                    id={`${listboxId}-${index}`}
-                    onMouseDown={(event) => {
-                      // prevent blur before submit
-                      event.preventDefault();
-                      setQuery(suggestion.text);
-                      submit(suggestion.text);
-                    }}
-                    onMouseEnter={() => {
-                      setActive(index);
-                      // hover parity with the keyboard walk: the hovered
-                      // candidate rides the same ghost decoration
-                      setGhost(suggestion.text.slice(typed.length) || null);
-                    }}
-                    role="option"
-                    type="button"
-                  >
-                    {suggestion.img ? (
-                      <img
-                        alt=""
-                        className="size-9 shrink-0 rounded-lg object-cover"
-                        onError={(event) => {
-                          // a dead thumbnail never leaves a broken-image glyph
-                          event.currentTarget.style.visibility = "hidden";
-                        }}
-                        referrerPolicy="no-referrer"
-                        src={suggestion.img}
-                      />
-                    ) : (
-                      <Search className="size-3.5 shrink-0 text-ink-3" />
-                    )}
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate" dir="auto">
-                        {suggestion.title ?? suggestion.text}
-                      </span>
-                      {suggestion.subtitle ? (
-                        <span className="truncate text-xs text-ink-3" dir="auto">
-                          {suggestion.subtitle}
-                        </span>
-                      ) : null}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {showAskRow ? (
-            // the AI hop's row: the typed query rides into the AI research
-            // mode (the pill's retired [classic|AI] switch's replacement)
-            <button
-              className={cn(MENU_ROW, "shrink-0 gap-3 border-t border-line/70 py-2")}
-              onMouseDown={(event) => {
-                // prevent blur before the hop
-                event.preventDefault();
-                setOpen(false);
-                inputRef.current?.blur();
-                onAskAi?.(askText);
-              }}
-              type="button"
-            >
-              {/* the rich rows' 36px tile: the AI row sits on the same
-                  visual tier as the entity thumbnails above it */}
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
-                <Sparkles className="size-4" />
-              </span>
-              <span className="min-w-0 flex-1 truncate" dir="auto">
-                {t("suggest_ask_ai", { q: askText })}
-              </span>
-              <span className="flex shrink-0 items-center gap-1">
-                <Kbd>{ASK_AI_KEYS[0]}</Kbd>
-                <span aria-hidden="true" className="text-xs text-ink-3">
-                  +
-                </span>
-                <Kbd>{ASK_AI_KEYS[1]}</Kbd>
-              </span>
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+    <div className={isBare ? "w-full" : "relative w-full"} data-zjs-search-input="" ref={boxRef}>
+      <FamilySearchBox
+        activeIndex={active}
+        clearLabel={t("clear")}
+        compact={!isBare}
+        dense={compact}
+        editableProps={{
+          "aria-activedescendant": active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined,
+          "aria-autocomplete": "list",
+          "aria-controls": showDropdown && suggestions.length > 0 ? listboxId : undefined,
+          "aria-expanded": showDropdown ? true : undefined,
+          autoCapitalize: "none",
+          role: "combobox",
+          spellCheck: false,
+        }}
+        editableRef={setInputRef}
+        footer={footer}
+        ghostText={ghost}
+        label={t("search")}
+        listboxId={listboxId}
+        maxHeight={isBare && !plain ? "12rem" : undefined}
+        onChange={handleChange}
+        onClear={() => {
+          // full reset: typed is the autocomplete baseline — leaving it set
+          // keeps the stale dropdown open over an empty input and lets
+          // Escape "restore" text the user just deleted
+          setQuery("");
+          setTyped("");
+          setSuggestions([]);
+          setActive(-1);
+          setGhost(null);
+          inputRef.current?.focus();
+        }}
+        onKeyDownCapture={handleKeyDownCapture}
+        onOpenChange={setOpen}
+        onSubmit={submit}
+        onSuggestionHover={(index) => {
+          setActive(index);
+          // hover parity with the keyboard walk: the hovered candidate rides
+          // the same ghost decoration
+          setGhost(suggestions[index]?.text.slice(typed.length) || null);
+        }}
+        onSuggestionSelect={(suggestion) => {
+          submit(suggestion.value);
+        }}
+        open={open}
+        placeholder={placeholder ?? t("search_placeholder")}
+        singleLine={!isBare || plain}
+        suggestions={suggestionRows}
+        suggestionsLabel={t("search_suggestions")}
+        toolbar={isBare && !plain}
+        value={query}
+        variant={isBare ? "bare" : "capsule"}
+      />
     </div>
   );
 }
