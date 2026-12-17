@@ -155,12 +155,16 @@ export function Shell({
   children,
   variant = "page",
   hideTopNav = false,
+  hideFooter = false,
 }: {
   globals: GlobalData;
   children: ReactNode;
   variant?: "page" | "hero";
   /** results page renders the actions inside its own header */
   hideTopNav?: boolean;
+  /** fixed workspace pages (AI thread / AI takeover) own the viewport
+      height; the page-end footer would overlap the internal scroller */
+  hideFooter?: boolean;
 }) {
   const { loading } = useRouter();
   const hero = variant === "hero";
@@ -187,9 +191,11 @@ export function Shell({
             scrolls away when the content itself overflows). */}
         <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain ${SCROLLBAR_NONE}`}>
           <div className="flex flex-1 flex-col justify-center">{children}</div>
-          <div className="sticky bottom-0 z-10">
-            <PackageFooter />
-          </div>
+          {hideFooter ? null : (
+            <div className="sticky bottom-0 z-10">
+              <PackageFooter />
+            </div>
+          )}
         </div>
       </div>
     );
@@ -199,7 +205,7 @@ export function Shell({
       {loading ? <ProgressBar /> : null}
       {hideTopNav ? null : <TopNav globals={globals} />}
       <div className="flex flex-1 flex-col">{children}</div>
-      <PackageFooter />
+      {hideFooter ? null : <PackageFooter />}
     </div>
   );
 }

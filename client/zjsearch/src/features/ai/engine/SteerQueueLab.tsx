@@ -35,14 +35,15 @@ export function SteerQueueLab() {
   // the simulated ControlBox._steers (string-only: the lab never sends meta)
   const hostQueue = useRef<string[]>([]);
 
-  // the stub the hook sees: only `phase`, `runs[].steps` and the two
-  // control calls are read (useAiSteer's contract) -- memoized on the
-  // changing inputs so the hook's retirement effect does not re-run on
-  // every render
+  // the stub the hook sees: only `phase`, `runs[].steps`, the restored
+  // `control.steers` snapshot and the two control calls are read
+  // (useAiSteer's contract) -- memoized on the changing inputs so the
+  // hook's retirement effect does not re-run on every render
   const host = useMemo(
     () =>
       ({
         phase,
+        control: { steers: [], template: null, shape: null },
         runs: [{ steps: delivered.map((text) => ({ kind: "steer", text })) }],
         steer: async (text: string) => {
           if (hostQueue.current.length >= QUEUE_CAP) {

@@ -1010,7 +1010,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     !aiMode && !showRail && cardListLayout ? "lg:max-w-[calc(100%-22rem)] xl:max-w-[calc(100%-26rem)]" : "";
 
   return (
-    <Shell globals={globals} hideTopNav>
+    <Shell globals={globals} hideFooter={aiMode} hideTopNav>
       {/* One slim strip for both modes: brand + actions, riding the family
           page frame (.zjs-results-header-row) while the results column keeps
           its 80rem measure (.zjs-results-main).  The classic query pill lives
@@ -1046,8 +1046,14 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
         </div>
       </header>
 
-      <main className="zjs-results-main mx-auto w-full flex-1 px-4">
-        <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
+      <main
+        className={`zjs-results-main mx-auto w-full flex-1 px-4 ${
+          aiMode
+            ? "lg:flex lg:flex-none lg:h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] lg:flex-col lg:overflow-hidden lg:pt-4"
+            : ""
+        }`}
+      >
+        <div className={`flex flex-col gap-6 lg:flex-row lg:gap-8 ${aiMode ? "lg:min-h-0 lg:flex-1" : ""}`}>
           {/* @container: grid density keys off the actual column width, so
               widescreen adds a column */}
           {/* AI takeover: a centered reading column that grows into the
@@ -1057,10 +1063,10 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
           <div
             className={`@container min-w-0 flex-1 pt-4 ${columnCap} ${
               aiMode
-                ? // the footer overlap (the last run's column pb is the landing
-                  // zone -- see AiSearchRunSection): the sticky rail's
-                  // constraint reaches the document's end and never rides up
-                  "mx-auto w-full max-w-3xl lg:max-w-[68rem] xl:max-w-[72rem] lg:mb-[-3.5rem]"
+                ? // lg fixed workspace: the column is the internal scroller
+                  // (the rail rides sticky inside it, the composer sticks to
+                  // its foot only when the content overflows)
+                  "mx-auto w-full max-w-3xl lg:max-w-[68rem] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pt-0 xl:max-w-[72rem]"
                 : ""
             }`}
             ref={listRef}
@@ -1136,7 +1142,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                     // confinement (lg:w-80 xl:w-96 rail + gap): without it
                     // the composer spans the full column and slides UNDER
                     // the live run's sources rail.
-                    <div className="zjs-print-hide sticky bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-10 lg:me-[22rem] xl:me-[26rem]">
+                    <div className="zjs-print-hide sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 lg:me-80 xl:me-96">
                       {jumpLatest ? (
                         <div className="relative z-10 mb-2 flex justify-center">
                           <button

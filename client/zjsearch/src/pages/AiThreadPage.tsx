@@ -248,17 +248,18 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
   });
 
   return (
-    <Shell globals={globals}>
-      {/* the lg tail: main's old pb-44 moved into the last run's column
-          (the rail's sticky runway -- see AiSearchRunSection) and the
-          footer pulled up over that empty zone (lg:mb-[-3.5rem] ≥ the
-          footer's height), so the sticky rail's constraint reaches the
-          document's end and the rail never rides up near the bottom */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-44 pt-6 sm:px-6 lg:max-w-[68rem] xl:max-w-[72rem] lg:pb-0 lg:mb-[-3.5rem]">
+    <Shell globals={globals} hideFooter>
+      {/* lg fixed workspace: the viewport below the nav is the app frame —
+          the left column scrolls inside, the right rail fills its own
+          full-height scroller beside it, and the composer rides the
+          column's foot (sticky only while the content overflows).  The
+          footer is pulled up over the remaining strip (lg:mb-[-3.5rem] ≥
+          the footer's height) so the document never scrolls as a page. */}
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-44 pt-6 sm:px-6 lg:max-w-[68rem] xl:max-w-[72rem] lg:flex lg:flex-none lg:h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] lg:flex-col lg:overflow-hidden lg:pb-0 lg:pt-4">
         {resuming ? (
           <ThreadGhost />
         ) : hasThread ? (
-          <div className="mt-4 space-y-8">
+          <div className="mt-4 space-y-8 lg:mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {aiSearch.runs.map((run, index) => (
               <AiSearchRunSection
                 isFirst={index === 0}
@@ -275,7 +276,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
                   // mobile rail falls back to the page scroll)
                   const root = document.getElementById(`ai-run-${run.runNo}`);
                   const card = root?.querySelector<HTMLElement>(`[data-ai-n="${n}"]`);
-                  const rail = root?.parentElement?.querySelector("aside");
+                  const rail = root?.querySelector<HTMLElement>("[data-ai-rail]");
                   if (!card) {
                     return;
                   }
@@ -350,7 +351,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
               // Perplexica's floating follow-up, the takeover page's composer
               // in the thread page's own measure (no fog scrim -- it washed
               // out short content underneath)
-              <div className="sticky bottom-6 z-10 lg:me-[22rem] xl:me-[26rem]">
+              <div className="sticky bottom-4 z-10 lg:me-80 xl:me-96">
                 <form
                   aria-label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
                   className={`overflow-hidden rounded-2xl border bg-surface shadow-card transition-colors focus-within:border-accent ${

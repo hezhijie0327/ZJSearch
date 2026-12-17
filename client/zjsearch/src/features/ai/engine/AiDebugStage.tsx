@@ -143,7 +143,7 @@ export function AiDebugStage() {
     // the run section scrolling between them -- the rail's sticky constraint
     // ends at the scroller's bottom, so it never rides up.  The aside
     // override re-fits the rail to the scroller's own viewport.
-    <div className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6 lg:h-full lg:min-h-0 lg:[&_aside]:lg:top-0 lg:[&_aside]:lg:h-[calc(100vh-24rem)]">
+    <div className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6 lg:h-full lg:min-h-0 lg:[&_[data-ai-rail]]:lg:h-[calc(100vh-24rem)]">
       <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 mb-5 border-b border-line bg-bg/90 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:sticky lg:top-0 lg:shrink-0">
         {/* ONE compact row: the brand, the scenario picker (a dropdown -- the
             old 14-pill wall wrapped six lines), and the event transport */}

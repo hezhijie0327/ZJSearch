@@ -440,27 +440,26 @@ function AiSearchRunSectionImpl({
   const relatedBlock =
     run.related.length > 0 ? (
       <section aria-label={t("related")}>
-        <div className="flex items-center gap-2">
-          <Repeat2 aria-hidden="true" className="size-4.5 text-ink-3" />
-          <h3 className="text-base font-semibold text-ink">{t("related")}</h3>
-        </div>
-        <div className="mt-1">
+        {/* the shared module header (RunHeader): icon 4.5 + text-base
+            semibold, the same voice as every rail card */}
+        <RunHeader icon={Repeat2} title={t("related")} />
+        <div className="mt-3">
           {run.related.map((question, i) => (
             <div key={i}>
               <div className="h-px bg-line" />
               <button
-                className="group flex w-full items-center justify-between gap-3 py-2.5 text-left"
+                className="group flex w-full items-center justify-between gap-3 py-2 text-left"
                 onClick={() => {
                   onRelated?.(question);
                 }}
                 type="button"
               >
-                <span className="flex min-w-0 items-center gap-3">
+                <span className="flex min-w-0 items-center gap-2.5">
                   <CornerDownRight
                     aria-hidden="true"
-                    className="size-4 shrink-0 text-ink-3 transition-colors group-hover:text-accent"
+                    className="size-3.5 shrink-0 text-ink-3 transition-colors group-hover:text-accent"
                   />
-                  <span className="text-sm leading-relaxed text-ink-2 transition-colors group-hover:text-accent">
+                  <span className="text-control leading-relaxed text-ink-2 transition-colors group-hover:text-accent">
                     {question}
                   </span>
                 </span>
@@ -474,149 +473,135 @@ function AiSearchRunSectionImpl({
     <section
       aria-busy={streaming}
       aria-label={run.q}
-      className={`animate-fade-up space-y-5 ${isFirst ? "" : "border-t border-line pt-8"}`}
+      className={`animate-fade-up ${isFirst ? "" : "border-t border-line pt-8"}`}
       id={`ai-run-${run.runNo}`}
     >
-      <div className="group/run flex items-start justify-between gap-3">
-        {/* the question heading -- text-3xl, the takeover page's run title
+      {/* the run's TWO-COLUMN workspace starts at the title: the rail's
+          sticky containing block reaches the run's top, so a full-height
+          rail starts with the heading instead of overflowing the viewport
+          bottom by the heading's offset. */}
+      <div className="relative lg:flex lg:items-start lg:justify-between lg:gap-0">
+        <div className="min-w-0 flex-1 space-y-5 lg:max-w-3xl">
+          <div className="group/run flex items-start justify-between gap-3">
+            {/* the question heading -- text-3xl, the takeover page's run title
             tier (ResultsPage h1 + the boot ghost mirror it at 3xl) -- with
             the run's RESEARCH MODE beside it (the composer's depth choice:
             speed/balanced/deep; a report/deck birth reads as its deep
             tier) so the current mode is always visible on the run.
             ClampReveal caps it at three lines: a pasted multi-KB brief
             must not wall the whole page behind its own title. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <div className="min-w-0 flex-1">
-            <ClampReveal
-              buttonClassName="-ms-1 mt-1 inline-flex min-h-6 items-center gap-1 px-2 text-xs text-ink-3 transition-colors hover:text-ink"
-              previewPx={RUN_TITLE_PREVIEW_PX}
-              scrimClassName="from-bg"
-            >
-              <h2
-                className="break-words font-medium leading-tight text-ink text-3xl"
-                dangerouslySetInnerHTML={{ __html: inlineMdHtml(run.q) }}
-                dir="auto"
-              />
-            </ClampReveal>
-          </div>
-          {run.mode ? (
-            <span
-              className={cn(CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, "shrink-0 px-2")}
-              title={t(
-                run.mode === "speed"
-                  ? "mode_speed_desc"
-                  : run.mode === "balanced"
-                    ? "mode_balanced_desc"
-                    : "mode_deep_desc",
-              )}
-            >
-              <ModeGlyph aria-hidden="true" className="size-3" />
-              {modeLabel}
-            </span>
-          ) : null}
-        </div>
-        {/* the ROOT run anchors the thread (every later run is its
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="min-w-0 flex-1">
+                <ClampReveal
+                  buttonClassName="-ms-1 mt-1 inline-flex min-h-6 items-center gap-1 px-2 text-xs text-ink-3 transition-colors hover:text-ink"
+                  previewPx={RUN_TITLE_PREVIEW_PX}
+                  scrimClassName="from-bg"
+                >
+                  <h2
+                    className="break-words font-medium leading-tight text-ink text-3xl"
+                    dangerouslySetInnerHTML={{ __html: inlineMdHtml(run.q) }}
+                    dir="auto"
+                  />
+                </ClampReveal>
+              </div>
+              {run.mode ? (
+                <span
+                  className={cn(CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, "shrink-0 px-2")}
+                  title={t(
+                    run.mode === "speed"
+                      ? "mode_speed_desc"
+                      : run.mode === "balanced"
+                        ? "mode_balanced_desc"
+                        : "mode_deep_desc",
+                  )}
+                >
+                  <ModeGlyph aria-hidden="true" className="size-3" />
+                  {modeLabel}
+                </span>
+              ) : null}
+            </div>
+            {/* the ROOT run anchors the thread (every later run is its
             sub-topic) -- it is not deletable; killing the whole thread is
             the knowledge directory's delete */}
-        {onDeleteRun && !streaming && !isFirst ? <RunDeleteButton onConfirm={() => onDeleteRun(run.runNo)} /> : null}
-      </div>
+            {onDeleteRun && !streaming && !isFirst ? (
+              <RunDeleteButton onConfirm={() => onDeleteRun(run.runNo)} />
+            ) : null}
+          </div>
 
-      {/* the run's macro-stage spine: the RUN's own line under the title --
+          {/* the run's macro-stage spine: the RUN's own line under the title --
           it covers write/verify which live outside the research box, so it
           must not read as part of the collapsible */}
-      <PhaseStrip
-        stage={run.stage}
-        state={
-          run.status === "streaming"
-            ? "streaming"
-            : run.status === "awaiting"
-              ? "awaiting"
-              : run.stopped
-                ? "stopped"
-                : failed
-                  ? "error"
-                  : "done"
-        }
-      />
+          <PhaseStrip
+            stage={run.stage}
+            state={
+              run.status === "streaming"
+                ? "streaming"
+                : run.status === "awaiting"
+                  ? "awaiting"
+                  : run.stopped
+                    ? "stopped"
+                    : failed
+                      ? "error"
+                      : "done"
+            }
+          />
 
-      {/* the clarify modal floats OVER the page -- PORTALed to the body:
+          {/* the clarify modal floats OVER the page -- PORTALed to the body:
           the run section's animate-fade-up leaves a residual transform and
           a fixed child of a transformed ancestor positions (and clips)
           against THAT box, not the viewport.  FULL dialog contract: the
           run blocks on these questions, so focus moves in and is trapped
           (useDialogFocus), Escape means skip, the scrim fades (never
           pops). */}
-      {viewAttachment !== null && run.attachments?.some((attachment) => attachment.kind === "image")
-        ? createPortal(
-            <LightboxViewer
-              initialIndex={Math.max(
-                0,
-                run.attachments.slice(0, viewAttachment).filter((attachment) => attachment.kind === "image").length,
-              )}
-              items={run.attachments
-                .filter((attachment) => attachment.kind === "image")
-                .map((attachment) => ({
-                  alt: attachment.name ?? t("attach_files"),
-                  kind: "img" as const,
-                  src: attachment.data ?? "",
-                }))}
-              labels={{
-                close: t("lightbox.close"),
-                next: t("lightbox.next"),
-                prev: t("lightbox.prev"),
-                zoomIn: t("lightbox.zoomIn"),
-                zoomOut: t("lightbox.zoomOut"),
-              }}
-              onClose={() => setViewAttachment(null)}
-            />,
-            document.body,
-          )
-        : null}
-      {previewMounted && viewFile !== null && run.attachments?.[viewFile]
-        ? createPortal(
-            <AttachmentPreview
-              attachment={run.attachments[viewFile]}
-              closing={previewClosing}
-              onClose={() => setViewFile(null)}
-            />,
-            document.body,
-          )
-        : null}
+          {viewAttachment !== null && run.attachments?.some((attachment) => attachment.kind === "image")
+            ? createPortal(
+                <LightboxViewer
+                  initialIndex={Math.max(
+                    0,
+                    run.attachments.slice(0, viewAttachment).filter((attachment) => attachment.kind === "image").length,
+                  )}
+                  items={run.attachments
+                    .filter((attachment) => attachment.kind === "image")
+                    .map((attachment) => ({
+                      alt: attachment.name ?? t("attach_files"),
+                      kind: "img" as const,
+                      src: attachment.data ?? "",
+                    }))}
+                  labels={{
+                    close: t("lightbox.close"),
+                    next: t("lightbox.next"),
+                    prev: t("lightbox.prev"),
+                    zoomIn: t("lightbox.zoomIn"),
+                    zoomOut: t("lightbox.zoomOut"),
+                  }}
+                  onClose={() => setViewAttachment(null)}
+                />,
+                document.body,
+              )
+            : null}
+          {previewMounted && viewFile !== null && run.attachments?.[viewFile]
+            ? createPortal(
+                <AttachmentPreview
+                  attachment={run.attachments[viewFile]}
+                  closing={previewClosing}
+                  onClose={() => setViewFile(null)}
+                />,
+                document.body,
+              )
+            : null}
 
-      <ClarifyGate ask={run.ask} onSubmit={onSubmitClarify} open={awaiting && run.ask !== null} />
+          <ClarifyGate ask={run.ask} onSubmit={onSubmitClarify} open={awaiting && run.ask !== null} />
 
-      {/* answer + sources: TWO-COLUMN from lg (Perplexity's shape) --
-              the prose keeps its reading measure on the left, the run's
-              source cards become a sticky rail on the right; below lg
-              everything stacks: answer, related, actions, sources.  The
-              answer carries no header row -- the prose is the anchor; one
-              compact line covers the writer's silent start.  On lg the
-              related block renders as the COLUMN's tail (inside this row,
-              see relatedBlock): its height extends the rail's sticky
-              constraint instead of hanging after the row. */}
-      <div className="relative lg:flex lg:items-start lg:justify-between lg:gap-8">
-        {/* the LAST run's column carries the page's bottom clearance as
-            its own padding: a sticky element can never leave its
-            containing block (this row's content box -- PADDING on the row
-            itself does not count), so at the page's end the rail rides up
-            through the last viewport unless the row's content box reaches
-            the document's tail.  The padding is the follow-up composer's
-            clearance AND the landing zone the footer overlap (the pages'
-            lg:mb-[-3.5rem] on main) tucks into -- together they hold the
-            pinned rail to the very bottom instead of dragging it up by
-            main's old pb-44 + footer height.  Earlier runs stay tight:
-            their rails hand off at the conversation boundary. */}
-        <div className={`min-w-0 flex-1 space-y-5 lg:max-w-3xl ${isLast ? "lg:pb-44" : ""}`}>
           {/* research: think stream + intent + parallel tool calls */}
           <section aria-busy={streaming} aria-label={t("ai_search_process")}>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 px-1">
               <Waypoints
                 aria-hidden="true"
-                className={`size-5 shrink-0 ${streaming ? "animate-pulse text-ink-2" : "text-ink-3"}`}
+                className={`size-4.5 shrink-0 ${streaming ? "animate-pulse text-ink-2" : "text-ink-3"}`}
               />
               <button
                 aria-expanded={researchOpen}
-                className="inline-flex min-h-6 items-center gap-1.5 text-xl font-medium text-ink transition-colors hover:text-ink-2"
+                className="inline-flex min-h-6 items-center gap-1.5 text-base font-semibold text-ink transition-colors hover:text-ink-2"
                 onClick={() => {
                   setResearchForced(!researchOpen);
                 }}
@@ -989,41 +974,46 @@ function AiSearchRunSectionImpl({
             narrow screens (the run hides the slot entirely when it can
             never get content: a settled no-source run) */}
         {run.sources.length > 0 || streaming ? (
-          <aside
-            className={`mt-5 w-full lg:sticky lg:top-[calc(5rem+env(safe-area-inset-top))] lg:mt-0 lg:flex lg:h-[calc(100dvh-6rem-env(safe-area-inset-top))] lg:w-80 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-10 lg:pe-0.5 xl:w-96 ${SCROLLBAR_NONE}`}
-          >
-            {/* the rail's own scrollbar is HIDDEN (the drawer's contract):
+          <aside className="mt-5 w-full lg:sticky lg:top-0 lg:mt-0 lg:h-0 lg:w-80 lg:shrink-0 xl:w-96">
+            <div
+              className={`lg:flex lg:h-[calc(100dvh-5.5rem-env(safe-area-inset-top))] lg:flex-col lg:overflow-y-auto lg:pb-10 lg:pe-0.5 ${SCROLLBAR_NONE}`}
+              data-ai-rail=""
+            >
+              {/* the rail's own scrollbar is HIDDEN (the drawer's contract):
                 the fixed-height scroller is the cite-locate lane's surface,
                 and the full answer cards make it overflow often -- a
                 visible track beside the paper cards read as page chrome */}
-            {/* FIXED-HEIGHT SCROLLER, not a max-h: flex children never
+              {/* FIXED-HEIGHT SCROLLER, not a max-h: flex children never
                 shrink below their content, so a capped aside only clips
                 its paint -- the bottom sat unreachable under the floating
                 follow-up box.  The rail owns THE scroll; every section is
                 an ordinary block (cap-4 each), and the pb-44 keeps the
                 last card reachable above the follow-up box. */}
-            {(() => {
-              const mirror: AiSearchRun["browser"] =
-                run.browser ?? Object.values(run.browserSessions ?? {}).find((item) => item.img) ?? null;
-              return mirror ? <BrowserMirrorSection sessions={run.browserSessions} view={mirror} /> : null;
-            })()}
-            {/* the settled report's outline: rail navigation for the long
+              {(() => {
+                const mirror: AiSearchRun["browser"] =
+                  run.browser ?? Object.values(run.browserSessions ?? {}).find((item) => item.img) ?? null;
+                return mirror ? <BrowserMirrorSection sessions={run.browserSessions} view={mirror} /> : null;
+              })()}
+              {/* the settled report's outline: rail navigation for the long
                 answer (the deck face has no longform markdown to outline) */}
-            {!run.deck && run.answer ? (
-              <>
-                {/* desktop: the rail card. phones: the floating trigger —
+              {!run.deck && run.answer ? (
+                <>
+                  {/* desktop: the rail card. phones: the floating trigger —
                     the rail stacks below a full screen of report and would
                     bury the outline after the body. */}
-                <div className="hidden lg:block">
-                  <AnswerToc markdown={run.answer} scopeRef={answerBodyRef} />
-                </div>
-                {/* the floating variant portals to the body — the desktop
+                  {/* desktop: the rail card pinned at the rail's top while
+                      the rest of the rail scrolls beneath it (bg-bg masks
+                      the passing cards) — the outline never scrolls away */}
+                  <div className="hidden lg:sticky lg:top-0 lg:z-10 lg:block lg:shrink-0 lg:bg-bg lg:pb-2">
+                    <AnswerToc className="mb-0" markdown={run.answer} scopeRef={answerBodyRef} />
+                  </div>
+                  {/* the floating variant portals to the body — the desktop
                     hiding rides ITS className, not a wrapper (a portaled
                     node escapes hidden ancestors) */}
-                <AnswerToc className="lg:hidden" markdown={run.answer} scopeRef={answerBodyRef} variant="floating" />
-              </>
-            ) : null}
-            {/* the output-structure card lives through EVERY run's whole
+                  <AnswerToc className="lg:hidden" markdown={run.answer} scopeRef={answerBodyRef} variant="floating" />
+                </>
+              ) : null}
+              {/* the output-structure card lives through EVERY run's whole
                 life now (all three tiers can flip the deliverable -- the
                 model's set_deliverable and the reader's pick share one
                 write-boundary lane), and the structure is FIXED once the
@@ -1037,107 +1027,108 @@ function AiSearchRunSectionImpl({
                 shaped run wears its report/deck identity, a plain run
                 wears the direct-answer face -- the structure section is
                 the run's format record, never a hole. */}
-            {(() => {
-              const shapeSignal = run.mode === "report" || run.mode === "deck";
-              const live = streaming || run.status === "awaiting";
-              if (run.outline) {
-                return <ActiveStructureCard deck={run.deck === true} outline={run.outline} />;
-              }
-              if (live && run.stage !== "write" && onSetTemplate) {
-                return (
-                  <OutputStructureCard
-                    onClearTemplate={() => onClearTemplate?.() ?? Promise.resolve(false)}
-                    onPick={onSetTemplate}
-                    onSetShape={onSetShape}
-                    restoredShape={pendingControl?.shape ?? null}
-                    restoredTemplate={pendingControl?.template ?? null}
-                    shape={run.mode === "report" || run.mode === "deck" ? run.mode : null}
-                  />
-                );
-              }
-              return <StructureIdentityCard deck={run.mode === "deck"} direct={!shapeSignal} />;
-            })()}
-            {run.attachments?.length ? (
-              <section aria-label={t("ai_attach_section")} className="mb-5">
-                <RunHeader count={run.attachments.length} icon={Paperclip} title={t("ai_attach_section")} />
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {run.attachments.map((attachment, index) =>
-                    attachment.kind === "file" ? (
-                      <button
-                        className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-1.5 text-[13px] text-ink-2 transition-colors hover:border-accent"
-                        key={index}
-                        onClick={() => {
-                          setViewFile(index);
-                        }}
-                        title={t("ai_attach_preview")}
-                        type="button"
-                      >
-                        {attachment.name}
-                        {attachment.bytes ? (
-                          <span className="font-mono text-ink-3">
-                            {attachment.bytes < 1024
-                              ? `${attachment.bytes}B`
-                              : `${Math.max(1, Math.round(attachment.bytes / 1024))}K`}
-                          </span>
-                        ) : null}
-                      </button>
-                    ) : (
-                      <button
-                        aria-label={attachment.name ?? t("attach_files")}
-                        className="group relative block cursor-zoom-in overflow-hidden rounded-lg border border-line"
-                        key={index}
-                        onClick={() => {
-                          setViewAttachment(index);
-                        }}
-                        type="button"
-                      >
-                        <AttachmentThumb attachment={attachment} />
-                      </button>
-                    ),
-                  )}
-                </div>
-              </section>
-            ) : null}
-            {run.clarify !== undefined ? <ClarifyArchiveCard clarify={run.clarify} /> : null}
-            <DecisionsCard decisions={run.decisions ?? []} />
-            {run.plan.length > 0 ? (
-              <TaskCard live={run.status === "streaming"} onCiteN={handleCite} plan={run.plan} />
-            ) : null}
-            {(run.findings ?? []).length > 0 ? (
-              <FindingsCard
-                expanded={findingsExpanded}
-                findings={run.findings ?? []}
-                onCiteN={handleCite}
-                onToggleExpanded={setFindingsExpanded}
-              />
-            ) : null}
-            {(run.gaps ?? []).length > 0 ? (
-              <GapsCard
-                expanded={gapsExpanded}
-                gaps={run.gaps ?? []}
-                onCiteN={handleCite}
-                onFollowup={onGapsFollowup}
-                onToggleExpanded={setGapsExpanded}
-              />
-            ) : null}
-            {run.sources.length > 0 ? (
-              <AiSearchSources
-                answers={answerPanels}
-                cited={citedSet}
-                expanded={sourcesExpanded}
-                locateN={locate?.n ?? null}
-                onFilter={() => {
-                  setLocate(null);
-                }}
-                onToggleExpanded={setSourcesExpanded}
-                sources={run.sources}
-              />
-            ) : (
-              // the aside only mounts with sources or a live stream, so the
-              // only face here is the streaming skeleton (a settled
-              // no-source run hides the slot entirely)
-              <AiSearchSourcesSkeleton />
-            )}
+              {(() => {
+                const shapeSignal = run.mode === "report" || run.mode === "deck";
+                const live = streaming || run.status === "awaiting";
+                if (run.outline) {
+                  return <ActiveStructureCard deck={run.deck === true} outline={run.outline} />;
+                }
+                if (live && run.stage !== "write" && onSetTemplate) {
+                  return (
+                    <OutputStructureCard
+                      onClearTemplate={() => onClearTemplate?.() ?? Promise.resolve(false)}
+                      onPick={onSetTemplate}
+                      onSetShape={onSetShape}
+                      restoredShape={pendingControl?.shape ?? null}
+                      restoredTemplate={pendingControl?.template ?? null}
+                      shape={run.mode === "report" || run.mode === "deck" ? run.mode : null}
+                    />
+                  );
+                }
+                return <StructureIdentityCard deck={run.mode === "deck"} direct={!shapeSignal} />;
+              })()}
+              {run.attachments?.length ? (
+                <section aria-label={t("ai_attach_section")} className="mb-5">
+                  <RunHeader count={run.attachments.length} icon={Paperclip} title={t("ai_attach_section")} />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {run.attachments.map((attachment, index) =>
+                      attachment.kind === "file" ? (
+                        <button
+                          className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-1.5 text-[13px] text-ink-2 transition-colors hover:border-accent"
+                          key={index}
+                          onClick={() => {
+                            setViewFile(index);
+                          }}
+                          title={t("ai_attach_preview")}
+                          type="button"
+                        >
+                          {attachment.name}
+                          {attachment.bytes ? (
+                            <span className="font-mono text-ink-3">
+                              {attachment.bytes < 1024
+                                ? `${attachment.bytes}B`
+                                : `${Math.max(1, Math.round(attachment.bytes / 1024))}K`}
+                            </span>
+                          ) : null}
+                        </button>
+                      ) : (
+                        <button
+                          aria-label={attachment.name ?? t("attach_files")}
+                          className="group relative block cursor-zoom-in overflow-hidden rounded-lg border border-line"
+                          key={index}
+                          onClick={() => {
+                            setViewAttachment(index);
+                          }}
+                          type="button"
+                        >
+                          <AttachmentThumb attachment={attachment} />
+                        </button>
+                      ),
+                    )}
+                  </div>
+                </section>
+              ) : null}
+              {run.clarify !== undefined ? <ClarifyArchiveCard clarify={run.clarify} /> : null}
+              <DecisionsCard decisions={run.decisions ?? []} />
+              {run.plan.length > 0 ? (
+                <TaskCard live={run.status === "streaming"} onCiteN={handleCite} plan={run.plan} />
+              ) : null}
+              {(run.findings ?? []).length > 0 ? (
+                <FindingsCard
+                  expanded={findingsExpanded}
+                  findings={run.findings ?? []}
+                  onCiteN={handleCite}
+                  onToggleExpanded={setFindingsExpanded}
+                />
+              ) : null}
+              {(run.gaps ?? []).length > 0 ? (
+                <GapsCard
+                  expanded={gapsExpanded}
+                  gaps={run.gaps ?? []}
+                  onCiteN={handleCite}
+                  onFollowup={onGapsFollowup}
+                  onToggleExpanded={setGapsExpanded}
+                />
+              ) : null}
+              {run.sources.length > 0 ? (
+                <AiSearchSources
+                  answers={answerPanels}
+                  cited={citedSet}
+                  expanded={sourcesExpanded}
+                  locateN={locate?.n ?? null}
+                  onFilter={() => {
+                    setLocate(null);
+                  }}
+                  onToggleExpanded={setSourcesExpanded}
+                  sources={run.sources}
+                />
+              ) : (
+                // the aside only mounts with sources or a live stream, so the
+                // only face here is the streaming skeleton (a settled
+                // no-source run hides the slot entirely)
+                <AiSearchSourcesSkeleton />
+              )}
+            </div>
           </aside>
         ) : null}
 
