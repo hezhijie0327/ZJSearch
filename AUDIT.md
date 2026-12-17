@@ -241,7 +241,7 @@ capability). Mirror every check in BOTH modes.
 | Unauthenticated API | `curl /api/v1/me`, `/api/v1/kb/*`, `/api/v1/runs` in oidc mode | 401 JSON `{"error": "authentication required"}` (HMAC-gated run routes answer 403 without a token) |
 | Sign-in dialog | oidc mode, unauthenticated | undismissable pinned note: no X, no backdrop dismissal, no Escape; the SSO pill links `/login/start`; the dialog is focus-trapped and named |
 | Login round trip | `/login/start` → provider → `/login/callback` | a signed state + verifier; callback sets the session cookie and the display name; a rejected code/state lands `/?auth=failed` and the dialog shows the failed line |
-| Logout | `/logout` | session cookie dropped, dialog returns on the next gated page |
+| Logout | `POST /logout` (the client posts a hidden form) | session cookie dropped, dialog returns on the next gated page; a GET answers 405 (SameSite=Lax still sends the cookie on a top-level GET — a GET logout is CSRF-able by a link) |
 | Identity | `GET /api/v1/me` | account, display, mode, admin flag — the admin-only UI entries gate on it |
 | API keys | `GET/POST /api/v1/keys`, `DELETE /api/v1/keys/<id>` | create returns the key ONCE; the list shows label/created/revoked; a revoked key answers 401; a `Bearer zjsk_…` request carries FULL capability |
 | Admin accounts | `GET /api/v1/accounts`, `DELETE /api/v1/accounts/<account>` | list every account's footprint (the shared anonymous row included); delete drops that account's rows, index docs and attachment files; a non-admin gets 403 |
@@ -281,7 +281,7 @@ progress/retry surface. The drawer is the ONE shell.
 | Drawer entry | header drawer icon | opens `/knowledge`; the kind tabs (研究 / 资料 / 记忆 / 模板 / 账户) -- the tag GRAPH is a VIEW over the reading kinds (a tag chip in the inspector opens it), not a tab |
 | Listings | each tab | every row on the shared row anatomy; every empty state on the package's EmptyState; every loading face on BootRowsCard (never a lone spinner/ellipsis); every delete confirms |
 | Search | the drawer's search box | filters its tab; hybrid search across kinds answers |
-| Store health | `GET /api/v1/kb/health` | `{ready: true}` on a configured store; a degraded/unconfigured store never fakes a real library (the Library dot follows it) |
+| Store health | `GET /api/v1/kb/health` with `X-ZJ-Token` | `{ready: true}` on a configured store; the route is HMAC-gated like its siblings (a GET carries no body — the token rides the header; absent/bad → 403); a degraded store answers a fixed `detail` line (never the raw exception: it carries the db path) |
 | List/query | `POST /api/v1/kb/query` | paginated rows per kind |
 | Search/recall | `POST /api/v1/kb/search`, `/api/v1/kb/recall` | recall joins the embed/rerank lanes; a zero-hit answer is a real empty state |
 | Ingest | `POST /api/v1/kb/ingest` | run/reading/memory projections are upsert-idempotent; a stopped/failed run lands the SAME projections as a done run |
@@ -315,7 +315,7 @@ progress/retry surface. The drawer is the ONE shell.
 | Deliverable flip | a deep/balanced run: pick 报告 mid-run | the picker lights the TOC + DocumentView at the write boundary; 直接回答 withdraws a pending flip (mode folds BACK to the birth tier); a settled record keeps the card as its FORMAT RECORD |
 | Paid-engine gate | an api_key engine disabled-by-default; ask the model for it by NAME | the search settles as approval (待用户确认 row), the run parks `awaiting`; confirming re-runs with `paid_ok` and the whole run stays approved; a restart re-asks |
 | Pasted brief | paste a multi-KB brief into a follow-up composer | the pane auto-grows then internal-scrolls; Shift+Enter = newline while idle / PREEMPT steer while streaming; the run title clamps at THREE lines; the tab title caps at the first line / 80 chars |
-| Debug stage | `/debug/thread` → every scenario | every scenario settles through the REAL fold via the real section renderer; `/debug/overview` and `/debug/spend` answer their payloads (the latter is the process-wide spend readout) |
+| Debug stage | `/debug/thread` → every scenario | the QA routes are an opt-in (`zjsearch.feature.debug.enabled: true` in the deployment settings — default OFF, the client-settable theme preference alone is not a fence); every scenario settles through the REAL fold via the real section renderer; `/debug/overview` and `/debug/spend` answer their payloads (the latter is the process-wide spend readout) |
 | HMAC gates | POST a run route WITHOUT `tk` | 403 safe; every AI route carries the token gate |
 
 ### 4.6 Shell, documents & error faces
@@ -666,7 +666,7 @@ layer rules and the shared-token inventory from AGENTS.md, covering:
    transitions on every interactive element; dismissals through
    `useExitPresence`; content swaps (tab panels, pagination) covered by
    the enter animation; a settled page carries ZERO looping animations.
-3. **Plugin behaviour** — USER-PROVIDED regexes (the `/regex/` syntax lane) compile through a ReDoS fence: a length cap + the nested-quantifier shape refuse to the ESCAPED literal — a compiled pattern can backtrack catastrophically and pin the 16-thread pool (match runs in C, a thread cannot interrupt it). The §4.7 matrix plus edge cases (CJK terms,
+3. **Plugin behaviour** — the two converters share ONE measure lane (`searx/plugins/_measure.py`: the measure grammar + the first-keyword split + the value parse — no duplicated copies across unit_converter / currency_convert); the currency plugin's rate fetch fails SILENT (`None`, never raising into the plugin hook); USER-PROVIDED regexes (the `/regex/` syntax lane) compile through a ReDoS fence: a length cap + the nested-quantifier shape refuse to the ESCAPED literal — a compiled pattern can backtrack catastrophically and pin the 16-thread pool (match runs in C, a thread cannot interrupt it). The §4.7 matrix plus edge cases (CJK terms,
    multi-keyword queries, unknown locations = silence).
 4. **Icons** — same concept = same icon everywhere; X = dismiss only;
    failed rows wear the alert family; every remote/volatile image and
@@ -759,7 +759,9 @@ layer rules and the shared-token inventory from AGENTS.md, covering:
     memory lands in the UI locale; all written kinds survive the read.
 13. **Recovery & journal ladder** — every run registers `linger`; the
     journal fails OPEN on every consumer, rebuilds at a generation
-    path, TTL + rank sweep enforced, the thread-index carries the run
+    path, TTL + rank sweep enforced on an HOURLY cadence (not once per
+    process — a long-lived worker outgrew the TTL and run cap),
+    the thread-index carries the run
     ORDINAL; the resume chain probes live host → journal → interrupted
     state; excluded classes stay excluded. Client: the watchdog ceiling
     above every server quiet bound AND the idle clock ARMS AT
@@ -782,7 +784,10 @@ layer rules and the shared-token inventory from AGENTS.md, covering:
     route carries the HMAC tk gate — a no-tk POST must 403 safe.
 16. **LLM service budgets & caches** — every side-model leg bounded and
     fail-open (rerank pool 4-worker/20s, embeds chunked + LRU + 8s,
-    decision images fetched concurrently); the ranking cascade and the
+    decision images fetched concurrently); the suggestions fan-out runs
+    EVERY provider — the single-provider default included — on the pool
+    under the timeout budget (never a synchronous inline fetch); the
+    ranking cascade and the
     MCP calls ride the ROUND POOL; the run-spend account takes a lock;
     the writer-build bridge is bounded; SDK clients cached per (family,
     base, api_key); an anthropic thinking-retry re-stamps the cache
@@ -820,7 +825,10 @@ layer rules and the shared-token inventory from AGENTS.md, covering:
     capture the account at submit and restore it via
     `auth.service.run_as` — a new out-of-request executor that forgets
     this writes rows onto the SHARED account (the leak class);
-    `PUBLIC_PREFIXES`/`PUBLIC_SUFFIXES` stay the minimal set; the
+    `PUBLIC_PREFIXES`/`PUBLIC_SUFFIXES` stay the minimal set (an exact
+    suffix like `.css` hands auth bypass to ANY route whose id ends that
+    way — never a bare extension); `/logout` is POST-only (a top-level
+    hidden form); the
     session cookie is HttpOnly + SameSite=Lax + Secure when the base
     URL is https; API keys are stored hashed (never the raw secret) and
     revocation is immediate; the OIDC state/verifier round trip is
@@ -847,7 +855,12 @@ layer rules and the shared-token inventory from AGENTS.md, covering:
     its auth lane (public / authenticated / admin / HMAC token); no route
     relies on the UI to hide it (an API caller is the threat model); the
     token gates validate the HMAC, enforce the TTL and answer 403 without
-    a token; state-changing routes are CSRF-safe under cookie auth
+    a token (a GET route reads `X-ZJ-Token` — never the query string);
+    EVERY `/kb` route carries the gate, the health probe included; the
+    `/debug/*` QA surface is an opt-in feature flag
+    (`zjsearch.feature.debug.enabled`, default OFF), never a
+    client-settable preference; state-changing routes are CSRF-safe under
+    cookie auth
     (SameSite=Lax, no cross-site form target) while API-key bearer
     requests bypass cookies by design; the session cookie is HttpOnly +
     Secure-on-https; uploads enforce a size/type allowlist and never

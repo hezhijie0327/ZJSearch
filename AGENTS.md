@@ -252,9 +252,11 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   the pristine upstream app).  THE SURFACE IS CLOSED: paths are NOUNS and
   the METHOD is the verb; every route below is one we actually serve.
   - pages: `/` · `/search` · `/preferences` · `/stats` · `/knowledge` ·
-    `/thread/<id>` · `/debug/{thread,overview,spend}` ·
-    `/login/start` · `/login/callback` · `/logout` (there is NO `/login`
-    page: the sign-in is the client's AuthGate dialog)
+    `/thread/<id>` · `/debug/{thread,overview,spend}` (opt-in:
+    `zjsearch.feature.debug.enabled: true`, default OFF — the QA
+    stages) · `/login/start` · `/login/callback` · `/logout` (POST only)
+    (there is NO `/login` page: the sign-in is the client's AuthGate
+    dialog)
   - documents: `/robots.txt` · `/manifest.json` · `/opensearch.xml` ·
     `/favicon.ico` · `/sw.js` · `/static/*` (WhiteNoise)
   - `/api/v1`: `search` (the PROGRAMMATIC lane: `format=json|csv|rss`;
@@ -3246,7 +3248,10 @@ same fact still settles a duplicate instead of a second row.
 
 ## The AI debug stages — the simulator and its coverage contract
 
-TWO addresses, no query flags: `/debug/thread` (the literal
+TWO addresses, no query flags (both 404 unless the deployment opts
+in with `zjsearch.feature.debug.enabled: true` — the client-settable
+theme preference is a second fence, never the only one):
+`/debug/thread` (the literal
 `debug` thread id -- the route special-cases it before the UUID regex
 and the client diverts on `data.thread === "debug"`) replays wire-event
 SCRIPTS (`src/features/ai/engine/debug/` -- ONE module per
