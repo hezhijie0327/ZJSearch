@@ -21,7 +21,6 @@ import json
 import logging
 import time
 import typing
-import re
 import babel.numbers
 
 from curl_cffi.requests.exceptions import RequestException
@@ -31,6 +30,7 @@ from flask_babel import gettext, get_locale
 from searx.network.client import get_loop
 from searx.network.network import get_network
 from searx.plugins import Plugin, PluginInfo
+from searx.plugins._measure import parse_measure, split_conversion_query
 from searx.result_types import EngineResults
 
 if typing.TYPE_CHECKING:
@@ -40,17 +40,6 @@ if typing.TYPE_CHECKING:
 
 logger = logging.getLogger("searx.plugins.currency_convert")
 
-
-CONVERT_KEYWORDS = ["in", "to", "as"]
-
-RE_MEASURE = r'''
-(?P<sign>[-+]?)         # +/- or nothing for positive
-(\s*)                   # separator: white space or nothing
-(?P<number>[\d\.,]*)    # number: 1,000.00 (en) or 1.000,00 (de)
-(?P<E>[eE][-+]?\d+)?    # scientific notation: e(+/-)2 (*10^2)
-(\s*)                   # separator: white space or nothing
-(?P<unit>\S+)           # unit of measure (ISO-4217 alpha code)
-'''
 
 FRANKFURTER_URL = "https://api.frankfurter.dev/v2/rates?base={base}"
 CURRENCIES_URL = "https://api.frankfurter.dev/v2/currencies"
@@ -124,7 +113,7 @@ def _currency_rates(base: str) -> dict[str, float] | None:
     except (concurrent.futures.TimeoutError, RequestException) as exc:
         # no user-facing message -- silence is fine, the query simply gets no answer
         logger.warning("currency rates fetch failed: %r", exc)
-        raise RequestException(f"currency rates unavailable ({exc})") from exc
+        return None
 
     try:
         # v2 answers with a JSON array of {"date", "base", "quote", "rate"}
@@ -133,9 +122,11 @@ def _currency_rates(base: str) -> dict[str, float] | None:
         rows = json.loads(body)
         rates = {r["quote"]: float(r["rate"]) for r in rows if float(r["rate"]) > 0}
     except (ValueError, KeyError, TypeError) as exc:
-        raise RequestException("unexpected currency rates payload") from exc
+        logger.warning("unexpected currency rates payload: %r", exc)
+        return None
     if not rates:
-        raise RequestException("empty currency rates payload")
+        logger.warning("empty currency rates payload")
+        return None
 
     _currency_cache[base] = (now, rates)
     return rates
@@ -195,22 +186,10 @@ class SXNGPlugin(Plugin):
         if search.search_query.pageno > 1:
             return results
 
-        query = search.search_query.query
-        query_parts = query.split(" ")
-
-        if len(query_parts) < 3:
+        split = split_conversion_query(search.search_query.query)
+        if not split:
             return results
-
-        # split at the FIRST keyword word and answer that one pair: later
-        # keywords must not re-pair the conversion ("1 usd to eur in gbp"
-        # answers usd->eur, cut at the next keyword -- never usd->gbp)
-        keyword_at = [i for i, part in enumerate(query_parts) if part.lower() in CONVERT_KEYWORDS]
-        if not keyword_at:
-            return results
-        first = keyword_at[0]
-        from_query = " ".join(query_parts[:first]).strip()
-        to_query = " ".join(query_parts[first + 1 : (keyword_at[1] if len(keyword_at) > 1 else None)]).strip()
-        converted = _parse_and_convert(from_query, to_query)
+        converted = _parse_and_convert(*split)
         if converted:
             answer, data = converted
             results.add(results.types.Answer(answer=answer, data=data))
@@ -222,9 +201,11 @@ def _parse_and_convert(from_query, to_query) -> tuple[str, dict] | None:
     if not (from_query and to_query):
         return None
 
-    measured = re.match(RE_MEASURE, from_query, re.VERBOSE)
-    if not (measured and measured.group('unit')):
+    locale = get_locale() or 'en_US'
+    parsed = parse_measure(from_query, locale)
+    if not parsed:
         return None
+    measured, value = parsed
 
     from_cur = (measured.group('unit') or '').upper()
     to_cur = to_query.strip().upper()
@@ -232,10 +213,4 @@ def _parse_and_convert(from_query, to_query) -> tuple[str, dict] | None:
     if not codes or from_cur not in codes or to_cur not in codes:
         return None
 
-    locale = get_locale() or 'en_US'
-    # a value-less query ("usd to cny") converts 1 by default, like the search
-    # engines' own converters
-    value = measured.group('sign') + (measured.group('number') or '1') + (measured.group('E') or '')
-    value = babel.numbers.parse_decimal(value, locale=locale)
-
-    return _convert(from_cur, to_cur, float(value), locale)
+    return _convert(from_cur, to_cur, value, locale)

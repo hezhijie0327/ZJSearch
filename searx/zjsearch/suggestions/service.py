@@ -95,13 +95,9 @@ def _fetch_all(names: list[str], query: str, locale: str, timeout: float) -> lis
     """Fan the providers out on the shared pool and collect what answered
     within the budget, in the configured provider order.  One provider's
     failure (or a missed deadline) never silences the others."""
-    if len(names) == 1:
-        try:
-            return [(names[0], providers.fetch(names[0], query, locale))]
-        except Exception:  # pylint: disable=broad-except
-            logger.exception("suggestions: provider %r failed", names[0])
-            return []
-
+    # every provider -- the single-provider case too -- rides the pool under
+    # the budget: a synchronous fast path held the request thread up to the
+    # provider's own timeout (7.5 s on the stock clients, ~6x the budget)
     futures = {_POOL.submit(providers.fetch, name, query, locale): name for name in names}
     done, pending = concurrent.futures.wait(futures, timeout=timeout)
     for future in pending:
@@ -289,48 +285,43 @@ def suggest_stream(query: str) -> t.Iterator[str]:
     locale = str(prefs.get_value("language"))
     fetched: list[tuple[str, list[providers.Row]]] = []
 
-    if len(names) == 1:
-        try:
-            fetched.append((names[0], _shape(raw, prefix, providers.fetch(names[0], prefix, locale))))
-        except Exception:  # pylint: disable=broad-except
-            logger.exception("suggestions: provider %r failed", names[0])
-        merged = _merge(fetched)
-        yield _event("batch", _prepare(merged, config))
-    else:
-        futures = {_POOL.submit(providers.fetch, name, prefix, locale): name for name in names}
-        seen: set[str] = set()
-        last_signature: tuple[str, ...] | None = None
-        try:
-            for future in concurrent.futures.as_completed(futures, timeout=config["timeout"]):
-                name = futures[future]
-                seen.add(name)
-                try:
-                    fetched.append((name, _shape(raw, prefix, future.result())))
-                except Exception:  # pylint: disable=broad-except
-                    logger.exception("suggestions: provider %r failed", name)
-                    continue
-                merged = _merge(fetched)
-                signature = tuple(str(row.get("text") or "") for row in merged)
-                if signature == last_signature:
-                    # a provider whose rows all dedupe away: no repaint
-                    continue
-                last_signature = signature
-                yield _event("batch", _prepare(merged, config))
-        except concurrent.futures.TimeoutError:
-            for future, name in futures.items():
-                if name not in seen:
-                    logger.info("suggestions: provider %r missed the %.1fs budget", name, config["timeout"])
-                if not future.done():
-                    future.cancel()
-        # the deadline edge: a provider that answered while the budget
-        # expired still joins the final ranking
-        for future, name in futures.items():
-            if name in seen or future.cancelled() or not future.done():
-                continue
+    # every provider (the single-provider default too) rides the pool
+    # under the same budget -- the old one-provider fast path ran inline on
+    # the request thread and ignored the timeout
+    futures = {_POOL.submit(providers.fetch, name, prefix, locale): name for name in names}
+    seen: set[str] = set()
+    last_signature: tuple[str, ...] | None = None
+    try:
+        for future in concurrent.futures.as_completed(futures, timeout=config["timeout"]):
+            name = futures[future]
+            seen.add(name)
             try:
                 fetched.append((name, _shape(raw, prefix, future.result())))
             except Exception:  # pylint: disable=broad-except
                 logger.exception("suggestions: provider %r failed", name)
+                continue
+            merged = _merge(fetched)
+            signature = tuple(str(row.get("text") or "") for row in merged)
+            if signature == last_signature:
+                # a provider whose rows all dedupe away: no repaint
+                continue
+            last_signature = signature
+            yield _event("batch", _prepare(merged, config))
+    except concurrent.futures.TimeoutError:
+        for future, name in futures.items():
+            if name not in seen:
+                logger.info("suggestions: provider %r missed the %.1fs budget", name, config["timeout"])
+            if not future.done():
+                future.cancel()
+    # the deadline edge: a provider that answered while the budget
+    # expired still joins the final ranking
+    for future, name in futures.items():
+        if name in seen or future.cancelled() or not future.done():
+            continue
+        try:
+            fetched.append((name, _shape(raw, prefix, future.result())))
+        except Exception:  # pylint: disable=broad-except
+            logger.exception("suggestions: provider %r failed", name)
 
     yield _event("ranked", _prepare(_rank_rows(prefix, _merge(fetched)), config))
     yield _event("done", [])

@@ -10,22 +10,19 @@ sorting of the :py:obj:`list of unit converters<symbol_to_si>`.
 """
 
 import typing
-import re
 import babel.numbers
 
 from flask_babel import gettext, get_locale
 
 from searx.wikidata_units import symbol_to_si
 from searx.plugins import Plugin, PluginInfo
+from searx.plugins._measure import parse_measure, split_conversion_query
 from searx.result_types import EngineResults
 
 if typing.TYPE_CHECKING:
     from searx.search import SearchWithPlugins
     from searx.extended_types import SXNG_Request
     from searx.plugins import PluginCfg
-
-
-CONVERT_KEYWORDS = ["in", "to", "as"]
 
 
 class SXNGPlugin(Plugin):
@@ -52,38 +49,15 @@ class SXNGPlugin(Plugin):
         if search.search_query.pageno > 1:
             return results
 
-        query = search.search_query.query
-        query_parts = query.split(" ")
-
-        if len(query_parts) < 3:
+        split = split_conversion_query(search.search_query.query)
+        if not split:
             return results
-
-        # split at the FIRST keyword word and answer that one pair: later
-        # keywords must not re-pair the conversion ("5 usd to eur in gbp"
-        # answers usd->eur, cut at the next keyword -- never usd->gbp)
-        keyword_at = [i for i, part in enumerate(query_parts) if part.lower() in CONVERT_KEYWORDS]
-        if not keyword_at:
-            return results
-        first = keyword_at[0]
-        from_query = " ".join(query_parts[:first]).strip()
-        to_query = " ".join(query_parts[first + 1 : (keyword_at[1] if len(keyword_at) > 1 else None)]).strip()
-        converted = _parse_text_and_convert(from_query, to_query)
+        converted = _parse_text_and_convert(*split)
         if converted:
             answer, data = converted
             results.add(results.types.Answer(answer=answer, data=data))
 
         return results
-
-
-# inspired from https://stackoverflow.com/a/42475086
-RE_MEASURE = r'''
-(?P<sign>[-+]?)         # +/- or nothing for positive
-(\s*)                   # separator: white space or nothing
-(?P<number>[\d\.,]*)    # number: 1,000.00 (en) or 1.000,00 (de)
-(?P<E>[eE][-+]?\d+)?    # scientific notation: e(+/-)2 (*10^2)
-(\s*)                   # separator: white space or nothing
-(?P<unit>\S+)           # unit of measure
-'''
 
 
 def _parse_text_and_convert(from_query, to_query) -> tuple[str, dict] | None:
@@ -93,9 +67,11 @@ def _parse_text_and_convert(from_query, to_query) -> tuple[str, dict] | None:
     if not (from_query and to_query):
         return None
 
-    measured = re.match(RE_MEASURE, from_query, re.VERBOSE)
-    if not (measured and measured.group('unit')):
+    _locale = get_locale() or 'en_US'
+    parsed = parse_measure(from_query, _locale)
+    if not parsed:
         return None
+    measured, value_in = parsed
 
     # Symbols are not unique, if there are several hits for the from-unit, then
     # the correct one must be determined by comparing it with the to-unit
@@ -130,14 +106,6 @@ def _parse_text_and_convert(from_query, to_query) -> tuple[str, dict] | None:
 
     if not (source_to_si and target_from_si):
         return None
-
-    _locale = get_locale() or 'en_US'
-
-    # a value-less query ("kg to lb") converts 1 by default, like the search
-    # engines' own converters
-    value = measured.group('sign') + (measured.group('number') or '1') + (measured.group('E') or '')
-    value = babel.numbers.parse_decimal(value, locale=_locale)
-    value_in = float(value)
 
     # convert value to SI unit
 
