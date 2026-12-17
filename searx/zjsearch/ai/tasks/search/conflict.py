@@ -23,7 +23,7 @@ from searx.zjsearch.ai.llm import embed as embed_service
 
 logger = logging.getLogger(__name__)
 
-AUDIT_TIMEOUT = 5.0
+CONFLICT_TIMEOUT = 5.0
 """One conflict call's budget (the decision model answers in ~100ms)."""
 
 CONFLICT_SIMILARITY = 0.70
@@ -110,7 +110,7 @@ def finding_conflict(fact_text: str, established: list[str], account: t.Any = No
                     "instructions": ("Are the new fact and the established fact consistent (both can be true)?"),
                 }
             },
-            timeout=AUDIT_TIMEOUT,
+            timeout=CONFLICT_TIMEOUT,
             account=account,
         )
         answers = out.get("answers") if isinstance(out, dict) else None

@@ -21,7 +21,7 @@ import typing as t
 
 
 from searx.zjsearch.ai.llm.accounts import ModelAccount
-from searx.zjsearch.ai.tasks.search import audit
+from searx.zjsearch.ai.tasks.search import conflict as conflict_scan
 from searx.zjsearch.ai.tasks.search import corpus
 from searx.zjsearch.ai.tasks.search.coverage import Coverage
 from searx.zjsearch.ai.tasks.search.registry import SourcesRegistry
@@ -506,7 +506,7 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
         # CHANGES -- identical per-round verdicts are not news (the feed
         # advice keeps its cadence, the card does not)
         self._referee_signature: tuple[tuple[str, str], ...] = ()
-        # the RUN CORPUS (runs.search.corpus): the report synthesizer's
+        # the RUN CORPUS (tasks.search.corpus): the report synthesizer's
         # retrievable memory -- every result/page/fact lands here while
         # the research runs; a plain answer run never reads it (zero cost)
         self.corpus = corpus.Corpus(account=self.account)
@@ -684,7 +684,7 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
             if fact["text"] and fact["text"].strip().lower() in exact_texts:
                 survivor = exact_texts[fact["text"].strip().lower()]
             else:
-                dup = audit.near_duplicate(fact["text"], [item["text"] for item in active], account=self.account)
+                dup = conflict_scan.near_duplicate(fact["text"], [item["text"] for item in active], account=self.account)
                 if dup is not None:
                     survivor = active[dup]
             if survivor is not None:

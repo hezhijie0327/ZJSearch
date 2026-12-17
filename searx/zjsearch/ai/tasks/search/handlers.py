@@ -31,7 +31,7 @@ from searx.zjsearch.ai.browser import session as browser_session
 from searx.zjsearch.ai.tools import delegate_research as delegate_tool
 from searx.zjsearch.ai.tools import message_subtask
 from searx.zjsearch.ai.llm import decision
-from searx.zjsearch.ai.tasks.search import audit
+from searx.zjsearch.ai.tasks.search import conflict as conflict_scan
 from searx.zjsearch.ai.tasks.search import entity_gate
 from searx.zjsearch.ai.tasks.search.progress import (
     BUDGET_LAST_ROUND_NOTE,
@@ -733,7 +733,7 @@ section, do not re-type the numbers."""
                 established = [str(fact.get("text") or "") for fact in self.facts[:-written]] if written else []
                 auto_gaps = 0
                 for fact in self.facts[-written:] if written else []:
-                    conflict = audit.finding_conflict(str(fact.get("text") or ""), established, account=self.account)
+                    conflict = conflict_scan.finding_conflict(str(fact.get("text") or ""), established, account=self.account)
                     if conflict is not None:
                         fact["conflict_with"] = self.facts[conflict].get("id")
                         if self.open_conflict_gap(fact, self.facts[conflict], rnd):
