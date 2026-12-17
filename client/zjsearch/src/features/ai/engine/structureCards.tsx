@@ -3,7 +3,7 @@
 import { RunHeader, toast } from "@hezhijie0327/zjdesign";
 import { CHIP_BTN, CHIP_DANGER, CHIP_GHOST, cn } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
-import { AlignLeft, Check, ChevronDown, CircleAlert, ListTree, LoaderCircle, Trash2, X } from "lucide-react";
+import { AlignLeft, Blocks, Check, ChevronDown, CircleAlert, LoaderCircle, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   type ReportTemplate,
@@ -22,9 +22,7 @@ import { listTemplates } from "@/lib/kb/templates.ts";
     expand chip instead of wall-to-wall 30px text. */
 
 type StructurePick =
-  | { kind: "direct" }
-  | { kind: "free"; shape: TemplateShape }
-  | { kind: "template"; template: ReportTemplate };
+  { kind: "direct" } | { kind: "free"; shape: TemplateShape } | { kind: "template"; template: ReportTemplate };
 
 /** The run header's delete control (hover-revealed trash; TWO-STEP like
     every destructive control here -- the first click arms a danger pill,
@@ -312,7 +310,7 @@ export function OutputStructureCard({
   };
   return (
     <section aria-label={t("ai_output_structure")} className="mb-5">
-      <RunHeader icon={ListTree} title={t("ai_output_structure")} />
+      <RunHeader icon={Blocks} title={t("ai_output_structure")} />
       <div className="relative mt-3">
         <button
           aria-expanded={open}
@@ -494,7 +492,7 @@ export function ActiveStructureCard({ deck, outline }: { deck: boolean; outline:
   }
   return (
     <section aria-label={t("ai_output_structure")} className="mb-5">
-      <RunHeader count={outline.sections.length} icon={ListTree} title={t("ai_output_structure")} />
+      <RunHeader count={outline.sections.length} icon={Blocks} title={t("ai_output_structure")} />
       <div className="mt-3">
         <StructureFace deck={deck} templateName={outline.template} />
       </div>
@@ -538,7 +536,7 @@ export function StructureIdentityCard({ deck, direct }: { deck: boolean; direct?
   const t = useT();
   return (
     <section aria-label={t("ai_output_structure")} className="mb-5">
-      <RunHeader icon={ListTree} title={t("ai_output_structure")} />
+      <RunHeader icon={Blocks} title={t("ai_output_structure")} />
       <div className="mt-3">
         <StructureFace deck={deck} direct={direct} />
       </div>
