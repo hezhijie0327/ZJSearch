@@ -27,30 +27,9 @@ export interface LedgerPlanRow {
  * (and changed) without wading through the wire plumbing.
  */
 
-/** Parse the clarify answer text ("1. Question<sep>Answer" lines -- the separator
-    may be a fullwidth colon -- plus a trailing
-    free-text note) into Q/A pairs -- the same grammar the rail's
-    ClarifySegment renders. */
-export function parseClarifyPairs(text: string): Array<{ q: string; a: string }> {
-  const pairs: Array<{ q: string; a: string }> = [];
-  let note = "";
-  for (const line of text.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed) {
-      continue;
-    }
-    const match = /^(?:\d+[.、]\s*)?(.+?)[：:]\s*(.+)$/.exec(trimmed);
-    if (match?.[1] && match[2]) {
-      pairs.push({ q: match[1].trim(), a: match[2].trim() });
-    } else {
-      note = (note ? `${note} ` : "") + trimmed;
-    }
-  }
-  if (note) {
-    pairs.push({ q: "", a: note });
-  }
-  return pairs;
-}
+/** The clarify answer grammar lives in the package (the clarify gate and
+    archive share it: @hezhijie0327/zjdesign/ai). */
+export { parseClarifyPairs } from "@hezhijie0327/zjdesign/ai";
 
 /** The task card's AUTHORITATIVE snapshot merge: the wire `plan` event
     replaces the list wholesale, but a task's research provenance (its

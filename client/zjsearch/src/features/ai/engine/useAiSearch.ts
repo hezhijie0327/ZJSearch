@@ -996,7 +996,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         ask: null,
         browser: null,
         browserSessions: {},
-        wrappingUp: false,
         ...(target.outline
           ? {
               outline: {
@@ -1171,7 +1170,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       ask: null,
       browser: null,
       browserSessions: {},
-      wrappingUp: false,
       ...(run.outline
         ? {
             outline: {
@@ -1189,13 +1187,13 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     const runs = live
       ? core.runs.map((run, index) =>
           index === core.runs.length - 1
-            ? { ...run, ask: null, browser: null, browserSessions: {}, wrappingUp: false }
+            ? { ...run, ask: null, browser: null, browserSessions: {} }
             : sweepRun(normalizeDead(run)),
         )
       : awaiting
         ? core.runs.map((run, index) =>
             index === core.runs.length - 1
-              ? sweepRun({ ...run, browser: null, browserSessions: {}, wrappingUp: false })
+              ? sweepRun({ ...run, browser: null, browserSessions: {} })
               : sweepRun(normalizeDead(run)),
           )
         : interruptPending(core.runs.map(normalizeDead));

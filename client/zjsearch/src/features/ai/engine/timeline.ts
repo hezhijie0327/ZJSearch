@@ -196,6 +196,7 @@ export function applyEvent(
         // frame must never resurface as the mirror's fallback
         browserSessions: {},
         wrappingUp: false,
+        writeEntry: undefined,
         startedAt: Number(event.startedAt) || run.startedAt,
         endedAt: null,
         mode: (event.mode as AiSearchMode) ?? run.mode,
@@ -256,7 +257,9 @@ export function applyEvent(
         // the session map dies with the live card -- a stale entry's last
         // frame must never resurface as the mirror's fallback
         browserSessions: {},
-        wrappingUp: false,
+        // wrappingUp/writeEntry STAY: the open(write) event never
+        // re-fires on an attach, so clearing it pushes the writer's
+        // thinking back into the research process record
         endedAt: null,
       };
       return { ...core, runs, phase: "streaming" };
@@ -282,6 +285,7 @@ export function applyEvent(
         // frame must never resurface as the mirror's fallback
         browserSessions: {},
         wrappingUp: false,
+        writeEntry: undefined,
         endedAt: null,
         stages: [],
         mode: (event.mode as AiSearchMode) ?? run.mode,
@@ -334,7 +338,7 @@ export function applyEvent(
       }
       if (String(event.kind) === "write") {
         // the writer phase opened: the write line covers its silence
-        runs[lastIdx] = { ...run, wrappingUp: true };
+        runs[lastIdx] = { ...run, wrappingUp: true, writeEntry: entryId };
         return { ...core, runs };
       }
       return core;

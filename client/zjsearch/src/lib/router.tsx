@@ -66,6 +66,11 @@ function pageTitle(data: AnyPageData): string {
   if (data.globals.page === "index") {
     return name;
   }
+  if (data.globals.page === "ai_thread") {
+    // the thread page names itself from the resumed research's title (a
+    // thread payload carries only its id); never the brand duplicated
+    return name;
+  }
   const labels: Partial<Record<typeof data.globals.page, string>> = {
     preferences: t("preferences"),
     stats: t("engine_stats"),

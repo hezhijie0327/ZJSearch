@@ -107,6 +107,21 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
   const followupFormRef = useRef<HTMLFormElement>(null);
   const [followupAttachments, setFollowupAttachments] = useState<AiSearchAttachment[]>([]);
   const [researchMode, setResearchMode] = useState<AiSearchMode>("balanced");
+  // the page title IS the research title (the run's question heading) --
+  // the same first-line/80-char rule the results page title uses
+  const threadQuestion = aiSearch.runs[0]?.q ?? "";
+  useEffect(() => {
+    const line = (threadQuestion.split("\n", 1)[0] || threadQuestion).trim();
+    if (!line) {
+      return;
+    }
+    const plain = line
+      .replace(/[*_`#>~]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const title = plain.length > 80 ? `${plain.slice(0, 80).trimEnd()}…` : plain;
+    document.title = `${title} - ${globals.instance_name}`;
+  }, [threadQuestion, globals.instance_name]);
   // the composer adopts the thread's own depth once runs exist: continue/
   // retry/followup submit researchMode, so it must match the dropdown's
   // display (a thread URL carries no mode param -- the balanced default

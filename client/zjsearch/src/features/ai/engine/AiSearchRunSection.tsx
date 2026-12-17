@@ -369,10 +369,17 @@ function AiSearchRunSectionImpl({
   // think→calls; what follows the final settle is the write turn's --
   // reports may reopen entries per section, so the steps JOIN).
   // writeThinkFrom is that boundary: everything at/after it is the write
-  // turn's material.  Gated on the write turn's OPEN (wrappingUp): a
-  // research round's own think streams BEFORE its calls step lands and
-  // must stay inside the process record.
+  // turn's material.  The write OPEN event stamps its entry id (writeEntry)
+  // -- the exact first step the writer owns, so a reattach mid-write (the
+  // open event never re-fires) still splits at the right place; the
+  // legacy last-calls fallback covers replays predating the stamp.
   const writeThinkFrom = (() => {
+    if (run.writeEntry !== undefined) {
+      const index = run.steps.findIndex((step) => "entry" in step && step.entry === run.writeEntry);
+      if (index >= 0) {
+        return index;
+      }
+    }
     if (!run.wrappingUp) {
       return run.steps.length;
     }
@@ -982,7 +989,7 @@ function AiSearchRunSectionImpl({
             never get content: a settled no-source run) */}
         {run.sources.length > 0 || streaming ? (
           <aside
-            className={`mt-5 w-full lg:sticky lg:top-[calc(3.5rem+env(safe-area-inset-top))] lg:mt-0 lg:flex lg:h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] lg:w-80 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-10 lg:pe-0.5 xl:w-96 ${SCROLLBAR_NONE}`}
+            className={`mt-5 w-full lg:sticky lg:top-[calc(5rem+env(safe-area-inset-top))] lg:mt-0 lg:flex lg:h-[calc(100dvh-6rem-env(safe-area-inset-top))] lg:w-80 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:pb-10 lg:pe-0.5 xl:w-96 ${SCROLLBAR_NONE}`}
           >
             {/* the rail's own scrollbar is HIDDEN (the drawer's contract):
                 the fixed-height scroller is the cite-locate lane's surface,
