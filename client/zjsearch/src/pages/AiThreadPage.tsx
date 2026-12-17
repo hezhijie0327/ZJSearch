@@ -5,7 +5,7 @@ import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
 import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
 import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
-import { cn, ICON_BTN } from "@hezhijie0327/zjdesign/styles";
+import { cn, ICON_BTN, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { FastForward, MessageCircleQuestion } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { BootDocTitle, BootProse, BootRunBody } from "@/components/BootGhosts.tsx";
@@ -27,6 +27,7 @@ import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
 import type { AiThreadPageData } from "@/lib/types.ts";
 import { useSendKeyBehavior, useSendKeyLabels } from "@/lib/useSendKey.ts";
+import { useWheelForwarding } from "@/lib/wheelChain.ts";
 
 // the debug stage LAZY-loads behind the `debug` thread id: its fixture catalog is
 // ~1,500 lines of QA-only data that otherwise rides EVERY real thread
@@ -59,7 +60,7 @@ export function AiThreadPage({ data }: { data: AiThreadPageData }) {
             pattern): the transport bar and the steer lab stay put, the run
             section scrolls INSIDE, so the rail's sticky constraint reaches
             the scroller's end and the lab input never scrolls away */}
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 sm:px-6 lg:max-w-[68rem] xl:max-w-[72rem] lg:mb-[-3.5rem] lg:flex lg:flex-none lg:h-[calc(100vh-3.5rem)] lg:flex-col lg:overflow-hidden">
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-6 sm:px-6 lg:max-w-[68rem] xl:max-w-[72rem] lg:mb-[-3.5rem] lg:flex lg:flex-none lg:h-[calc(100vh-3.5rem-1px)] lg:flex-col lg:overflow-hidden">
           <Suspense
             fallback={
               <div aria-busy="true" className="mt-4 space-y-5">
@@ -107,6 +108,11 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
   const sendKeyLabels = useSendKeyLabels();
   const followupFormRef = useRef<HTMLFormElement>(null);
   const composerDockRef = useRef<HTMLDivElement>(null);
+  // the fixed workspace's inner scroller — also the wheel landline: wheel
+  // over the rail, the gutter or the blank page margin forwards here (the
+  // locked window would swallow it); lg only, the hook self-gates below it
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  useWheelForwarding(true, () => scrollRef.current);
   const [followupAttachments, setFollowupAttachments] = useState<AiSearchAttachment[]>([]);
   const [researchMode, setResearchMode] = useState<AiSearchMode>("balanced");
   // the page title IS the research title (the run's question heading) --
@@ -259,11 +265,14 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
           column's foot (sticky only while the content overflows).  The
           footer is pulled up over the remaining strip (lg:mb-[-3.5rem] ≥
           the footer's height) so the document never scrolls as a page. */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-44 pt-6 sm:px-6 lg:max-w-[68rem] xl:max-w-[72rem] lg:flex lg:flex-none lg:h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] lg:flex-col lg:overflow-hidden lg:pb-0 lg:pt-4">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-44 pt-6 sm:px-6 lg:max-w-[68rem] xl:max-w-[72rem] lg:flex lg:flex-none lg:h-[calc(100dvh-3.5rem-1px-env(safe-area-inset-top))] lg:flex-col lg:overflow-hidden lg:pb-0 lg:pt-4">
         {resuming ? (
           <ThreadGhost />
         ) : hasThread ? (
-          <div className="mt-4 space-y-8 lg:mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <div
+            className={`mt-4 space-y-8 lg:mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${SCROLLBAR_NONE}`}
+            ref={scrollRef}
+          >
             {aiSearch.runs.map((run, index) => (
               <AiSearchRunSection
                 isFirst={index === 0}

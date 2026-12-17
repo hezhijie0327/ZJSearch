@@ -35,7 +35,7 @@ import {
   SuggestionsBox,
   tryEvaluateExpression,
 } from "@hezhijie0327/zjdesign/results";
-import { ALERT_DANGER, cn, ICON_BTN } from "@hezhijie0327/zjdesign/styles";
+import { ALERT_DANGER, cn, ICON_BTN, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { ChevronDown, FastForward } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HelpModal } from "@/components/HelpModal.tsx";
@@ -66,6 +66,7 @@ import { fetchSearchPage, parseSearchUrl, shareableSearchUrl } from "@/lib/searc
 import { useHasPlugin, useSettings } from "@/lib/settings.ts";
 import type { AnswerData, ResultItem, SearchPageData } from "@/lib/types.ts";
 import { useSendKeyBehavior, useSendKeyLabels } from "@/lib/useSendKey.ts";
+import { useWheelForwarding } from "@/lib/wheelChain.ts";
 
 /** stable empty set: the derived aiCited must not churn the apply effect
     when the marks are invalidated (a fresh identity per render would) */
@@ -218,6 +219,10 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [hotkeysSelected, setHotkeysSelected] = useState(-1);
   const listRef = useRef<HTMLDivElement | null>(null);
+  // the fixed workspace's wheel landline: wheel over the rail, the gutter
+  // or the blank page margin forwards to the answer column (the locked
+  // window would swallow it) — lg only, the hook self-gates below it
+  useWheelForwarding(aiMode, () => listRef.current);
   // identity anchors for the per-run cumulative citation meta (see
   // runSourceMetas): the last runs array and the meta arrays it produced
   const runSourceMetaRuns = useRef<AiSearchRun[]>([]);
@@ -1053,7 +1058,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
       <main
         className={`zjs-results-main mx-auto w-full flex-1 px-4 ${
           aiMode
-            ? "lg:flex lg:flex-none lg:h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] lg:flex-col lg:overflow-hidden lg:pt-4"
+            ? "lg:flex lg:flex-none lg:h-[calc(100dvh-3.5rem-1px-env(safe-area-inset-top))] lg:flex-col lg:overflow-hidden lg:pt-4"
             : ""
         }`}
       >
@@ -1069,8 +1074,11 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
               aiMode
                 ? // lg fixed workspace: the column is the internal scroller
                   // (the rail rides sticky inside it, the composer sticks to
-                  // its foot only when the content overflows)
-                  "mx-auto w-full max-w-3xl lg:max-w-[68rem] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pt-0 xl:max-w-[72rem]"
+                  // its foot only when the content overflows).  The scroller
+                  // is the workspace's only visible scrollbar — hidden like
+                  // the rail's own track (SCROLLBAR_NONE); the wheel chain
+                  // (useWheelForwarding) carries the affordance instead.
+                  `mx-auto w-full max-w-3xl lg:max-w-[68rem] lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pt-0 xl:max-w-[72rem] ${SCROLLBAR_NONE}`
                 : ""
             }`}
             ref={listRef}
