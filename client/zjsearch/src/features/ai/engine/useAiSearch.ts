@@ -836,9 +836,6 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     // sees the flag at its next event slice / round boundary)
     void control("stop");
     abortRef.current?.abort();
-    const last = core.runs[core.runs.length - 1];
-    if (last && threadIdRef.current) {
-    }
     setCore((prev) => applyEvent(prev, { e: "client.stop" }));
   };
 

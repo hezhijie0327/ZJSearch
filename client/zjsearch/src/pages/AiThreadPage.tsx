@@ -7,7 +7,7 @@ import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
 import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { cn, ICON_BTN, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { FastForward, MessageCircleQuestion } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BootDocTitle, BootProse, BootRunBody } from "@/components/BootGhosts.tsx";
 import { HelpModal } from "@/components/HelpModal.tsx";
 import { Shell } from "@/components/Shell.tsx";
@@ -16,7 +16,7 @@ import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
 import { DepthControls, parseDepthMode } from "@/features/ai/engine/depth.tsx";
 import { composeGapsFollowup } from "@/features/ai/engine/ledger.ts";
 import { takeOverviewHandoff } from "@/features/ai/engine/overviewHandoff.ts";
-import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
+import type { AiSearchAttachment, AiSearchRun } from "@/features/ai/engine/runModel.ts";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
@@ -48,6 +48,8 @@ const AiDebugStage = lazy(() =>
     wire-event scripts through the real fold + renderers, no server
     surface, no tokens).  The divert lives on a HOOKLESS wrapper so the
     impl's hook order is unconditional. */
+const EMPTY_META: AiSourceMeta[] = [];
+
 export function AiThreadPage({ data }: { data: AiThreadPageData }) {
   if (data.thread === "debug") {
     return (
@@ -112,6 +114,10 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
   // over the rail, the gutter or the blank page margin forwards here (the
   // locked window would swallow it); lg only, the hook self-gates below it
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  // identity anchors for the per-run citation meta (see runSourceMetas):
+  // the last runs array and the meta arrays it produced
+  const runSourceMetaRuns = useRef<AiSearchRun[]>([]);
+  const runSourceMetaOut = useRef<AiSourceMeta[][]>([]);
   useWheelForwarding(true, () => scrollRef.current);
   const [followupAttachments, setFollowupAttachments] = useState<AiSearchAttachment[]>([]);
   const [researchMode, setResearchMode] = useState<AiSearchMode>("balanced");
@@ -239,6 +245,37 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
     submitFollowup();
   };
   const hasThread = aiSearch.runs.length > 0;
+  // citation chips of run N resolve against that run's own sources. IDENTITY
+  // STABILITY IS THE POINT: the runs array is rebuilt by every NDJSON chunk,
+  // but settled run OBJECTS keep identity — when a run object is unchanged
+  // its meta array is REUSED, so a settled section's memo holds and its
+  // markdown is not re-parsed per chunk (ResultsPage's runSourceMetas
+  // pattern, the per-run non-cumulative variant).
+  const runSourceMetas = useMemo(() => {
+    const prevRuns = runSourceMetaRuns.current;
+    const prevMetas = runSourceMetaOut.current;
+    const out: AiSourceMeta[][] = [];
+    aiSearch.runs.forEach((run, index) => {
+      if (prevRuns[index] === run && prevMetas[index]) {
+        out[index] = prevMetas[index];
+      } else {
+        out[index] = run.sources.map((source) => ({
+          favicon: source.favicon ?? "",
+          // a direct answer has no site: its engine stands in
+          // the chip panel's label slot
+          domain: source.kind === "answer" ? (source.engines?.[0] ?? "") : (source.netloc ?? ""),
+          // the global registry n: citedSourceRows matches by it
+          n: source.n,
+          kind: source.kind === "answer" ? ("answer" as const) : undefined,
+          t: source.title,
+          u: source.url,
+        })) as AiSourceMeta[];
+      }
+    });
+    runSourceMetaRuns.current = aiSearch.runs;
+    runSourceMetaOut.current = out;
+    return out;
+  }, [aiSearch.runs]);
   // the not-found empty state only shows AFTER the resume attempt resolved
   const showMissing = !resuming && !hasThread;
 
@@ -345,19 +382,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
                 }}
                 pendingControl={index === aiSearch.runs.length - 1 ? aiSearch.control : null}
                 run={run}
-                sourceMeta={
-                  run.sources.map((source) => ({
-                    favicon: source.favicon ?? "",
-                    // a direct answer has no site: its engine stands in
-                    // the chip panel's label slot
-                    domain: source.kind === "answer" ? (source.engines?.[0] ?? "") : (source.netloc ?? ""),
-                    // the global registry n: citedSourceRows matches by it
-                    n: source.n,
-                    kind: source.kind === "answer" ? ("answer" as const) : undefined,
-                    t: source.title,
-                    u: source.url,
-                  })) as AiSourceMeta[]
-                }
+                sourceMeta={runSourceMetas[index] ?? EMPTY_META}
               />
             ))}
             {aiSearch.phase !== "idle" && aiSearch.phase !== "error" ? (

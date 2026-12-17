@@ -92,7 +92,13 @@ async function bootstrap(): Promise<void> {
     return;
   }
   if (initialData && isErrorPageData(initialData)) {
-    renderBootError(container, initialData.message, initialData.globals.instance_name);
+    renderBootError(
+      // the server sanitizes the message (no internals to an anonymous
+      // client): an empty one falls back to the generic line
+      container,
+      initialData.message || "This page failed to load.",
+      initialData.globals.instance_name,
+    );
     return;
   }
   // results boot: pull the (stream-pre-warmed) results chunk before React

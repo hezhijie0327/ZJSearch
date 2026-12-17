@@ -199,6 +199,7 @@ export const EN = {
   ai_followup_action: "Ask in AI search",
   ai_search: "AI Search",
   ai_search_failed: "Search failed",
+  stream_error: "This page failed to load. Try the search again.",
   ai_halt_stopped_by_user: "Research stopped at your request",
   ai_halt_wrap_grace_ended: "Wrapped up as requested -- the answer covers the material gathered so far",
   ai_halt_stalled: "Wrapped up early -- the latest rounds stopped producing new material",

@@ -30,7 +30,7 @@ import {
   useCopyToast,
 } from "@hezhijie0327/zjdesign/ai";
 import { animateScroll, scrollIntoViewAnimated, useExitPresence, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
-import { holdBackTail, inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
+import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
 import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
@@ -752,7 +752,7 @@ function AiSearchRunSectionImpl({
                 <MarkdownAnswer
                   figureLightbox
                   galleries={run.galleries}
-                  markdown={citeToLinks(holdBackTail(run.answer, !streaming), citationMap)}
+                  markdown={citeToLinks(run.answer, citationMap)}
                   meta={citedSourceRows(citationMap, sourceMeta)}
                   onCite={(local) => {
                     // the identity map: a chip's number IS the rail card's

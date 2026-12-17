@@ -9,7 +9,7 @@
 
 import { cn, ICON_TILE_SOFT } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, Bug, Code, ExternalLink, Heart, Link2, Mail, Network, Server, Shield } from "lucide-react";
+import { BookOpen, Bug, Code, ExternalLink, Heart, Link, Mail, Network, Server, Shield } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchJson, fetchText } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
@@ -139,7 +139,7 @@ export function InstancePage({ globals }: { globals: GlobalData }) {
     links.push({ label: t("public_instances"), url: globals.public_instances_url, icon: Network });
   }
   for (const custom of globals.custom_links) {
-    links.push({ label: custom.title, url: custom.url, icon: Link2 });
+    links.push({ label: custom.title, url: custom.url, icon: Link });
   }
   return (
     <article className="prose-basic animate-fade-up" dir="auto">

@@ -260,6 +260,9 @@ export function RouterProvider({
           return;
         }
         if (isErrorPageData(pageData)) {
+          // the server sanitizes the message (a serialization failure must
+          // not publish its internals) -- an empty message falls back at
+          // the render site (Pages), which owns the locale
           setError(pageData.message);
           setLoading(false);
           return;

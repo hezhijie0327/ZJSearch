@@ -2,7 +2,7 @@
 
 import { Meter, reliabilityColor, SortHeader, type SortState, Switch, useSortState } from "@hezhijie0327/zjdesign";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
-import { AlertTriangle, Check, Minus } from "lucide-react";
+import { Check, Minus, TriangleAlert } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { engineGroupLabel } from "@/lib/categories.ts";
 import { collateFor } from "@/lib/collate.ts";
@@ -126,7 +126,7 @@ function EngineRow({
             ref={nameButtonRef}
             type="button"
           >
-            {engine.enable_http ? <AlertTriangle className="size-3.5 shrink-0 text-warning" /> : null}
+            {engine.enable_http ? <TriangleAlert className="size-3.5 shrink-0 text-warning" /> : null}
             <span className="truncate">
               {engine.name}
               {engine.language ? ` (${engine.language})` : ""}

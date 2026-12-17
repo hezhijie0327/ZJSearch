@@ -2,7 +2,7 @@
 
 import { Dropdown, type DropdownOption, Popover, SettingRow, Switch } from "@hezhijie0327/zjdesign";
 import { CODE_CHIP } from "@hezhijie0327/zjdesign/styles";
-import { AlertTriangle, ExternalLink, Sparkle } from "lucide-react";
+import { ExternalLink, Sparkles, TriangleAlert } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@/components/Link.tsx";
@@ -117,7 +117,7 @@ export function PluginRow({
       labels.description
     );
   return (
-    <SettingRow description={description} icon={icon ?? <Sparkle className="size-4.5" />} title={labels.name}>
+    <SettingRow description={description} icon={icon ?? <Sparkles className="size-4.5" />} title={labels.name}>
       <Switch checked={enabled} label={labels.name} onChange={onChange} />
     </SettingRow>
   );
@@ -239,7 +239,7 @@ export function EngineTooltip({
         ) : null}
         {engine.enable_http ? (
           <p className="mt-1.5 inline-flex items-center gap-1 text-warning">
-            <AlertTriangle className="size-3.5" /> {t("no_https")}
+            <TriangleAlert className="size-3.5" /> {t("no_https")}
           </p>
         ) : null}
         <p className="mt-1.5 flex flex-wrap gap-1">

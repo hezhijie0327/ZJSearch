@@ -207,6 +207,7 @@ export const ZH_CN: Record<StringKey, string> = {
   ai_followup_action: "转入 AI 搜索",
   ai_search: "AI 搜索",
   ai_search_failed: "搜索失败",
+  stream_error: "页面加载失败，请重新搜索。",
   ai_halt_stopped_by_user: "已按你的要求停止研究",
   ai_halt_wrap_grace_ended: "已按你的要求收尾，答案覆盖已收集的材料",
   ai_halt_stalled: "提前收束——最近几轮没有再产出新材料",

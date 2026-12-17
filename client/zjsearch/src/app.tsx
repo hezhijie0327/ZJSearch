@@ -37,7 +37,9 @@ function Pages() {
     // still loading under it, so the ghost is the hero's
     return error ? (
       <div className="grid min-h-dvh place-items-center">
-        <p className="text-sm text-ink-2">{error}</p>
+        {/* the server sanitizes the payload message (no internals to an
+            anonymous client) -- an empty one falls back to the generic line */}
+        <p className="text-sm text-ink-2">{error || t("stream_error")}</p>
       </div>
     ) : (
       <PageFallback brand={panel?.globals.instance_name} shape={panel ? "hero" : "doc"} />
