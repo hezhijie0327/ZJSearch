@@ -71,6 +71,7 @@ import {
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AttachmentPreview } from "@/features/ai/engine/AttachmentPreview.tsx";
+import { centerScrollTop, flashCard } from "@/features/ai/engine/citationFlash.ts";
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the
     static skeleton's `.zjs-boot-ai-title` clamp so the handover never
@@ -275,22 +276,14 @@ function AiSearchRunSectionImpl({
       if (!card) {
         return;
       }
-      const flash = () => {
-        card.removeAttribute("data-ai-flash");
-        void card.offsetWidth;
-        card.setAttribute("data-ai-flash", "");
-        window.setTimeout(() => card.removeAttribute("data-ai-flash"), 1900);
-      };
-      if (rail && rail.scrollHeight > rail.clientHeight) {
-        const railRect = rail.getBoundingClientRect();
-        const cardRect = card.getBoundingClientRect();
-        const target = rail.scrollTop + (cardRect.top - railRect.top - railRect.height / 2 + cardRect.height / 2);
-        animateScroll(rail, { top: target });
-        flash();
+      const target = centerScrollTop(rail, card);
+      if (target !== null) {
+        animateScroll(rail as HTMLElement, { top: target });
+        flashCard(card);
         return;
       }
       scrollIntoViewAnimated(card, "center");
-      flash();
+      flashCard(card);
     }, 60);
     return () => {
       window.clearTimeout(timer);

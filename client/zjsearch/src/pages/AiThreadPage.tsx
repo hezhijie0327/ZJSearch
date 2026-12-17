@@ -4,7 +4,7 @@ import { NotFound } from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
 import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
-import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
+import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { cn, ICON_BTN, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { FastForward, MessageCircleQuestion } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,6 +13,7 @@ import { HelpModal } from "@/components/HelpModal.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx";
 import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
+import { centerScrollTop, flashCard } from "@/features/ai/engine/citationFlash.ts";
 import { DepthControls, parseDepthMode } from "@/features/ai/engine/depth.tsx";
 import { composeGapsFollowup } from "@/features/ai/engine/ledger.ts";
 import { takeOverviewHandoff } from "@/features/ai/engine/overviewHandoff.ts";
@@ -330,25 +331,18 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
                   if (!card) {
                     return;
                   }
-                  const flash = () => {
-                    card.removeAttribute("data-ai-flash");
-                    void card.offsetWidth;
-                    card.setAttribute("data-ai-flash", "");
-                    window.setTimeout(() => card.removeAttribute("data-ai-flash"), 1900);
-                  };
-                  if (rail && rail.scrollHeight > rail.clientHeight) {
-                    const railRect = rail.getBoundingClientRect();
-                    const cardRect = card.getBoundingClientRect();
-                    rail.scrollTop += cardRect.top - railRect.top - railRect.height / 2 + cardRect.height / 2;
-                    flash();
+                  const target = centerScrollTop(rail, card);
+                  if (target !== null) {
+                    animateScroll(rail as HTMLElement, { top: target });
+                    flashCard(card);
                     return;
                   }
                   scrollIntoViewAnimated(card, "center");
-                  flash();
+                  flashCard(card);
                 }}
                 onClearTemplate={() => aiSearch.clearTemplate()}
                 onContinue={() => {
-                  aiSearch.continue(aiLang, researchMode, "");
+                  aiSearch.continue(aiLang, "");
                 }}
                 onDeleteRun={(runNo) => aiSearch.deleteRun(runNo)}
                 onFallback={onRunFallback}

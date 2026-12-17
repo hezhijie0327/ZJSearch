@@ -46,6 +46,7 @@ import { HeaderActions, Shell } from "@/components/Shell.tsx";
 import { AiBootGhost } from "@/features/ai/engine/AiBootGhost.tsx";
 import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx";
 import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
+import { flashCard } from "@/features/ai/engine/citationFlash.ts";
 import { DepthControls, parseDepthMode } from "@/features/ai/engine/depth.tsx";
 import { composeGapsFollowup } from "@/features/ai/engine/ledger.ts";
 import { OverviewFollowup } from "@/features/ai/engine/OverviewFollowup.tsx";
@@ -227,7 +228,6 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   // runSourceMetas): the last runs array and the meta arrays it produced
   const runSourceMetaRuns = useRef<AiSearchRun[]>([]);
   const runSourceMetaOut = useRef<AiSourceMeta[][]>([]);
-  const flashTimer = useRef<number | null>(null);
   const hrefRef = useRef(href);
   hrefRef.current = href;
   const [followupQuery, setFollowupQuery] = useState("");
@@ -632,20 +632,11 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
       }
       return;
     }
-    if (flashTimer.current !== null) {
-      window.clearTimeout(flashTimer.current);
-    }
-    card.removeAttribute("data-ai-flash");
-    void card.offsetWidth;
-    card.setAttribute("data-ai-flash", "");
-    flashTimer.current = window.setTimeout(() => {
-      card.removeAttribute("data-ai-flash");
-      flashTimer.current = null;
-    }, 1900);
+    flashCard(card);
   }, []);
   const onRunContinue = useCallback(() => {
     const view = aiViewStateRef.current;
-    aiSearchRef.current.continue(view.aiLang, view.researchMode, view.filterValues.search_language);
+    aiSearchRef.current.continue(view.aiLang, view.filterValues.search_language);
   }, []);
   const onRunFallback = useCallback(() => {
     search(buildParamsRef.current({ ai: false }), { replace: true });
@@ -876,16 +867,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
         }
         scrollIntoViewAnimated(card, "center");
         setAiMarks({ href, numbers: new Set(aiCited).add(index) });
-        if (flashTimer.current !== null) {
-          window.clearTimeout(flashTimer.current);
-        }
-        card.removeAttribute("data-ai-flash");
-        void card.offsetWidth;
-        card.setAttribute("data-ai-flash", "");
-        flashTimer.current = window.setTimeout(() => {
-          card.removeAttribute("data-ai-flash");
-          flashTimer.current = null;
-        }, 1900);
+        flashCard(card);
         return true;
       }
       const result = allResults[index - 1];
@@ -911,18 +893,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
       // the dashed frame persists — the accumulating set of the sources the
       // AI cited; the tint flash below is the one-shot locate highlight
       setAiMarks({ href, numbers: new Set(aiCited).add(index) });
-      if (flashTimer.current !== null) {
-        window.clearTimeout(flashTimer.current);
-      }
-      // restart the flash when a second citation hits the same card (setting
-      // the attribute again would not replay a running CSS animation)
-      card.removeAttribute("data-ai-flash");
-      void card.offsetWidth;
-      card.setAttribute("data-ai-flash", "");
-      flashTimer.current = window.setTimeout(() => {
-        card.removeAttribute("data-ai-flash");
-        flashTimer.current = null;
-      }, 1900);
+      flashCard(card);
       return true;
     },
     [allResults, aiMeta, findResultCard, aiCited, href],
