@@ -629,16 +629,3 @@ pipeline features without any Python changes. -#}
 }
 {%- endmacro %}
 
-{% macro page_info(all_pages, active_page, active_pagename) -%}
-{
-  "globals": {{ globals('info') }},
-  "active_pagename": {{ active_pagename|tojson }},
-  "active_title": {{ active_page.title|tojson }},
-  "active_html": {{ active_page.html|tojson }},
-  "pages": [
-    {%- for pagename, locale, page in all_pages -%}
-    {"pagename": {{ pagename|tojson }}, "locale": {{ locale|tojson }}, "title": {{ page.title|tojson }}}{{ ", " if not loop.last }}
-    {%- endfor -%}
-  ]
-}
-{%- endmacro %}

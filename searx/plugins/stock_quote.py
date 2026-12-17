@@ -8,6 +8,7 @@ import datetime
 import json
 import logging
 import re
+import threading
 import time
 import typing as t
 
@@ -38,11 +39,20 @@ not the sum."""
 QUOTE_CACHE: dict[str, tuple[float, dict[str, t.Any] | None]] = {}
 """``{source}:{symbol}`` -> (fetch time, payload or None while the resolve failed)."""
 
+_QUOTE_CACHE_LOCK = threading.Lock()
+"""One lock around the whole lookup: the FIFO eviction mutates the dict
+head while the WSGI pool's other threads insert -- a two-thread eviction
+used to pick the same ``oldest`` and the losing ``del`` escaped the
+fetch's own try into post_search (a dropped answer + log noise).  The
+fetches run INSIDE the lock: one quote lookup at a time is fine (3 s
+budget, off the render path, and it halves duplicate provider calls for
+the same symbol)."""
+
 QUOTE_CACHE_MAX = 512
 """Entry cap: the cache keys on raw symbol variants (user input), so a cap
 keeps a long-running worker's memory flat; FIFO eviction is fine for a 60 s TTL."""
 
-SUFFIX_RE = re.compile(r"^(.*\S)\s+(?:stock|quote)$", re.IGNORECASE)
+SUFFIX_RE = re.compile(r"^([A-Za-z0-9.\-]{1,32})\s+(?:stock|quote)$", re.IGNORECASE)
 PREFIX_DOLLAR_RE = re.compile(r"^\$([A-Za-z0-9.\-]{1,16})$")
 
 
@@ -497,9 +507,11 @@ def _tencent_fetch(symbol: str) -> dict[str, t.Any] | None:  # pylint: disable=t
         "1D": rows_series(m5_rows) if m5_rows else None,
         "5D": rows_series(m15_rows) if m15_rows else None,
         "1M": rows_series(day_rows[-23:]) if len(day_rows) >= 10 else None,
-        "YTD": _downsample_series(rows_series([r for r in day_rows if str(r[0]) >= year_start]))
-        if len(day_rows) >= 10
-        else None,
+        "YTD": (
+            _downsample_series(rows_series([r for r in day_rows if str(r[0]) >= year_start]))
+            if len(day_rows) >= 10
+            else None
+        ),
         "1Y": _downsample_series(rows_series(day_rows[-250:])) if len(day_rows) >= 100 else None,
         "5Y": _downsample_series(rows_series(week_rows[-260:])) if len(week_rows) >= 100 else None,
         "MAX": _downsample_series(rows_series(week_rows)) if len(week_rows) >= 30 else None,
@@ -577,24 +589,25 @@ def _lookup(symbol: str) -> dict[str, t.Any] | None:
     it fails -- or does not know the listing -- the same symbol is tried on
     tencent.  A total failure is cached for one TTL so a downed source is
     not hammered on every search."""
-    cached = QUOTE_CACHE.get(symbol)
-    if cached and time.monotonic() - cached[0] < CACHE_TTL:
-        return cached[1]
-    payload = None
-    for fetch in (_eastmoney_fetch, _tencent_fetch):
-        try:
-            payload = fetch(symbol)
-        except Exception as exc:  # pylint: disable=broad-except
-            logger.warning("stock quote fetch failed via %s for %r: %r", fetch.__name__, symbol, exc)
-            continue
-        if payload:
-            break
-    QUOTE_CACHE[symbol] = (time.monotonic(), payload)
-    while len(QUOTE_CACHE) > QUOTE_CACHE_MAX:
-        # FIFO: drop the oldest insertions (dict preserves insertion order)
-        oldest = next(iter(QUOTE_CACHE))
-        del QUOTE_CACHE[oldest]
-    return payload
+    with _QUOTE_CACHE_LOCK:
+        cached = QUOTE_CACHE.get(symbol)
+        if cached and time.monotonic() - cached[0] < CACHE_TTL:
+            return cached[1]
+        payload = None
+        for fetch in (_eastmoney_fetch, _tencent_fetch):
+            try:
+                payload = fetch(symbol)
+            except Exception as exc:  # pylint: disable=broad-except
+                logger.warning("stock quote fetch failed via %s for %r: %r", fetch.__name__, symbol, exc)
+                continue
+            if payload:
+                break
+        QUOTE_CACHE[symbol] = (time.monotonic(), payload)
+        while len(QUOTE_CACHE) > QUOTE_CACHE_MAX:
+            # FIFO: drop the oldest insertions (dict preserves insertion order)
+            oldest = next(iter(QUOTE_CACHE))
+            del QUOTE_CACHE[oldest]
+        return payload
 
 
 @t.final
@@ -635,11 +648,10 @@ class SXNGPlugin(Plugin):
             f"{payload['name']} ({payload['symbol']}): {payload['price']} {payload['currency']}"
             f" ({payload['change']:+.2f}, {payload['change_percent']:+.2f}%)"
         )
-        results.add(
-            results.types.Answer(
-                answer=answer,
-                template="answer/stock.html",
-                data=payload,
-            )
-        )
+        # NO template= here: answer/stock.html does not exist in ANY
+        # theme (the zjsearch client keys the card off data.kind; the
+        # simple theme dynamic-includes the template field verbatim and a
+        # missing file 500s the non-zjsearch fallback lane).  The default
+        # (answer/legacy.html) renders the text form everywhere.
+        results.add(results.types.Answer(answer=answer, data=payload))
         return results

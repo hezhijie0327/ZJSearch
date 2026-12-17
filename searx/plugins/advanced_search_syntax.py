@@ -189,14 +189,26 @@ class SXNGPlugin(Plugin):
         # Single combined regex for faster pre-check than iterating all patterns
         self._syntax_check_re = _COMBINED_SYNTAX_CHECK
 
+    _MAX_USER_REGEX_LEN = 80
+    _NESTED_QUANTIFIER_RE = re.compile(r"\((?:[^()\\]|\\.)*[+*]\)\s*[+*{]")
+
     @staticmethod
     @functools.lru_cache(maxsize=128)
     def _compile_user_regex(pattern: str) -> re.Pattern:
-        """Safely compile user-provided regex patterns with LRU caching."""
+        """Safely compile user-provided regex patterns with LRU caching.
+
+        The backtracking guard is the ReDoS fence: a pattern that COMPILES
+        can still backtrack catastrophically ((a+)+$ -- the match engine
+        runs in C, a thread cannot interrupt it, and the search pool would
+        pin).  Overlong patterns and the nested-quantifier shape fall back
+        to the ESCAPED literal -- a degraded but honest filter, never a
+        hung worker."""
         try:
-            return re.compile(pattern, re.IGNORECASE | re.MULTILINE)
+            if len(pattern) <= SXNGPlugin._MAX_USER_REGEX_LEN and not SXNGPlugin._NESTED_QUANTIFIER_RE.search(pattern):
+                return re.compile(pattern, re.IGNORECASE | re.MULTILINE)
         except re.error:
-            return re.compile(re.escape(pattern), re.IGNORECASE)
+            pass
+        return re.compile(re.escape(pattern), re.IGNORECASE)
 
     @staticmethod
     def _word_matcher(word: str) -> tuple[str, str | re.Pattern]:
