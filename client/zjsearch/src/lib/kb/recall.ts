@@ -20,11 +20,6 @@ export async function searchKnowledge(query: string, opts: RecallOptions = {}, l
   return opts.since ? items.filter((item) => item.updated >= (opts.since ?? 0)) : items;
 }
 
-export async function recallCorpus(query: string, limit = 6, opts: RecallOptions = {}): Promise<KnowledgeItem[]> {
-  const response = await recallOp<{ items: KnowledgeItem[] }>(query, limit, ["source"], opts.rerank !== false);
-  return response.items ?? [];
-}
-
 export async function recallPages(
   query: string,
   limit = 4,

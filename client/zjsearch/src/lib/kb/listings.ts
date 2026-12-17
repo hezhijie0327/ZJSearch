@@ -23,18 +23,6 @@ export interface ThreadSummary {
   preview: string;
 }
 
-export interface EpisodeSummary {
-  id: string;
-  title: string;
-  updated: number;
-  preview: string;
-}
-
-/** The server sweeps stale runs itself; the call stays for the call sites. */
-export function modesOf(value: unknown): string[] {
-  return Array.isArray(value) ? value.map(String).filter(Boolean) : [];
-}
-
 export async function listThreadModes(): Promise<Record<string, string[]>> {
   const response = await listOp<{ modes: Record<string, string[]> }>("thread_modes");
   return response.modes ?? {};
@@ -52,27 +40,7 @@ export async function listReading(limit = 40): Promise<KnowledgeItem[]> {
   return response.items ?? [];
 }
 
-export async function listThreads(limit = 30, offset = 0): Promise<ThreadSummary[]> {
-  const response = await listOp<{ threads: ThreadSummary[] }>("threads", { limit, offset });
-  return response.threads ?? [];
-}
-
 export async function itemsByTag(tag: string, limit = 20): Promise<KnowledgeItem[]> {
   const response = await listOp<{ items: KnowledgeItem[] }>("tag", { tag, limit });
   return response.items ?? [];
-}
-
-export async function listKind(kind: string, limit = 40): Promise<KnowledgeItem[]> {
-  const response = await listOp<{ items: KnowledgeItem[] }>("kind", { kind, limit });
-  return response.items ?? [];
-}
-
-export async function listEpisodes(query: string, limit = 6): Promise<EpisodeSummary[]> {
-  const response = await listOp<{ episodes: ThreadSummary[] }>("episodes", { q: query, limit });
-  return (response.episodes ?? []).slice(0, limit).map((thread) => ({
-    id: thread.id,
-    title: thread.title,
-    updated: thread.updated,
-    preview: thread.preview,
-  }));
 }

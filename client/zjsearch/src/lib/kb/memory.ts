@@ -92,10 +92,6 @@ export function forgetMemory(id: string): void {
   void ingestOp("memory_forget", { id });
 }
 
-export function reinforceMemory(id: string): void {
-  void ingestOp("memory_reinforce", { id });
-}
-
 export function confirmProcedure(id: string): void {
   void ingestOp("memory_confirm", { id });
 }
@@ -116,9 +112,4 @@ export async function loadMemories(query = "", limit = 50): Promise<MemoryRow[]>
   } catch {
     return [];
   }
-}
-
-export async function loadSiteNotes(limit = 8): Promise<MemoryRow[]> {
-  const rows = await loadMemories("", 200);
-  return rows.filter((row) => row.host && row.state === "active").slice(0, limit);
 }

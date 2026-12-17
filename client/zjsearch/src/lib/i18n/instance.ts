@@ -94,14 +94,6 @@ export function useT(): Translate {
   return useMemo(() => translateFor(locale), [locale]);
 }
 
-/** The family NAME-sort collator bound to the active UI locale (zh sorts
-    CJK by pinyin/hanzi, en alphabetically — DESIGN.md, the Shared i18n
-    row). Every list sorted by a display name rides this. */
-export function useNameCollator(): (a: string, b: string) => number {
-  const locale = useContext(I18nContext);
-  return useMemo(() => nameCollator(locale), [locale]);
-}
-
 /** Context-free translate for non-React callers (document.title in the
     router); resolves the catalog from an explicit locale tag. */
 export function translateFor(locale: string): Translate {
@@ -115,4 +107,4 @@ export function translateFor(locale: string): Translate {
   };
 }
 
-import { nameCollator, sortByName } from "@hezhijie0327/zjdesign/i18n";
+import { sortByName } from "@hezhijie0327/zjdesign/i18n";

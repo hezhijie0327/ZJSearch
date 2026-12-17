@@ -68,36 +68,6 @@ export interface KnowledgeItem {
   meta: Record<string, unknown>;
 }
 
-export function rowToItem(row: Record<string, unknown>): KnowledgeItem {
-  let tags: string[] = [];
-  try {
-    const parsed = typeof row.tags === "string" ? JSON.parse(row.tags) : row.tags;
-    if (Array.isArray(parsed)) {
-      tags = parsed.map(String);
-    }
-  } catch {
-    /* malformed json stays empty */
-  }
-  return {
-    meta: (row.meta ?? {}) as Record<string, unknown>,
-    id: String(row.id),
-    kind: String(row.kind) as KnowledgeKind,
-    threadId: row.threadId ? String(row.threadId) : null,
-    runId: row.runId ? String(row.runId) : null,
-    url: row.url ? String(row.url) : null,
-    urlHash: row.urlHash ? String(row.urlHash) : null,
-    host: row.host ? String(row.host) : null,
-    title: String(row.title ?? ""),
-    body: String(row.body ?? ""),
-    tags,
-    status: String(row.status ?? "done"),
-    n: row.n === null || row.n === undefined ? null : Number(row.n),
-    refs: Number(row.refs) || 0,
-    cited: Number(row.cited) || 0,
-    updated: Number(row.updated) || 0,
-  };
-}
-
 // ---------------------------------------------------------- ordered queue
 
 let queue: Promise<void> = Promise.resolve();

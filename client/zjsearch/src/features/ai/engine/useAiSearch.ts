@@ -171,7 +171,7 @@ export interface AiSearchState extends Core {
       context -- same run, same timeline, numbering continues; a
       checkpoint-less run falls back to a fresh run seeded with the
       findings */
-  continue(lang: string, mode?: AiSearchMode, searchLanguage?: string): void;
+  continue(lang: string, searchLanguage?: string): void;
   /** restore a stored thread; false when the id is unknown */
   resume(threadId: string): Promise<boolean>;
   stop(): void;
@@ -612,7 +612,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     // research-phase failure holds none of these and keeps the fresh
     // re-run below.
     if (last.outline || last.answer || last.stage === "write") {
-      continueRun(lang, mode, searchLanguage, true);
+      continueRun(lang, searchLanguage, true);
       return;
     }
     beginRun(
@@ -640,7 +640,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       without a checkpoint (predating the feature) falls back to the old
       contract: a new run seeded with the findings as the clarified
       direction. */
-  const continueRun = (lang: string, _mode: AiSearchMode = "balanced", searchLanguage = "", forceWrite = false) => {
+  const continueRun = (lang: string, searchLanguage = "", forceWrite = false) => {
     if (core.phase !== "done" && core.phase !== "error") {
       return;
     }
@@ -1324,8 +1324,8 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
   // frames are themselves arriving (they already refresh every ~2s).
   const syncBrowserStateRef = useRef(syncBrowserState);
   syncBrowserStateRef.current = syncBrowserState;
-  const lastRunRef = core.runs[core.runs.length - 1];
-  const streamRunNo = core.phase === "streaming" && lastRunRef ? lastRunRef.runNo : null;
+  const lastRun = core.runs[core.runs.length - 1];
+  const streamRunNo = core.phase === "streaming" && lastRun ? lastRun.runNo : null;
   useEffect(() => {
     if (streamRunNo === null || !capability) {
       return;

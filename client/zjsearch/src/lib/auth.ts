@@ -20,14 +20,6 @@ export function configureAuth(auth: AuthGlobal | undefined): void {
   }
 }
 
-export function authState(): AuthGlobal {
-  return state;
-}
-
-export function authGateOpen(): boolean {
-  return state.mode === "oidc" && !state.authenticated;
-}
-
 /** The header's "me" entry calls this when the caller is unauthenticated:
     clears the dismissal and asks the AuthGate to re-open. */
 export function requestSignIn(): void {
