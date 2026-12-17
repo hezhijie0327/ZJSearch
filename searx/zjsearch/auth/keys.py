@@ -22,12 +22,11 @@ def list_keys(account: str) -> list[dict[str, t.Any]]:
     """The account's keys (metadata only -- never the hash)."""
     from searx.zjsearch.store.core import db  # pylint: disable=import-outside-toplevel
 
-    with db.write_tx() as conn:
-        rows = conn.execute(
-            "SELECT id, label, created, last_used, revoked FROM api_keys"
-            " WHERE account_id = ? AND revoked = 0 ORDER BY created DESC",
-            (account,),
-        ).fetchall()
+    rows = db.read(
+        "SELECT id, label, created, last_used, revoked FROM api_keys"
+        " WHERE account_id = ? AND revoked = 0 ORDER BY created DESC",
+        (account,),
+    )
     return [
         {"id": r[0], "label": r[1], "created": r[2], "last_used": r[3], "revoked": bool(r[4])}
         for r in rows

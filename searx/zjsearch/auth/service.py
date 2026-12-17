@@ -170,23 +170,26 @@ def api_key_account(key: str) -> str | None:
     from searx.zjsearch.store.core import db  # pylint: disable=import-outside-toplevel
 
     try:
-        with db.write_tx() as conn:
-            row = conn.execute(
-                "SELECT account_id FROM api_keys WHERE key_hash = ? AND revoked = 0",
-                (key_hash(key),),
-            ).fetchone()
-            if row is None:
-                return None
-            # a key minted while the deployment ran anonymous belongs to the
-            # SHARED account: after a switch to oidc it must not authenticate
-            # anyone (it would bypass the login round trip)
-            if str(row[0]) == ANONYMOUS:
-                return None
-            conn.execute(
-                "UPDATE api_keys SET last_used = ? WHERE key_hash = ?",
-                (time.time() * 1000, key_hash(key)),
-            )
-            return str(row[0])
+        digest = key_hash(key)
+        # the SELECT rides the lock-free reader: a bearer request used to
+        # take the process-wide WRITE lock just to look itself up and stamp
+        # last_used (all key-authenticated traffic serialized behind it)
+        row = db.read_one("SELECT account_id, last_used FROM api_keys WHERE key_hash = ? AND revoked = 0", (digest,))
+        if row is None:
+            return None
+        # a key minted while the deployment ran anonymous belongs to the
+        # SHARED account: after a switch to oidc it must not authenticate
+        # anyone (it would bypass the login round trip)
+        if str(row[0]) == ANONYMOUS:
+            return None
+        now = time.time() * 1000
+        # last_used is bookkeeping: stamp it at most once a minute per key
+        # (a hot key-authenticated client no longer takes the write lock
+        # on every request)
+        if now - float(row[1] or 0) > 60_000:
+            with db.write_tx() as conn:
+                conn.execute("UPDATE api_keys SET last_used = ? WHERE key_hash = ?", (now, digest))
+        return str(row[0])
     except Exception:  # pylint: disable=broad-exception-caught
         return None
 

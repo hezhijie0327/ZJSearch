@@ -234,7 +234,15 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
         confirmLabel={t("me_logout")}
         message={t("me_logout_confirm")}
         onCancel={() => setLogoutOpen(false)}
-        onConfirm={() => window.location.assign("/logout")}
+        onConfirm={() => {
+          // logout is POST-only (a GET would be CSRF-able by a link): a
+          // hidden form posts it and the browser follows the redirect
+          const form = document.createElement("form");
+          form.action = "/logout";
+          form.method = "POST";
+          document.body.append(form);
+          form.submit();
+        }}
         open={logoutOpen}
         title={t("me_logout")}
       />

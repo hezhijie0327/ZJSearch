@@ -24,7 +24,7 @@ from searx.zjsearch.auth.providers import oidc
 # paths that never require a credential (assets, the login round trip
 # itself, the crawler/browser documents)
 PUBLIC_PREFIXES = ("/static", "/login", "/logout", "/sw.js", "/robots.txt")
-PUBLIC_SUFFIXES = ("/manifest.json", "/opensearch.xml", "/favicon.ico", ".css")
+PUBLIC_SUFFIXES = ("/manifest.json", "/opensearch.xml", "/favicon.ico")
 
 
 def _is_public(path: str) -> bool:
@@ -98,6 +98,9 @@ def login_callback() -> t.Any:
 
 
 def logout() -> t.Any:
+    """POST only: SameSite=Lax still sends the cookie on a top-level GET
+    navigation, so a GET logout is CSRF-able by any link; the client posts
+    a hidden form and follows the redirect."""
     resp = flask.redirect("/")
     resp.delete_cookie(service.SESSION_COOKIE)
     return resp
@@ -151,7 +154,7 @@ def install(app: flask.Flask) -> None:
     """The identity bind point + the auth routes."""
     app.add_url_rule("/login/start", "zjs_auth_login_start", login_start, methods=["GET"])
     app.add_url_rule("/login/callback", "zjs_auth_login_callback", login_callback, methods=["GET"])
-    app.add_url_rule("/logout", "zjs_auth_logout", logout, methods=["GET"])
+    app.add_url_rule("/logout", "zjs_auth_logout", logout, methods=["POST"])
     app.add_url_rule(apikit.rule("/me"), "zjs_auth_me", me, methods=["GET"])
     app.add_url_rule(apikit.rule("/keys"), "zjs_auth_keys", keys_list, methods=["GET"])
     app.add_url_rule(apikit.rule("/keys"), "zjs_auth_keys_create", keys_create, methods=["POST"])
