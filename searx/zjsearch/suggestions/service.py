@@ -53,6 +53,18 @@ FANOUT_TIMEOUT = 1.2
 """Default ``timeout``: the seconds the request waits for the providers --
 the dropdown answers with what arrived, a slow provider is left behind."""
 
+ADDRESS_BAR_BUDGET = 0.35
+"""The browser address-bar lane's total budget (seconds): Firefox aborts
+remote suggestions after 500 ms by default (``browser.search.suggest.timeout``),
+Safari's timer is similar, and Chromium drops suggestions whose query no
+longer matches the input -- the server side must answer well inside that
+window, network round-trip included."""
+
+ADDRESS_BAR_GRACE = 0.15
+"""How long the address-bar lane keeps merging providers after the first
+one answered rows: long enough for the fast fan-out, short enough to stay
+inside :py:data:`ADDRESS_BAR_BUDGET`."""
+
 MAX_PROVIDERS = 8
 """The fan-out cap (one worker each on the shared pool)."""
 
@@ -91,27 +103,58 @@ def cfg() -> dict[str, t.Any]:
     }
 
 
-def _fetch_all(names: list[str], query: str, locale: str, timeout: float) -> list[tuple[str, list[providers.Row]]]:
+def _fetch_all(
+    names: list[str],
+    query: str,
+    locale: str,
+    timeout: float,
+    grace: float | None = None,
+) -> list[tuple[str, list[providers.Row]]]:
     """Fan the providers out on the shared pool and collect what answered
     within the budget, in the configured provider order.  One provider's
-    failure (or a missed deadline) never silences the others."""
+    failure (or a missed deadline) never silences the others.
+
+    ``grace`` caps the wait once the first provider delivered rows: the
+    address-bar lane passes one so a hanging provider cannot hold the
+    answer past the browser's own suggestion timeout."""
     # every provider -- the single-provider case too -- rides the pool under
     # the budget: a synchronous fast path held the request thread up to the
     # provider's own timeout (7.5 s on the stock clients, ~6x the budget)
     futures = {_POOL.submit(providers.fetch, name, query, locale): name for name in names}
-    done, pending = concurrent.futures.wait(futures, timeout=timeout)
-    for future in pending:
-        logger.info("suggestions: provider %r missed the %.1fs budget", futures[future], timeout)
-        future.cancel()
-
     fetched: list[tuple[str, list[providers.Row]]] = []
-    for future, name in futures.items():  # dict order == the configured order
-        if future not in done:
-            continue
-        try:
-            fetched.append((name, future.result()))
-        except Exception:  # pylint: disable=broad-except
-            logger.exception("suggestions: provider %r failed", name)
+    pending = set(futures)
+    deadline = time.monotonic() + timeout
+    first_rows_at: float | None = None
+    while pending:
+        limit = deadline
+        if first_rows_at is not None and grace is not None:
+            limit = min(limit, first_rows_at + grace)
+        wait_for = limit - time.monotonic()
+        if wait_for <= 0:
+            break
+        done, pending = concurrent.futures.wait(
+            pending, timeout=wait_for, return_when=concurrent.futures.FIRST_COMPLETED
+        )
+        if not done:
+            break
+        for future in done:
+            name = futures[future]
+            try:
+                rows = future.result()
+            except Exception:  # pylint: disable=broad-except
+                logger.exception("suggestions: provider %r failed", name)
+                continue
+            fetched.append((name, rows))
+            # a fast failure/empty answer must not start the grace window:
+            # otherwise a provider that errored instantly would cut off the
+            # healthy ones still about to answer
+            if rows and first_rows_at is None:
+                first_rows_at = time.monotonic()
+    for future in pending:
+        logger.info("suggestions: provider %r did not answer in time", futures[future])
+        future.cancel()
+    order = {name: index for index, name in enumerate(names)}
+    fetched.sort(key=lambda item: order[item[0]])
     return fetched
 
 
@@ -205,8 +248,17 @@ def _settle(raw: RawTextQuery, prefix: str, fetched: list[tuple[str, list[provid
     return _rank_rows(prefix, _merge([(name, _shape(raw, prefix, rows)) for name, rows in fetched]))
 
 
-def suggest(query: str) -> dict[str, t.Any]:
-    """The endpoint's JSON answer: ``{"q": prefix, "items": rows}``."""
+def suggest(
+    query: str,
+    *,
+    budget: float | None = None,
+    grace: float | None = None,
+) -> dict[str, t.Any]:
+    """The endpoint's JSON answer: ``{"q": prefix, "items": rows}``.
+
+    ``budget`` caps the configured fan-out timeout and ``grace`` caps the
+    wait after the first provider answers rows -- the browser address-bar
+    lane uses both to stay inside the browser's own suggestion deadline."""
     query = query.strip()
     if not query:
         return {"q": "", "items": []}
@@ -234,7 +286,8 @@ def suggest(query: str) -> dict[str, t.Any]:
     if not names:
         return {"q": prefix, "items": []}
 
-    fetched = _fetch_all(names, prefix, str(prefs.get_value("language")), config["timeout"])
+    timeout = config["timeout"] if budget is None else min(config["timeout"], budget)
+    fetched = _fetch_all(names, prefix, str(prefs.get_value("language")), timeout, grace)
     return {"q": prefix, "items": _prepare(_settle(raw, prefix, fetched), config)}
 
 
