@@ -24,6 +24,7 @@ import logging
 import typing as t
 import uuid
 
+from searx.zjsearch import apikit
 from searx.zjsearch.ai.core import security
 from searx.zjsearch.auth import service as auth_service
 from searx.zjsearch.schedule import repo
@@ -89,7 +90,7 @@ def _invoke(app: t.Any, account: str, payload: dict[str, t.Any]) -> tuple[str, s
         "Accept": _INTERNAL_ACCEPT,
         "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
     }
-    response = client.post("/api/v1/runs", json=payload, headers=headers)
+    response = client.post(apikit.rule("/runs"), json=payload, headers=headers)
     try:
         if response.status_code != 200:
             body = response.get_data(as_text=True).strip()[:300]
