@@ -9,6 +9,7 @@
 
 import {
   ConfirmDialog,
+  DatePicker,
   EmptyState,
   Field,
   FormDialog,
@@ -16,6 +17,8 @@ import {
   Input,
   SettingsCard,
   StatTile,
+  Switch,
+  TimePicker,
   toast,
 } from "@hezhijie0327/zjdesign";
 import type { LucideIcon } from "lucide-react";
@@ -38,7 +41,7 @@ import {
 import { useEffect, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { errorMessage } from "@/lib/http.ts";
-import { useT } from "@/lib/i18n/instance.ts";
+import { useLocale, useT } from "@/lib/i18n/instance.ts";
 import {
   type AdminAccountUsage,
   type ApiKeyRow,
@@ -458,13 +461,42 @@ function AccountStorageList({
   );
 }
 
+function localDateValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function localTimeValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatKeyExpiry(ms: number, locale: string): string {
+  const date = new Date(ms);
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date);
+  } catch {
+    return date.toLocaleString();
+  }
+}
+
 function ApiKeysCard({ me }: { me: AuthMe | null }) {
   const t = useT();
+  const locale = useLocale();
   const [keys, setKeys] = useState<ApiKeyRow[]>([]);
   const [minted, setMinted] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [label, setLabel] = useState("");
   const [labelOpen, setLabelOpen] = useState(false);
+  const [withExpiry, setWithExpiry] = useState(false);
+  const [expireDate, setExpireDate] = useState("");
+  const [expireTime, setExpireTime] = useState("");
   useEffect(() => {
     if (me?.mode !== "oidc") {
       return;
@@ -489,18 +521,38 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
     return null;
   }
   const create = () => {
+    let expiresAt: number | null = null;
+    if (withExpiry) {
+      const ms = new Date(`${expireDate}T${expireTime}`).getTime();
+      if (!Number.isFinite(ms) || ms <= Date.now()) {
+        toast(t("me_keys_expires_invalid"), "danger");
+        return;
+      }
+      expiresAt = ms;
+    }
     setCreating(true);
-    void createApiKey(label.trim() || t("me_keys_label_default"))
+    void createApiKey(label.trim() || t("me_keys_label_default"), expiresAt)
       .then((created) => {
         setMinted(created.key);
         setLabelOpen(false);
         setLabel("");
+        setWithExpiry(false);
+        setExpireDate("");
+        setExpireTime("");
         return listApiKeys().then(setKeys);
       })
       .catch((err: unknown) => {
         toast(errorMessage(err), "danger");
       })
       .finally(() => setCreating(false));
+  };
+  const toggleExpiry = (on: boolean) => {
+    setWithExpiry(on);
+    if (on && !expireDate) {
+      const initial = new Date(Date.now() + 86_400_000);
+      setExpireDate(localDateValue(initial));
+      setExpireTime(localTimeValue(initial));
+    }
   };
   return (
     <SettingsCard>
@@ -534,6 +586,16 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
                 <p className="truncate text-[13px] text-ink">{row.label || t("me_keys_label_default")}</p>
                 <p className="mt-0.5 text-xs text-ink-3">
                   {row.last_used ? t("me_keys_last_used") : t("me_keys_never_used")}
+                  {" · "}
+                  {row.expires_at == null ? (
+                    t("me_keys_expires_never")
+                  ) : row.expires_at <= Date.now() ? (
+                    <span className="text-danger">
+                      {t("me_keys_expired_at", { time: formatKeyExpiry(row.expires_at, locale) })}
+                    </span>
+                  ) : (
+                    t("me_keys_expires_at", { time: formatKeyExpiry(row.expires_at, locale) })
+                  )}
                 </p>
               </div>
               <button
@@ -582,6 +644,28 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
               value={label}
             />
           </Field>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5">
+            <div>
+              <p className="text-[13px] font-medium text-ink">{t("me_keys_expires")}</p>
+              {withExpiry ? null : <p className="mt-0.5 text-xs text-ink-3">{t("me_keys_expires_never")}</p>}
+            </div>
+            <Switch checked={withExpiry} label={t("me_keys_expires_set")} onChange={toggleExpiry} />
+          </div>
+          {withExpiry ? (
+            <div className="grid grid-cols-2 items-start gap-3">
+              <Field label={t("me_keys_expires_date")}>
+                <DatePicker
+                  label={t("me_keys_expires_date")}
+                  min={localDateValue(new Date())}
+                  onValueChange={setExpireDate}
+                  value={expireDate}
+                />
+              </Field>
+              <Field label={t("me_keys_expires_time")}>
+                <TimePicker label={t("me_keys_expires_time")} onValueChange={setExpireTime} value={expireTime} />
+              </Field>
+            </div>
+          ) : null}
         </FormDialog>
       </div>
     </SettingsCard>

@@ -171,10 +171,16 @@ def api_key_account(key: str) -> str | None:
 
     try:
         digest = key_hash(key)
+        now = time.time() * 1000
         # the SELECT rides the lock-free reader: a bearer request used to
         # take the process-wide WRITE lock just to look itself up and stamp
-        # last_used (all key-authenticated traffic serialized behind it)
-        row = db.read_one("SELECT account_id, last_used FROM api_keys WHERE key_hash = ? AND revoked = 0", (digest,))
+        # last_used (all key-authenticated traffic serialized behind it);
+        # an expired key fails the lookup like a revoked one
+        row = db.read_one(
+            "SELECT account_id, last_used FROM api_keys WHERE key_hash = ? AND revoked = 0"
+            " AND (expires_at IS NULL OR expires_at > ?)",
+            (digest, now),
+        )
         if row is None:
             return None
         # a key minted while the deployment ran anonymous belongs to the
@@ -182,7 +188,6 @@ def api_key_account(key: str) -> str | None:
         # anyone (it would bypass the login round trip)
         if str(row[0]) == ANONYMOUS:
             return None
-        now = time.time() * 1000
         # last_used is bookkeeping: stamp it at most once a minute per key
         # (a hot key-authenticated client no longer takes the write lock
         # on every request)

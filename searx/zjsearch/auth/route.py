@@ -11,6 +11,8 @@ shared public account and lets everything through -- today's behaviour.
 
 from __future__ import annotations
 
+import math
+import time
 import typing as t
 
 import flask
@@ -140,10 +142,29 @@ def keys_list() -> flask.Response:
     return apikit.json({"keys": keys_store.list_keys(service.current_account())})
 
 
+def _parse_expires_at(payload: dict[str, t.Any]) -> float | None:
+    """The optional ``expires_at`` (epoch ms); ``None`` means never expires."""
+    raw = payload.get("expires_at")
+    if raw is None:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        apikit.api_error(400, "expires_at must be epoch milliseconds")
+    value = float(raw)
+    if not math.isfinite(value):
+        apikit.api_error(400, "expires_at must be epoch milliseconds")
+    if value <= time.time() * 1000:
+        apikit.api_error(400, "expires_at must be in the future")
+    return value
+
+
 def keys_create() -> flask.Response:
     _keys_available()
     payload = sxng_request.get_json(silent=True) or {}
-    key = keys_store.create_key(service.current_account(), str(payload.get("label") or ""))
+    key = keys_store.create_key(
+        service.current_account(),
+        str(payload.get("label") or ""),
+        _parse_expires_at(payload),
+    )
     # a new resource: 201 with its own address (the id is the locator)
     resp = apikit.json({"key": key}, 201)
     resp.headers["Location"] = apikit.rule(f"/keys/{key['id']}")

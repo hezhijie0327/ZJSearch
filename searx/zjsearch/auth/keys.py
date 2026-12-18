@@ -23,17 +23,24 @@ def list_keys(account: str) -> list[dict[str, t.Any]]:
     from searx.zjsearch.store.core import db  # pylint: disable=import-outside-toplevel
 
     rows = db.read(
-        "SELECT id, label, created, last_used, revoked FROM api_keys"
+        "SELECT id, label, created, last_used, expires_at, revoked FROM api_keys"
         " WHERE account_id = ? AND revoked = 0 ORDER BY created DESC",
         (account,),
     )
     return [
-        {"id": r[0], "label": r[1], "created": r[2], "last_used": r[3], "revoked": bool(r[4])}
+        {
+            "id": r[0],
+            "label": r[1],
+            "created": r[2],
+            "last_used": r[3],
+            "expires_at": r[4],
+            "revoked": bool(r[5]),
+        }
         for r in rows
     ]
 
 
-def create_key(account: str, label: str) -> dict[str, t.Any]:
+def create_key(account: str, label: str, expires_at: float | None = None) -> dict[str, t.Any]:
     """Mint one key: the plaintext travels in THIS return value only."""
     from searx.zjsearch.store.core import db  # pylint: disable=import-outside-toplevel
 
@@ -42,11 +49,19 @@ def create_key(account: str, label: str) -> dict[str, t.Any]:
     now = _now_ms()
     with db.write_tx() as conn:
         conn.execute(
-            "INSERT INTO api_keys (id, account_id, key_hash, label, created, revoked)"
-            " VALUES (?, ?, ?, ?, ?, 0)",
-            (key_id, account, service.key_hash(plaintext), label[:120], now),
+            "INSERT INTO api_keys (id, account_id, key_hash, label, created, expires_at, revoked)"
+            " VALUES (?, ?, ?, ?, ?, ?, 0)",
+            (key_id, account, service.key_hash(plaintext), label[:120], now, expires_at),
         )
-    return {"id": key_id, "label": label[:120], "created": now, "last_used": None, "revoked": False, "key": plaintext}
+    return {
+        "id": key_id,
+        "label": label[:120],
+        "created": now,
+        "last_used": None,
+        "expires_at": expires_at,
+        "revoked": False,
+        "key": plaintext,
+    }
 
 
 def revoke_key(account: str, key_id: str) -> bool:

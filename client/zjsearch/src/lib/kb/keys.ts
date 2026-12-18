@@ -14,6 +14,7 @@ export type ApiKeyRow = {
   label: string;
   created: number;
   last_used: number | null;
+  expires_at: number | null;
   revoked: boolean;
 };
 
@@ -42,10 +43,10 @@ export async function listApiKeys(): Promise<ApiKeyRow[]> {
   return (await fetchJson<{ keys: ApiKeyRow[] }>(apiPath("/keys"))).keys;
 }
 
-export async function createApiKey(label: string): Promise<ApiKeyCreated> {
+export async function createApiKey(label: string, expiresAt: number | null): Promise<ApiKeyCreated> {
   return (
     await fetchJson<{ key: ApiKeyCreated }>(apiPath("/keys"), {
-      body: JSON.stringify({ label }),
+      body: JSON.stringify({ label, expires_at: expiresAt }),
       headers: { "Content-Type": "application/json" },
       method: "POST",
     })
