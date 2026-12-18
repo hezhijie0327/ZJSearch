@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0 */
+
+/* App-only document behaviors. The family document rules (native details
+   animation, the reduced-motion gate, the palette cross-fade with its
+   stand-down window) ship from @hezhijie0327/zjdesign/tokens/behaviors.css
+   — this file keeps only what is ZJSearch's own. Unlayered on purpose;
+   keep it after the layered partials. */
+
+/* results width: the results column stays a readable 80rem measure, centered
+   at every width (a wider text line is not more information) — the top bar
+   rides the family page frame (--frame-measure, the package tokens) like
+   every family NavBar, so brand and actions follow the frame's edges */
+.zjs-results-header-row {
+  max-width: var(--frame-measure);
+}
+
+.zjs-results-main {
+  max-width: 80rem;
+}
+
+/* the results column's CONTENT line (the Google alignment): the category
+   tabs, filters, meta row and related-searches row sit their ink at the
+   result rows' p-4 inset (their own trigger padding does the indenting;
+   the wrappers in ResultsPage add ps-4 where the package components carry
+   none), and the answer cards keep the package's own px-4 inset so their
+   ink lands on the same line too (card frame at the column edge, ink one
+   16px inset deeper -- the same box+ink pair as a result row).  Zeroing
+   the card's padding-inline put the stock/weather/calculator content
+   flush against the frame -- never re-add that override. */
+
+/* hero shell (home page) owns its scrolling: the document never scrolls or
+   rubber-bands (iOS Safari would otherwise push the whole layout around);
+   all overflow lives in the shell's inner scroll container */
+.zjs-hero-lock {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* the model pointer's click ripple (BrowserMirror): ONE-SHOT by
+   construction -- the span is keyed by the landing point, remounts per
+   click, plays 500ms and holds its faded end (no loop; a settled page
+   carries zero perpetual animations) */
+@keyframes zjs-ripple {
+  from {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.8);
+  }
+}
+.zjs-ripple {
+  animation: zjs-ripple 500ms ease-out forwards;
+}

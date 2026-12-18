@@ -151,6 +151,10 @@ def favicon_proxy():
 
     # return default favicon from static path
     theme = sxng_request.preferences.get_value("theme")  # type: ignore
+    if theme == "zjsearch":
+        # the theme draws its own fallback mark client-side; answering 404 lets
+        # the result img's error path take over (the Tor glyph for .onion)
+        return "", 404
     fav, mimetype = CFG.favicon(theme=theme)
     return flask.send_from_directory(fav.parent, fav.name, mimetype=mimetype)
 
@@ -224,6 +228,10 @@ def favicon_url(authority: str) -> str:
     if data_mime == (None, None):
         # we have already checked, the resolver does not have a favicon
         theme = sxng_request.preferences.get_value("theme")  # type: ignore
+        if theme == "zjsearch":
+            # the ZJSearch theme draws its own fallback mark (the Tor glyph for
+            # .onion results); an inline placeholder image would defeat it
+            return ""
         return CFG.favicon_data_url(theme=theme)
 
     if data_mime is not None:
