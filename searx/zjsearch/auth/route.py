@@ -22,9 +22,10 @@ from searx.zjsearch.auth import service
 from searx.zjsearch.auth.providers import oidc
 
 # paths that never require a credential (assets, the login round trip
-# itself, the crawler/browser documents)
+# itself, the crawler/browser documents, and the browser address bar's
+# OpenSearch suggestion fetch -- Firefox sends it without cookies)
 PUBLIC_PREFIXES = ("/static", "/login", "/logout", "/sw.js", "/robots.txt")
-PUBLIC_SUFFIXES = ("/manifest.json", "/opensearch.xml", "/favicon.ico")
+PUBLIC_SUFFIXES = ("/manifest.json", "/opensearch.xml", "/favicon.ico", "/api/v1/suggest")
 
 
 def _is_public(path: str) -> bool:
