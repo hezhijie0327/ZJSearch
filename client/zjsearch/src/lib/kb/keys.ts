@@ -6,7 +6,7 @@
     (a key acts as its owning account's login); the plaintext shows
     exactly once at creation. */
 
-import { fetchJson } from "@/lib/http.ts";
+import { apiPath, fetchJson } from "@/lib/http.ts";
 import type { KnowledgeStats } from "@/lib/kb/stats.ts";
 
 export type ApiKeyRow = {
@@ -24,27 +24,27 @@ export type AuthMe = { account: string; display: string; mode: "anonymous" | "oi
 export type AdminAccountUsage = { account: string } & KnowledgeStats;
 
 export async function readMe(): Promise<AuthMe> {
-  return fetchJson<AuthMe>("/api/v1/me");
+  return fetchJson<AuthMe>(apiPath("/me"));
 }
 
 /** ADMIN: every account's storage footprint. */
 export async function readAdminAccounts(): Promise<AdminAccountUsage[]> {
-  return (await fetchJson<{ accounts: AdminAccountUsage[] }>("/api/v1/accounts")).accounts;
+  return (await fetchJson<{ accounts: AdminAccountUsage[] }>(apiPath("/accounts"))).accounts;
 }
 
 /** ADMIN: wipe ONE account's rows, index docs and attachment files. */
 export async function wipeAccount(account: string): Promise<number> {
-  return (await fetchJson<{ files: number }>(`/api/v1/accounts/${encodeURIComponent(account)}`, { method: "DELETE" }))
+  return (await fetchJson<{ files: number }>(apiPath(`/accounts/${encodeURIComponent(account)}`), { method: "DELETE" }))
     .files;
 }
 
 export async function listApiKeys(): Promise<ApiKeyRow[]> {
-  return (await fetchJson<{ keys: ApiKeyRow[] }>("/api/v1/keys")).keys;
+  return (await fetchJson<{ keys: ApiKeyRow[] }>(apiPath("/keys"))).keys;
 }
 
 export async function createApiKey(label: string): Promise<ApiKeyCreated> {
   return (
-    await fetchJson<{ key: ApiKeyCreated }>("/api/v1/keys", {
+    await fetchJson<{ key: ApiKeyCreated }>(apiPath("/keys"), {
       body: JSON.stringify({ label }),
       headers: { "Content-Type": "application/json" },
       method: "POST",
@@ -53,5 +53,5 @@ export async function createApiKey(label: string): Promise<ApiKeyCreated> {
 }
 
 export async function revokeApiKey(id: string): Promise<boolean> {
-  return (await fetchJson<{ ok: boolean }>(`/api/v1/keys/${encodeURIComponent(id)}`, { method: "DELETE" })).ok;
+  return (await fetchJson<{ ok: boolean }>(apiPath(`/keys/${encodeURIComponent(id)}`), { method: "DELETE" })).ok;
 }

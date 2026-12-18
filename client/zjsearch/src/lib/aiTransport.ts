@@ -6,14 +6,14 @@
     call time so SPA landings pick up the fresh page-data capability. */
 
 import { type BrowserInputFrame, configureAiTransport } from "@hezhijie0327/zjdesign/ai";
-import { fetchJson } from "@/lib/http.ts";
+import { apiPath, fetchJson } from "@/lib/http.ts";
 import { aiTokenValue } from "@/lib/kb/shared.ts";
 
 export function installAiTransport(): void {
   configureAiTransport({
     fetchFavicon: async (host) => {
       try {
-        const out = await fetchJson<{ favicon?: string }>("/api/v1/favicon", {
+        const out = await fetchJson<{ favicon?: string }>(apiPath("/favicon"), {
           body: JSON.stringify({ host, tk: aiTokenValue() }),
           headers: { "Content-type": "application/json" },
           method: "POST",
@@ -25,7 +25,7 @@ export function installAiTransport(): void {
     },
     sendBrowserInput: async (payload) => {
       try {
-        const out = await fetchJson<{ ok?: boolean; frame?: BrowserInputFrame }>("/api/v1/browser", {
+        const out = await fetchJson<{ ok?: boolean; frame?: BrowserInputFrame }>(apiPath("/browser"), {
           body: JSON.stringify({ tk: aiTokenValue() ?? "", ...payload }),
           headers: { "Content-Type": "application/json" },
           method: "POST",

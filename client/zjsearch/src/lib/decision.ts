@@ -14,7 +14,7 @@
     -- the question shapes and the MAX_QUESTIONS ceiling -- is the
     server's own; this helper only carries it.) */
 
-import { fetchJson } from "@/lib/http.ts";
+import { apiPath, fetchJson } from "@/lib/http.ts";
 
 export interface DecisionConfig {
   /** the page-data HMAC token of the decision capability */
@@ -53,7 +53,7 @@ export async function decide(
       answers?: Record<string, Record<string, unknown>>;
       usage?: Record<string, unknown> | null;
       latency_ms?: number;
-    }>("/api/v1/decision", {
+    }>(apiPath("/decision"), {
       body: JSON.stringify({ tk: config.token, state, questions, ...(images?.length ? { images } : {}) }),
       headers: { "Content-Type": "application/json" },
       method: "POST",

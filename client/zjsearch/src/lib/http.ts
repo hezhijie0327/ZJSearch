@@ -6,6 +6,15 @@
  * abort handling and the error shape stay identical everywhere.
  */
 
+/** The versioned API prefix: every API address is built through
+    `apiPath()` so an API version move touches this constant only. */
+const API_PREFIX = "/api/v1";
+
+/** One versioned API path: `apiPath("/runs")` -> `/api/v1/runs`. */
+export function apiPath(path: string): string {
+  return `${API_PREFIX}${path}`;
+}
+
 export class HttpError extends Error {
   readonly status: number;
   /** truncated response body of the failed request, when the caller reads

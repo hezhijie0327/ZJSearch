@@ -7,7 +7,7 @@ import { cn, MENU_ROW } from "@hezhijie0327/zjdesign/styles";
 import { Sparkles } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { fetchJson, fetchStreamed } from "@/lib/http.ts";
+import { apiPath, fetchJson, fetchStreamed } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { useSettings } from "@/lib/settings.ts";
 import { isMacPlatform } from "@/lib/useSendKey.ts";
@@ -87,7 +87,7 @@ async function fetchClassicSuggestions(q: string, signal: AbortSignal): Promise<
     then the BM25-`ranked` list, then `done`.  Each row batch replaces the
     list; the caller keeps the selection stable while it walks. */
 async function streamSuggestions(q: string, signal: AbortSignal, onRows: (rows: Suggestion[]) => void): Promise<void> {
-  const response = await fetchStreamed(`/api/v1/suggest?stream=1&q=${encodeURIComponent(q)}`, {
+  const response = await fetchStreamed(apiPath(`/suggest?stream=1&q=${encodeURIComponent(q)}`), {
     headers: { Accept: "application/x-ndjson" },
     signal,
   });

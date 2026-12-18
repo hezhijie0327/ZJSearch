@@ -11,7 +11,7 @@ import { cn, ICON_TILE_SOFT } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import { BookOpen, Bug, Code, ExternalLink, Heart, Link, Mail, Network, Server, Shield } from "lucide-react";
 import { useEffect, useState } from "react";
-import { fetchJson, fetchText } from "@/lib/http.ts";
+import { apiPath, fetchJson, fetchText } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { GlobalData } from "@/lib/types.ts";
 
@@ -30,7 +30,7 @@ function useInstanceConfig(): { config: InstanceConfig | null; failed: boolean }
   });
   useEffect(() => {
     const controller = new AbortController();
-    void fetchJson<InstanceConfig>("/api/v1/config", {
+    void fetchJson<InstanceConfig>(apiPath("/config"), {
       headers: { Accept: "application/json" },
       signal: controller.signal,
     })

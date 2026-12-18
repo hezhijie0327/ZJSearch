@@ -19,7 +19,7 @@ import { useEffect } from "react";
 import { Link } from "@/components/Link.tsx";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { requestSignIn } from "@/lib/auth.ts";
-import { fetchJson } from "@/lib/http.ts";
+import { apiPath, fetchJson } from "@/lib/http.ts";
 import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
 import type { GlobalData } from "@/lib/types.ts";
@@ -46,7 +46,7 @@ function LanguageButton({ onLocale }: { onLocale: (tag: string) => void }) {
         // instant flip (the catalogs are client-side); the choice rides
         // the preferences document in the background — no reload
         onLocale(next);
-        void fetchJson("/api/v1/preferences", {
+        void fetchJson(apiPath("/preferences"), {
           body: JSON.stringify({ ui_locale: next }),
           headers: { "Content-Type": "application/json" },
           method: "PATCH",

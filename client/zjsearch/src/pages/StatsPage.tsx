@@ -17,7 +17,7 @@ import { ChartColumn, ChevronLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "@/components/Link.tsx";
 import { collateFor } from "@/lib/collate.ts";
-import { errorMessage, fetchJson } from "@/lib/http.ts";
+import { apiPath, errorMessage, fetchJson } from "@/lib/http.ts";
 import { useLocale, useT } from "@/lib/i18n/instance.ts";
 import type { EngineStat, StatsPageData } from "@/lib/types.ts";
 
@@ -325,7 +325,7 @@ function AdminReset() {
         disabled={busy}
         onClick={() => {
           setBusy(true);
-          void fetchJson("/api/v1/stats", { method: "DELETE" })
+          void fetchJson(apiPath("/stats"), { method: "DELETE" })
             .then(() => {
               setDone(true);
               window.setTimeout(() => window.location.reload(), 600);

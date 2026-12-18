@@ -4,7 +4,7 @@
     `/api/v1/schedules` calls.  A task is one AI research prompt on a
     cron clock; each run produces a standard AI thread. */
 
-import { fetchJson } from "@/lib/http.ts";
+import { apiPath, fetchJson } from "@/lib/http.ts";
 
 export type ScheduleMode = "speed" | "balanced" | "deep" | "report" | "deck";
 
@@ -71,7 +71,7 @@ function headers(json: boolean): Record<string, string> {
 // ------------------------------------------------------------------- api
 
 export async function listSchedules(): Promise<Schedule[]> {
-  const data = await fetchJson<{ schedules: Schedule[] }>("/api/v1/schedules", { headers: headers(false) });
+  const data = await fetchJson<{ schedules: Schedule[] }>(apiPath("/schedules"), { headers: headers(false) });
   return data.schedules ?? [];
 }
 
@@ -82,7 +82,7 @@ export async function createSchedule(input: {
   enabled: boolean;
   spec: ScheduleSpec;
 }): Promise<Schedule> {
-  const data = await fetchJson<{ schedule: Schedule }>("/api/v1/schedules", {
+  const data = await fetchJson<{ schedule: Schedule }>(apiPath("/schedules"), {
     method: "POST",
     headers: headers(true),
     body: JSON.stringify({ kind: "ai", ...input }),
@@ -100,7 +100,7 @@ export async function updateSchedule(
     spec?: ScheduleSpec;
   },
 ): Promise<Schedule> {
-  const data = await fetchJson<{ schedule: Schedule }>(`/api/v1/schedules/${encodeURIComponent(id)}`, {
+  const data = await fetchJson<{ schedule: Schedule }>(apiPath(`/schedules/${encodeURIComponent(id)}`), {
     method: "PATCH",
     headers: headers(true),
     body: JSON.stringify(patch),
@@ -109,7 +109,7 @@ export async function updateSchedule(
 }
 
 export async function deleteSchedule(id: string): Promise<void> {
-  await fetchJson<{ ok: boolean }>(`/api/v1/schedules/${encodeURIComponent(id)}`, {
+  await fetchJson<{ ok: boolean }>(apiPath(`/schedules/${encodeURIComponent(id)}`), {
     method: "DELETE",
     headers: headers(true),
   });
@@ -117,14 +117,14 @@ export async function deleteSchedule(id: string): Promise<void> {
 
 export async function listRuns(id: string, limit = 30): Promise<ScheduleRun[]> {
   const data = await fetchJson<{ runs: ScheduleRun[] }>(
-    `/api/v1/schedules/${encodeURIComponent(id)}/runs?limit=${limit}`,
+    apiPath(`/schedules/${encodeURIComponent(id)}/runs?limit=${limit}`),
     { headers: headers(false) },
   );
   return data.runs ?? [];
 }
 
 export async function triggerSchedule(id: string): Promise<ScheduleRun> {
-  const data = await fetchJson<{ run: ScheduleRun }>(`/api/v1/schedules/${encodeURIComponent(id)}/runs`, {
+  const data = await fetchJson<{ run: ScheduleRun }>(apiPath(`/schedules/${encodeURIComponent(id)}/runs`), {
     method: "POST",
     headers: headers(true),
     body: JSON.stringify({}),
@@ -133,7 +133,7 @@ export async function triggerSchedule(id: string): Promise<ScheduleRun> {
 }
 
 export async function previewSchedule(cron: string, timezone: string): Promise<number[]> {
-  const data = await fetchJson<{ nextRuns: number[] }>("/api/v1/schedules/preview", {
+  const data = await fetchJson<{ nextRuns: number[] }>(apiPath("/schedules/preview"), {
     method: "POST",
     headers: headers(true),
     body: JSON.stringify({ cron, timezone }),

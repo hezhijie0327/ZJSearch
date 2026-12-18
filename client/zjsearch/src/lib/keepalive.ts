@@ -20,6 +20,7 @@
  */
 
 import { KEEPALIVE_INTERVAL_MS, startKeepaliveWorker } from "@hezhijie0327/zjdesign/hooks";
+import { apiPath } from "@/lib/http.ts";
 
 export { KEEPALIVE_INTERVAL_MS };
 
@@ -38,7 +39,7 @@ export function startRunKeepalive(
   }
   const worker = startKeepaliveWorker(onBeat);
   worker.post({
-    url: `/api/v1/runs/${runKey}/keepalive`,
+    url: apiPath(`/runs/${runKey}/keepalive`),
     body,
     intervalMs,
   });

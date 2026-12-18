@@ -4,7 +4,7 @@ import { SettingsCard } from "@hezhijie0327/zjdesign";
 import { ChartColumn, Scale, Server } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "@/components/Link.tsx";
-import { fetchJson } from "@/lib/http.ts";
+import { apiPath, fetchJson } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { PreferencesPageData, StatsPageData } from "@/lib/types.ts";
 import { isStatsPageData } from "@/lib/types.ts";
@@ -41,7 +41,7 @@ export function AboutTab({ data }: { data: PreferencesPageData }) {
       return;
     }
     const controller = new AbortController();
-    void fetchJson<StatsPageData>("/api/v1/stats", { signal: controller.signal })
+    void fetchJson<StatsPageData>(apiPath("/stats"), { signal: controller.signal })
       .then((payload) => {
         if (!isStatsPageData(payload)) {
           throw new Error("unexpected stats payload");

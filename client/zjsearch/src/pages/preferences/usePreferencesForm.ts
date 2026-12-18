@@ -11,7 +11,7 @@
 
 import { toast } from "@hezhijie0327/zjdesign";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { errorMessage, fetchJson } from "@/lib/http.ts";
+import { apiPath, errorMessage, fetchJson } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { PreferencesPageData } from "@/lib/types.ts";
 
@@ -178,7 +178,7 @@ export function usePreferencesForm(data: PreferencesPageData) {
       // fetchJson throws on non-2xx, so "saved" only ever reports real
       // successes; a failed save leaves the state untouched and the next
       // change re-fires the debounced save
-      void fetchJson("/api/v1/preferences", {
+      void fetchJson(apiPath("/preferences"), {
         body: JSON.stringify(body),
         headers: { "Content-Type": "application/json" },
         method: "PATCH",

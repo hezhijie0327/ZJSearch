@@ -9,9 +9,11 @@
  *  fetch) both read it.
  */
 
+import { apiPath } from "@/lib/http.ts";
+
 const PANEL_API: Record<string, string> = {
-  "/preferences": "/api/v1/preferences",
-  "/stats": "/api/v1/stats",
+  "/preferences": apiPath("/preferences"),
+  "/stats": apiPath("/stats"),
 };
 
 /** The JSON endpoint behind a drawer address, or null when the panel is a

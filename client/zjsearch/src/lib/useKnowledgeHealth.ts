@@ -5,7 +5,7 @@
     surfacing -- ready is the silent default. */
 
 import { useEffect, useState } from "react";
-import { fetchJson } from "@/lib/http.ts";
+import { apiPath, fetchJson } from "@/lib/http.ts";
 import { knowledgeTokenValue } from "@/lib/kb/shared.ts";
 
 export type KnowledgeHealth = "unknown" | "ready" | "error";
@@ -16,7 +16,7 @@ export function useKnowledgeHealth(): KnowledgeHealth {
     let alive = true;
     const poll = async () => {
       try {
-        const health = await fetchJson<{ ready: boolean }>("/api/v1/kb/health", {
+        const health = await fetchJson<{ ready: boolean }>(apiPath("/kb/health"), {
           headers: { "X-ZJ-Token": knowledgeTokenValue() ?? "" },
         });
         if (alive) {

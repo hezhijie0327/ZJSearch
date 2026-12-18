@@ -5,7 +5,7 @@ import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { FileText, Paperclip, X } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
-import { errorMessage, fetchJson } from "@/lib/http.ts";
+import { apiPath, errorMessage, fetchJson } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { aiTokenValue } from "@/lib/kb/shared.ts";
 
@@ -68,7 +68,7 @@ async function uploadFile(file: File, imageData?: string): Promise<AiSearchAttac
   try {
     const out = await fetchJson<{
       files: Array<{ id?: string; kind?: string; name?: string; mime?: string; bytes?: number }>;
-    }>("/api/v1/files/upload", { body: form, method: "POST" });
+    }>(apiPath("/files/upload"), { body: form, method: "POST" });
     const hit = out.files?.[0];
     if (!hit?.id) {
       return null;

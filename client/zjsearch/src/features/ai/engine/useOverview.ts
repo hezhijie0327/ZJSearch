@@ -8,7 +8,7 @@ import type {
   OverviewStep,
 } from "@hezhijie0327/zjdesign/ai";
 import { useEffect, useRef, useState } from "react";
-import { errorMessage, fetchStream } from "@/lib/http.ts";
+import { apiPath, errorMessage, fetchStream } from "@/lib/http.ts";
 import { newThreadId } from "@/lib/kb/shared.ts";
 
 /** ResultsPage-level state: the trigger chip lives in the results meta row,
@@ -130,7 +130,7 @@ export function useOverview(capability: AiCapability | undefined, lang: string):
       }
     };
     void fetchStream(
-      "/api/v1/runs",
+      apiPath("/runs"),
       {
         clarify_state: "skipped",
         context,

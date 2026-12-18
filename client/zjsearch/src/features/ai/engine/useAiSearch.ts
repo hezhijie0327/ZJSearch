@@ -8,7 +8,7 @@ import type { ReportTemplate, TemplateShape } from "@/features/ai/engine/reportT
 import type { AiSearchAttachment, AiSearchMode, AiSearchRun, Core, EntryIndex } from "@/features/ai/engine/runModel.ts";
 import { createRunStreamConsumer, REATTACH_PROBE_MS, type ResumePayload } from "@/features/ai/engine/runStream.ts";
 import { applyEvent, emptyRun, interruptPending, LATE_KINDS, settle } from "@/features/ai/engine/timeline.ts";
-import { errorMessage, fetchJson, HttpError } from "@/lib/http.ts";
+import { apiPath, errorMessage, fetchJson, HttpError } from "@/lib/http.ts";
 import { loadThreadAttachments } from "@/lib/kb/attachments.ts";
 import { deleteRunData, loadRunCtx, loadRunHost, loadThreadEvents } from "@/lib/kb/events.ts";
 import { newThreadId } from "@/lib/kb/shared.ts";
@@ -411,14 +411,14 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       // hook's shared consumeRunStream -- the probe path of continueRun
       // rides the exact same machinery against the attach endpoint
       try {
-        const outcome = await consumeRunStream(threadId, runNo, "/api/v1/runs", body, (response) => {
+        const outcome = await consumeRunStream(threadId, runNo, apiPath("/runs"), body, (response) => {
           runKeyRef.current = response.headers.get("X-Zjs-Run-Id") ?? "";
           // B-3: the continue path's pre-POST stop raced a dead network?
           // these headers prove the network is back -- re-send once
           if (pendingStopRef.current && capability) {
             const stale = pendingStopRef.current;
             pendingStopRef.current = null;
-            void fetchJson(`/api/v1/runs/${runKeyRef.current}/control`, {
+            void fetchJson(apiPath(`/runs/${runKeyRef.current}/control`), {
               body: JSON.stringify({ tk: capability.tk, run_key: stale, action: "stop" }),
               headers: { "Content-Type": "application/json" },
               method: "POST",
@@ -680,7 +680,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         const outcome = await consumeRunStream(
           threadIdRef.current,
           last.runNo,
-          `/api/v1/runs/${runKeyRef.current}/stream`,
+          apiPath(`/runs/${runKeyRef.current}/stream`),
           {
             tk: capability.tk,
             run_key: staleKey,
@@ -709,7 +709,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
           // stop itself rides the same dead network: the RESUMED run's
           // header time re-sends it once (pendingStopRef).
           pendingStopRef.current = staleKey;
-          void fetchJson(`/api/v1/runs/${runKeyRef.current}/control`, {
+          void fetchJson(apiPath(`/runs/${runKeyRef.current}/control`), {
             body: JSON.stringify({ tk: capability.tk, run_key: staleKey, action: "stop" }),
             headers: { "Content-Type": "application/json" },
             method: "POST",
@@ -818,7 +818,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       return false;
     }
     try {
-      const out = await fetchJson<{ ok: boolean }>(`/api/v1/runs/${runKeyRef.current}/control`, {
+      const out = await fetchJson<{ ok: boolean }>(apiPath(`/runs/${runKeyRef.current}/control`), {
         body: JSON.stringify({ tk: capability.tk, run_key: runKey, action, ...extra }),
         headers: { "Content-Type": "application/json" },
         method: "POST",
@@ -901,7 +901,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         active?: boolean;
         frame?: Record<string, unknown> | null;
         sessions?: Record<string, Record<string, unknown>>;
-      }>("/api/v1/browser", {
+      }>(apiPath("/browser"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tk: capability.tk, type: "state", session: "lead" }),
@@ -951,7 +951,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         steers?: unknown;
         template?: unknown;
         shape?: unknown;
-      }>(`/api/v1/runs/${encodeURIComponent(runKey)}/control`, {
+      }>(apiPath(`/runs/${encodeURIComponent(runKey)}/control`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tk: capability.tk, run_key: runKey, action: "state" }),
@@ -1058,7 +1058,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         apply(raw);
       }
     };
-    await openWireStream("/api/v1/runs/journal", {
+    await openWireStream(apiPath("/runs/journal"), {
       body: { tk: capability.tk, thread: threadId, after_seq: 0 },
       signal: controller.signal,
       onEvent: wrapped as (event: Record<string, unknown>) => void,
@@ -1077,7 +1077,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     await consumeRunStream(
       threadId,
       runNo,
-      `/api/v1/runs/${runKeyRef.current}/stream`,
+      apiPath(`/runs/${runKeyRef.current}/stream`),
       { tk: capability.tk, run_key: runKeyRef.current, after_seq: afterSeq },
       undefined,
       REATTACH_PROBE_MS,
@@ -1283,7 +1283,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       const outcome = await consumeRunStream(
         threadId,
         run.runNo,
-        `/api/v1/runs/${runKeyRef.current}/stream`,
+        apiPath(`/runs/${runKeyRef.current}/stream`),
         { tk: capability.tk, run_key: runKey, after_seq: afterSeq },
         undefined,
         REATTACH_PROBE_MS,
@@ -1303,7 +1303,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       const journalled = await consumeRunStream(
         threadId,
         run.runNo,
-        `/api/v1/runs/${runKeyRef.current}/journal`,
+        apiPath(`/runs/${runKeyRef.current}/journal`),
         { tk: capability.tk, run_key: runKey, after_seq: afterSeq },
         undefined,
         REATTACH_PROBE_MS,
