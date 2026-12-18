@@ -25,7 +25,12 @@ from searx.zjsearch.auth.providers import oidc
 # itself, the crawler/browser documents, and the browser address bar's
 # OpenSearch suggestion fetch -- Firefox sends it without cookies)
 PUBLIC_PREFIXES = ("/static", "/login", "/logout", "/sw.js", "/robots.txt")
-PUBLIC_SUFFIXES = ("/manifest.json", "/opensearch.xml", "/favicon.ico", "/api/v1/suggest")
+PUBLIC_SUFFIXES = (
+    "/manifest.json",
+    "/opensearch.xml",
+    "/favicon.ico",
+    apikit.rule("/suggest"),  # follows API_PREFIX if the API version bumps
+)
 
 
 def _is_public(path: str) -> bool:
