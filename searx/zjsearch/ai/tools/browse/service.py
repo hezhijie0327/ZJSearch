@@ -16,6 +16,7 @@ from searx.zjsearch.ai.browser.session import (
 )  # pylint: disable=unused-import; re-export
 from searx.zjsearch.ai.browser.session import SessionError
 from searx.zjsearch.ai.core import barcodes
+from searx.zjsearch.ai.tools.browse.spec import normalize_browse_step
 
 _WAIT_POLL_S = 2.0
 """The wait_user frame cadence -- frames ARE the heartbeats that keep
@@ -671,6 +672,16 @@ def _act_multi(args: dict[str, t.Any], session_id: str) -> ActionResult:
     for i, step in enumerate(steps, 1):
         if not isinstance(step, dict):
             feeds.append(f"{i}. error: a step must be an action object")
+            break
+        raw_action = str(step.get("action") or "").strip()
+        step = normalize_browse_step(step)
+        if not step.get("action"):
+            feeds.append(
+                f"{i}. error: unknown action {raw_action!r}"
+                if raw_action
+                else f'{i}. error: a step needs an "action" key -- each step is a full'
+                ' action object, e.g. {"action": "tab", "op": "new", "url": "..."}'
+            )
             break
         result = _dispatch(step, session_id)
         first = str(result.feed).split("\n", 1)[0]

@@ -253,8 +253,38 @@ patterns and the session craft live in the tool notes.""",
                     "oneOf": [
                         {
                             "type": "array",
-                            "items": {"type": "object"},
-                            "description": "multi: up to 5 action objects, executed in order (first failure stops the batch).",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "enum": list(_ACTIONS),
+                                        "description": "The step's action (same vocabulary as the top-level action).",
+                                    },
+                                    "op": {"type": "string", "description": "tab: new/switch/close/list; history: back/forward/reload."},
+                                    "url": {"type": "string"},
+                                    "ref": {"type": "string"},
+                                    "text": {"type": "string"},
+                                    "key": {"type": "string"},
+                                    "submit": {"type": "boolean"},
+                                    "index": {"type": "integer"},
+                                    "indexes": {"type": "array", "items": {"type": "integer"}},
+                                    "activate": {"type": "boolean"},
+                                    "timeout": {"type": "integer"},
+                                    "x": {"type": "integer"},
+                                    "y": {"type": "integer"},
+                                    "w": {"type": "integer"},
+                                    "h": {"type": "integer"},
+                                    "x1": {"type": "integer"},
+                                    "y1": {"type": "integer"},
+                                    "x2": {"type": "integer"},
+                                    "y2": {"type": "integer"},
+                                    "values": {"type": "array", "items": {"type": "string"}},
+                                    "direction": {"type": "string", "enum": ["up", "down", "left", "right"]},
+                                },
+                                "required": ["action"],
+                            },
+                            "description": 'multi: up to 5 FULL action objects, executed in order (first failure stops the batch).  Each step carries its own "action" key plus that action\'s fields -- e.g. [{"action":"tab","op":"new","url":"https://example.com","activate":false},{"action":"read","indexes":[1,2]}]; wait_user cannot ride inside a multi.',
                         },
                         {"type": "integer", "description": "drag: interpolation steps (5-40, default 15)."},
                     ],
@@ -289,11 +319,9 @@ patterns and the session craft live in the tool notes.""",
     }
 
 
-def parse_browse_call(call: dict[str, t.Any]) -> dict[str, t.Any]:
-    """The sanitized arguments of one ``browse`` call: the action
-    plus the per-action fields, trimmed to sane bounds (the public-url
-    guard runs in the engine's gate)."""
-    args = raw_args(call)
+def _parse_action(args: dict[str, t.Any]) -> dict[str, t.Any]:
+    """One action object's sanitized form (shared by the top-level call
+    and every multi step)."""
     action = str(args.get("action") or "").strip()
     if action not in _ACTIONS:
         return {"action": ""}
@@ -390,7 +418,12 @@ def parse_browse_call(call: dict[str, t.Any]) -> dict[str, t.Any]:
         out["activate"] = args.get("activate") is not False
     if action == "multi":
         raw = args.get("steps")
-        out["steps"] = [step for step in raw if isinstance(step, dict)][:5] if isinstance(raw, list) else []
+        steps: list[dict[str, t.Any]] = []
+        if isinstance(raw, list):
+            for step in raw[:5]:
+                if isinstance(step, dict):
+                    steps.append(normalize_browse_step(step))
+        out["steps"] = steps
     if action == "upload":
         out["download"] = str(args.get("download") or "").strip()[:200]
         out["ref"] = str(args.get("ref") or "").strip()[:16]
@@ -400,3 +433,35 @@ def parse_browse_call(call: dict[str, t.Any]) -> dict[str, t.Any]:
         except (TypeError, ValueError):
             out["seconds"] = 180
     return out
+
+
+def normalize_browse_step(step: dict[str, t.Any]) -> dict[str, t.Any]:
+    """One multi step through the SAME sanitizer as a top-level call,
+    plus the shorthand shapes models drift into: a missing ``action`` is
+    inferred from the fields (``op`` alone -> tab / history, a bare
+    ``url`` -> open), and a ``tab`` step carrying a url without an
+    explicit ``op`` means op=new (the ``multi [tab new A, ...]`` form
+    written literally).  An unidentifiable step keeps ``action: ""`` so
+    the executor answers with a clear error instead of ``unknown action
+    None``."""
+    candidate = dict(step)
+    action = str(candidate.get("action") or "").strip()
+    op = str(candidate.get("op") or "").strip().lower()
+    if not action:
+        if op in ("new", "switch", "close", "list"):
+            action = "tab"
+        elif op in ("back", "forward", "reload"):
+            action = "history"
+        elif str(candidate.get("url") or "").strip():
+            action = "open"
+    if action == "tab" and not op and str(candidate.get("url") or "").strip():
+        candidate["op"] = "new"
+    candidate["action"] = action
+    return _parse_action(candidate)
+
+
+def parse_browse_call(call: dict[str, t.Any]) -> dict[str, t.Any]:
+    """The sanitized arguments of one ``browse`` call: the action
+    plus the per-action fields, trimmed to sane bounds (the public-url
+    guard runs in the engine's gate)."""
+    return _parse_action(raw_args(call))
