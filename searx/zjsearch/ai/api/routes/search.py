@@ -593,6 +593,11 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     # user's today -- every <today> block anchors to it; unknown/absent
     # values degrade to the server's local clock (spine labels it)
     user_tz = str(payload.get("timezone") or "").strip()[:64] or None
+    # the USER'S display name, resolved SERVER-SIDE from the bound
+    # account (the <user> anchor beside <today>/<answer_language>) --
+    # captured on the request thread like images_proxied below (the
+    # driver thread carries no request context); '' outside oidc mode
+    user_name = auth_service.resolve_display()
     # the MCP bridge (zjsearch.mcp) assembles with the toolset below:
     # the search_tools discovery index covers the MCP servers' tools
     if not research_needed:
@@ -640,6 +645,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
                 image_parts=image_parts or None,
                 attached_files=writer_files,
                 tz=user_tz,
+                user_name=user_name,
             ),
         )
         stream = Ndjson(
@@ -989,6 +995,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
                 if m.get("kind") == "procedure" and str(m.get("content") or "").strip()
             ],
             tz=user_tz,
+            user_name=user_name,
             structure=write_structure[0] if write_structure else None,
         )
         if state.image_archive:
@@ -1157,6 +1164,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
             mcp_servers=(mcp.server_instructions() or None) if mcp.mcp_specs() else None,
             tool_notes=tool_notes or None,
             user_tz=user_tz,
+            user_name=user_name,
             overview_context=(overview_ctx if mode == "overview" else None),
         )
 

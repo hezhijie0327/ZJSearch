@@ -85,6 +85,26 @@ def language_directive(catalog_tag: str) -> str:
     )
 
 
+def user_line(user_name: str | None = None) -> str:
+    """``<user>`` -- the display-name anchor, the personalization twin of
+    :func:`today_line`/:func:`language_directive` (one XML block threaded
+    through the same parameters, so no surface can drift).  The name is
+    the account's RESOLVED display (the user's own edit, else the login
+    provider's data); '' -- the anonymous deployment, a provider that
+    returned nothing -- emits NOTHING: the block never pretends to know
+    the user.  Byte-stable per account (renames are rare), so it sits
+    with the cached stable blocks."""
+    if not user_name:
+        return ""
+    return block(
+        "user",
+        f"""\
+        The user you are assisting is {user_name}.  Address them by name
+        where it reads naturally (a greeting, a report's opening); never
+        invent another name for them.""",
+    )
+
+
 def today_text(user_tz: str | None = None) -> str:
     """The date + weekday sentence body ("Saturday, 2026-10-17 (Asia/
     Shanghai, UTC+08:00)") -- shared by :func:`today_line` and the
@@ -495,10 +515,11 @@ def answer_contract(
     sources_note: str | None = None,
     user_tz: str | None = None,
     with_surface: bool = True,
+    user_name: str | None = None,
 ) -> list[str]:
     """The reader-facing answer spine EVERY answer surface speaks, in the
-    cache-friendly order: the byte-stable blocks (role, identity, date,
-    language, shape, citations, figures, grounding, voice, opening)
+    cache-friendly order: the byte-stable blocks (role, identity, user,
+    date, language, shape, citations, figures, grounding, voice, opening)
     first, the caller's per-run blocks after.  ``shape`` (:func:`shape_ladder`)
     and ``sources_note`` slot in at their fixed positions; surfaces
     without a tier omit the shape.  ``with_surface=False`` serves a
@@ -507,7 +528,17 @@ def answer_contract(
     their feature-specific blocks (follow-up fences, gallery contracts,
     research notes) and the conversation around it -- the spine is what
     must not drift."""
-    lines: list[str] = [role, identity(), today_line(user_tz), language_directive(lang)]
+    lines: list[str] = [
+        line
+        for line in (
+            role,
+            identity(),
+            user_line(user_name),
+            today_line(user_tz),
+            language_directive(lang),
+        )
+        if line
+    ]
     if shape:
         lines.append(shape)
     lines.append(citation_rules())

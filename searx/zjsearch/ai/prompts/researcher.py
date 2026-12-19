@@ -406,11 +406,13 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
     mcp_servers: dict[str, str] | None = None,
     tool_notes: list[tuple[str, str]] | None = None,
     user_tz: str | None = None,
+    user_name: str | None = None,
     overview_context: str | None = None,
 ) -> list[dict[str, t.Any]]:
     """The RESEARCHER's conversation opener, in the XML block organisation
     (Vane's): ``<role>`` (research only -- a separate writer writes the
-    answer), ``<today>``, ``<behavior>`` (the four conduct rules),
+    answer), ``<user>`` (the display name, when the account carries one),
+    ``<today>``, ``<behavior>`` (the four conduct rules),
     ``<step_notes>`` language, ``<how_to_search>``, ``<examples>``
     (few-shot), ``<tool_notes>`` (the registered tools' own doctrine)
     and ``<depth>`` (the round policy half -- output shape belongs to
@@ -424,16 +426,21 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
     The SHARED answer contract (citations, markdown, grounding, voice)
     is the WRITER's."""
     lines: list[str] = [
-        _role(),
-        shared.today_line(user_tz),
-        shared.behavioral_guidelines(),
-        shared.block(
-            "step_notes",
-            f"Write your step notes (the narration before tool calls) in {lang}.  A note is ONE short sentence -- after it, make the tool calls through your tools; never continue the note with a written-out call.",
-        ),
-        _how_to_search(mode),
-        shared.tool_grounding(),
-        _examples(toolset, mode),
+        line
+        for line in (
+            _role(),
+            shared.user_line(user_name),
+            shared.today_line(user_tz),
+            shared.behavioral_guidelines(),
+            shared.block(
+                "step_notes",
+                f"Write your step notes (the narration before tool calls) in {lang}.  A note is ONE short sentence -- after it, make the tool calls through your tools; never continue the note with a written-out call.",
+            ),
+            _how_to_search(mode),
+            shared.tool_grounding(),
+            _examples(toolset, mode),
+        )
+        if line
     ]
     tool_notes_block = _tool_notes(tool_notes)
     if tool_notes_block:

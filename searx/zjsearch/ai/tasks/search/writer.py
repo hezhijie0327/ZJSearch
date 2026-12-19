@@ -120,6 +120,7 @@ def writer_messages(  # pylint: disable=too-many-arguments, too-many-locals, too
     image_parts: list[dict[str, t.Any]] | None = None,
     attached_files: list[dict[str, str]] | None = None,
     tz: str | None = None,
+    user_name: str | None = None,
     structure: dict[str, t.Any] | None = None,
 ) -> list[dict[str, t.Any]]:
     """The WRITER's fresh conversation (Vane's writer): a system prompt of
@@ -148,22 +149,27 @@ def writer_messages(  # pylint: disable=too-many-arguments, too-many-locals, too
         # the no-research run: the shared answer spine does not apply (no
         # sources, no citation grammar) -- a trimmed natural-prose contract
         lines = [
-            role,
-            shared.block(
-                "role_note",
-                "This request needs NO web research -- it is a greeting, a chat or a writing task.  Answer directly and naturally in prose; ignore every source and citation rule (no [n] marks, no [*]); do not invent sources.",
-            ),
-            shared.identity(),
-            shared.language_directive(lang),
-            shared.markdown_surface(),
-            shared.reader_voice(),
-            # the ZERO-TOOL lane's clock, LAST: this lane has no clock tool,
-            # so the current moment bakes into the prompt at write time (the
-            # researched tiers keep <today> date-only -- their clock is the
-            # clock tool's call-time answer).  A minute-varying block must
-            # not sit ahead of the byte-stable surface blocks or every
-            # direct run loses their cache.
-            shared.now_line(tz),
+            line
+            for line in (
+                role,
+                shared.block(
+                    "role_note",
+                    "This request needs NO web research -- it is a greeting, a chat or a writing task.  Answer directly and naturally in prose; ignore every source and citation rule (no [n] marks, no [*]); do not invent sources.",
+                ),
+                shared.identity(),
+                shared.user_line(user_name),
+                shared.language_directive(lang),
+                shared.markdown_surface(),
+                shared.reader_voice(),
+                # the ZERO-TOOL lane's clock, LAST: this lane has no clock tool,
+                # so the current moment bakes into the prompt at write time (the
+                # researched tiers keep <today> date-only -- their clock is the
+                # clock tool's call-time answer).  A minute-varying block must
+                # not sit ahead of the byte-stable surface blocks or every
+                # direct run loses their cache.
+                shared.now_line(tz),
+            )
+            if line
         ]
     else:
         # the DOCUMENT shape (report/deck): the tier budget swaps to the
@@ -181,6 +187,7 @@ def writer_messages(  # pylint: disable=too-many-arguments, too-many-locals, too
                 else shared.shape_ladder(mode)
             ),
             user_tz=tz,
+            user_name=user_name,
             with_surface=not deck,
             # per-run AND only when earlier sources exist: a fresh run's
             # base is 0 and the note would both lie ([1]..[0]) and break the

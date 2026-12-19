@@ -41,6 +41,7 @@ from searx.zjsearch.ai.prompts.spine import (
     language_directive,
     markdown_surface,
     shape_ladder,
+    user_line,
 )
 from searx.zjsearch.ai.prompts.subagent import (
     SUB_ROUNDS,
@@ -70,4 +71,5 @@ __all__ = [
     "spine",
     "subagent",
     "subagent_messages",
+    "user_line",
 ]
