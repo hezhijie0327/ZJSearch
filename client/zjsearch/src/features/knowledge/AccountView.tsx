@@ -21,7 +21,6 @@ import {
   TimePicker,
   toast,
 } from "@hezhijie0327/zjdesign";
-import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -63,10 +62,21 @@ import {
 import type { KnowledgeStats, KnowledgeUsage } from "@/lib/kb/stats.ts";
 
 /** The account's avatar: the resolved src's image, falling back to the
-    initial-letter round (the provider url may be dead or absent -- the
-    family img-error hook catches both). */
+    initial-letter round.  The error state resets PER SRC (the family
+    img hook seeds it once per mount -- a dead provider picture then
+    permanently masked every later custom upload until the drawer
+    remounted) and the img carries src as its key, so a re-upload's new
+    ?v= swaps pixels immediately instead of showing the stale frame. */
 function Avatar({ className, name, src }: { className: string; name: string; src: string }) {
-  const [failed, markFailed] = useImgFallback(src);
+  const [failed, setFailed] = useState(false);
+  // reset the error state per src (React's adjusting-state-on-prop-change
+  // pattern): a dead provider picture must not permanently mask every
+  // later custom upload
+  const [prevSrc, setPrevSrc] = useState(src);
+  if (prevSrc !== src) {
+    setPrevSrc(src);
+    setFailed(false);
+  }
   if (!src || failed) {
     return (
       <div
@@ -77,7 +87,15 @@ function Avatar({ className, name, src }: { className: string; name: string; src
       </div>
     );
   }
-  return <img alt="" className={`shrink-0 rounded-full object-cover ${className}`} onError={markFailed} src={src} />;
+  return (
+    <img
+      alt=""
+      className={`shrink-0 rounded-full object-cover ${className}`}
+      key={src}
+      onError={() => setFailed(true)}
+      src={src}
+    />
+  );
 }
 
 type StatsLens = Pick<
@@ -86,6 +104,88 @@ type StatsLens = Pick<
 > & {
   usage?: KnowledgeUsage | null;
 };
+
+const CROP_VIEW = 240;
+/** The crop viewport's edge (css px) and the upload's edge -- the confirm
+    canvas-cuts the visible square out of the image and resamples it here. */
+const AVATAR_EDGE = 256;
+
+/** The avatar CROP stage: the picked image panned inside a square
+    viewport (pointer drag) and zoomed by the slider, viewport-center
+    anchored.  Pure display -- the offsets/scale live in the owner, the
+    confirm button (the dialog's submit) cuts the upload from them.
+    Self-contained for now; a family AvatarCrop would generalize this. */
+function CropStage({
+  img,
+  off,
+  onDragMove,
+  onZoom,
+  scale,
+  zoom,
+}: {
+  img: HTMLImageElement;
+  off: { x: number; y: number };
+  onDragMove: (off: { x: number; y: number }) => void;
+  onZoom: (zoom: number) => void;
+  scale: number;
+  zoom: number;
+}) {
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ px: number; py: number; off: { x: number; y: number } } | null>(null);
+  return (
+    <div>
+      <div
+        className="relative mx-auto touch-none select-none overflow-hidden rounded-2xl border border-line bg-surface-2"
+        onPointerCancel={() => {
+          drag.current = null;
+          setDragging(false);
+        }}
+        onPointerDown={(event) => {
+          event.preventDefault();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = { off, px: event.clientX, py: event.clientY };
+          setDragging(true);
+        }}
+        onPointerMove={(event) => {
+          const start = drag.current;
+          if (!start) {
+            return;
+          }
+          onDragMove({ x: start.off.x + event.clientX - start.px, y: start.off.y + event.clientY - start.py });
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+          setDragging(false);
+        }}
+        style={{ cursor: dragging ? "grabbing" : "grab", height: CROP_VIEW, width: CROP_VIEW }}
+      >
+        <img
+          alt=""
+          draggable={false}
+          src={img.src}
+          style={{
+            height: img.naturalHeight * scale,
+            left: off.x,
+            maxWidth: "none",
+            pointerEvents: "none",
+            position: "absolute",
+            top: off.y,
+            width: img.naturalWidth * scale,
+          }}
+        />
+      </div>
+      <input
+        className="mt-3 w-full accent-[var(--accent)]"
+        max={4}
+        min={1}
+        onChange={(event) => onZoom(Number.parseFloat(event.target.value))}
+        step={0.01}
+        type="range"
+        value={zoom}
+      />
+    </div>
+  );
+}
 
 function AdminHeader({ icon: Icon, title, badge }: { icon: LucideIcon; title: string; badge?: string }) {
   return (
@@ -136,6 +236,13 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
   const [nameSaving, setNameSaving] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  // the avatar CROP stage: the picked image decoded once, panned and
+  // zoomed inside a square viewport -- the confirm canvas-cuts the 256px
+  // upload out of the visible region, so the local preview IS the crop
+  // (the user sees exactly the square they picked before any upload)
+  const [crop, setCrop] = useState<{ img: HTMLImageElement; name: string; type: string; url: string } | null>(null);
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropOff, setCropOff] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const admin = Boolean(me?.admin && me.mode === "oidc");
   const [accounts, setAccounts] = useState<AdminAccountUsage[] | null>(null);
   useEffect(() => {
@@ -209,11 +316,12 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
   // the avatar editor: upload swaps the custom leg in (the resolved url's
   // ?v= bumps, so every <img> refetches), remove drops it -- the resolved
   // avatar reverts to the provider's picture, then the letter round
-  const applyAvatar = (op: Promise<AuthMe>) => {
+  const applyAvatar = (op: Promise<AuthMe>, onDone?: () => void) => {
     setAvatarBusy(true);
     return op
       .then((updated) => {
         setMe(updated);
+        onDone?.();
         toast(t("saved"), "ok");
       })
       .catch((err: unknown) => {
@@ -221,13 +329,90 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
       })
       .finally(() => setAvatarBusy(false));
   };
+  const closeCrop = () => {
+    setCrop((c) => {
+      if (c) {
+        URL.revokeObjectURL(c.url);
+      }
+      return null;
+    });
+    setCropZoom(1);
+  };
   const onAvatarPick = (event: ChangeEvent<HTMLInputElement>) => {
     // reset FIRST so re-picking the same file re-fires onChange
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (file) {
-      applyAvatar(uploadAvatar(file));
+    if (!file) {
+      return;
     }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      // cover-center the image inside the square viewport to start
+      const base = CROP_VIEW / Math.min(img.naturalWidth, img.naturalHeight);
+      setCropZoom(1);
+      setCropOff({
+        x: (CROP_VIEW - img.naturalWidth * base) / 2,
+        y: (CROP_VIEW - img.naturalHeight * base) / 2,
+      });
+      setCrop({ img, name: file.name || "avatar", type: file.type, url });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      toast(t("me_avatar_invalid"), "danger");
+    };
+    img.src = url;
+  };
+  // the crop stage's zoom keeps the viewport's CENTER anchored, and the
+  // offsets stay clamped so the square never shows canvas outside the image
+  const cropScale = crop ? (CROP_VIEW / Math.min(crop.img.naturalWidth, crop.img.naturalHeight)) * cropZoom : 1;
+  const clampCropOff = (off: { x: number; y: number }, scale: number) => {
+    if (!crop) {
+      return off;
+    }
+    return {
+      x: Math.min(0, Math.max(CROP_VIEW - crop.img.naturalWidth * scale, off.x)),
+      y: Math.min(0, Math.max(CROP_VIEW - crop.img.naturalHeight * scale, off.y)),
+    };
+  };
+  const zoomCropTo = (zoom: number) => {
+    if (!crop) {
+      return;
+    }
+    const clamped = Math.min(4, Math.max(1, zoom));
+    const s0 = cropScale;
+    const s1 = (CROP_VIEW / Math.min(crop.img.naturalWidth, crop.img.naturalHeight)) * clamped;
+    const cx = (CROP_VIEW / 2 - cropOff.x) / s0;
+    const cy = (CROP_VIEW / 2 - cropOff.y) / s0;
+    setCropZoom(clamped);
+    setCropOff(clampCropOff({ x: CROP_VIEW / 2 - cx * s1, y: CROP_VIEW / 2 - cy * s1 }, s1));
+  };
+  const confirmCrop = () => {
+    if (!crop) {
+      return;
+    }
+    const side = CROP_VIEW / cropScale;
+    const canvas = document.createElement("canvas");
+    canvas.width = AVATAR_EDGE;
+    canvas.height = AVATAR_EDGE;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      toast(t("save_failed"), "danger");
+      return;
+    }
+    ctx.drawImage(crop.img, -cropOff.x / cropScale, -cropOff.y / cropScale, side, side, 0, 0, AVATAR_EDGE, AVATAR_EDGE);
+    const png = crop.type === "image/png";
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          toast(t("save_failed"), "danger");
+          return;
+        }
+        applyAvatar(uploadAvatar(blob, crop.name || "avatar"), closeCrop);
+      },
+      png ? "image/png" : "image/jpeg",
+      0.9,
+    );
   };
   if (!me && !meFailed) {
     // the identity read is in flight: the account view's own boot ghost,
@@ -341,54 +526,78 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
           data); an emptied save is the revert -- PATCH /me with "" drops
           the custom leg */}
       <FormDialog
-        busy={nameSaving}
+        busy={crop ? avatarBusy : nameSaving}
         cancelLabel={t("ai_delete_cancel")}
-        description={t("me_display_desc")}
-        onCancel={() => setNameOpen(false)}
-        onSubmit={saveName}
+        description={crop ? t("me_avatar_crop_hint") : t("me_display_desc")}
+        onCancel={() => {
+          closeCrop();
+          setNameOpen(false);
+        }}
+        onSubmit={() => {
+          if (crop) {
+            confirmCrop();
+            return;
+          }
+          saveName();
+        }}
         open={nameOpen}
-        submitLabel={t("me_display_save")}
-        title={t("me_display_edit")}
+        submitLabel={crop ? t("me_avatar_use") : t("me_display_save")}
+        title={crop ? t("me_avatar_crop") : t("me_display_edit")}
       >
-        {me?.mode === "oidc" ? (
-          <div className="mb-4 flex items-center gap-4">
-            <Avatar className="size-14 text-xl" name={me?.display || ""} src={me?.avatar || ""} />
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-[13px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
-                  disabled={avatarBusy}
-                  onClick={() => avatarInputRef.current?.click()}
-                  type="button"
-                >
-                  <Camera aria-hidden="true" className="size-3.5" />
-                  {t("me_avatar_change")}
-                </button>
-                {me?.avatar_custom ? (
-                  <button
-                    className="rounded-xl px-2.5 py-1.5 text-[13px] font-medium text-danger transition-colors hover:bg-danger/5 disabled:opacity-50"
-                    disabled={avatarBusy}
-                    onClick={() => applyAvatar(clearAvatar())}
-                    type="button"
-                  >
-                    {t("me_avatar_remove")}
-                  </button>
-                ) : null}
-              </div>
-              <p className="text-xs text-ink-3">{t("me_avatar_hint")}</p>
-            </div>
-            <input accept="image/*" className="hidden" onChange={onAvatarPick} ref={avatarInputRef} type="file" />
-          </div>
-        ) : null}
-        <Field htmlFor="display-name" label={t("me_display_label")}>
-          <Input
-            id="display-name"
-            maxLength={60}
-            onChange={(event) => setNameValue(event.target.value)}
-            placeholder={me?.source || me?.account || ""}
-            value={nameValue}
+        {crop ? (
+          <CropStage
+            img={crop.img}
+            off={cropOff}
+            onDragMove={(off) => {
+              setCropOff(clampCropOff(off, cropScale));
+            }}
+            onZoom={zoomCropTo}
+            scale={cropScale}
+            zoom={cropZoom}
           />
-        </Field>
+        ) : (
+          <>
+            {me?.mode === "oidc" ? (
+              <div className="mb-4 flex items-center gap-4">
+                <Avatar className="size-14 text-xl" name={me?.display || ""} src={me?.avatar || ""} />
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-[13px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
+                      disabled={avatarBusy}
+                      onClick={() => avatarInputRef.current?.click()}
+                      type="button"
+                    >
+                      <Camera aria-hidden="true" className="size-3.5" />
+                      {t("me_avatar_change")}
+                    </button>
+                    {me?.avatar_custom ? (
+                      <button
+                        className="rounded-xl px-2.5 py-1.5 text-[13px] font-medium text-danger transition-colors hover:bg-danger/5 disabled:opacity-50"
+                        disabled={avatarBusy}
+                        onClick={() => applyAvatar(clearAvatar())}
+                        type="button"
+                      >
+                        {t("me_avatar_remove")}
+                      </button>
+                    ) : null}
+                  </div>
+                  <p className="text-xs text-ink-3">{t("me_avatar_hint")}</p>
+                </div>
+                <input accept="image/*" className="hidden" onChange={onAvatarPick} ref={avatarInputRef} type="file" />
+              </div>
+            ) : null}
+            <Field htmlFor="display-name" label={t("me_display_label")}>
+              <Input
+                id="display-name"
+                maxLength={60}
+                onChange={(event) => setNameValue(event.target.value)}
+                placeholder={me?.source || me?.account || ""}
+                value={nameValue}
+              />
+            </Field>
+          </>
+        )}
       </FormDialog>
     </div>
   );

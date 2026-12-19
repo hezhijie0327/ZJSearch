@@ -54,58 +54,13 @@ export async function patchDisplay(display: string): Promise<AuthMe> {
   });
 }
 
-/** Square-downscale ONE image to the avatar sweet spot through a canvas
-    (cover-crop to AVATAR_EDGE, keep png transparency): a phone photo
-    becomes the ~10-60KB upload the server's cap expects. */
-const AVATAR_EDGE = 256;
-
-async function compressAvatar(file: File): Promise<Blob> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error("decode failed"));
-      el.src = url;
-    });
-    const side = Math.min(img.naturalWidth, img.naturalHeight);
-    const canvas = document.createElement("canvas");
-    canvas.width = AVATAR_EDGE;
-    canvas.height = AVATAR_EDGE;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      return file;
-    }
-    // cover-crop the square out of the middle
-    ctx.drawImage(
-      img,
-      (img.naturalWidth - side) / 2,
-      (img.naturalHeight - side) / 2,
-      side,
-      side,
-      0,
-      0,
-      AVATAR_EDGE,
-      AVATAR_EDGE,
-    );
-    const png = file.type === "image/png";
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error("encode failed"))),
-        png ? "image/png" : "image/jpeg",
-        0.9,
-      );
-    });
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-/** Upload the account's custom avatar (multipart, downscaled here); the
-    server answers the updated identity document. */
-export async function uploadAvatar(file: File): Promise<AuthMe> {
+/** Upload the account's custom avatar: the CALLER hands the CROPPED
+    square (the profile dialog's crop view canvas -- 256px, the size cap
+    honored by construction); the server answers the updated identity
+    document. */
+export async function uploadAvatar(blob: Blob, name = "avatar"): Promise<AuthMe> {
   const form = new FormData();
-  form.append("file", await compressAvatar(file), file.name || "avatar");
+  form.append("file", blob, name);
   return fetchJson<AuthMe>(apiPath("/me/avatar"), { body: form, method: "POST" });
 }
 
