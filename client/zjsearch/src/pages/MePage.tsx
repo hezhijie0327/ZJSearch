@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { CompactPager, ConfirmDialog, Dropdown, SearchBox, Tabs, toast } from "@hezhijie0327/zjdesign";
+import {
+  CompactPager,
+  ConfirmDialog,
+  coTagGraph,
+  Dropdown,
+  SearchBox,
+  Tabs,
+  TagGraphCard,
+  toast,
+} from "@hezhijie0327/zjdesign";
 import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -11,7 +20,6 @@ import { InspectorView } from "@/features/knowledge/InspectorView.tsx";
 import { MemorySection } from "@/features/knowledge/MemorySection.tsx";
 import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
 import { KindItemRows, SearchResults, ThreadRows } from "@/features/knowledge/sections.tsx";
-import { TagGraphView } from "@/features/knowledge/TagGraphView.tsx";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { SchedulesSection } from "@/features/schedules/SchedulesSection.tsx";
 import { errorMessage } from "@/lib/http.ts";
@@ -471,6 +479,8 @@ export function MePage() {
       .catch(() => setStats(null));
   };
 
+  const [threadTag, setThreadTag] = useState<string | null>(null);
+  const threadGraph = useMemo(() => coTagGraph(Object.values(tagsById).map((tags) => ({ tags }))), [tagsById]);
   const visibleThreads = useMemo(() => {
     let rows = threads ?? [];
     if (since) rows = rows.filter((thread) => thread.updated >= since);
@@ -478,8 +488,11 @@ export function MePage() {
       const needle = debounced.toLowerCase();
       rows = rows.filter((thread) => thread.title.toLowerCase().includes(needle));
     }
+    if (threadTag) {
+      rows = rows.filter((thread) => (tagsById[thread.id] ?? []).includes(threadTag));
+    }
     return rows;
-  }, [threads, since, debounced]);
+  }, [threads, since, debounced, threadTag, tagsById]);
 
   const searchByKind = useMemo(() => {
     // the reading tab searches BOTH row kinds its listing merges (the
@@ -779,7 +792,7 @@ export function MePage() {
                 />
               ) : kind === "reading" ? (
                 <div className="space-y-5">
-                  <TagGraphView
+                  <TagGraphCard
                     activeTag={tagFilter}
                     error={graphError}
                     focusTag={graphFocus}
@@ -885,37 +898,42 @@ export function MePage() {
                     </div>
                   )}
                 </div>
-              ) : searching ? (
-                <SearchResults
-                  groups={searchByKind}
-                  loading={results === null}
-                  onOpen={setView}
-                  onOpenThread={(item) => openThreadInspector(item.threadId ?? "", item.title)}
-                  onRemove={removeItem}
-                />
-              ) : (
-                <ThreadRows
-                  loading={threads === null}
-                  onHome={goHome}
-                  onOpen={(thread) => openThreadInspector(thread.id, thread.title)}
-                  onOpenTopic={(thread, runNo) => navigateThread(thread.id, runNo)}
-                  onRemove={(thread) =>
-                    setConfirming({
-                      label: thread.title || t("ai_search"),
-                      run: () => {
-                        void deleteThread(thread.id)
-                          .then(() => {
-                            toast(t("knowledge_deleted"), "accent");
-                          })
-                          .catch((err: unknown) => {
-                            toast(errorMessage(err), "danger");
-                          });
-                      },
-                    })
-                  }
-                  threads={visibleThreads.map((thread) => ({ ...thread, modes: modesById[thread.id] ?? [] }))}
-                />
-              )}
+              ) : kind === "run" ? (
+                <div className="space-y-5">
+                  <TagGraphCard activeTag={threadTag} graph={threadGraph} onSelectTag={setThreadTag} />
+                  {searching ? (
+                    <SearchResults
+                      groups={searchByKind}
+                      loading={results === null}
+                      onOpen={setView}
+                      onOpenThread={(item) => openThreadInspector(item.threadId ?? "", item.title)}
+                      onRemove={removeItem}
+                    />
+                  ) : (
+                    <ThreadRows
+                      loading={threads === null}
+                      onHome={goHome}
+                      onOpen={(thread) => openThreadInspector(thread.id, thread.title)}
+                      onOpenTopic={(thread, runNo) => navigateThread(thread.id, runNo)}
+                      onRemove={(thread) =>
+                        setConfirming({
+                          label: thread.title || t("ai_search"),
+                          run: () => {
+                            void deleteThread(thread.id)
+                              .then(() => {
+                                toast(t("knowledge_deleted"), "accent");
+                              })
+                              .catch((err: unknown) => {
+                                toast(errorMessage(err), "danger");
+                              });
+                          },
+                        })
+                      }
+                      threads={visibleThreads.map((thread) => ({ ...thread, modes: modesById[thread.id] ?? [] }))}
+                    />
+                  )}
+                </div>
+              ) : null}
             </div>
           </>
         )}

@@ -9,12 +9,14 @@
 
 import {
   CompactPager,
+  coTagGraph,
   EmptyState,
   Field,
   FormDialog,
   formatDate,
   Input,
   Segmented,
+  TagGraphCard,
   Textarea,
 } from "@hezhijie0327/zjdesign";
 import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
@@ -28,10 +30,8 @@ import {
   META_CHIP,
   RowActions,
 } from "@/features/knowledge/rowParts.tsx";
-import { TagGraphView } from "@/features/knowledge/TagGraphView.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { MemoryKind, MemoryRow } from "@/lib/kb/memory.ts";
-import { memoryTagGraph } from "@/lib/kb/memory.ts";
 import { usePaged } from "@/lib/paging.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
@@ -91,7 +91,7 @@ export function MemorySection({
   const t = useT();
   const [form, setForm] = useState<MemoryFormState | null>(null);
   const [personaTag, setPersonaTag] = useState<string | null>(null);
-  const graph = useMemo(() => memoryTagGraph(memories), [memories]);
+  const graph = useMemo(() => coTagGraph(memories), [memories]);
   const rowKey = memories.map((memory) => memory.id).join(",");
   const filteredRows = useMemo(
     () => (personaTag ? memories.filter((memory) => memory.tags.includes(personaTag)) : memories),
@@ -192,7 +192,7 @@ export function MemorySection({
         />
       ) : (
         <>
-          <TagGraphView activeTag={personaTag} graph={graph} onSelectTag={setPersonaTag} />
+          <TagGraphCard activeTag={personaTag} graph={graph} onSelectTag={setPersonaTag} />
           {filteredRows.length > 0 ? (
             <div className="mt-2 space-y-2">
               {paged.items.map((memory) => (
