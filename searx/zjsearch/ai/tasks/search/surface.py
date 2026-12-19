@@ -118,14 +118,17 @@ def build_tool_surface(
         # tags (the graph, the directory, the recall's tag legs) reads
         # semantics instead of query tokens
         record_findings_spec(),
+        # the decision-model delegation tool rides EVERY research tier
+        # (speed included): the researcher's own evaluate calls are the
+        # model-initiated half of the Decisions card, and the tool carries
+        # the chat fallback so it costs nothing until called
+        evaluate_spec(),
     ]
     if research_tier:
-        # the research machinery: the deployment inventory, the structured
-        # tie-break and the history recall -- inline, not discovered: the
-        # index round trip is a per-run tax the small bounded internal set
-        # must not pay
+        # the research machinery: the deployment inventory and the history
+        # recall -- inline, not discovered: the index round trip is a
+        # per-run tax the small bounded internal set must not pay
         specs.append(list_engines_spec())
-        specs.append(evaluate_spec())
         if recall_on:
             specs.append(recall_history_spec())
     if research_tier or has_images:

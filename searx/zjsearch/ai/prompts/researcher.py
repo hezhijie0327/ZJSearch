@@ -41,6 +41,7 @@ from searx.zjsearch.ai.prompts import spine as shared
 from searx.zjsearch.ai.tools import (
     BROWSE_TOOL,
     DELEGATE_RESEARCH_TOOL,
+    EVALUATE_TOOL,
     RECALL_HISTORY_TOOL,
     RECORD_FINDINGS_TOOL,
     SEARCH_WEB_TOOL,
@@ -163,6 +164,18 @@ def _examples(toolset: t.AbstractSet[str], mode: str) -> str:
           document is written at the write phase, not by the call.
 """
     )
+    evaluate = (
+        ""
+        if EVALUATE_TOOL not in toolset
+        else f"""
+        - A call genuinely TORN between candidates (which of two sources is
+          more authoritative, does this snippet actually cover the subtask,
+          is this claim supported): {EVALUATE_TOOL} with the COMPACT state
+          and 1-4 named questions (choice / score / noul) returns a
+          probability distribution per question -- treat it as ONE signal
+          (citations still come from the sources, not the verdict).
+"""
+    )
     return shared.block(
         "examples",
         f"""\
@@ -176,7 +189,7 @@ def _examples(toolset: t.AbstractSet[str], mode: str) -> str:
 {disconfirm}
         - "Should I pick A or B?": both sides before any verdict -- search_web
           ("A pros cons", "B pros cons"){plan}.
-{deliverable}
+{evaluate}{deliverable}
 {delegate}
         - A second round opens with reflection on the results so far ("[4]
           covers the official specs, but pricing is missing -- this round
