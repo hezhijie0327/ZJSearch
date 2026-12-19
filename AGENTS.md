@@ -305,9 +305,11 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   account's `ui_locale`, else the browser's `Accept-Language` — never
   `ui.default_locale`.
   THE ADMIN SURFACE (`searx/zjsearch/admin.py`) owns `GET /api/v1/stats`,
-  `DELETE /api/v1/stats` (re-initializes the metric storages through the
-  public `metrics.initialize()` — a bare `clear()` would drop the
-  configured keys and the next search would raise), `GET
+  `DELETE /api/v1/stats` (ADMIN-only: `searx/zjsearch/engine_stats.py`
+  swaps upstream's in-memory metric storages for SQLite-backed ones in
+  the store DB — migration 0011 — so all users'/workers' requests
+  aggregate and survive a restart; the reset wipes the persisted rows and
+  re-creates the configured keys), `GET
   /api/v1/accounts` and `DELETE /api/v1/accounts/<account>` (every
   account wipeable, the shared anonymous one included).
   THE ENTRYPOINT SERVES: `python -m searx.zjsearch.webapp` runs the
@@ -2480,8 +2482,10 @@ sessions); a dead endpoint contributes nothing (one server failing must
 not take the run down).  The external long tail is ALWAYS progressive
 disclosure (the Agent Skills injection pattern): the run registers ONE
 `search_tools` discovery tool over the MCP servers' index — never the
-raw schemas.  The INTERNAL niche tools (list_engines/evaluate/
-recall_history/inspect_image on the research tiers) do NOT ride the
+raw schemas.  The INTERNAL niche tools (list_engines/recall_history/
+inspect_image on the research tiers; `evaluate` on EVERY research tier
+including speed — the model-initiated half of the Decisions card, riding
+the chat fallback) do NOT ride the
 index: the set is small, bounded and deployment-independent, so they
 register INLINE beside the core instruments (`tasks/search/surface.py`
 — `build_tool_surface`, the one pure assembly the flags feed and the
@@ -2684,7 +2688,21 @@ shared) and the input route returns the POST-ACTION frame with every
 forwarded input (between the model's settlements the takeover stared at
 the stale prior frame -- fatally so for a navigation, whose whole
 effect IS the new page; the client overlays the frame locally until the
-next wire frame supersedes it).  The MODEL ACTION MARK rides the wire
+next wire frame supersedes it).  THE DIRECT-CONTROL REDESIGN (2026-12): the rail card and the full
+takeover share ONE browser chrome (`BrowserToolbar` + `SessionTabs` +
+`PageTabs` in `mirrorParts.tsx`): history/reload, the address pill (an
+EDITABLE URL bar in the takeover -- `type: navigate` runs the same
+public-url guard as the model's open lane), the session switcher (lead +
+the delegating subagents' keyed sessions) and the in-session page tab
+strip (click switches the ACTIVE page via `type: switch_tab`, the close
+glyph drops it).  EVERY live session and page is directly controllable
+at ALL times -- no wait window needed, no read-only background tabs:
+every input payload carries `session` and `POST /api/v1/browser` accepts
+any live session id (lead or a subagent's keyed session), answering the
+post-action frame; the overlay clears when the next wire frame arrives.
+The byte-less frame renders a designed placeholder (dot-grid ground +
+icon disc + page identity) with no stray action mark, and `frameSrc`
+accepts raw base64 (server frames) or a data URL (debug fixtures).  The MODEL ACTION MARK rides the wire
 frames: `click`/`type_text`/`hover`/`select` track their target
 element's bounding box (`_mark_ref_action` — box + landing point +
 intent label), `drag` carries its full from→to gesture, the aimed
@@ -2930,7 +2948,9 @@ source table) + the preserved last round verbatim.  The prefix
 **REACTIVE**: a provider rejection matching the overflow patterns gets
 ONE forced compaction (min-rounds relaxed) and a turn retry.  The wire
 `compact` event (`{round, trigger: micro|auto|reactive, pre, post,
-summarized, kept}`) renders as a separator line.  A compacted list is
+summarized, kept, summary?}`) renders as a separator line; the generated
+`summary` digest (auto/reactive) rides the event and the line toggles it
+open in a ThinkScroll pane (micro carries no summary).  A compacted list is
 just messages — `ctx` checkpoints, `parse_resume` and every dialect
 projection need nothing.  The B tier rides the same loop: a
 `finish=length` turn with text and no calls appends its partial
