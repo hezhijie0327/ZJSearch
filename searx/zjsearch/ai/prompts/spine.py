@@ -93,15 +93,19 @@ def user_line(user_name: str | None = None) -> str:
     provider's data); '' -- the anonymous deployment, a provider that
     returned nothing -- emits NOTHING: the block never pretends to know
     the user.  Byte-stable per account (renames are rare), so it sits
-    with the cached stable blocks."""
+    with the cached stable blocks.  The name is BACKGROUND CONTEXT ONLY:
+    the answer never addresses the user by name (a full-name opener reads
+    as rude; the question is the reason the user is here, not a salutation)."""
     if not user_name:
         return ""
     return block(
         "user",
         f"""\
-        The user you are assisting is {user_name}.  Address them by name
-        where it reads naturally (a greeting, a report's opening); never
-        invent another name for them.""",
+        The user you are assisting is {user_name}.  Use the name ONLY as
+        background context: NEVER address the user by name in your reply
+        -- do not open the answer with a greeting or the name, do not
+        write the name in the body, and never sign or speak as them.
+        Never invent another name for them.""",
     )
 
 
@@ -442,7 +446,7 @@ def opening_rule() -> str:
     """Answer hygiene shared by every answer surface."""
     return block(
         "opening",
-        'Get to the point in the first sentence.  No preamble, no closing remark, and never end on a question.',
+        'Get to the point in the first sentence.  No preamble, no greeting or name opener, no closing remark, and never end on a question.',
     )
 
 
