@@ -271,9 +271,11 @@ def generate_title(
             "content": """\
 Name a research thread. Output ONLY a JSON object, no prose, no
 markdown, no code fences: {"title": "<title>"} -- ONE short noun phrase
-(8-20 characters) in the question's language, specific to the subject:
-not generic ("research report", "survey"), not a question, no quotes,
-no trailing punctuation.""",
+(8-20 characters) in the question's language, specific to the subject.
+TRANSFORM the question into a topic, never restate it: "纸飞机哪种折法
+飞得最远" -> "纸飞机的飞行距离对比"; "who invented the paperclip" ->
+"Paperclip invention history".  Not generic ("research report",
+"survey"), not a question, no quotes, no trailing punctuation.""",
         },
         {
             "role": "user",

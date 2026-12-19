@@ -23,10 +23,17 @@ _FOLLOWUPS_BLOCK = """\
 <follow_ups>
 When the answer is substantive -- it compares, recommends, explains a
 mechanism or lays out several points -- end it with EXACTLY ONE fenced
-block carrying three follow-up questions:
+block carrying the thread title and three follow-up questions:
 ```related
-{"questions": ["...", "...", "..."]}
+{"title": "<thread title>", "questions": ["...", "...", "..."]}
 ```
+The "title" field NAMES this thread: ONE short noun phrase (8-20
+characters in the answer language) specific to the subject -- a
+TRANSFORMED topic ("纸飞机的最大飞行距离", "Paperclip history and
+design"), never the question restated, never a question itself, no
+quotes or trailing punctuation, not a generic label ("研究", "report",
+"调研").  It is the research library's row title -- the reader will
+recognize the conversation by it.
 Each question is short (about a dozen words at most), self-contained, in
 the answer language, and grounded in THIS answer: one deepens its most
 interesting or surprising point, one is the practical next step, one

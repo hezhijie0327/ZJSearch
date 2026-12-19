@@ -174,18 +174,27 @@ class SettleTail:
             # the decision model is off: an existing writer/outline title
             # stands (no gate, no spend)
             return candidate
-        try:
-            return generate_title(
-                self.cfg,
-                self.question,
-                answer,
-                self.lang,
-                self.outline_title,
-                account=self.account,
-            )
-        except Exception as exc:  # pylint: disable=broad-except
-            logger.debug("zjsearch_ask_search: title generation failed: %r", exc)
-            return None
+        # ONE RETRY: a failed fallback generation gets a second attempt --
+        # a transient transport blip must not leave the thread on its
+        # mechanical question fallback when one more small call would name
+        # it (the fallback keeps the row honest, but a real title is the
+        # product)
+        for _attempt in (0, 1):
+            try:
+                generated = generate_title(
+                    self.cfg,
+                    self.question,
+                    answer,
+                    self.lang,
+                    self.outline_title,
+                    account=self.account,
+                )
+            except Exception as exc:  # pylint: disable=broad-exception-caught
+                logger.debug("zjsearch_ask_search: title generation failed: %r", exc)
+                continue
+            if generated:
+                return generated
+        return None
 
     def late_events(  # pylint: disable=too-many-branches
         self,
