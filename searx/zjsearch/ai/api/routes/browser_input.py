@@ -26,15 +26,27 @@ _MAX_TEXT = 500
 short field fills, not essays."""
 
 
+def _fresh_frame(session_id: str) -> flask.Response:
+    """The post-action frame every mutating op answers: between the
+    model's settlements the takeover would otherwise stare at the stale
+    prior frame (fatally so for navigation / tab switches / back-forward-
+    reload, whose whole effect IS the new page) -- the client overlays it
+    locally until the next wire frame supersedes it.  A failed capture
+    still answers ok (the action ran; the stale frame stays the truth)."""
+    try:
+        return apikit.json({"ok": True, "frame": session.frame(session_id)})
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.warning("zjsearch_browser_input: post-action frame capture failed", exc_info=True)
+        return apikit.json({"ok": True})
+
+
 def _browser_input_view() -> flask.Response:
     payload = http.token_payload(gate=browser_config.ready())
     kind = str(payload.get("type") or "")
-    # the takeover is the LEAD session's surface (v2.1 R3B): a subagent
-    # session's tab is a read-only mirror -- the human's hands drive the
-    # lane the run blocks on
-    session_id = str(payload.get("session") or "lead")
-    if session_id != "lead":
-        return apikit.json({"error": "the takeover drives the lead session only"}, 422)
+    # EVERY live session is directly controllable -- the lead and each
+    # delegating subagent's keyed session alike (the user's hands may
+    # drive any page the browser holds, wait window or not)
+    session_id = str(payload.get("session") or "lead")[:64]
     if kind == "done":
         session.finish_wait(session_id)
         return apikit.json({"ok": True})
@@ -57,19 +69,8 @@ def _browser_input_view() -> flask.Response:
         if not sessions:
             return apikit.json({"ok": True, "active": False})
         return apikit.json({"ok": True, "active": True, "frame": frame, "sessions": sessions})
-    if kind == "peek":
-        # the rail card's MANUAL tab preview: one annotated frame of the
-        # requested in-session tab (the model's mirror follows the ACTIVE
-        # page; the viewer may look at a page the model parked) --
-        # read-only, no switch, the model's lane never notices
-        try:
-            index = int(payload.get("index"))
-        except (TypeError, ValueError):
-            return apikit.json({"error": "peek needs an integer tab index"}, 422)
-        try:
-            return apikit.json({"ok": True, "frame": session.frame(session_id, tab_index=index)})
-        except session.SessionError as exc:
-            return apikit.json({"error": str(exc)}, 502)
+    if not session.live(session_id):
+        return apikit.json({"error": "no live browser session"}, 422)
     if kind == "close_tab":
         # the viewer's manual tab close from the strip: the tab leaves the
         # session (the model's next tab list / index read sees the updated
@@ -83,12 +84,44 @@ def _browser_input_view() -> flask.Response:
             session.tab_close(session_id, index)
         except session.SessionError as exc:
             return apikit.json({"error": str(exc)}, 502)
+        return _fresh_frame(session_id)
+    if kind == "switch_tab":
+        # the viewer's tab switch: the clicked in-session page becomes the
+        # ACTIVE page (same semantics as the model's tab switch) so the
+        # user can directly operate any page the session holds
         try:
-            return apikit.json({"ok": True, "frame": session.frame(session_id)})
-        except Exception:  # pylint: disable=broad-exception-caught
-            return apikit.json({"ok": True})
+            index = int(payload.get("index"))
+        except (TypeError, ValueError):
+            return apikit.json({"error": "switch_tab needs an integer tab index"}, 422)
+        try:
+            session.tab_switch(session_id, index)
+        except session.SessionError as exc:
+            return apikit.json({"error": str(exc)}, 502)
+        return _fresh_frame(session_id)
+    if kind == "navigate":
+        # the user's address-bar navigation: the same public-url guard the
+        # model's open lane runs, then the browser session's own open
+        from searx.zjsearch.ai.tools.browse.service import (  # pylint: disable=import-outside-toplevel
+            _guard_open_url,
+        )
+
+        try:
+            url = _guard_open_url(str(payload.get("url") or "")[:2000])
+        except session.SessionError as exc:
+            return apikit.json({"error": str(exc)}, 422)
+        try:
+            session.open_url(session_id, url)
+        except session.SessionError as exc:
+            return apikit.json({"error": str(exc)}, 502)
+        return _fresh_frame(session_id)
     if kind not in ("click", "drag", "wheel", "type", "key", "back", "forward", "reload"):
-        return apikit.json({"error": "type must be click / drag / wheel / type / key / back / forward / reload"}, 422)
+        return apikit.json(
+            {
+                "error": "type must be click / drag / wheel / type / key / back / forward / reload"
+                " / navigate / switch_tab / close_tab"
+            },
+            422,
+        )
     try:
         session.session_input(
             session_id,
@@ -104,17 +137,7 @@ def _browser_input_view() -> flask.Response:
         )
     except session.SessionError as exc:
         return apikit.json({"error": str(exc)}, 502)
-    # every forwarded input returns a FRESH frame: between the model's
-    # settlements the takeover would otherwise stare at the stale prior
-    # frame (fatally so for back/forward/reload, whose whole effect IS the
-    # new page) -- the client overlays it locally until the next wire
-    # frame supersedes it.  A failed capture still answers ok (the action
-    # ran; the stale frame stays the truth it was).
-    try:
-        return apikit.json({"ok": True, "frame": session.frame(session_id)})
-    except Exception:  # pylint: disable=broad-exception-caught
-        logger.warning("zjsearch_browser_input: post-action frame capture failed", exc_info=True)
-        return apikit.json({"ok": True})
+    return _fresh_frame(session_id)
 
 
 def install(app: flask.Flask) -> None:

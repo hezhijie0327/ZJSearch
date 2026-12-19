@@ -1183,6 +1183,18 @@ def cached_sessions(session_id: str = LEAD) -> dict[str, dict[str, t.Any]]:
     return out
 
 
+def live(session_id: str = LEAD) -> bool:
+    """True when the session exists with at least one live page -- the
+    takeover's input guard (an input must never mint a session/page on a
+    stale or unknown id)."""
+    sid = session_id or LEAD
+    with _SESSIONS_LOCK:
+        sess = _SESSIONS.get(sid)
+    if sess is None:
+        return False
+    return any(not pg.is_closed() for pg in list(sess.pages))
+
+
 def state(session_id: str = LEAD, quality: int = 55) -> dict[str, t.Any] | None:
     """One live session's current mirror frame, or None when no page is
     open -- the reload state pull (the browser session outlives the run
