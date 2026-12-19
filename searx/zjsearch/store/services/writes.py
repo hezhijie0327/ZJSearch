@@ -95,7 +95,15 @@ def _index_memory(row, vector: list[float] | None = None) -> None:
 # ------------------------------------------------------------------ reads
 
 
-def _upsert_thread(conn, thread_id: str, *, title: str | None, preview: str | None, manual: bool, at: float) -> None:
+def _upsert_thread(
+    conn, thread_id: str, *, title: str | None, preview: str | None, manual: bool, at: float,
+    title_if_new: str | None = None,
+) -> None:
+    """``title`` rides every update (the late title pass); ``title_if_new``
+    is the FIRST-RUN FALLBACK -- the question names a thread nobody has
+    titled yet (the creation insert only), so a follow-up run's start can
+    never rename the thread to its own question and the generated title
+    survives it."""
     row = conn.execute(
         "SELECT id, title, title_manual, preview FROM threads WHERE account_id = ? AND id = ?",
         (db.current_account(), thread_id),
@@ -103,7 +111,7 @@ def _upsert_thread(conn, thread_id: str, *, title: str | None, preview: str | No
     if row is None:
         conn.execute(
             "INSERT INTO threads (account_id, id, title, title_manual, preview, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (db.current_account(), thread_id, (title or "")[:160], 1 if manual else 0, (preview or "")[:400], at, at),
+            (db.current_account(), thread_id, (title or title_if_new or "")[:160], 1 if manual else 0, (preview or "")[:400], at, at),
         )
         return
     locked = int(row["title_manual"] or 0)
@@ -204,7 +212,10 @@ def start_run(payload: dict[str, t.Any], reset: bool = False) -> None:
     run_id = f"{thread_id}:{run_no}"
     reset_sql = ", answer='', usage_json=NULL, tags_json='[]', sections_json=NULL" if reset else ""
     with db.write_tx() as conn:
-        _upsert_thread(conn, thread_id, title=q[:160], preview=None, manual=False, at=at)
+        # title_if_new: the question names a thread NOBODY has titled yet;
+        # an ongoing thread keeps its generated/manual title through a
+        # follow-up run's start (a run start may never rename the thread)
+        _upsert_thread(conn, thread_id, title=None, preview=None, manual=False, at=at, title_if_new=q[:160])
         conn.execute(
             """INSERT INTO runs (account_id, id, thread_id, run_no, q, mode, model, status, started_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, 'streaming', ?)

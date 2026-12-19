@@ -297,8 +297,15 @@ def update_run_usage(run_id: str, usage: t.Any) -> None:
 
 
 def apply_run_title(thread_id: str, title: str, run_no: int | None = None) -> None:
-    """The late title pass: the thread's display title (never over a manual
-    rename, never from a SUPERSEDED run's late tail)."""
+    """The late title pass: the thread's display title.  FIRST GENERATED
+    TITLE WINS -- the pass runs per run, but the thread is named by the
+    first question's GENERATED title (the list row would otherwise rename
+    itself on every follow-up).  The ONLY overridable title is the
+    mechanical fallback -- the bare first question a thread is born with
+    before any generation landed: a generated title always replaces it,
+    so run 1's failed pass is healed by run 2's (and the fallback keeps
+    the row honest meanwhile).  A manual rename outranks every pass; a
+    SUPERSEDED run's late tail never titles at all."""
     title = (title or "").strip()[:160]
     if not thread_id or not title:
         return
@@ -308,6 +315,21 @@ def apply_run_title(thread_id: str, title: str, run_no: int | None = None) -> No
     )
     if run_no is not None and latest is not None and int(latest[0] or 0) > int(run_no):
         return
+    existing = db.read_one(
+        "SELECT title, title_manual FROM threads WHERE account_id = ? AND id = ?",
+        (db.current_account(), thread_id),
+    )
+    if existing is not None and int(existing["title_manual"] or 0):
+        return
+    current = str(existing["title"] if existing is not None else "") or ""
+    if current.strip():
+        first = db.read_one(
+            "SELECT q FROM runs WHERE account_id = ? AND thread_id = ? ORDER BY run_no LIMIT 1",
+            (db.current_account(), thread_id),
+        )
+        fallback = str((first[0] if first else "") or "")[:160]
+        if current != fallback and current != fallback.strip():
+            return
     with db.write_tx() as conn:
         _upsert_thread(conn, thread_id, title=title, preview=None, manual=False, at=now_ms())
 
