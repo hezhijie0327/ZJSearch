@@ -79,7 +79,7 @@ def _memory_json(row) -> dict[str, t.Any]:
     }
 
 
-def _thread_json(row, modes: list[str] | None = None) -> dict[str, t.Any]:
+def _thread_json(row, modes: list[str] | None = None, topics: list[dict[str, t.Any]] | None = None) -> dict[str, t.Any]:
     keys = row.keys() if hasattr(row, "keys") else ()
     return {
         "id": str(row["id"]),
@@ -94,6 +94,8 @@ def _thread_json(row, modes: list[str] | None = None) -> dict[str, t.Any]:
         "status": str(row["status"] or "") if "status" in keys else "",
         "answered": bool(row["answered"]) if "answered" in keys else True,
         "scheduled": bool(row["scheduled"]) if "scheduled" in keys else False,
+        # the follow-up runs' questions (the row's expandable sub-research)
+        "topics": topics or [],
     }
 
 

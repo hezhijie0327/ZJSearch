@@ -102,7 +102,27 @@ FROM threads h WHERE h.account_id = ? ORDER BY h.updated DESC LIMIT ? OFFSET ?""
     modes: dict[str, list[str]] = {}
     for row in db.read("SELECT thread_id, mode FROM runs WHERE account_id = ? AND mode <> ''", (db.current_account(),)):
         modes.setdefault(str(row["thread_id"]), []).append(str(row["mode"]))
-    return [_thread_json(row, sorted(set(modes.get(str(row["id"]), [])))) for row in rows]
+    # the SUB-RESEARCH summaries (every follow-up run's question): the
+    # thread row's expandable "sub-topics" -- run 1 is the main research
+    # the row itself names, runs 2+ ride as the children
+    topics: dict[str, list[dict[str, t.Any]]] = {}
+    for row in db.read(
+        "SELECT thread_id, run_no, q, status, started_at FROM runs WHERE account_id = ? AND run_no > 1"
+        " ORDER BY thread_id, run_no",
+        (db.current_account(),),
+    ):
+        topics.setdefault(str(row["thread_id"]), []).append(
+            {
+                "n": int(row["run_no"] or 0),
+                "q": str(row["q"] or "").strip()[:120],
+                "status": str(row["status"] or ""),
+                "at": float(row["started_at"] or 0),
+            }
+        )
+    return [
+        _thread_json(row, sorted(set(modes.get(str(row["id"]), []))), topics=topics.get(str(row["id"])))
+        for row in rows
+    ]
 
 
 def thread_modes() -> dict[str, list[str]]:
