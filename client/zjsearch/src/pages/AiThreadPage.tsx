@@ -4,7 +4,6 @@ import { NotFound } from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
 import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
-import { animateScroll } from "@hezhijie0327/zjdesign/hooks";
 import { cn, ICON_BTN, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { FastForward, MessageCircleQuestion } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,6 +16,7 @@ import { DepthControls, parseDepthMode } from "@/features/ai/engine/depth.tsx";
 import { composeGapsFollowup } from "@/features/ai/engine/ledger.ts";
 import { takeOverviewHandoff } from "@/features/ai/engine/overviewHandoff.ts";
 import type { AiSearchAttachment, AiSearchRun } from "@/features/ai/engine/runModel.ts";
+import { scrollRunHeadIntoView } from "@/features/ai/engine/runScroll.ts";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
@@ -196,32 +196,6 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
   // a follow-up appends its run section: bring the new question into view
   const runsCount = aiSearch.runs.length;
   const seenRuns = useRef(0);
-  // anchor on the heading row: the section's border-t + pt-8 (and the
-  // previous run's tail above it) must stay OUT of the viewport.  THE
-  // SCROLL TARGET IS THE PAGE'S ONE SCROLLER (scrollRef) directly --
-  // scrollIntoViewAnimated walks every scrollable ancestor, and the
-  // extra leg overshot the anchor under the NavBar.
-  const scrollRunIntoView = (runNo: number) => {
-    const section = document.getElementById(`ai-run-${runNo}`);
-    const head = section?.querySelector<HTMLElement>("[data-ai-run-head]") ?? section;
-    const box = scrollRef.current;
-    if (!head || !box) {
-      return;
-    }
-    // re-ALIGN after the tween: the async timeline keeps settling behind
-    // it (fonts, citations, the rail's cards), and a settle shift above
-    // the anchor would leave it drifting under the NavBar
-    const align = () => {
-      const delta = head.getBoundingClientRect().top - box.getBoundingClientRect().top;
-      if (Math.abs(delta) > 2) {
-        animateScroll(box, { top: box.scrollTop + delta });
-      }
-    };
-    align();
-    requestAnimationFrame(() => requestAnimationFrame(align));
-    window.setTimeout(align, 350);
-    window.setTimeout(align, 800);
-  };
   // no dependency array on purpose: the guard ref fires it on growth only
   useEffect(() => {
     const appended = runsCount > seenRuns.current;
@@ -229,7 +203,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
     if (!appended || runsCount < 2) {
       return;
     }
-    scrollRunIntoView(runsCount);
+    scrollRunHeadIntoView(runsCount, scrollRef.current);
   });
   // the #run-N hash (a library sub-topic click rides it): the navigate
   // remounts this page, and once the async resume has rendered the
@@ -251,7 +225,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
     if (!section) {
       return;
     }
-    scrollRunIntoView(Number.parseInt(n, 10));
+    scrollRunHeadIntoView(Number.parseInt(n, 10), scrollRef.current);
     hashSeen.current = location.hash;
   });
 

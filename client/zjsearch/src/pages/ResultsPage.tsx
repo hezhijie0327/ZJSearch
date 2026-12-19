@@ -52,6 +52,7 @@ import { composeGapsFollowup } from "@/features/ai/engine/ledger.ts";
 import { OverviewFollowup } from "@/features/ai/engine/OverviewFollowup.tsx";
 import { writeOverviewHandoff } from "@/features/ai/engine/overviewHandoff.ts";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
+import { scrollRunHeadIntoView } from "@/features/ai/engine/runScroll.ts";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, type AiSearchRun, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
@@ -651,10 +652,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     if (!appended || runsCount < 2) {
       return;
     }
-    const el = document.getElementById(`ai-run-${runsCount}`);
-    if (el) {
-      scrollIntoViewAnimated(el, "start");
-    }
+    scrollRunHeadIntoView(runsCount, listRef.current);
   });
   // "jump to latest" on long threads (morphic's scroll-to-bottom): the
   // scrolled-up reader gets a one-hop way back to the live run + composer
