@@ -147,9 +147,11 @@ def authorize_url(state: str, verifier: str) -> str | None:
     return query
 
 
-def exchange(code: str, state: str) -> tuple[str, str] | None:
-    """The code -> userinfo -> account exchange: ``(account, display)``,
-    ``None`` on any failure (the login page stays honest)."""
+def exchange(code: str, state: str) -> tuple[str, str, str] | None:
+    """The code -> userinfo -> account exchange:
+    ``(account, display, picture)``, ``None`` on any failure (the login
+    page stays honest).  ``picture`` is the provider's avatar URL claim
+    ('' when the provider ships none -- Cloudflare often does)."""
     signed_state = _check_state(state)
     if signed_state is None:
         return None
@@ -204,7 +206,8 @@ def exchange(code: str, state: str) -> tuple[str, str] | None:
     if not account:
         return None
     display = str(info.get("email") or info.get("preferred_username") or "").strip()
-    return account, display
+    picture = str(info.get("picture") or "").strip()
+    return account, display, picture
 
 
 __all__ = ["authorize_url", "base_url", "exchange", "new_state", "redirect_uri"]

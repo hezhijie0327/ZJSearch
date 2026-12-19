@@ -89,10 +89,12 @@ def login_callback() -> t.Any:
             sxng_request.args.get("error"),
         )
         return flask.redirect("/?auth=failed")
-    account, display = resolved
-    # the human-readable name rides the SIGNED flask session (a separate
-    # cookie from zjs_session) -- /api/v1/me reads it for the display name
-    flask.session["zjs_display"] = display
+    account, display, picture = resolved
+    # the provider's display + picture ride the ACCOUNT row (service-level
+    # upsert, the user's own edits kept): one home shared by every session
+    # and API key -- the old flask-session carrier answered only the
+    # browser that logged in
+    service.note_source_profile(account, display, picture)
     resp = flask.redirect("/")
     resp.set_cookie(
         service.SESSION_COOKIE,
@@ -114,19 +116,101 @@ def logout() -> t.Any:
     return resp
 
 
-def me() -> flask.Response:
-    """The caller's identity (the whoami of the /api/v1 surface): the
-    account, the auth mode and the role (user | admin)."""
+def _me_doc() -> dict[str, t.Any]:
+    """The identity document shared by GET and PATCH /me: the account,
+    the RESOLVED display (the user's custom name, else the provider's
+    data, else the raw account) with the custom/source legs the edit
+    dialog needs, and the RESOLVED avatar (the custom upload's versioned
+    url, else the provider's picture url, else '')."""
     account = service.current_account()
-    display = flask.session.get("zjs_display") or ""
-    return apikit.json(
-        {
-            "account": account,
-            "display": display or account,
-            "mode": service.mode(),
-            "admin": service.is_admin(account),
-        }
+    profile = service.get_profile(account)
+    avatar = ""
+    if profile["has_avatar"]:
+        avatar = apikit.rule("/me/avatar") + f"?v={int(profile['avatar_updated'])}"
+    elif profile["picture"]:
+        avatar = profile["picture"]
+    return {
+        "account": account,
+        "display": profile["custom"] or profile["source"] or account,
+        "custom": profile["custom"],
+        "source": profile["source"],
+        "avatar": avatar,
+        "picture": profile["picture"],
+        "avatar_custom": profile["has_avatar"],
+        "mode": service.mode(),
+        "admin": service.is_admin(account),
+    }
+
+
+def me() -> flask.Response:
+    """The caller's identity (the whoami of the /api/v1 surface)."""
+    return apikit.json(_me_doc())
+
+
+def me_patch() -> flask.Response:
+    """``PATCH /me`` -- set or clear the account's OWN display name (oidc
+    mode only: the anonymous deployment's shared account has no identity
+    to rename).  ``display: ""`` clears the custom name -- the resolved
+    display reverts to the provider's data."""
+    _keys_available()
+    payload = sxng_request.get_json(silent=True) or {}
+    if "display" not in payload:
+        apikit.api_error(422, "display required")
+    if not isinstance(payload["display"], str):
+        apikit.api_error(400, "display must be a string")
+    service.set_display_name(payload["display"])
+    return apikit.json(_me_doc())
+
+
+AVATAR_MAX_BYTES = 300_000
+"""The custom avatar's size cap -- the client downscales to 256px before
+upload, so the honest uploads land an order of magnitude below it."""
+
+
+def avatar_serve() -> flask.Response:
+    """``GET /me/avatar`` -- the custom avatar's bytes (the me document's
+    resolved ``avatar`` url points here when one exists).  The ``?v=`` the
+    document carries rides ``avatar_updated``, so a re-upload's new url
+    busts every cache; no custom avatar answers 404 (the client falls
+    back to the provider's picture, then the letter round)."""
+    served = service.avatar_bytes()
+    if served is None:
+        flask.abort(404)
+    blob, ctype = served
+    return flask.Response(
+        blob,
+        mimetype=ctype,
+        headers={"Cache-Control": "private, max-age=86400"},
     )
+
+
+def avatar_upload() -> flask.Response:
+    """``POST /me/avatar`` -- the multipart upload (one ``file`` part, an
+    image, pre-downscaled client-side).  Image types only, capped; the
+    me document answers so the caller swaps its state in place."""
+    _keys_available()
+    file = sxng_request.files.get("file")
+    if file is None or not file.filename:
+        apikit.api_error(422, "file required")
+    ctype = (file.mimetype or "").split(";")[0].strip().lower()
+    if not ctype.startswith("image/"):
+        apikit.api_error(400, "avatar must be an image")
+    blob = file.read()
+    if not blob:
+        apikit.api_error(422, "avatar is empty")
+    if len(blob) > AVATAR_MAX_BYTES:
+        apikit.api_error(413, "avatar too large (downscale to 256px)")
+    service.set_avatar(blob, ctype)
+    return apikit.json(_me_doc())
+
+
+def avatar_delete() -> flask.Response:
+    """``DELETE /me/avatar`` -- drop the CUSTOM avatar only: the resolved
+    avatar reverts to the provider's picture (the display-name revert
+    contract), the letter round when the provider shipped none."""
+    _keys_available()
+    service.clear_avatar()
+    return apikit.json(_me_doc())
 
 
 def _keys_available() -> None:
@@ -183,6 +267,10 @@ def install(app: flask.Flask) -> None:
     app.add_url_rule("/login/callback", "zjs_auth_login_callback", login_callback, methods=["GET"])
     app.add_url_rule("/logout", "zjs_auth_logout", logout, methods=["POST"])
     app.add_url_rule(apikit.rule("/me"), "zjs_auth_me", me, methods=["GET"])
+    app.add_url_rule(apikit.rule("/me"), "zjs_auth_me_patch", me_patch, methods=["PATCH"])
+    app.add_url_rule(apikit.rule("/me/avatar"), "zjs_auth_avatar_serve", avatar_serve, methods=["GET"])
+    app.add_url_rule(apikit.rule("/me/avatar"), "zjs_auth_avatar_upload", avatar_upload, methods=["POST"])
+    app.add_url_rule(apikit.rule("/me/avatar"), "zjs_auth_avatar_delete", avatar_delete, methods=["DELETE"])
     app.add_url_rule(apikit.rule("/keys"), "zjs_auth_keys", keys_list, methods=["GET"])
     app.add_url_rule(apikit.rule("/keys"), "zjs_auth_keys_create", keys_create, methods=["POST"])
     app.add_url_rule(apikit.rule("/keys/<key_id>"), "zjs_auth_keys_revoke", keys_revoke, methods=["DELETE"])

@@ -676,6 +676,9 @@ def reset_account_data(account: str) -> int:
         conn.execute("DELETE FROM api_keys WHERE account_id = ?", (account,))
         conn.execute("DELETE FROM prefs WHERE account_id = ?", (account,))
         conn.execute("DELETE FROM uploads WHERE account_id = ?", (account,))
+        # the profile row is identity furniture too: a wiped account's
+        # custom display name must not answer the next login's resolution
+        conn.execute("DELETE FROM accounts WHERE account_id = ?", (account,))
     index.reset_account(account)
     _drop_files(paths)
     return len(paths)

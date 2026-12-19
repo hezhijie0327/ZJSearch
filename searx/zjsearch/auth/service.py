@@ -29,6 +29,7 @@ import contextvars
 import hashlib
 import hmac
 import secrets
+import sqlite3
 import time
 import typing as t
 
@@ -111,6 +112,138 @@ def run_as(account: str, func: t.Callable[[], t.Any]) -> t.Any:
         return func()
     finally:
         _ACCOUNT.reset(token)
+
+
+# ---------------------------------------------------------------- profile
+
+
+_DISPLAY_MAX = 60
+"""The display name's length cap (the client's Input maxLength matches)."""
+
+
+def get_profile(account: str | None = None) -> dict[str, t.Any]:
+    """The account's full profile row: the display-name legs (``custom``/
+    ``source``), the avatar legs (``picture`` = the provider's URL,
+    ``avatar_blob`` present as ``has_avatar`` + ``avatar_type`` +
+    ``avatar_updated``).  An absent row (never logged in, no store) reads
+    the all-empty shape -- the caller falls back to the raw account id."""
+    from searx.zjsearch.store.core import db  # pylint: disable=import-outside-toplevel
+
+    empty: dict[str, t.Any] = {
+        "custom": "",
+        "source": "",
+        "picture": "",
+        "has_avatar": False,
+        "avatar_type": "",
+        "avatar_updated": 0.0,
+    }
+    try:
+        row = db.read_one(
+            "SELECT display_name, source_display, avatar_source, avatar_blob, avatar_type, avatar_updated"
+            " FROM accounts WHERE account_id = ?",
+            (account or current_account(),),
+        )
+    except Exception:  # pylint: disable=broad-exception-caught
+        return empty
+    if row is None:
+        return empty
+    return {
+        "custom": str(row[0] or ""),
+        "source": str(row[1] or ""),
+        "picture": str(row[2] or ""),
+        "has_avatar": row[3] is not None,
+        "avatar_type": str(row[4] or ""),
+        "avatar_updated": float(row[5] or 0.0),
+    }
+
+
+def avatar_bytes(account: str | None = None) -> tuple[bytes, str] | None:
+    """The account's custom avatar (``(bytes, mimetype)``), or ``None``
+    (no row, no blob, no store)."""
+    from searx.zjsearch.store.core import db  # pylint: disable=import-outside-toplevel
+
+    try:
+        row = db.read_one(
+            "SELECT avatar_blob, avatar_type FROM accounts WHERE account_id = ?",
+            (account or current_account(),),
+        )
+    except Exception:  # pylint: disable=broad-exception-caught
+        return None
+    if row is None or row[0] is None:
+        return None
+    return bytes(row[0]), str(row[1] or "image/png")
+
+
+def set_avatar(blob: bytes, ctype: str, account: str | None = None) -> None:
+    """Store the user's custom avatar (the upsert keeps every other
+    column); small bytes only -- the caller owns the size cap."""
+    from searx.zjsearch.store.core import db  # pylint: disable=import-outside-toplevel
+
+    with db.write_tx() as conn:
+        conn.execute(
+            "INSERT INTO accounts (account_id, avatar_blob, avatar_type, avatar_updated)"
+            " VALUES (?, ?, ?, ?)"
+            " ON CONFLICT(account_id) DO UPDATE SET"
+            " avatar_blob = excluded.avatar_blob, avatar_type = excluded.avatar_type,"
+            " avatar_updated = excluded.avatar_updated",
+            (account or current_account(), sqlite3.Binary(blob), ctype, time.time()),
+        )
+
+
+def clear_avatar(account: str | None = None) -> None:
+    """Drop the custom avatar only -- the provider's picture leg stays
+    (clearing REVERTS, the display-name contract)."""
+    from searx.zjsearch.store.core import db  # pylint: disable=import-outside-toplevel
+
+    with db.write_tx() as conn:
+        conn.execute(
+            "UPDATE accounts SET avatar_blob = NULL, avatar_type = '', avatar_updated = ? WHERE account_id = ?",
+            (time.time(), account or current_account()),
+        )
+
+
+def resolve_display(account: str | None = None) -> str:
+    """The display name the prompts and the me view speak: the user's
+    custom name first, the provider's data second -- '' when neither
+    exists (the anonymous deployment's shared account carries no name)."""
+    profile = get_profile(account)
+    return (profile["custom"] or profile["source"]).strip()
+
+
+def set_display_name(value: str, account: str | None = None) -> str:
+    """Store the user's custom display name (the upsert keeps the
+    provider's source column); '' clears it -- the resolved display then
+    reverts to the provider's data.  Returns the stored (trimmed, capped)
+    value."""
+    from searx.zjsearch.store.core import db  # pylint: disable=import-outside-toplevel
+
+    name = (value or "").strip()[:_DISPLAY_MAX]
+    with db.write_tx() as conn:
+        conn.execute(
+            "INSERT INTO accounts (account_id, display_name, source_display, updated)"
+            " VALUES (?, ?, '', ?)"
+            " ON CONFLICT(account_id) DO UPDATE SET display_name = excluded.display_name, updated = excluded.updated",
+            (account or current_account(), name, time.time()),
+        )
+    return name
+
+
+def note_source_profile(account: str, source: str, picture: str = "") -> None:
+    """Record what the login provider returned (the login callback's
+    write, so the source legs of the resolutions survive across devices
+    and API keys -- the old flask-session carrier is gone); the user's
+    own edits (custom name, uploaded avatar) are kept untouched."""
+    from searx.zjsearch.store.core import db  # pylint: disable=import-outside-toplevel
+
+    with db.write_tx() as conn:
+        conn.execute(
+            "INSERT INTO accounts (account_id, display_name, source_display, avatar_source, updated)"
+            " VALUES (?, '', ?, ?, ?)"
+            " ON CONFLICT(account_id) DO UPDATE SET"
+            " source_display = excluded.source_display, avatar_source = excluded.avatar_source,"
+            " updated = excluded.updated",
+            (account, (source or "").strip()[:_DISPLAY_MAX], (picture or "").strip()[:2048], time.time()),
+        )
 
 
 # ---------------------------------------------------------------- session
