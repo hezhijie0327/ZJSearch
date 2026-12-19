@@ -21,24 +21,28 @@ import {
   TimePicker,
   toast,
 } from "@hezhijie0327/zjdesign";
+import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
+import { ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowDown,
   ArrowUp,
   AtSign,
   Brain,
+  Camera,
   ChevronDown,
   Database,
   DatabaseZap,
   Gauge,
   KeyRound,
   LogOut,
+  Pencil,
   Plus,
   Trash2,
   TriangleAlert,
   UserRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { errorMessage } from "@/lib/http.ts";
 import { useLocale, useT } from "@/lib/i18n/instance.ts";
@@ -46,14 +50,35 @@ import {
   type AdminAccountUsage,
   type ApiKeyRow,
   type AuthMe,
+  clearAvatar,
   createApiKey,
   listApiKeys,
+  patchDisplay,
   readAdminAccounts,
   readMe,
   revokeApiKey,
+  uploadAvatar,
   wipeAccount,
 } from "@/lib/kb/keys.ts";
 import type { KnowledgeStats, KnowledgeUsage } from "@/lib/kb/stats.ts";
+
+/** The account's avatar: the resolved src's image, falling back to the
+    initial-letter round (the provider url may be dead or absent -- the
+    family img-error hook catches both). */
+function Avatar({ className, name, src }: { className: string; name: string; src: string }) {
+  const [failed, markFailed] = useImgFallback(src);
+  if (!src || failed) {
+    return (
+      <div
+        aria-hidden="true"
+        className={`grid shrink-0 place-items-center rounded-full bg-accent-soft font-bold text-accent ${className}`}
+      >
+        {(name || "?").trim().charAt(0).toUpperCase()}
+      </div>
+    );
+  }
+  return <img alt="" className={`shrink-0 rounded-full object-cover ${className}`} onError={markFailed} src={src} />;
+}
 
 type StatsLens = Pick<
   KnowledgeStats,
@@ -106,6 +131,11 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
   const [meFailed, setMeFailed] = useState(false);
   const [meError, setMeError] = useState("");
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [nameOpen, setNameOpen] = useState(false);
+  const [nameValue, setNameValue] = useState("");
+  const [nameSaving, setNameSaving] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const admin = Boolean(me?.admin && me.mode === "oidc");
   const [accounts, setAccounts] = useState<AdminAccountUsage[] | null>(null);
   useEffect(() => {
@@ -160,6 +190,45 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
       });
   };
   const display = me?.display || me?.account || "";
+  // the display-name edit: save empty = clear -- the resolved display
+  // reverts to the sign-in provider's data (the server answers the
+  // updated identity document, so `me` swaps in place)
+  const saveName = () => {
+    setNameSaving(true);
+    void patchDisplay(nameValue)
+      .then((updated) => {
+        setMe(updated);
+        setNameOpen(false);
+        toast(t("saved"), "ok");
+      })
+      .catch((err: unknown) => {
+        toast(errorMessage(err), "danger");
+      })
+      .finally(() => setNameSaving(false));
+  };
+  // the avatar editor: upload swaps the custom leg in (the resolved url's
+  // ?v= bumps, so every <img> refetches), remove drops it -- the resolved
+  // avatar reverts to the provider's picture, then the letter round
+  const applyAvatar = (op: Promise<AuthMe>) => {
+    setAvatarBusy(true);
+    return op
+      .then((updated) => {
+        setMe(updated);
+        toast(t("saved"), "ok");
+      })
+      .catch((err: unknown) => {
+        toast(errorMessage(err), "danger");
+      })
+      .finally(() => setAvatarBusy(false));
+  };
+  const onAvatarPick = (event: ChangeEvent<HTMLInputElement>) => {
+    // reset FIRST so re-picking the same file re-fires onChange
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) {
+      applyAvatar(uploadAvatar(file));
+    }
+  };
   if (!me && !meFailed) {
     // the identity read is in flight: the account view's own boot ghost,
     // never a blank pane (the loading-is-a-shape contract)
@@ -174,12 +243,7 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
       {me ? (
         <SettingsCard>
           <div className="flex items-center gap-4 px-5 py-5 sm:px-6">
-            <div
-              aria-hidden="true"
-              className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-lg font-bold text-accent"
-            >
-              {(display || "?").trim().charAt(0).toUpperCase()}
-            </div>
+            <Avatar className="size-12 text-lg" name={display} src={me.avatar} />
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
                 <p className="min-w-0 truncate text-[15px] font-semibold text-ink">
@@ -194,6 +258,20 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
                 >
                   {me.admin ? t("me_role_admin") : t("me_role_user")}
                 </span>
+                {me.mode === "oidc" ? (
+                  <button
+                    aria-label={t("me_display_edit")}
+                    className={ICON_BTN}
+                    onClick={() => {
+                      setNameValue(me.custom);
+                      setNameOpen(true);
+                    }}
+                    title={t("me_display_edit")}
+                    type="button"
+                  >
+                    <Pencil aria-hidden="true" className="size-4" />
+                  </button>
+                ) : null}
               </div>
               {me.mode === "oidc" ? (
                 <p className="mt-0.5 flex items-center gap-1.5 truncate font-mono text-xs text-ink-3">
@@ -255,6 +333,63 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
         open={logoutOpen}
         title={t("me_logout")}
       />
+
+      {/* the profile edit: the avatar editor (upload swaps the custom
+          leg in, remove drops it -- the resolved avatar reverts to the
+          provider's picture) above the display-name field, whose input
+          starts at the custom name (its placeholder shows the provider's
+          data); an emptied save is the revert -- PATCH /me with "" drops
+          the custom leg */}
+      <FormDialog
+        busy={nameSaving}
+        cancelLabel={t("ai_delete_cancel")}
+        description={t("me_display_desc")}
+        onCancel={() => setNameOpen(false)}
+        onSubmit={saveName}
+        open={nameOpen}
+        submitLabel={t("me_display_save")}
+        title={t("me_display_edit")}
+      >
+        {me?.mode === "oidc" ? (
+          <div className="mb-4 flex items-center gap-4">
+            <Avatar className="size-14 text-xl" name={me?.display || ""} src={me?.avatar || ""} />
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-[13px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
+                  disabled={avatarBusy}
+                  onClick={() => avatarInputRef.current?.click()}
+                  type="button"
+                >
+                  <Camera aria-hidden="true" className="size-3.5" />
+                  {t("me_avatar_change")}
+                </button>
+                {me?.avatar_custom ? (
+                  <button
+                    className="rounded-xl px-2.5 py-1.5 text-[13px] font-medium text-danger transition-colors hover:bg-danger/5 disabled:opacity-50"
+                    disabled={avatarBusy}
+                    onClick={() => applyAvatar(clearAvatar())}
+                    type="button"
+                  >
+                    {t("me_avatar_remove")}
+                  </button>
+                ) : null}
+              </div>
+              <p className="text-xs text-ink-3">{t("me_avatar_hint")}</p>
+            </div>
+            <input accept="image/*" className="hidden" onChange={onAvatarPick} ref={avatarInputRef} type="file" />
+          </div>
+        ) : null}
+        <Field htmlFor="display-name" label={t("me_display_label")}>
+          <Input
+            id="display-name"
+            maxLength={60}
+            onChange={(event) => setNameValue(event.target.value)}
+            placeholder={me?.source || me?.account || ""}
+            value={nameValue}
+          />
+        </Field>
+      </FormDialog>
     </div>
   );
 }

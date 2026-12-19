@@ -372,6 +372,15 @@ export const EN = {
   me_account_role: "Role",
   me_role_user: "User",
   me_role_admin: "Admin",
+  me_display_edit: "Edit profile",
+  me_display_label: "Display name",
+  me_display_save: "Save",
+  me_display_desc:
+    "Your own name -- the AI greets and addresses you by it.  Save empty to revert to the name your sign-in provider returned.",
+  me_avatar_change: "Change avatar",
+  me_avatar_remove: "Remove avatar",
+  me_avatar_hint:
+    "Square-cropped to 256px locally before upload.  Removing it reverts to your sign-in provider's picture.",
   me_logout_confirm: "Signing out requires signing in again to continue.",
   me_logout: "Sign out",
   me_login_title: "Sign in to continue",
