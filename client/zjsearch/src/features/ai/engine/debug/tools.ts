@@ -252,16 +252,16 @@ export const TOOLS_STAGE: DebugScenario = {
           ms: 120,
         },
         {
-          purpose: "citation_gate",
-          question: "Spot check: are the sampled citations supported by their sources?",
-          target: "折法对比:距离与滞空",
-          answer: { c_1: "supported" },
+          purpose: "claim_check",
+          question:
+            "Per load-bearing finding: contradicted by the retrieved evidence? (noul 0-1, high scores mark the finding contested)",
+          target: "pre-write check of 2 ledger figures",
+          answers: { f_1: { noul: 0.08, type: "noul" }, f_2: { noul: 0.72, type: "noul" } },
           record_questions: [
-            {
-              name: "citation_gate",
-              instructions: "Spot check: are the sampled citations supported by their sources?",
-            },
+            { name: "f_1", instructions: "Finding #1: 滑翔形平均滞空 6.4 秒" },
+            { name: "f_2", instructions: "Finding #2: 80g A4 纸平均多飞 1.8 米" },
           ],
+          failing: [2],
           ms: 640,
         },
       ],

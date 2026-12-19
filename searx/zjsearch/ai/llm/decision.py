@@ -169,7 +169,6 @@ FEATURE_DEFAULTS: dict[str, dict[str, t.Any]] = {
     # confidence simply leaves the previous behavior standing.  The
     # thresholds are starting points (the RAG-gate cookbook's), to be
     # tuned against real runs.
-    "read_gate": {"enabled": True, "injection_max": 0.70, "relevant_min": 0.45},
     "diversity": {"enabled": True, "cosine": 0.92},
     "coverage": {"enabled": True},
     "plan_review": {"enabled": True, "max_tasks": 4},
