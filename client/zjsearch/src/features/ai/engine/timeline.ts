@@ -451,6 +451,7 @@ export function applyEvent(
           post: Number(event.post) || 0,
           summarized: Number(event.summarized) || 0,
           kept: Number(event.kept) || 0,
+          summary: typeof event.summary === "string" ? event.summary : "",
         },
       ];
       runs[lastIdx] = { ...run, steps };

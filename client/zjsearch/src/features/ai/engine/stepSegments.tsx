@@ -181,6 +181,62 @@ function SubSegment({
   );
 }
 
+/** The compaction separator: the moment the research context shed its
+    weight (micro: old page bodies cleared; auto/reactive: summarized +
+    state re-injected).  A summary-generating compaction carries the
+    generated digest, so the line turns into a toggle that opens the
+    summary text under it (a micro pass has no summary -- plain line). */
+function CompactSegment({ index, step }: { index: number; step: Extract<AiSearchStep, { kind: "compact" }> }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const label =
+    step.trigger === "micro"
+      ? t("ai_compact_micro_line", { pre: String(step.pre), post: String(step.post) })
+      : t("ai_compact_line", {
+          pre: String(step.pre),
+          post: String(step.post),
+          rounds: String(step.summarized),
+        });
+  const summary = String(step.summary ?? "").trim();
+  if (!summary) {
+    return (
+      <div className={`flex items-center gap-1.5 px-1 ${index > 0 ? "mt-1.5" : ""}`}>
+        <FoldVertical aria-hidden="true" className="size-3 shrink-0 text-ink-3" />
+        <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-line/60" />
+        <p className="py-0.5 text-xs text-ink-3" dir="auto">
+          {label}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className={index > 0 ? "mt-1.5" : ""}>
+      <button
+        aria-expanded={open}
+        className="group flex w-full items-center gap-1.5 px-1 py-0.5 text-start"
+        onClick={() => {
+          setOpen(!open);
+        }}
+        title={t("ai_compact_summary")}
+        type="button"
+      >
+        <FoldVertical aria-hidden="true" className="size-3 shrink-0 text-ink-3" />
+        <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-line/60" />
+        <span className="text-xs text-ink-3 transition-colors group-hover:text-ink" dir="auto">
+          {label}
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`size-3 shrink-0 text-ink-3 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      <Collapse className={open ? "mt-1" : ""} open={open}>
+        <ThinkScroll active={false} text={summary} />
+      </Collapse>
+    </div>
+  );
+}
+
 export function StepSegment({
   index,
   run,
@@ -269,26 +325,7 @@ export function StepSegment({
     );
   }
   if (step.kind === "compact") {
-    // the compaction separator: the moment the research context shed its
-    // weight (micro: old page bodies cleared; auto/reactive: summarized
-    // + state re-injected) -- one dim line, not a step
-    const label =
-      step.trigger === "micro"
-        ? t("ai_compact_micro_line", { pre: String(step.pre), post: String(step.post) })
-        : t("ai_compact_line", {
-            pre: String(step.pre),
-            post: String(step.post),
-            rounds: String(step.summarized),
-          });
-    return (
-      <div className={`flex items-center gap-1.5 px-1 ${index > 0 ? "mt-1.5" : ""}`}>
-        <FoldVertical aria-hidden="true" className="size-3 shrink-0 text-ink-3" />
-        <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-line/60" />
-        <p className="py-0.5 text-xs text-ink-3" dir="auto">
-          {label}
-        </p>
-      </div>
-    );
+    return <CompactSegment index={index} step={step} />;
   }
   if (step.kind === "sub") {
     return <SubSegment index={index} run={run} step={step} streaming={streaming} />;

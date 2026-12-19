@@ -95,13 +95,16 @@ bug and :py:func:`encode` refuses it):
                         renders it.
 ``compact``             the research conversation was COMPACTED at the
                         round boundary: ``{round, trigger: micro|auto|
-                        reactive, pre, post, summarized, kept}`` (token
-                        estimates before/after, rounds summarized /
-                        preserved verbatim).  micro clears old page-read
-                        bodies locally; auto/reactive re-inject a
+                        reactive, pre, post, summarized, kept, summary?}``
+                        (token estimates before/after, rounds summarized /
+                        preserved verbatim; ``summary`` is the generated
+                        digest text on auto/reactive, absent on micro and
+                        the mechanical emergency).  micro clears old
+                        page-read bodies locally; auto/reactive re-inject a
                         ``<compacted_context>`` user message (summary +
                         the authoritative state block).  Renders as a
-                        separator line.
+                        separator line with the summary expandable under
+                        it.
 ``outline``             the REPORT/DECK mode's document skeleton,
                         AUTHORITATIVE snapshot: ``{title, subtitle,
                         template?, shape?, sections: [{id, title,

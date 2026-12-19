@@ -92,6 +92,17 @@ export const SUB_STAGE: DebugScenario = {
     { e: "findings", round: 2, items: [], gaps: [] },
     { e: "close", id: 1 },
     { e: "compact", round: 2, trigger: "micro", pre: 148000, post: 121000, summarized: 0, kept: 0 },
+    {
+      e: "compact",
+      round: 2,
+      trigger: "auto",
+      pre: 121000,
+      post: 58400,
+      summarized: 5,
+      kept: 1,
+      summary:
+        "<direction>\n纸飞机三种折法（滑翔形 / 镖形 / 特技形）的飞行距离对比，按 80g A4 纸统一口径。\n</direction>\n<facts>\n- 滑翔形的滞空最长，投掷距离依赖出手角度约 20° [3]。\n- 镖形初速最高但易俯冲，室内实测均值约 11.8 米 [7]。\n</facts>\n<sources>\n[3] 纸飞机飞行原理实测 -- example.org\n[7] 三种折法对比实验 -- example.net\n</sources>\n<searched>\n纸飞机 折法 距离 实测；滑翔形 镖形 对比 风速\n</searched>\n<gaps>\n比赛场地风向对滞空成绩的影响未找到一手数据。\n</gaps>\n<state>\n正在补往届成绩的同口径对比，下一步核对投掷口径。\n</state>",
+    },
     { ...base, id: 3, round: 2 },
     calls(
       [

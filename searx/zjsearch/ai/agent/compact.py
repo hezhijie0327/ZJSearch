@@ -673,6 +673,9 @@ class Compactor:
             "post": self.last_input_tokens,
             "summarized": summarized_count,
             "kept": len(kept),
+            # the generated digest itself rides the event so the timeline
+            # can show what the summary said (same cap as the message)
+            "summary": summary.strip()[:12_000],
         }
 
     # -- the summary call ----------------------------------------------
