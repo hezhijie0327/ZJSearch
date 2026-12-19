@@ -1238,12 +1238,19 @@ runs with its own browse/read tools (no separate watch job, no snapshots/diffs).
   over a ≤50-row store is over-engineering.  Do not reintroduce it.  The
   Me→记忆 tab is ONE surface, the library view's shape (2026-12; the
   时间线/画像 view switch was explored and removed): the ALWAYS-VISIBLE
-  persona graph card (`TagGraphView` reused over the memory rows'
-  concept tags via `lib/kb/memory.ts::memoryTagGraph` -- a click filters
-  the card list below in place) above the card list; tags ride the
-  add/edit form and arrive on model saves.  A time-axis card (day
-  buckets, click-to-filter) and a kind-count chip row were explored and
-  removed as clutter.
+  persona graph card above the card list -- a click filters the rows
+  in place; tags ride the add/edit form and arrive on model saves.  A
+  time-axis card (day buckets, click-to-filter) and a kind-count chip
+  row were explored and removed as clutter.  THE TAG-GRAPH LENS IS THE
+  PACKAGE'S (`@hezhijie0327/zjdesign` ≥ 0.7.0): `TagGraphCard` (the
+  resident collapsible card -- canvas force sim, constellation layout,
+  sleep gate, the selected tag's one-hop neighbor panel) + `coTagGraph`
+  (the client-side builder over any `{tags}` rows) live in the design
+  system, and all three drawer tabs wear it -- 资料 over the server
+  aggregation (`graphSnapshot`), 记忆 over the memory rows, 研究 over
+  the thread directory's tags (`listThreadTags`, click filters
+  `visibleThreads`); the app-local `TagGraphView` was deleted with the
+  extraction.
 
 ## Client code organization (keep it this way)
 
