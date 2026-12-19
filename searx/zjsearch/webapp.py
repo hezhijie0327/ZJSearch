@@ -128,6 +128,7 @@ _ui(apikit.rule("/image"), "image_proxy", upstream.image_proxy)
 
 # the zjsearch packages
 from searx.zjsearch import admin as admin_routes  # pylint: disable=wrong-import-position,import-outside-toplevel
+from searx.zjsearch import engine_stats  # pylint: disable=wrong-import-position,import-outside-toplevel
 from searx.zjsearch import favicon as favicon_routes  # pylint: disable=wrong-import-position,import-outside-toplevel
 from searx.zjsearch import prefs as prefs_routes  # pylint: disable=wrong-import-position,import-outside-toplevel
 from searx.zjsearch.ai import install as ai_install  # pylint: disable=wrong-import-position,import-outside-toplevel
@@ -146,6 +147,11 @@ from searx.zjsearch import schedule as schedule_routes  # pylint: disable=wrong-
 from searx.zjsearch import print_banner as zjs_banner  # pylint: disable=wrong-import-position,import-outside-toplevel
 
 zjs_banner()
+# the engine metrics ride the server store's SQLite database (all workers /
+# all users' requests aggregate, numbers survive a restart; admin reset is
+# the only wipe) -- swap the upstream in-memory storages right after the
+# upstream bootstrap ran its own initialize
+engine_stats.install()
 ai_install(app)
 store_install(app)
 pwa_install(app)

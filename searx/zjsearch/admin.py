@@ -7,10 +7,12 @@ admin's own included (the admin is the max permission).  The engine metrics
 are the whole INSTANCE's numbers, so everybody reads them and only an admin
 resets them.
 
-``DELETE /api/v1/stats`` re-initializes the metric storages through the
-public ``searx.metrics.initialize()`` (the configured keys come back with
-it -- a bare ``clear()`` would delete them and the next search would raise)
-and drops the recorded engine errors.
+``DELETE /api/v1/stats`` wipes the persisted engine-metric rows in the
+server store's SQLite database (``searx.zjsearch.engine_stats.reset()``:
+the counters, histograms and the recorded engine errors; the configured
+keys are re-created so the next search is ready) -- the admin route is
+the only reset: the numbers persist across restarts and aggregate every
+worker's traffic.
 
 Every answer composes :mod:`searx.zjsearch.apikit` (the ONE response shape
 and permission lane).
@@ -35,17 +37,12 @@ def stats_view() -> flask.Response:
 
 
 def stats_reset() -> flask.Response:
-    """ADMIN: zero the instance's engine metrics."""
+    """ADMIN: zero the instance's engine metrics (the persisted SQL rows,
+    then the configured keys come back for the next search)."""
     apikit.require_admin()
-    from searx import get_setting, metrics  # pylint: disable=import-outside-toplevel
-    from searx.engines import engines  # pylint: disable=import-outside-toplevel
-    from searx.metrics import error_recorder  # pylint: disable=import-outside-toplevel
+    from searx.zjsearch import engine_stats  # pylint: disable=import-outside-toplevel
 
-    # the boot-time call's twin: the configured keys come back with the
-    # storages (a bare clear() would delete them and the next search
-    # would raise on counter()/histogram())
-    metrics.initialize(list(engines), bool(get_setting("general.enable_metrics")))
-    error_recorder.errors_per_engines.clear()
+    engine_stats.reset()
     return apikit.json({"ok": True})
 
 
