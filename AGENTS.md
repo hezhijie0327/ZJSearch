@@ -1208,8 +1208,42 @@ runs with its own browse/read tools (no separate watch job, no snapshots/diffs).
   tier's output shapes).  Threads produced by a scheduled run carry a
   「定时任务」 chip in Me→研究 (`reads.list_threads` derives `scheduled` from
   `schedule_runs.thread_id`).
-- AI Dreaming was planned and deferred: it belongs to Me→记忆 if built later
-  (an internal built-in job, not a user-facing schedule type or new tab).
+- THE MEMORY SURFACE is persona-scoped and write-disciplined (2026-12
+  overhaul).  THE CONTRACT: facts = ABOUT THE USER (identity, standing
+  interests, ongoing projects) or, host-bound, source notes; procedures =
+  user preferences or host-bound site recipes; lessons = search angles that
+  worked.  The `gap` kind is RETIRED (open questions live in the findings
+  ledger + the 继续调研 follow-up) -- migration `0010_memories_drop_gap.sql`
+  deletes the stored rows.  ALL THREE write paths teach user-only facts and
+  never world conclusions (the answer and the knowledge base hold those):
+  the tool spec/INSTRUCTIONS (`ai/tools/memory.py`), the extractor prompt
+  (`ai/prompts/extractor.py` -- "a persona extractor, not a notebook"), and
+  the projection (the post-settle findings-gap → memory loop was removed).
+  The researcher's memory snapshot block injects only the persona kinds,
+  RANKED BY RELEVANCE (the Mem0 retrieval-first doctrine): the route passes
+  `memory_cap.rank_memories(user_memories, q)` -- the rows whose content
+  keyword-matches the run's question, capped at 8 (`SNAPSHOT_CAP`); an
+  irrelevant persona is prompt noise, the long tail stays reachable through
+  the memory tool's search (which reads the full live pull).  Rows are
+  TAGGED AT WRITE TIME (the Mem0 metadata doctrine): every save event the
+  extractor mints carries the exchange's concept tags (`event["tags"]`),
+  the memory tool accepts 1-4 `tags` per save, and the projection persists
+  them -- the persona graph's lens, no consolidation pass needed.  AI
+  Dreaming (idle-time store consolidation: worker/executor/整理 button)
+  was explored and REMOVED -- the persona store stays small through
+  write-path discipline (the per-save near-dup funnel + the extractor's
+  0-3/0-2 caps + the 50-row snapshot cap), the GitHub dreaming
+  implementations (Letta sleep-time-compute, mnemo-cortex, MemOS) all target
+  raw-conversation memory accumulation we do not have, and an idle LLM pass
+  over a ≤50-row store is over-engineering.  Do not reintroduce it.  The
+  Me→记忆 tab is ONE surface, the library view's shape (2026-12; the
+  时间线/画像 view switch was explored and removed): the ALWAYS-VISIBLE
+  persona graph card (`TagGraphView` reused over the memory rows'
+  concept tags via `lib/kb/memory.ts::memoryTagGraph` -- a click filters
+  the card list below in place) above the card list; tags ride the
+  add/edit form and arrive on model saves.  A time-axis card (day
+  buckets, click-to-filter) and a kind-count chip row were explored and
+  removed as clutter.
 
 ## Client code organization (keep it this way)
 
