@@ -25,6 +25,10 @@
 //     upstream data source's own Chinese field values.
 //   - tools/calendar.py `in _LUNAR_FESTIVALS table data` — the traditional
 //     lunar festival name table, fixed data keyed by (lunar month, day).
+//   - tasks/search/{gates,writer}.py few-shot example blocks — the zh
+//     example queries and generic labels inside the title/follow-up
+//     prompts are the model-facing content itself (self-bounding blocks,
+//     the festival-table pattern).
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -52,6 +56,8 @@ const CODE_CONTEXT =
 // the calendar festival table's block state (set inside isAllowlisted --
 // the table's lines carry no per-line marker, the block bounds itself)
 let inFestivalTable = false;
+// the search prompts' few-shot example blocks (same self-bounding pattern)
+let inPromptExamples = false;
 
 function isAllowlisted(relPath, line) {
   if (relPath.startsWith(`src${sep}lib${sep}i18n${sep}`) || relPath.startsWith("src/lib/i18n/")) {
@@ -62,6 +68,28 @@ function isAllowlisted(relPath, line) {
   }
   if (relPath.replaceAll(sep, "/").endsWith("stock_quote.py") && line.includes("in market_label")) {
     return true;
+  }
+  if (
+    relPath.replaceAll(sep, "/").endsWith("tasks/search/gates.py") ||
+    relPath.replaceAll(sep, "/").endsWith("tasks/search/writer.py")
+  ) {
+    // the title/follow-up prompts' few-shot EXAMPLE DATA: the zh example
+    // queries and generic zh labels ARE the content the model learns
+    // from, not UI strings -- same class as the debug scenarios'
+    // fictional zh runs.  A marker comment cannot ride inside a prompt
+    // string (it would ship to the model), so the block bounds itself on
+    // the examples' own English framing lines (the festival-table
+    // pattern -- rewording the prompt re-arms the audit on purpose).
+    if (line.includes("TRANSFORM the question into a topic") || line.includes("TRANSFORMED topic (")) {
+      inPromptExamples = true;
+      return true;
+    }
+    if (inPromptExamples) {
+      if (line.includes("no trailing punctuation") || line.includes("the reader will")) {
+        inPromptExamples = false;
+      }
+      return true;
+    }
   }
   if (relPath.replaceAll(sep, "/").endsWith("tools/calendar.py")) {
     // the whole `_LUNAR_FESTIVALS = { ... }` block is sanctioned (black
