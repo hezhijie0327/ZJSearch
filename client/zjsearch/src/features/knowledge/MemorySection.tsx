@@ -19,7 +19,7 @@ import {
 } from "@hezhijie0327/zjdesign";
 import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
 import { Check, MemoryStick, Pencil, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import {
   KNOWLEDGE_ROW,
@@ -28,8 +28,10 @@ import {
   META_CHIP,
   RowActions,
 } from "@/features/knowledge/rowParts.tsx";
+import { TagGraphView } from "@/features/knowledge/TagGraphView.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { MemoryKind, MemoryRow } from "@/lib/kb/memory.ts";
+import { memoryTagGraph } from "@/lib/kb/memory.ts";
 import { usePaged } from "@/lib/paging.ts";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
@@ -58,17 +60,14 @@ interface MemoryFormState {
 
 const KIND_OPTIONS: Array<{
   value: MemoryKind;
-  labelKey: "knowledge_mem_fact" | "knowledge_mem_procedure" | "knowledge_mem_lesson" | "knowledge_mem_gap";
+  labelKey: "knowledge_mem_fact" | "knowledge_mem_procedure" | "knowledge_mem_lesson";
 }> = [
   { value: "fact", labelKey: "knowledge_mem_fact" },
   { value: "procedure", labelKey: "knowledge_mem_procedure" },
   { value: "lesson", labelKey: "knowledge_mem_lesson" },
-  { value: "gap", labelKey: "knowledge_mem_gap" },
 ];
 
-function kindLabelKey(
-  kind: MemoryKind,
-): "knowledge_mem_fact" | "knowledge_mem_procedure" | "knowledge_mem_lesson" | "knowledge_mem_gap" {
+function kindLabelKey(kind: MemoryKind): "knowledge_mem_fact" | "knowledge_mem_procedure" | "knowledge_mem_lesson" {
   return KIND_OPTIONS.find((option) => option.value === kind)?.labelKey ?? "knowledge_mem_fact";
 }
 
@@ -91,7 +90,14 @@ export function MemorySection({
 }) {
   const t = useT();
   const [form, setForm] = useState<MemoryFormState | null>(null);
-  const paged = usePaged(memories, memories.map((memory) => memory.id).join(","));
+  const [personaTag, setPersonaTag] = useState<string | null>(null);
+  const graph = useMemo(() => memoryTagGraph(memories), [memories]);
+  const rowKey = memories.map((memory) => memory.id).join(",");
+  const filteredRows = useMemo(
+    () => (personaTag ? memories.filter((memory) => memory.tags.includes(personaTag)) : memories),
+    [memories, personaTag],
+  );
+  const paged = usePaged(filteredRows, `${rowKey}|${personaTag ?? ""}`);
   if (loading) {
     return <BootRowsCard rows={3} />;
   }
@@ -130,10 +136,12 @@ export function MemorySection({
         <p className={cn(EYEBROW, "min-w-0")}>
           {t("knowledge_kind_memory")} · {memories.length}
         </p>
-        <button className={cn(CHIP_OUTLINE, CHIP_OUTLINE_IDLE)} onClick={openAdd} type="button">
-          <Plus aria-hidden="true" className="size-3.5" />
-          {t("knowledge_memory_add")}
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button className={cn(CHIP_OUTLINE, CHIP_OUTLINE_IDLE)} onClick={openAdd} type="button">
+            <Plus aria-hidden="true" className="size-3.5" />
+            {t("knowledge_memory_add")}
+          </button>
+        </div>
       </div>
 
       {/* the add / edit form: content + kind + tags -- ONE field per stored field */}
@@ -156,8 +164,8 @@ export function MemorySection({
           />
         </Field>
         <Field label={t("knowledge_mem_kind")}>
-          {/* the type is a direct-pick segmented control — four choices fit
-              one row, no dropdown detour (and it wraps cleanly on narrow
+          {/* the type is a direct-pick segmented control — three choices
+              fit one row, no dropdown detour (and it wraps cleanly on narrow
               viewports instead of overflowing the dialog) */}
           <Segmented
             className="max-w-full flex-wrap"
@@ -183,24 +191,29 @@ export function MemorySection({
           title={t("knowledge_kind_empty")}
         />
       ) : (
-        <div className="space-y-2">
-          {paged.items.map((memory) => (
-            <MemoryCard
-              key={memory.id}
-              memory={memory}
-              onConfirm={onConfirm}
-              onDismiss={onDismiss}
-              onEdit={() => openEdit(memory)}
-              onForget={onForget}
-            />
-          ))}
-        </div>
+        <>
+          <TagGraphView activeTag={personaTag} graph={graph} onSelectTag={setPersonaTag} />
+          {filteredRows.length > 0 ? (
+            <div className="mt-2 space-y-2">
+              {paged.items.map((memory) => (
+                <MemoryCard
+                  key={memory.id}
+                  memory={memory}
+                  onConfirm={onConfirm}
+                  onDismiss={onDismiss}
+                  onEdit={() => openEdit(memory)}
+                  onForget={onForget}
+                />
+              ))}
+            </div>
+          ) : null}
+          {paged.pages > 1 ? (
+            <div className="mt-4">
+              <CompactPager onPage={paged.setPage} page={paged.page} pages={paged.pages} />
+            </div>
+          ) : null}
+        </>
       )}
-      {memories.length > 0 && paged.pages > 1 ? (
-        <div className="mt-4">
-          <CompactPager onPage={paged.setPage} page={paged.page} pages={paged.pages} />
-        </div>
-      ) : null}
     </div>
   );
 }
