@@ -34,9 +34,13 @@ logger = logging.getLogger(__name__)
 MEMORY_TOOL = "memory"
 
 INSTRUCTIONS = """\
-The user's durable memory lives here -- facts (home city, occupation,
-standing preferences) and learned procedures (how they want research
-done), stored across sessions and injected each run.  When the run
+The user's durable memory lives here -- facts ABOUT THE USER (home
+city, occupation, standing interests, ongoing projects) and learned
+procedures (how they want research done), stored across sessions and
+injected each run.  It is a PROFILE, not a notebook: save what the run
+REVEALED ABOUT THE USER, never a research conclusion about the world
+(a drug's patent expiry, a company's ownership, a product's standing
+-- the answer and the knowledge base hold those).  When the run
 injects the stored list, search (action=search) is for checking before
 a save that might duplicate; when nothing is injected, search IS the
 read path -- consult it before planning when a standing fact could
@@ -55,12 +59,9 @@ source's host -- it resurfaces whenever your searches or reads touch
 the site.  LESSONS (kind=lesson): when a search only worked after you
 rephrased it -- a wording, a site: operator, another category or
 language -- save what worked; try saved lessons before brute-forcing.
-GAPS (kind=gap): when the run ends with a question you could NOT
-answer, save it as a gap -- the backlog; when a run RESOLVES a stored
-gap, answer it and FORGET the memory.  Every memory is written in the
-user's language -- match the language they are speaking to you in,
-never your own default.  The answer must still answer the question;
-memory maintenance is a silent side action."""
+Every memory is written in the user's language -- match the language
+they are speaking to you in, never your own default.  The answer must
+still answer the question; memory maintenance is a silent side action."""
 
 MAX_MEMORIES = 50
 """The pre-send cap -- facts beyond this are the oldest's problem (the
@@ -97,15 +98,16 @@ def memory_spec() -> dict[str, t.Any]:
                 },
                 "kind": {
                     "type": "string",
-                    "enum": ["fact", "procedure", "lesson", "gap"],
+                    "enum": ["fact", "procedure", "lesson"],
                     "description": (
-                        "save: fact = a durable fact (about the user, a"
-                        " tracked entity/project, or with host = about one"
-                        " website as a source); procedure = a learned way"
-                        " (user preference, or with host = a site recipe);"
-                        " lesson = a search lesson (the angle that only"
-                        " worked after rephrasing); gap = an open question"
-                        " this run could not answer (the backlog)."
+                        "save: fact = a durable fact ABOUT THE USER"
+                        " (identity, standing interests, ongoing projects)"
+                        " or, with host, about one website as a source;"
+                        " procedure = a learned way (user preference, or"
+                        " with host = a site recipe); lesson = a search"
+                        " lesson (the angle that only worked after"
+                        " rephrasing; pass host when the lesson is"
+                        " site-specific)."
                     ),
                 },
                 "content": {
@@ -135,6 +137,16 @@ def memory_spec() -> dict[str, t.Any]:
                         " xiaohongshu.com).  Omit for user-level facts."
                     ),
                 },
+                "tags": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": (
+                        "save: 1-4 concept tags filing the row -- short"
+                        " noun phrases naming the row's topic (the persona"
+                        " graph's lens; e.g. [\"weight management\","
+                        " \"GLP-1 drugs\"])."
+                    ),
+                },
             },
             "required": ["action"],
         },
@@ -148,17 +160,44 @@ def parse_memories(raw: t.Any) -> list[dict[str, str]]:
     if isinstance(raw, list):
         for item in raw[:MAX_MEMORIES]:
             if isinstance(item, dict) and item.get("content"):
+                kind = item.get("kind")
                 out.append(
                     {
                         "id": str(item.get("id") or "")[:40],
                         "content": str(item["content"])[:MAX_CONTENT],
-                        "kind": (
-                            item.get("kind") if item.get("kind") in ("fact", "procedure", "lesson", "gap") else "fact"
-                        ),
+                        "kind": kind if kind in ("fact", "procedure", "lesson") else "fact",
                         "host": str(item.get("host") or "")[:120],
                     }
                 )
     return out
+
+
+SNAPSHOT_CAP = 8
+"""The prompt snapshot's cap -- the rows whose content MATCHES the
+run's question ride it (the Mem0/ChatGPT retrieval-first doctrine: the
+relevant persona is present without a tool call, the long tail stays on
+the memory tool's search, which reads the full store)."""
+
+
+def rank_memories(rows: list[dict[str, str]], query: str, cap: int = SNAPSHOT_CAP) -> list[dict[str, str]]:
+    """The prompt snapshot's lens: keyword-score the rows against the
+    run's question (the same term scorer the memory tool's search uses)
+    and keep the matches, strongest first.  Rows that match nothing are
+    dropped -- an irrelevant persona is prompt noise, and the store
+    never goes dark because the tool's search reads the full list."""
+    if len(rows) <= cap:
+        return rows
+    terms = query_terms(query)
+    if not terms:
+        return rows[:cap]
+    scored = []
+    for row in rows:
+        content = str(row.get("content") or "").lower()
+        score = sum(1 for term in terms if term in content)
+        if score > 0:
+            scored.append((score, row))
+    scored.sort(key=lambda pair: -pair[0])
+    return [row for _score, row in scored[:cap]]
 
 
 def search_memories(query: str, memories: list[dict[str, str]]) -> str:
@@ -344,7 +383,6 @@ def extract_insights(
     known_ids: list[str | None] | None = None,
     account: t.Any = None,
     clarifications: str = "",
-    open_gaps: list[tuple[str, str]] | None = None,
 ) -> tuple[list[dict[str, t.Any]], list[str]]:
     """The post-run extractor -- the consolidation organ (LobeHub's
     downstream-extractor pattern): one small JSON completion decides
@@ -368,13 +406,6 @@ def extract_insights(
     if clarifications.strip():
         user_text += "\n" + spine.block("clarified", clarifications.strip()[:500])
     user_text += "\n" + spine.block("answer", answer[:3000])
-    gap_rows = [(gid, gtext) for gid, gtext in (open_gaps or []) if gid and gtext]
-    if gap_rows:
-        gap_lines = "\n".join(f"- [{gid}] {gtext}" for gid, gtext in gap_rows)
-        user_text += "\n" + spine.block(
-            "open_gaps",
-            "The user's OPEN QUESTIONS (the backlog -- judge whether this" " exchange answered any):\n" + gap_lines,
-        )
     value, _usage = jsongate.json_completion(
         cfg,
         [
@@ -402,13 +433,6 @@ def extract_insights(
                         " user, or an empty array."
                     ),
                 },
-                "forget_gaps": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": (
-                        "The ids of the OPEN QUESTIONS this exchange" " genuinely answered, or an empty array."
-                    ),
-                },
                 "superseded": {
                     "type": "array",
                     "items": {
@@ -428,7 +452,7 @@ def extract_insights(
                     "description": "2-8 concept tags naming the exchange's topics, or an empty array.",
                 },
             },
-            "required": ["facts", "procedures", "superseded", "forget_gaps", "tags"],
+            "required": ["facts", "procedures", "superseded", "tags"],
         },
         account=account,
     )
@@ -438,12 +462,6 @@ def extract_insights(
     clean_tags = (
         [str(tag).strip()[:40] for tag in value.get("tags") or [] if str(tag).strip()]
         if isinstance(value.get("tags"), list)
-        else []
-    )
-    forget_raw = value.get("forget_gaps")
-    clean_forget = (
-        [str(token).strip()[:80] for token in forget_raw if str(token).strip()][:4]
-        if isinstance(forget_raw, list)
         else []
     )
     known = list(known) if known is not None else []
@@ -475,19 +493,12 @@ def extract_insights(
                 events.append({"op": "update", "kind": "fact", "id": target_id, "content": new, "old": existing})
                 continue
         events.append({"op": "save", "kind": "fact", "content": new})
-    # the backlog's eraser: a genuinely answered open question leaves it
-    # (the small model names the id -- the resolver tolerates a content
-    # match too, and dedups against the already-forgotten)
-    forgotten: set[str] = set()
-    for token in clean_forget:
-        token_l = token.lower()
-        for gid, gtext in gap_rows:
-            if gid in forgotten:
-                continue
-            if token_l == gid.lower() or token_l in gtext.lower() or gtext.lower() in token_l:
-                forgotten.add(gid)
-                events.append({"op": "forget", "kind": "gap", "id": gid, "content": gtext})
-                break
+    # write-time tags (the Mem0 metadata doctrine): every row this
+    # exchange CREATED files under the exchange's concept tags -- the
+    # persona graph's lens, live without a consolidation pass
+    for event in events:
+        if event.get("op") == "save" and clean_tags:
+            event["tags"] = clean_tags[:4]
     return events, clean_tags[:8]
 
 
@@ -519,13 +530,21 @@ def run_call(
             return "error: save needs a non-empty content", None
         host = str(args.get("host") or "").strip()[:120] or None
         kind = str(args.get("kind") or "")
-        if kind not in ("fact", "procedure", "lesson", "gap"):
+        if kind not in ("fact", "procedure", "lesson"):
             kind = "procedure" if host else "fact"
         local_known = list(known or [])
         local_ids = list(known_ids) if known_ids is not None else [None] * len(local_known)
         feed, event = _save_funnel(content, kind, local_known, local_ids, cfg, account)
-        if event and event.get("op") == "save" and host:
-            event["host"] = host
+        if event and event.get("op") == "save":
+            if host:
+                event["host"] = host
+            tags = [
+                str(tag).strip()[:40]
+                for tag in (args.get("tags") if isinstance(args.get("tags"), list) else [])
+                if str(tag).strip()
+            ][:4]
+            if tags:
+                event["tags"] = tags
         return feed, event
 
     if action in ("update", "forget"):

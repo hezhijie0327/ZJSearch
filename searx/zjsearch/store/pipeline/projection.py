@@ -527,6 +527,7 @@ class RunProjection:
                         "origin": "model",
                         "state": str(event.get("state") or "active"),
                         "host": event.get("host"),
+                        "tags": event.get("tags"),
                     }
                 )
             elif op == "update" and memory_id and content:
@@ -645,12 +646,6 @@ class RunProjection:
         self._dirty = False
 
     def _post_settle(self) -> None:
-        for gap in self.gaps:
-            if str(gap.get("status") or "") != "open":
-                continue
-            content = str(gap.get("q") or "").strip()
-            if content:
-                _defer(lambda c=content: write_service.save_memory({"content": c, "kind": "gap", "origin": "model"}))
         if self.status == "done" and self.tags and self._answer().strip():
             try:
                 primer_service.consolidate_primer(self.q, self._answer(), self.tags)

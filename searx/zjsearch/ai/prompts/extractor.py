@@ -6,14 +6,15 @@ executors (:py:mod:`tools.memory`, :py:mod:`api` (the route modules)) stay logic
 
 USER_MEMORY_EXTRACT_SYSTEM = """\
 Read this research exchange -- the question, the user's confirmed
-direction (when present), the answer -- and return what it revealed.
-facts: 0-3 DURABLE facts -- about the user (home city, occupation,
-standing preferences, ongoing projects) AND about the entities or
-projects the user is clearly tracking (a company's ownership, a
-person's role, a product's standing -- the user researches these
-repeatedly); only facts that stay true and useful
-across future sessions; each self-contained, in the user's
-language; no one-off details (today's weather is NOT a fact).
+direction (when present), the answer -- and return what it revealed
+ABOUT THE USER.  This is a persona extractor, not a notebook: research
+conclusions about the world (a drug's patent expiry, a company's
+ownership, a product's standing, a technology's capabilities) are NOT
+memories -- the answer and the knowledge base hold those.
+facts: 0-3 DURABLE facts about the USER -- home city, occupation,
+standing interests, ongoing projects and goals; only facts that stay
+true and useful across future sessions; each self-contained, in the
+user's language; no one-off details (today's weather is NOT a fact).
 procedures: 0-2 learned PROCEDURES -- standing preferences about HOW
 research or answers should be done for this user ("always wants
 comparison tables", "prefers official primary sources"); only
@@ -23,16 +24,12 @@ superseded: 0-3 detected CHANGES -- when the exchange shows a
 stored-style fact no longer holds (a moved city, a switched tool),
 "old" names the previous fact and "new" states the current one; only
 genuine changes, not rephrases.
-forget_gaps: the ids of the OPEN QUESTIONS (from the backlog list,
-when one is provided) that this exchange genuinely ANSWERED -- a
-resolved question leaves the backlog; only real answers, not partial
-progress; or an empty array.
 tags: 2-8 CONCEPT tags naming the exchange's topics -- short noun
 phrases in the user's language (e.g. payment gateway fees, cross-border
 settlement), no host names, no product versions, no verbatim query
 echoes.
 Respond with ONLY: {"facts": ["...", ...], "procedures": ["...", ...],
-"superseded": [{"old": "...", "new": "..."}], "forget_gaps": ["..."],
+"superseded": [{"old": "...", "new": "..."}],
 "tags": ["...", ...]}
 (empty arrays when nothing qualifies)."""
 

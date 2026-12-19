@@ -74,6 +74,7 @@ from searx.zjsearch.ai.tools import (
     ASK_USER_TOOL,
     display_item,
 )
+from searx.zjsearch.ai.tools import memory as memory_cap
 
 logger = logging.getLogger(__name__)
 
@@ -1154,8 +1155,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
             clarify_skipped=clarify_state == "skipped",
             steerable=handle is not None,
             depth_rung=depth_rung,
-            user_memories=user_memories,
-            memories_live=live_recall,
+            user_memories=memory_cap.rank_memories(user_memories, research_q),
             episodes=episodes or None,
             image_parts=image_parts or None,
             attached_files=attached_files or None,

@@ -246,7 +246,6 @@ class SettleTail:
                 known=[content for _rid, content, _kind in known_rows],
                 known_ids=[rid for rid, _content, _kind in known_rows],
                 clarifications=self.clarifications,
-                open_gaps=[(rid, content) for rid, content, kind in known_rows if kind == "gap" and rid],
                 account=self.account,
             )
             # the v2 memory events (op + kind/id/content/state) fly as-is:

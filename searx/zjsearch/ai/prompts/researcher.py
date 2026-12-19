@@ -266,10 +266,12 @@ def _follow_up(sources_base: int, toolset: frozenset[str]) -> str:
 
 def _memory_block(user_memories: list[dict[str, str]] | None) -> str:
     """The memory SNAPSHOT (data, not doctrine -- the tool's own
-    INSTRUCTIONS carry the when-to-consult/save rules): the user's
-    stored facts, confirmed procedures, search lessons and open gaps as
-    injected by the client, or the live variant's notice that the store
-    must be searched."""
+    INSTRUCTIONS carry the when-to-consult/save rules): the rows whose
+    content MATCHES this run's question (ranked by the route's
+    ``rank_memories`` lens), or the notice that the store must be
+    searched.  The match-first slice keeps an irrelevant persona out of
+    the prompt; the memory tool's search stays the full-store read
+    path."""
     rows = user_memories or []
     by_kind: dict[str, list[dict[str, str]]] = {}
     for row in rows:
@@ -277,17 +279,16 @@ def _memory_block(user_memories: list[dict[str, str]] | None) -> str:
     facts = by_kind.get("fact", [])
     procedures = by_kind.get("procedure", [])
     lessons = by_kind.get("lesson", [])
-    gaps = by_kind.get("gap", [])
 
     def lines(items: list[dict[str, str]]) -> str:
         return "\n".join(f"- {m['content']}" for m in items)
 
     body = f"""\
-    Durable facts (stored across sessions) -- use them to personalize
-    the research (a home city grounds weather/local questions, stated
-    preferences shape source choices; entity facts are the user's
-    tracked people/companies):
-    {lines(facts) or "(none stored yet -- the memory tool's search is the read path)"}"""
+    Durable facts ABOUT THE USER (stored across sessions; the ones that
+    match THIS question) -- use them to personalize the research (a
+    home city grounds weather/local questions, stated preferences shape
+    source choices); the memory tool's search reads the full store:
+    {lines(facts) or "(nothing relevant stored -- the memory tool's search is the read path)"}"""
     if procedures:
         body += f"""
 
@@ -300,13 +301,6 @@ def _memory_block(user_memories: list[dict[str, str]] | None) -> str:
         SEARCH LESSONS -- what worked before on these topics; try these
         angles before brute-forcing:
         {lines(lessons)}"""
-    if gaps:
-        body += f"""
-
-        OPEN QUESTIONS (the backlog -- earlier runs could not answer
-        these): if THIS run resolves one, answer it and FORGET the
-        memory; if it can advance one, advance it:
-        {lines(gaps)}"""
     return shared.block("memory", body)
 
 
@@ -402,7 +396,6 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
     attached_files: list[dict[str, str]] | None = None,
     deliverable_entities: list[str] | None = None,
     depth_rung: int = 0,
-    memories_live: bool = False,
     mcp_servers: dict[str, str] | None = None,
     tool_notes: list[tuple[str, str]] | None = None,
     user_tz: str | None = None,
@@ -474,7 +467,7 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
             )
             + "\n"
         )
-    run_context += f"{_memory_block(None if memories_live else user_memories)}\n"
+    run_context += f"{_memory_block(user_memories)}\n"
     episodes_block = _episodes_block(episodes)
     if episodes_block:
         run_context += f"{episodes_block}\n"

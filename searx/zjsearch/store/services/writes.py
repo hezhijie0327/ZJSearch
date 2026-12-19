@@ -348,7 +348,7 @@ def update_memory(memory_id: str, content: str, tags: t.Any = None, kind: t.Any 
     body = (content or "").strip()[:300]
     if not body or not memory_id:
         return
-    if kind not in ("fact", "procedure", "lesson", "gap"):
+    if kind not in ("fact", "procedure", "lesson"):
         kind = None
     at = now_ms()
     with db.write_tx() as conn:
