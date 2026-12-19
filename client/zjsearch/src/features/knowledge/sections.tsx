@@ -20,7 +20,7 @@ import {
   EYEBROW,
 } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
-import { FileDown, FileText, Search } from "lucide-react";
+import { ChevronDown, FileDown, FileText, GitBranch, Search } from "lucide-react";
 import { useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { Link } from "@/components/Link.tsx";
@@ -54,6 +54,7 @@ import { usePaged } from "@/lib/paging.ts";
 export function ThreadRows({
   onHome,
   onOpen,
+  onOpenTopic,
   onRemove,
   threads,
   /** the store subscription is still resolving — hold the directory's
@@ -64,6 +65,8 @@ export function ThreadRows({
 }: {
   threads: ThreadSummary[];
   onOpen: (thread: ThreadSummary) => void;
+  /** a sub-topic click: opens the thread page AT that run (runNo ≥ 2) */
+  onOpenTopic: (thread: ThreadSummary, runNo: number) => void;
   onRemove: (thread: ThreadSummary) => void;
   /** panel context: the empty state's home pill must leave the drawer, an
       anchor would be captured into a fallback panel */
@@ -176,6 +179,7 @@ export function ThreadRows({
                     })()}
                     {statusKey ? <span className={META_CHIP}>{t(statusKey)}</span> : null}
                   </span>
+                  <ThreadTopics onOpenTopic={onOpenTopic} thread={thread} />
                 </div>
                 <RowActions onRemove={() => onRemove(thread)} />
               </div>
@@ -189,6 +193,55 @@ export function ThreadRows({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** The thread row's SUB-RESEARCH: every follow-up run's own question,
+    folded by default -- the row names the MAIN research (run 1, the
+    first-title-wins thread title), the children unfold under it; a
+    click opens the thread page AT that run (the URL rides #run-N, the
+    page scrolls the section's heading into view). */
+function ThreadTopics({
+  onOpenTopic,
+  thread,
+}: {
+  onOpenTopic: (thread: ThreadSummary, runNo: number) => void;
+  thread: ThreadSummary;
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const topics = thread.topics ?? [];
+  if (topics.length === 0) {
+    return null;
+  }
+  return (
+    <div className="mt-1.5">
+      <button
+        className="flex items-center gap-1 text-xs text-ink-3 transition-colors hover:text-ink"
+        onClick={() => setOpen((v) => !v)}
+        type="button"
+      >
+        <GitBranch aria-hidden="true" className="size-3 shrink-0" />
+        {t("knowledge_subtopics")} · {topics.length}
+        <ChevronDown aria-hidden="true" className={cn("size-3 transition-transform", open && "rotate-180")} />
+      </button>
+      {open ? (
+        <ul className="ms-1 mt-1.5 space-y-1.5 border-s border-line ps-3">
+          {topics.map((topic) => (
+            <li key={topic.n}>
+              <button
+                className="line-clamp-2 w-full text-start text-xs leading-relaxed text-ink-2 transition-colors hover:text-ink"
+                onClick={() => onOpenTopic(thread, topic.n)}
+                title={topic.q}
+                type="button"
+              >
+                {topic.q}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 

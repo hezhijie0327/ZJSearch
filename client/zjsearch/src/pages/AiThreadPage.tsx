@@ -4,7 +4,7 @@ import { NotFound } from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
 import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
-import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
+import { animateScroll } from "@hezhijie0327/zjdesign/hooks";
 import { cn, ICON_BTN, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { FastForward, MessageCircleQuestion } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -196,6 +196,32 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
   // a follow-up appends its run section: bring the new question into view
   const runsCount = aiSearch.runs.length;
   const seenRuns = useRef(0);
+  // anchor on the heading row: the section's border-t + pt-8 (and the
+  // previous run's tail above it) must stay OUT of the viewport.  THE
+  // SCROLL TARGET IS THE PAGE'S ONE SCROLLER (scrollRef) directly --
+  // scrollIntoViewAnimated walks every scrollable ancestor, and the
+  // extra leg overshot the anchor under the NavBar.
+  const scrollRunIntoView = (runNo: number) => {
+    const section = document.getElementById(`ai-run-${runNo}`);
+    const head = section?.querySelector<HTMLElement>("[data-ai-run-head]") ?? section;
+    const box = scrollRef.current;
+    if (!head || !box) {
+      return;
+    }
+    // re-ALIGN after the tween: the async timeline keeps settling behind
+    // it (fonts, citations, the rail's cards), and a settle shift above
+    // the anchor would leave it drifting under the NavBar
+    const align = () => {
+      const delta = head.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      if (Math.abs(delta) > 2) {
+        animateScroll(box, { top: box.scrollTop + delta });
+      }
+    };
+    align();
+    requestAnimationFrame(() => requestAnimationFrame(align));
+    window.setTimeout(align, 350);
+    window.setTimeout(align, 800);
+  };
   // no dependency array on purpose: the guard ref fires it on growth only
   useEffect(() => {
     const appended = runsCount > seenRuns.current;
@@ -203,10 +229,30 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
     if (!appended || runsCount < 2) {
       return;
     }
-    const el = document.getElementById(`ai-run-${runsCount}`);
-    if (el) {
-      scrollIntoViewAnimated(el, "start");
+    scrollRunIntoView(runsCount);
+  });
+  // the #run-N hash (a library sub-topic click rides it): the navigate
+  // remounts this page, and once the async resume has rendered the
+  // timeline the hash's run section scrolls its heading into view -- the
+  // library's "open at the sub-topic" contract
+  const hashSeen = useRef("");
+  useEffect(() => {
+    if (resuming || !hasThread || hashSeen.current === location.hash) {
+      return;
     }
+    const n = /^#run-(\d+)$/.exec(location.hash)?.[1];
+    if (!n) {
+      hashSeen.current = location.hash;
+      return;
+    }
+    // the timeline renders with the resume -- until the run section exists
+    // the consumption is NOT recorded, the next render retries
+    const section = document.getElementById(`ai-run-${n}`);
+    if (!section) {
+      return;
+    }
+    scrollRunIntoView(Number.parseInt(n, 10));
+    hashSeen.current = location.hash;
   });
 
   useComposerDock(composerDockRef, aiSearch.phase !== "idle" && aiSearch.phase !== "error");

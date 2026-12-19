@@ -412,7 +412,7 @@ export function MePage() {
     });
   };
 
-  const navigateThread = (id: string) => {
+  const navigateThread = (id: string, runNo?: number) => {
     // panel context: the drawer fades while the main view swaps to the
     // thread (a thread is a work surface, not a panel page); standalone
     // the close is a no-op.  The ROUTER's navigate owns the history dance
@@ -426,10 +426,13 @@ export function MePage() {
     // the takeover page IS the research view -- closing the drawer reveals
     // it; a re-navigate to the identical URL would be skipped by the
     // router and leave the drawer hanging open
-    if (location.pathname === threadUrl(id)) {
+    if (location.pathname === threadUrl(id) && !runNo) {
       return;
     }
-    navigate(threadUrl(id));
+    // #run-N rides the URL: the thread page scrolls the sub-topic's own
+    // run section into view once its timeline has rendered (a hash-only
+    // popstate is ignored by the router, so back/forward stay clean)
+    navigate(threadUrl(id) + (runNo ? `#run-${runNo}` : ""));
   };
 
   const goHome = () => {
@@ -895,6 +898,7 @@ export function MePage() {
                   loading={threads === null}
                   onHome={goHome}
                   onOpen={(thread) => openThreadInspector(thread.id, thread.title)}
+                  onOpenTopic={(thread, runNo) => navigateThread(thread.id, runNo)}
                   onRemove={(thread) =>
                     setConfirming({
                       label: thread.title || t("ai_search"),

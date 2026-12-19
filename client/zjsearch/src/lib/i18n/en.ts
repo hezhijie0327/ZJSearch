@@ -381,6 +381,10 @@ export const EN = {
   me_avatar_remove: "Remove avatar",
   me_avatar_hint:
     "Square-cropped to 256px locally before upload.  Removing it reverts to your sign-in provider's picture.",
+  me_avatar_crop: "Crop avatar",
+  me_avatar_crop_hint: "Drag to position; the slider zooms.  The visible square is what uploads.",
+  me_avatar_use: "Use this photo",
+  me_avatar_invalid: "That file could not be read as an image.",
   me_logout_confirm: "Signing out requires signing in again to continue.",
   me_logout: "Sign out",
   me_login_title: "Sign in to continue",
@@ -390,6 +394,7 @@ export const EN = {
   me_login_failed: "Sign-in failed -- the provider rejected the round trip. Try again.",
   me_login_required: "Sign-in is required to use this instance.",
   me_storage_title: "Storage",
+  knowledge_subtopics: "Sub-research",
   me_other_accounts: "Other accounts",
   me_account_anonymous: "Anonymous (shared)",
   me_others_desc:

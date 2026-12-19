@@ -7,6 +7,15 @@
 import { listOp } from "@/lib/kb/api.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 
+/** One follow-up run's question: the thread row's expandable
+    sub-research list (run 1 is the main research the row names). */
+export interface ThreadSubTopic {
+  n: number;
+  q: string;
+  status: string;
+  at: number;
+}
+
 export interface ThreadSummary {
   id: string;
   title: string;
@@ -20,6 +29,8 @@ export interface ThreadSummary {
   answered?: boolean;
   /** the thread was produced by a scheduled task */
   scheduled?: boolean;
+  /** the follow-up runs' questions (runs 2+), newest last */
+  topics?: ThreadSubTopic[];
   updated: number;
   pinned: boolean;
   preview: string;
