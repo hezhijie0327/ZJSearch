@@ -181,20 +181,22 @@ export const FRAME = `data:image/jpeg;base64,${TINY_JPEG}`;
     and the capture-time annotation the server paints into the jpeg (the
     dashed family-palette outlines around two clickable elements and their
     ref badges). */
-export const ANNOTATED_FRAME = `data:image/svg+xml;utf8,${[
-  `<svg xmlns='http://www.w3.org/2000/svg' width='480' height='270'>`,
-  `<rect width='480' height='270' fill='#f4f1ea'/>`,
-  `<rect x='24' y='20' width='120' height='14' rx='4' fill='#8c6800'/>`,
-  `<rect x='24' y='56' width='432' height='10' rx='3' fill='#d9d2c3'/>`,
-  `<rect x='24' y='76' width='380' height='10' rx='3' fill='#d9d2c3'/>`,
-  `<rect x='24' y='110' width='150' height='34' rx='6' fill='#fffdf7' stroke='#8c6800' stroke-width='2' stroke-dasharray='6 4'/>`,
-  `<rect x='24' y='166' width='220' height='34' rx='6' fill='#fffdf7' stroke='#b5541c' stroke-width='2' stroke-dasharray='6 4'/>`,
-  `<rect x='24' y='110' width='26' height='14' fill='#8c6800'/>`,
-  `<rect x='24' y='166' width='26' height='14' fill='#b5541c'/>`,
-  `<text x='37' y='121' font-family='monospace' font-size='10' fill='#fffdf7' text-anchor='middle'>e1</text>`,
-  `<text x='37' y='177' font-family='monospace' font-size='10' fill='#fffdf7' text-anchor='middle'>e2</text>`,
-  `</svg>`,
-].join("")}`;
+export const ANNOTATED_FRAME = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+  [
+    `<svg xmlns='http://www.w3.org/2000/svg' width='480' height='270'>`,
+    `<rect width='480' height='270' fill='#f4f1ea'/>`,
+    `<rect x='24' y='20' width='120' height='14' rx='4' fill='#8c6800'/>`,
+    `<rect x='24' y='56' width='432' height='10' rx='3' fill='#d9d2c3'/>`,
+    `<rect x='24' y='76' width='380' height='10' rx='3' fill='#d9d2c3'/>`,
+    `<rect x='24' y='110' width='150' height='34' rx='6' fill='#fffdf7' stroke='#8c6800' stroke-width='2' stroke-dasharray='6 4'/>`,
+    `<rect x='24' y='166' width='220' height='34' rx='6' fill='#fffdf7' stroke='#b5541c' stroke-width='2' stroke-dasharray='6 4'/>`,
+    `<rect x='24' y='110' width='26' height='14' fill='#8c6800'/>`,
+    `<rect x='24' y='166' width='26' height='14' fill='#b5541c'/>`,
+    `<text x='37' y='121' font-family='monospace' font-size='10' fill='#fffdf7' text-anchor='middle'>e1</text>`,
+    `<text x='37' y='177' font-family='monospace' font-size='10' fill='#fffdf7' text-anchor='middle'>e2</text>`,
+    `</svg>`,
+  ].join(""),
+)}`;
 
 /** A wide stand-in image for the answer gallery (a 640x360 SVG data URL). */
 export const GALLERY_IMAGE = `data:image/svg+xml;utf8,${[
