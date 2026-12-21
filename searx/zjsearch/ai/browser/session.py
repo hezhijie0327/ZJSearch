@@ -42,6 +42,7 @@ from searx.zjsearch.ai.browser.engine import (
     normal_viewport,
     WINDOW,
 )
+from searx.zjsearch.auth import service as auth_service
 
 if t.TYPE_CHECKING:
     from playwright.async_api import Page
@@ -213,6 +214,10 @@ class _Session:  # pylint: disable=too-few-public-methods
     machine ref)."""
 
     def __init__(self) -> None:
+        # the OWNING account (bound at creation from the caller's
+        # identity): the session's pages ride that account's browser
+        # context -- the cookie store behind every page is per-account
+        self.account: str = ""
         self.lock = threading.Lock()
         self.page: "Page | None" = None
         # the session's TAB SET (``pages[active] is page`` -- the active
@@ -253,25 +258,45 @@ class _Session:  # pylint: disable=too-few-public-methods
 
 _SESSIONS: dict[str, _Session] = {}
 _SESSIONS_LOCK = threading.Lock()
+"""The session table -- keyed by ``<account>|<session id>``: the id is
+the caller's OWN namespace ("lead", "sub-..."), the ACCOUNT is the
+isolation boundary (two users' "lead" lanes are different sessions, and
+each rides its own account's browser context -- a shared key would let
+user B drive user A's logged-in pages)."""
+
+
+def _key(session_id: str) -> str:
+    """The session table's key: the CALLER's account namespaces the id.
+    Resolved on the worker thread (the loop tasks carry no caller
+    context)."""
+    return f"{auth_service.current_account()}|{session_id or LEAD}"
+
+
+def _raw(key: str) -> str:
+    """The session id without its account prefix (the wire contract: the
+    client speaks bare ids, ``agent`` labels stay bare)."""
+    return key.split("|", 1)[1] if "|" in key else key
 
 
 def get(session_id: str) -> _Session:
     """The keyed session, created on first touch (capped -- the cap's
     overflow answers the LEAD session, which is always admitted)."""
-    sid = session_id or LEAD
+    raw = session_id or LEAD
+    sid = _key(session_id)
     with _SESSIONS_LOCK:
         sess = _SESSIONS.get(sid)
         if sess is None:
-            if len(_SESSIONS) >= _MAX_SESSIONS and sid != LEAD:
+            if len(_SESSIONS) >= _MAX_SESSIONS and raw != LEAD:
                 raise SessionError(f"the session table is full (max {_MAX_SESSIONS})")
             sess = _Session()
+            sess.account = auth_service.current_account()
             _SESSIONS[sid] = sess
         return sess
 
 
 def close(session_id: str) -> None:
     """Close and forget one session (a finished subagent's tab)."""
-    sid = session_id or LEAD
+    sid = _key(session_id)
     with _SESSIONS_LOCK:
         sess = _SESSIONS.pop(sid, None)
     if sess is None:
@@ -343,7 +368,7 @@ async def _ensure_page(sess: _Session) -> "Page":
         sess.active = 0
         sess.page = sess.pages[0]
         return sess.page
-    context = await _context()
+    context = await _context(sess.account)
     page = await context.new_page()
     await page.set_viewport_size(
         sess.viewport or {"width": WINDOW[0], "height": WINDOW[1]}
@@ -377,7 +402,7 @@ def _live_page(sess: _Session) -> "Page":
 def finish_wait(session_id: str = LEAD) -> None:
     """The Lightbox's finish signal: end the pending wait_user window at
     the next poll.  No-op when the session was never created."""
-    sid = session_id or LEAD
+    sid = _key(session_id)
     with _SESSIONS_LOCK:
         sess = _SESSIONS.get(sid)
     if sess is not None:
@@ -403,7 +428,7 @@ def set_wait_deadline(session_id: str, until: float | None) -> None:
 def wait_left(session_id: str = LEAD) -> int | None:
     """The pending wait_user window's remaining seconds, or None when no
     window is active (never creates a session entry)."""
-    sid = session_id or LEAD
+    sid = _key(session_id)
     with _SESSIONS_LOCK:
         sess = _SESSIONS.get(sid)
     if sess is None or sess.wait_until is None or sess.wait_done.is_set():
@@ -1161,13 +1186,15 @@ def cached_sessions(session_id: str = LEAD) -> dict[str, dict[str, t.Any]]:
     """The OTHER live sessions' last cached mirror frames (the read-only
     subagent mirrors): restored on reload without an extra capture.  A
     busy session answers its cache directly (the lock check is
-    non-blocking); sessions with no live page are skipped."""
-    skip = session_id or LEAD
+    non-blocking); sessions with no live page are skipped.  Only the
+    CALLER's account's sessions answer (the table keys carry the account
+    prefix; the wire contract keeps the bare ids)."""
+    skip = _key(session_id)
     with _SESSIONS_LOCK:
         items = list(_SESSIONS.items())
     out: dict[str, dict[str, t.Any]] = {}
     for sid, sess in items:
-        if sid == skip or not sid.startswith("sub-"):
+        if sid == skip or not _raw(sid).startswith("sub-"):
             continue
         frame = sess.last_frame
         if frame is None:
@@ -1179,7 +1206,7 @@ def cached_sessions(session_id: str = LEAD) -> dict[str, dict[str, t.Any]]:
                 sess.lock.release()
             if not alive:
                 continue
-        out[sid] = {**frame, "agent": sid}
+        out[_raw(sid)] = {**frame, "agent": _raw(sid)}
     return out
 
 
@@ -1187,7 +1214,7 @@ def live(session_id: str = LEAD) -> bool:
     """True when the session exists with at least one live page -- the
     takeover's input guard (an input must never mint a session/page on a
     stale or unknown id)."""
-    sid = session_id or LEAD
+    sid = _key(session_id)
     with _SESSIONS_LOCK:
         sess = _SESSIONS.get(sid)
     if sess is None:
@@ -1202,12 +1229,13 @@ def state(session_id: str = LEAD, quality: int = 55) -> dict[str, t.Any] | None:
     mirror/takeover from here).  Never launches a page; a busy session
     (a model action holds its lock) answers "busy" instead of queueing
     a capture ahead of the next action."""
-    sid = session_id or LEAD
+    sid = _key(session_id)
     with _SESSIONS_LOCK:
         if sid not in _SESSIONS:
             return None
     try:
-        return frame(sid, quality=quality, ensure=False, lock_timeout=1.5)
+        # the RAW id rides on: frame() re-scopes through get()
+        return frame(session_id, quality=quality, ensure=False, lock_timeout=1.5)
     except SessionError as exc:
         if "no live browser page" in str(exc):
             return None
@@ -1311,12 +1339,15 @@ def _register_tab(sess: _Session, page: "Page") -> None:
     sess.page = page
 
 
-async def adopt_page(page: "Page") -> None:
+async def adopt_page(page: "Page", account: str) -> None:
     """The context-level popup net (engine._adopt_popup): a page spawned
     OUTSIDE a click (window.open during a load, a redirect script) joins
     its opener's session tab set -- activated, viewport wired, download
     capture riding; a real popup whose opener session is gone falls back
-    to the lead's.
+    to the lead's.  ``account`` rides the engine's closure (this runs in
+    a loop task with no caller context) and names the popup's OWN
+    account: the fallback lead lane is that account's, never another
+    user's.
 
     An OPENER-LESS page never adopts: the context-level ``page`` event
     fires for the session lanes' own ``context.new_page()`` too, and
@@ -1344,7 +1375,10 @@ async def adopt_page(page: "Page") -> None:
             sess = candidate
             break
     if sess is None:
-        sess = _SESSIONS.get(LEAD)
+        # the account-qualified key, BUILT here (this runs in a loop task:
+        # _key() would stamp the loop thread's contextvar, never the
+        # popup owner's account)
+        sess = _SESSIONS.get(f"{account}|{LEAD}")
     if sess is None:
         return
     try:
@@ -1370,7 +1404,7 @@ def tab_new(
     with sess.lock:
 
         async def run() -> dict[str, t.Any]:
-            context = await _context()
+            context = await _context(sess.account)
             page = await context.new_page()
             await page.set_viewport_size(
                 sess.viewport or {"width": WINDOW[0], "height": WINDOW[1]}

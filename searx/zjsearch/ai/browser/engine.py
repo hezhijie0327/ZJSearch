@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""The built-in render engine: ONE Camoucat (anti-detect Firefox,
-formerly Camoufox) in a
-PERSISTENT context, shared by every read.
+"""The built-in render engine: Camoucat (anti-detect Firefox,
+formerly Camoufox) in a PERSISTENT context, ONE PER ACCOUNT.
 
 Camoucat is the engine choice, not a styling preference: its patches
 live at the C++ level (coherent fingerprint generation, no CDP at all
@@ -9,9 +8,11 @@ live at the C++ level (coherent fingerprint generation, no CDP at all
 against the bot walls the reader is FOR (the JS-heavy, login-walled
 pages a plain HTTP fetch cannot see).  Launch is lazy (the first read
 pays it, the process keeps the browser warm) and the context is
-persistent (``config.profile_dir``) because the cookie store is the
-point: the login stages will persist sessions across runs exactly like
-the user's own browser does.  uBlock Origin rides along as a default
+persistent (``config.profile_dir(account)``) because the cookie store is
+the point: the login stages will persist sessions across runs exactly
+like the user's own browser does -- and that store IS an identity, so
+each account browses in its own profile and two users' site logins can
+never see each other.  uBlock Origin rides along as a default
 addon (``config.adblock``) -- ads never load, so their DOM noise never
 reaches the extraction -- and WebRTC is blocked at launch, closing the
 one leak no request gate could see.
@@ -21,10 +22,14 @@ the browser lives on searx's shared network loop -- every step
 dispatches through ``run_coroutine_threadsafe`` (the mcp tool's bridge
 pattern) and the browser-side state is touched from loop tasks only.
 A semaphore caps concurrent pages (``config.max_pages``); each read
-opens, settles and closes its own page.  The engine renders and
-extracts, nothing more: what the page MEANS (a sign-in wall, a captcha
-greeting the reader) is the model's judgment on the returned content --
-the reader has no opinions about content quality.
+opens, settles and closes its own page.  An account's context with no
+live pages and no touch for a while is closed (memory -- one Firefox
+per account that ever browsed would not stay warm forever); the
+profile survives the close, the next action relaunches the same store.
+The engine renders and extracts, nothing more: what the page MEANS (a
+sign-in wall, a captcha greeting the reader) is the model's judgment on
+the returned content -- the reader has no opinions about content
+quality.
 """
 
 from __future__ import annotations
@@ -108,9 +113,21 @@ shape.  A params key for one warns once and is dropped."""
 _PARAMS_OVERRIDE_WARNED = False
 
 _state: dict[str, t.Any] = {}
-"""Loop-side engine state: ``{"context": BrowserContext}`` after a
-successful launch.  Every access happens inside a task on the shared
-loop -- there is nothing for the worker threads to lock."""
+"""Loop-side engine state: ``{"contexts": {account: BrowserContext}}``
+and ``{"last_used": {account: monotonic}}`` after launches.  Every
+access happens inside a task on the shared loop -- there is nothing for
+the worker threads to lock.  The context is PER ACCOUNT (the cookie
+store is an identity -- see the module docstring); the account is
+resolved on the WORKER side and passed in explicitly, because a loop
+task's contextvar is the loop thread's, never the caller's."""
+
+
+_CONTEXT_IDLE_TTL_S = 1800.0
+"""An account's context with no live pages and no touch for this long
+is closed (memory: one Firefox per account that ever browsed cannot all
+stay warm).  The PROFILE survives -- the close flushes the cookie store
+to disk, the next action relaunches the same account's store.  Live
+pages block the sweep (an active browsing session never idles out)."""
 
 
 def _merge_params(launch_kwargs: dict[str, t.Any]) -> None:
@@ -163,28 +180,31 @@ async def _kill_stale_holders_async(profile: str) -> None:
     await asyncio.to_thread(_kill_stale_holders, profile)
 
 
-async def _adopt_popup(page: t.Any) -> None:
+async def _adopt_popup(page: t.Any, account: str) -> None:
     """Pull a context-level popup into the session's tab set (the click
     path's own pull-in, applied to popups that arrive outside a click):
     viewport wiring, the download capture and an ACTIVATED switch (a
     script that opened a window wants to be seen -- its outline rides
-    the next action).  Best-effort: an adopt failure just logs."""
+    the next action).  The account rides the closure (this handler runs
+    in a loop task with no caller context): the popup joins ITS OWN
+    account's session namespace.  Best-effort: an adopt failure just
+    logs."""
     try:
         # pylint: disable=import-outside-toplevel
         from searx.zjsearch.ai.browser import session
 
-        await session.adopt_page(page)
+        await session.adopt_page(page, account)
     except Exception:  # pylint: disable=broad-except
         logger.warning("zjsearch browser: popup adopt failed", exc_info=True)
 
 
-async def _launch() -> "BrowserContext":
+async def _launch(account: str) -> "BrowserContext":
     from camoucat.addons import DefaultAddons  # pylint: disable=import-outside-toplevel
     from camoucat.async_api import AsyncNewBrowser  # pylint: disable=import-outside-toplevel
     from playwright.async_api import async_playwright  # pylint: disable=import-outside-toplevel
 
     pw = await async_playwright().start()
-    profile = browser_config.profile_dir()
+    profile = browser_config.profile_dir(account)
     try:
         os.makedirs(profile, exist_ok=True)
     except OSError as exc:
@@ -293,9 +313,11 @@ async def _launch() -> "BrowserContext":
     # the tab strip, rendering (and downloading) with no settlement.  It
     # joins the session's tab set with the same wiring the click path
     # applies, activated (a script that opened a window wants to BE seen).
+    # The owner account rides the closure (loop tasks carry no caller
+    # contextvar).
     context.on(
         "page",
-        lambda page: asyncio.get_running_loop().create_task(_adopt_popup(page)),
+        lambda page: asyncio.get_running_loop().create_task(_adopt_popup(page, account)),
     )
     _register_shutdown()
     logger.info(
@@ -312,40 +334,93 @@ _SHUTDOWN_REGISTERED = False
 
 def _register_shutdown() -> None:
     """The atexit hook (registered once, at the first successful launch):
-    close the persistent context so the camoucat process never outlives
-    the server -- an orphaned browser locks the profile and every later
-    launch fails until someone kills it by hand."""
+    close EVERY account's persistent context so no camoucat process
+    outlives the server -- an orphaned browser locks the profile and
+    every later launch fails until someone kills it by hand."""
     global _SHUTDOWN_REGISTERED  # pylint: disable=global-statement
     if _SHUTDOWN_REGISTERED:
         return
     _SHUTDOWN_REGISTERED = True
 
     def _shutdown() -> None:
-        context = _state.get("context")
-        if context is None:
-            return
-        try:
-            asyncio.run_coroutine_threadsafe(context.close(), get_loop()).result(timeout=5)
-            logger.info("zjsearch browser: closed at shutdown")
-        except Exception:  # pylint: disable=broad-except
-            logger.warning("zjsearch browser: the shutdown close failed -- the process may linger")
+        contexts = dict(_state.get("contexts") or {})
+        for _account, context in contexts.items():
+            try:
+                asyncio.run_coroutine_threadsafe(context.close(), get_loop()).result(timeout=5)
+            except Exception:  # pylint: disable=broad-except
+                logger.warning("zjsearch browser: the shutdown close failed -- the process may linger")
+        if contexts:
+            logger.info("zjsearch browser: closed %d context(s) at shutdown", len(contexts))
 
     atexit.register(_shutdown)
 
 
-async def _context() -> "BrowserContext":
-    context = _state.get("context")
+async def _close_account(account: str, context: "BrowserContext") -> None:
+    """Close one account's context, guarding against a concurrent
+    relaunch: the dict slot must still hold THIS context and no page may
+    have opened since the sweep scanned (both re-checked at close time --
+    the self-heal path covers anything that slips past)."""
+    contexts = _state.setdefault("contexts", {})
+    if contexts.get(account) is not context:
+        return
+    if context.pages:
+        return
+    contexts.pop(account, None)
+    _state.setdefault("last_used", {}).pop(account, None)
+    try:
+        await context.close()
+        logger.info("zjsearch browser: closed the idle context %s", browser_config.profile_dir(account))
+    except Exception:  # pylint: disable=broad-except
+        logger.warning("zjsearch browser: closing an idle context failed -- forgotten anyway", exc_info=True)
+
+
+async def _sweep_idle() -> None:
+    """Close every account's idle context (no live pages, past the TTL).
+    Runs as a fire-and-forget task off ``_context`` -- a close takes
+    seconds and must never delay the caller's action."""
+    contexts = _state.get("contexts") or {}
+    last_used = _state.get("last_used") or {}
+    now = time.monotonic()
+    for account, context in list(contexts.items()):
+        if context.pages:
+            continue
+        if now - last_used.get(account, now) <= _CONTEXT_IDLE_TTL_S:
+            continue
+        await _close_account(account, context)
+
+
+async def _context(account: str) -> "BrowserContext":
+    contexts = _state.setdefault("contexts", {})
+    _state.setdefault("last_used", {})[account] = time.monotonic()
+    context = contexts.get(account)
     if context is None:
-        context = await _launch()
-        _state["context"] = context
+        context = await _launch(account)
+        contexts[account] = context
+    # the idle sweep rides every touch: only a candidate past its TTL
+    # spawns the closer task (a dict scan costs nothing)
+    _last_used = _state["last_used"]
+    if any(
+        acct != account
+        and not ctx.pages
+        and time.monotonic() - _last_used.get(acct, time.monotonic()) > _CONTEXT_IDLE_TTL_S
+        for acct, ctx in contexts.items()
+    ):
+        asyncio.get_running_loop().create_task(_sweep_idle())
     return context
 
 
-def drop_context() -> None:
+def drop_context(account: str | None = None) -> None:
     """Forget the cached context (the browser died mid-run): the next
     read or session action relaunches instead of failing forever with
-    the same "closed" error.  Safe from any thread (dict pop)."""
-    _state.pop("context", None)
+    the same "closed" error.  ``account`` defaults to the CALLER's
+    (a worker thread's bound identity); safe from any thread (dict pop)."""
+    if account is None:
+        from searx.zjsearch.auth import service as auth_service  # pylint: disable=import-outside-toplevel,cyclic-import
+
+        account = auth_service.current_account()
+    contexts = _state.get("contexts")
+    if contexts:
+        contexts.pop(account, None)
 
 
 def _brief(exc: BaseException) -> str:
@@ -448,9 +523,9 @@ async def _read_on(context: "BrowserContext", url: str) -> str:
     return html
 
 
-async def _read(url: str) -> str:
+async def _read(url: str, account: str) -> str:
     try:
-        return await _read_on(await _context(), url)
+        return await _read_on(await _context(account), url)
     except browser_config.RenderError:
         raise
     except Exception as exc:  # pylint: disable=broad-except
@@ -458,15 +533,19 @@ async def _read(url: str) -> str:
             # the browser died mid-run (crash, OOM kill): a poisoned
             # context would fail every later read with the same cryptic
             # line -- drop it so the next read relaunches
-            _state.pop("context", None)
+            drop_context(account)
         raise browser_config.RenderError(f"the built-in browser failed: {type(exc).__name__}: {_brief(exc)}") from exc
 
 
 def read_html(url: str) -> str:
     """The rendered HTML of one public URL through the built-in browser
     -- the exact seam the merged tool's read lane extracts from.  The
-    caller runs on a worker thread."""
-    future = asyncio.run_coroutine_threadsafe(_read(url), get_loop())
+    caller runs on a worker thread; the render rides the CALLER's
+    account context (the per-account cookie store)."""
+    from searx.zjsearch.auth import service as auth_service  # pylint: disable=import-outside-toplevel,cyclic-import
+
+    account = auth_service.current_account()
+    future = asyncio.run_coroutine_threadsafe(_read(url, account), get_loop())
     try:
         return future.result(timeout=READ_TIMEOUT)
     except concurrent.futures.TimeoutError as exc:

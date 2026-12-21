@@ -443,7 +443,15 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     the adblock, `adblock: false` excludes it; cert errors are accepted
     at launch — `ignore_https_errors: True` is the engine default,
     params restores strict validation — external trust sources are a
-    measured dead end for now, see the debugging note); the identity OS is PINNED
+    measured dead end for now, see the debugging note).  THE CONTEXT IS
+    PER ACCOUNT (2026-12, the multi-user cookie-isolation contract): the
+    cookie store IS an identity, so every account browses in its own
+    profile `<profile>/<sha256(account)[:16]>` and two users' site
+    logins can never see each other — the account is resolved on the
+    WORKER side and passed in explicitly (a loop task's contextvar is
+    the loop thread's, never the caller's); an idle context with no
+    live pages closes after 30 min (the profile survives, the next
+    action relaunches the same store).  The identity OS is PINNED
     `windows` in the launch kwargs (camoucat would otherwise randomize
     all three OSes per launch; windows is the mainstream desktop claim
     and a Linux fingerprint is itself a rarity flag) and the Docker

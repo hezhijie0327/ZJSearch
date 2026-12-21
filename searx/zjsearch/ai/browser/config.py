@@ -65,16 +65,32 @@ def mode() -> str:
     return value if value in ("headless", "headed", "virtual", "virtual-gpu") else "headless"
 
 
-def profile_dir() -> str:
+def profile_dir(account: str | None = None) -> str:
     """The persistent profile directory (``zjsearch.browser.profile``) --
     the cookie store the login stages will depend on.  Default
     ``~/.cache/zjsearch-browser``: writable on every platform, never
     inside the repository; a Docker deployment points this into its data
-    volume so logins survive container recreation."""
+    volume so logins survive container recreation.
+
+    ``account`` names the OWNER: every account browses in its OWN
+    subtree ``<root>/<sha256(account)[:16]>``.  The cookie store IS an
+    identity -- on every site it touches it answers "who is logged in" --
+    so a profile shared across accounts would hand one user's site
+    sessions to another.  The hash (not the raw name) keeps odd account
+    strings path-safe; the ``anonymous`` deployment gets one subtree like
+    everyone else (a pre-2026-12 root-level store is orphaned once).
+    Without ``account`` the ROOT answers (the settings semantic)."""
     value = str(cfg().get("profile") or "").strip()
     if value:
-        return os.path.abspath(os.path.expanduser(value))
-    return os.path.join(os.path.expanduser("~"), ".cache", "zjsearch-browser")
+        root = os.path.abspath(os.path.expanduser(value))
+    else:
+        root = os.path.join(os.path.expanduser("~"), ".cache", "zjsearch-browser")
+    if not account:
+        return root
+    import hashlib  # pylint: disable=import-outside-toplevel
+
+    digest = hashlib.sha256(account.encode("utf-8")).hexdigest()[:16]
+    return os.path.join(root, digest)
 
 
 def proxy() -> dict[str, t.Any] | None:
