@@ -288,23 +288,38 @@ async def _launch(account: str) -> "BrowserContext":
                 " zjsearch.browser.profile elsewhere"
             ) from exc
     await context.route("**/*", gate.gate)
-    # the ORPHANED DOWNLOADS sweep: a captured file that was never read
-    # back used to live in /tmp forever (only the read deletes it) -- one
-    # sweep per launch clears the stale ones (kept: anything younger than
-    # 6h, a run's read-back may legitimately lag its capture)
+    # the ORPHANED TEMP sweep: one pass per launch over the process
+    # tempdir --
+    # - ``zjs-dl-*``: a captured download never read back (only the read
+    #   deletes it) -- kept: anything younger than 6h, a run's read-back
+    #   may legitimately lag its capture;
+    # - ``playwright-artifacts-*``: the node driver's per-launch artifact
+    #   dir (download staging / traces / crash dumps -- EMPTY on every
+    #   pure-read launch).  Playwright removes it on graceful close, but
+    #   a killed granian worker (deploy, crash, OOM) never runs that
+    #   path, so every hard restart leaks one dir per hosted context.
+    #   They hold nothing our reads need, so anything older than 24h
+    #   goes (a LIVE context's dir could share the old mtime -- it is
+    #   only touched on artifact writes -- and a deleted staging dir
+    #   just fails that download until the relaunch; the 30-min idle
+    #   sweep keeps real contexts from ever aging that far).
     try:
         import tempfile  # pylint: disable=import-outside-toplevel
+        import shutil  # pylint: disable=import-outside-toplevel
 
         tmp = tempfile.gettempdir()
         cutoff = time.time() - 6 * 3600
+        artifacts_cutoff = time.time() - 24 * 3600
         for entry in os.listdir(tmp):
-            if entry.startswith("zjs-dl-"):
-                path = os.path.join(tmp, entry)
-                try:
-                    if os.path.getmtime(path) < cutoff:
-                        os.unlink(path)
-                except OSError:
-                    pass
+            path = os.path.join(tmp, entry)
+            try:
+                if entry.startswith("zjs-dl-") and os.path.getmtime(path) < cutoff:
+                    os.unlink(path)
+                elif entry.startswith("playwright-artifacts-") and os.path.isdir(path):
+                    if os.path.getmtime(path) < artifacts_cutoff:
+                        shutil.rmtree(path, ignore_errors=True)
+            except OSError:
+                pass
     except OSError:
         pass
     # the CONTEXT-LEVEL popup net: a page opened by anything OTHER than a
