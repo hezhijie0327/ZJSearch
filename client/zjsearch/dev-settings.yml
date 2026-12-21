@@ -268,6 +268,17 @@ engines:
     disabled: false
     timeout: 10.0
 
+  # Aliyun CleverSee (IQS UnifiedSearch) web search -- billed per call; the
+  # API key goes into the git-ignored .local settings.  time_range rides
+  # the API's timeRange; the search tier (Generic / GenericAdvanced /
+  # CNLiteBasic / CNAuto / GlobalBasic / GlobalAdvanced) is a per-instance
+  # cleversee_engine override away (GlobalAdvanced drops time filters).
+  - name: cleversee
+    engine: cleversee
+    shortcut: cleversee
+    disabled: false
+    timeout: 10.0
+
 # ── the LLM transport (zjsearch.llm) ─────────────────────────────────────
 # One transport serves BOTH AI features: the whole-page AI Overview
 # (features/results/AiSummary.tsx) and AI Search (features/results/aiSearch/).
