@@ -63,6 +63,7 @@ import {
   Printer,
   RefreshCw,
   Repeat2,
+  Share2,
   Sparkles,
   Telescope,
   Waypoints,
@@ -157,6 +158,7 @@ function AiSearchRunSectionImpl({
   onSetShape,
   onDeleteRun,
   onSubmitClarify,
+  onShare,
   pendingControl,
   locateRequest,
 }: {
@@ -203,6 +205,10 @@ function AiSearchRunSectionImpl({
   onWrap?: () => void;
   /** the awaiting run's clarify card was answered (null = skipped) */
   onSubmitClarify?: (text: string | null) => void;
+  /** open the share dialog (the whole thread's public read-only link):
+      the share capability gates the prop -- the last run's [retry|copy|
+      print|share] footer row renders the chip only when it exists */
+  onShare?: () => void;
 }) {
   const t = useT();
   const copyToast = useCopyToast();
@@ -466,7 +472,7 @@ function AiSearchRunSectionImpl({
   // the row below lg, keeping the stacked order answer → actions → sources
   // → related unchanged
   const relatedBlock =
-    run.related.length > 0 ? (
+    run.related.length > 0 && onRelated ? (
       <section aria-label={t("related")}>
         {/* the shared module header (RunHeader): icon 4.5 + text-base
             semibold, the same voice as every rail card */}
@@ -803,15 +809,17 @@ function AiSearchRunSectionImpl({
                   now (the same printDocument pipeline the knowledge
                   inspector uses) -- the report is a deliverable and the
                   user asked for paper at the surface that produced it. */}
-              <button
-                aria-label={t("regenerate")}
-                className={CHIP_BTN}
-                onClick={onRegenerate}
-                title={t("regenerate")}
-                type="button"
-              >
-                <RefreshCw className="size-3.5" />
-              </button>
+              {onRegenerate ? (
+                <button
+                  aria-label={t("regenerate")}
+                  className={CHIP_BTN}
+                  onClick={onRegenerate}
+                  title={t("regenerate")}
+                  type="button"
+                >
+                  <RefreshCw className="size-3.5" />
+                </button>
+              ) : null}
               <button
                 aria-label={t("copy")}
                 className={CHIP_BTN}
@@ -912,6 +920,17 @@ function AiSearchRunSectionImpl({
               >
                 <Printer className="size-3.5" />
               </button>
+              {onShare ? (
+                <button
+                  aria-label={t("share_title")}
+                  className={CHIP_BTN}
+                  onClick={onShare}
+                  title={t("share_title")}
+                  type="button"
+                >
+                  <Share2 className="size-3.5" />
+                </button>
+              ) : null}
             </div>
           ) : null}
           {/* the run's meta line at the END of the output (lobehub's
@@ -979,15 +998,18 @@ function AiSearchRunSectionImpl({
                   {/* a transient failure (gateway hiccup, rate limit, a
                       wrong model id that has since been fixed) is worth one
                       click to re-run -- the retry re-asks the SAME question
-                      as a fresh run */}
-                  <button
-                    className={`${CHIP_OUTLINE} ${onContinue && !run.answer.trim() && totalCalls > 0 ? CHIP_OUTLINE_IDLE : CHIP_OUTLINE_ACTIVE}`}
-                    onClick={onRegenerate}
-                    type="button"
-                  >
-                    <RefreshCw aria-hidden="true" className="size-3.5" />
-                    {t("regenerate")}
-                  </button>
+                      as a fresh run; the share page omits the callback, so
+                      a visitor's failed replay is notice-only */}
+                  {onRegenerate ? (
+                    <button
+                      className={`${CHIP_OUTLINE} ${onContinue && !run.answer.trim() && totalCalls > 0 ? CHIP_OUTLINE_IDLE : CHIP_OUTLINE_ACTIVE}`}
+                      onClick={onRegenerate}
+                      type="button"
+                    >
+                      <RefreshCw aria-hidden="true" className="size-3.5" />
+                      {t("regenerate")}
+                    </button>
+                  ) : null}
                   {onFallback ? (
                     <button className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`} onClick={onFallback} type="button">
                       <LayoutGrid aria-hidden="true" className="size-3.5" />

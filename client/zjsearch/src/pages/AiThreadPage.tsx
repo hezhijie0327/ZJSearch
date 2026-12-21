@@ -25,9 +25,11 @@ import { focusSearchInput, type HotkeyTarget, useHotkeys } from "@/lib/hotkeys.t
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
 import { useSettings } from "@/lib/settings.ts";
+import { shareAvailable } from "@/lib/shares.ts";
 import type { AiThreadPageData } from "@/lib/types.ts";
 import { useSendKeyBehavior, useSendKeyLabels } from "@/lib/useSendKey.ts";
 import { useWheelForwarding } from "@/lib/wheelChain.ts";
+import { ShareDialog } from "@/pages/ShareDialog.tsx";
 
 // the debug stage LAZY-loads behind the `debug` thread id: its fixture catalog is
 // ~1,500 lines of QA-only data that otherwise rides EVERY real thread
@@ -306,6 +308,9 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
   // "?" opens the shortcuts help, `i`/`/` focus the composer; the
   // result-navigation keys have nothing to act on here (AI-only page)
   const [helpOpen, setHelpOpen] = useState(false);
+  // the share dialog (the last run's footer chip): the share capability
+  // gates the entry point -- off, the chip never renders
+  const [shareOpen, setShareOpen] = useState(false);
   const settings = useSettings();
   const hotkeyTarget: HotkeyTarget = {
     move: () => {},
@@ -378,6 +383,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
                 }}
                 onSetShape={(shape) => aiSearch.setShape(shape)}
                 onSetTemplate={(template) => aiSearch.setTemplate(template)}
+                onShare={shareAvailable() ? () => setShareOpen(true) : undefined}
                 onStop={() => {
                   aiSearch.stop();
                 }}
@@ -498,6 +504,7 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
         ) : null}
       </main>
       <HelpModal ai layout={settings.hotkeys} onClose={() => setHelpOpen(false)} open={helpOpen} />
+      <ShareDialog onClose={() => setShareOpen(false)} open={shareOpen} threadId={data.thread} />
     </Shell>
   );
 }

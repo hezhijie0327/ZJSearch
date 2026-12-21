@@ -254,7 +254,11 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   - pages: `/` · `/search` · `/preferences` · `/stats` · `/knowledge` ·
     `/thread/<id>` · `/debug/{thread,overview,spend}` (opt-in:
     `zjsearch.feature.debug.enabled: true`, default OFF — the QA
-    stages) · `/login/start` · `/login/callback` · `/logout` (POST only)
+    stages) · `/s/<token>` (the PUBLIC share lane, anonymous-accessible
+    via the auth public prefix: GET renders the read-only shell, POST
+    answers the thread's live replay payload — the token IS the
+    credential, robots-disallowed) · `/login/start` · `/login/callback` ·
+    `/logout` (POST only)
     (there is NO `/login` page: the sign-in is the client's AuthGate
     dialog)
   - documents: `/robots.txt` · `/manifest.json` · `/opensearch.xml` ·
@@ -270,7 +274,11 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     `embeddings`, `rerank`, `browser` (POST input / state rehydration),
     `files/upload`,
     `kb/{health,query,search,recall,ingest}` (+ `DELETE /kb/items`,
-    `DELETE /kb`).
+    `DELETE /kb`),
+    `shares` (POST create / GET `?threadId=` list / `<id>` DELETE revoke;
+    the thread_shares table lives in the store DB — the share package
+    `searx/zjsearch/share/` owns the rows and the public `/s/<token>`
+    lane; delete_thread + db.reset cascade).
   THE TWO DRAWER ADDRESSES (`/preferences`, `/stats`) SERVE THE APP
   SHELL: their payload is the `/api/v1` twin (`page_payload.payload_of`
   renders the upstream view once and lifts its `#page-data` out, so the

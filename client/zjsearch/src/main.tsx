@@ -10,6 +10,7 @@ import { configureDecision } from "@/lib/decision.ts";
 import { configureKnowledge } from "@/lib/kb/shared.ts";
 import { extractPageData, parseBootData, parseClientSettings, parseEmbeddedPageData } from "@/lib/pageData.ts";
 import { configureSchedule } from "@/lib/schedules.ts";
+import { configureShares } from "@/lib/shares.ts";
 import { watchSystemTheme } from "@/lib/theme.ts";
 import { type AnyPageData, isErrorPageData, isPendingSearchData, isRedirectPageData } from "@/lib/types.ts";
 import "./styles/global.css";
@@ -83,6 +84,7 @@ async function bootstrap(): Promise<void> {
   const aiCap = initialData?.globals.ai_search ?? initialData?.globals.ai_overview;
   configureKnowledge({ aiToken: aiCap?.tk, knowledgeToken: knowledgeCap?.tk });
   configureSchedule((initialData?.globals as { schedule?: { tk?: string; modes?: string[] } } | undefined)?.schedule);
+  configureShares((initialData?.globals as { share?: { tk?: string } } | undefined)?.share);
   configureAuth(
     (initialData?.globals as { auth?: { mode: "anonymous" | "oidc"; authenticated: boolean } } | undefined)?.auth,
   );

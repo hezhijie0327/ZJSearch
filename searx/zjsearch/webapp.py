@@ -74,6 +74,7 @@ def _robots() -> flask.Response:
 Allow: /
 Disallow: /api/
 Disallow: /thread/
+Disallow: /s/
 Disallow: /debug/
 Disallow: /knowledge
 Disallow: /preferences
@@ -143,6 +144,7 @@ from searx.zjsearch.suggestions import (
     install as suggestions_install,
 )  # pylint: disable=wrong-import-position,import-outside-toplevel
 from searx.zjsearch import schedule as schedule_routes  # pylint: disable=wrong-import-position,import-outside-toplevel
+from searx.zjsearch import share as share_routes  # pylint: disable=wrong-import-position,import-outside-toplevel
 
 from searx.zjsearch import print_banner as zjs_banner  # pylint: disable=wrong-import-position,import-outside-toplevel
 
@@ -163,6 +165,7 @@ prefs_routes.install(app)
 admin_routes.install(app)
 favicon_routes.install(app)
 schedule_routes.install(app)
+share_routes.install(app)
 
 
 CLIENT_ROUTES = {"/preferences", "/stats"}

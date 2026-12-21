@@ -62,6 +62,7 @@ def _capabilities() -> dict[str, dict[str, str] | None]:
     )
     from searx.zjsearch.ai.runtime import profile as run_profile  # pylint: disable=import-outside-toplevel
     from searx.zjsearch.schedule.api import routes as schedule_routes  # pylint: disable=import-outside-toplevel
+    from searx.zjsearch.share.api import routes as share_routes  # pylint: disable=import-outside-toplevel
     from searx.zjsearch.store.api import routes as knowledge_routes  # pylint: disable=import-outside-toplevel
 
     return {
@@ -72,6 +73,7 @@ def _capabilities() -> dict[str, dict[str, str] | None]:
         "rerank": rerank.capability(),
         "knowledge": knowledge_routes.capability(),
         "schedule": schedule_routes.capability(),
+        "share": share_routes.capability(),
     }
 
 

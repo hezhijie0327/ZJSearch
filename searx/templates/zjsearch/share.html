@@ -1,0 +1,11 @@
+{#- zjsearch: the PUBLIC read-only share page (/s/<token>).  The token in
+    the url IS the credential -- the server payload carries the identity
+    and nothing else; the thread's live replay arrives through the
+    token-addressed content POST (see SharePage).  Read-only by contract:
+    no composer, no follow-up lane, no account access. -#}
+{% extends "zjsearch/base.html" %}
+{% from "zjsearch/data/macros.html" import page_share with context %}
+{% block title %}{% endblock %}
+{% block head %}<link rel="modulepreload" href="{{ url_for('static', filename='chunk/zjs-results.min.js') }}">{% endblock %}
+{% block app_skeleton %}{% set boot_shape = 'thread' %}{% include "zjsearch/skeleton.html" %}{% endblock %}
+{% block page_data %}{{ page_share(share_token) }}{% endblock %}

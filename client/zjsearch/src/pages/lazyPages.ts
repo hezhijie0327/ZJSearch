@@ -21,6 +21,8 @@ export function preloadResultsPage(): void {
 
 export const AiThreadPage = lazy(() => import("@/pages/AiThreadPage.tsx").then((m) => ({ default: m.AiThreadPage })));
 
+export const SharePage = lazy(() => import("@/pages/SharePage.tsx").then((m) => ({ default: m.SharePage })));
+
 export const AiDebugPage = lazy(() => import("@/pages/AiDebugPage.tsx").then((m) => ({ default: m.AiDebugPage })));
 
 export const PreferencesPage = lazy(() =>

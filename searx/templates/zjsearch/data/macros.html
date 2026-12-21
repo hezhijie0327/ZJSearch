@@ -76,6 +76,8 @@ pipeline features without any Python changes. -#}
   ,"knowledge": {"tk": {{ zjs_ai.knowledge.tk|tojson }} }
   {%- endif %}{%- if zjs_ai.schedule %}
   ,"schedule": {"tk": {{ zjs_ai.schedule.tk|tojson }}, "modes": {{ zjs_ai.schedule.modes|tojson }} }
+  {%- endif %}{%- if zjs_ai.share %}
+  ,"share": {"tk": {{ zjs_ai.share.tk|tojson }} }
   {%- endif %}
   {%- if ai_mode %}
   ,"ai_mode": true
@@ -417,6 +419,14 @@ pipeline features without any Python changes. -#}
     synthetic host -- the real card lives on the results page and has no
     route of its own; the payload carries just the identity (see
     OverviewDebugPage / AiDebugStage) #}
+{#- the PUBLIC share page (/s/<token>): the token rides the url -- the
+    payload carries the identity and nothing else; the thread's live
+    replay arrives through the token-addressed content POST (see
+    SharePage / searx.zjsearch.share) #}
+{% macro page_share(token) -%}
+{"globals": {{ globals('share') }}, "share": {"token": {{ token|tojson }}}}
+{%- endmacro %}
+
 {% macro page_ai_overview_debug() -%}
 {"globals": {{ globals('ai_overview_debug') }}}
 {%- endmacro %}

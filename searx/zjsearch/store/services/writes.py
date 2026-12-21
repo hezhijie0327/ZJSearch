@@ -618,6 +618,7 @@ def delete_thread(thread_id: str) -> None:
         conn.execute("DELETE FROM items WHERE account_id = ? AND thread_id = ?", (account, thread_id))
         conn.execute("DELETE FROM attachments WHERE account_id = ? AND thread_id = ?", (account, thread_id))
         conn.execute("DELETE FROM run_resume WHERE account_id = ? AND thread_id = ?", (account, thread_id))
+        conn.execute("DELETE FROM thread_shares WHERE account_id = ? AND thread_id = ?", (account, thread_id))
         conn.execute("DELETE FROM threads WHERE account_id = ? AND id = ?", (account, thread_id))
     _drop_files(removed_files)
     try:

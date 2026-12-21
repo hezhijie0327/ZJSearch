@@ -17,6 +17,7 @@ import { extractBootPageData, extractPageData, parseEmbeddedPageData } from "@/l
 import { panelApiUrl } from "@/lib/panelApi.ts";
 import { configureSchedule } from "@/lib/schedules.ts";
 import { buildSearchUrl, type SearchParams, searchParamEntries, urlThemeOverride } from "@/lib/searchParams.ts";
+import { configureShares } from "@/lib/shares.ts";
 import {
   type AnyPageData,
   isErrorPageData,
@@ -443,6 +444,7 @@ export function RouterProvider({
       const knowledgeCapLanding = (parsed.globals as { knowledge?: { tk?: string } } | undefined)?.knowledge;
       configureKnowledge({ aiToken: aiCapLanding?.tk, knowledgeToken: knowledgeCapLanding?.tk });
       configureSchedule((parsed.globals as { schedule?: { tk?: string; modes?: string[] } } | undefined)?.schedule);
+      configureShares((parsed.globals as { share?: { tk?: string } } | undefined)?.share);
       configureAuth(
         (parsed.globals as { auth?: { mode: "anonymous" | "oidc"; authenticated: boolean } } | undefined)?.auth,
       );

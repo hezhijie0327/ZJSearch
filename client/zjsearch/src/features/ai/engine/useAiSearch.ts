@@ -172,8 +172,16 @@ export interface AiSearchState extends Core {
       checkpoint-less run falls back to a fresh run seeded with the
       findings */
   continue(lang: string, searchLanguage?: string): void;
-  /** restore a stored thread; false when the id is unknown */
-  resume(threadId: string): Promise<boolean>;
+  /** restore a stored thread; false when the id is unknown.  The SHARE
+      lane hands the replay rows in pre-loaded (the public content POST --
+      no store auth, no journal recovery, every run sweeps dead). */
+  resume(
+    threadId: string,
+    share?: {
+      events: Array<{ runId: string; n: number; event: unknown; at: number }>;
+      attachments: Map<string, AiSearchAttachment[]>;
+    },
+  ): Promise<boolean>;
   stop(): void;
   /** steer the LIVE run: guide = inject at the next round boundary;
       preempt = interrupt the in-flight turn and inject immediately.
@@ -1085,14 +1093,23 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     return true;
   };
 
-  const resume = async (threadId: string): Promise<boolean> => {
+  const resume = async (
+    threadId: string,
+    share?: {
+      events: Array<{ runId: string; n: number; event: unknown; at: number }>;
+      attachments: Map<string, AiSearchAttachment[]>;
+    },
+  ): Promise<boolean> => {
     // the replay: the thread's event log folds through the SAME reducer the
-    // live stream used -- a stored run and a live run hit one renderer
-    const events = await loadThreadEvents(threadId).catch(() => []);
+    // live stream used -- a stored run and a live run hit one renderer.
+    // The SHARE lane hands the rows in pre-loaded (the public content POST
+    // -- the token IS the credential): no store auth, no journal recovery,
+    // and every run sweeps dead -- a visitor replays, they never reattach.
+    const events = share ? share.events : await loadThreadEvents(threadId).catch(() => []);
     if (!events.length) {
       // the local replay has nothing: ask the SERVER -- the journal's
       // thread index matches the uuid in the url
-      return recoverFromJournal(threadId);
+      return share ? false : recoverFromJournal(threadId);
     }
     abortRef.current?.abort();
     threadIdRef.current = threadId;
@@ -1105,7 +1122,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     }
     // the attachments' BYTES load from the server store (the event log
     // carries metadata only) -- a replayed run re-shows what was attached
-    const attachmentsByRun = await loadThreadAttachments(threadId).catch(() => new Map());
+    const attachmentsByRun = share ? share.attachments : await loadThreadAttachments(threadId).catch(() => new Map());
     const runsWithAttach = core.runs.map((run) => {
       const rows = attachmentsByRun.get(`${threadId}:${run.runNo}`);
       return rows?.length ? { ...run, attachments: rows } : run;
@@ -1154,13 +1171,16 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     // the probe proves the host gone, never pre-emptively sweeping them
     // to interrupted while the server is still working.
     const last = core.runs[core.runs.length - 1];
-    const live = last?.status === "streaming";
+    // the share lane replays ONLY what the log holds -- a run still
+    // streaming on the server is the interrupted face here (a visitor
+    // refreshes later for the real ending), never a host probe
+    const live = !share && last?.status === "streaming";
     // the clarify gate / ask_user PARK is a server-settled awaiting state
     // whose ask event is in the stored log: the card CAN come back (the
     // next submit carries clarify_state=answered and the server treats
     // the run as its clarify continuation) -- dropping it on reload left
     // a recoverable question lost
-    const awaiting = last?.status === "awaiting" && last.ask !== null;
+    const awaiting = !share && last?.status === "awaiting" && last.ask !== null;
     const normalizeDead = (run: AiSearchRun): AiSearchRun => ({
       ...run,
       status: run.status === "streaming" || run.status === "awaiting" ? ("done" as const) : run.status,

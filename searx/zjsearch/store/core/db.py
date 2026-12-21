@@ -138,5 +138,6 @@ def reset(account: str | None = None) -> None:
             "threads",
             "schedule_runs",
             "schedules",
+            "thread_shares",
         ):
             conn.execute(f"DELETE FROM {table} WHERE account_id = ?", (account,))

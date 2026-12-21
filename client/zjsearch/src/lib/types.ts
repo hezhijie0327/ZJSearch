@@ -184,6 +184,14 @@ export interface AiThreadPageData {
   thread: string;
 }
 
+/** The PUBLIC read-only share page (`/s/<token>`): the token IS the
+    credential -- the thread's live replay arrives through the
+    token-addressed content POST (see lib/shares / SharePage). */
+export interface SharePageData {
+  globals: GlobalData;
+  share: { token: string };
+}
+
 /** The knowledge-base page (`/knowledge`): the payload carries
     the globals (page identity + capability tokens) -- the library itself
     lives in the server store (see lib/kb). */
@@ -206,6 +214,7 @@ export type AnyPageData =
   | AiThreadPageData
   | AiDebugPageData
   | KnowledgePageData
+  | SharePageData
   | RedirectPageData
   | ErrorPageData
   | BasicPageData;
@@ -236,6 +245,12 @@ export function isStatsPageData(data: AnyPageData): data is StatsPageData {
 
 export function isAiThreadPageData(data: AnyPageData): data is AiThreadPageData {
   return data.globals.page === "ai_thread";
+}
+
+export function isSharePageData(data: AnyPageData): data is SharePageData {
+  // the page-name union lives in the zjdesign package and has not gained
+  // "share" yet -- cast the comparison until the next package bump
+  return (data.globals.page as string) === "share";
 }
 
 export function isAiDebugPageData(data: AnyPageData): data is AiDebugPageData {

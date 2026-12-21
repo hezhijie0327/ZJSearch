@@ -21,10 +21,19 @@ import {
   isMePageData,
   isPreferencesPageData,
   isSearchPageData,
+  isSharePageData,
   isStatsPageData,
 } from "@/lib/types.ts";
 import { IndexPage } from "@/pages/IndexPage.tsx";
-import { AiDebugPage, AiThreadPage, MePage, PreferencesPage, ResultsPage, StatsPage } from "@/pages/lazyPages.ts";
+import {
+  AiDebugPage,
+  AiThreadPage,
+  MePage,
+  PreferencesPage,
+  ResultsPage,
+  SharePage,
+  StatsPage,
+} from "@/pages/lazyPages.ts";
 
 function Pages() {
   const { data, error, panel } = useRouter();
@@ -62,6 +71,13 @@ function Pages() {
     return (
       <Suspense fallback={<PageFallback brand={globals.instance_name} shape="thread" />}>
         <AiThreadPage data={data} />
+      </Suspense>
+    );
+  }
+  if (isSharePageData(data)) {
+    return (
+      <Suspense fallback={<PageFallback brand={globals.instance_name} shape="thread" />}>
+        <SharePage data={data} />
       </Suspense>
     );
   }
