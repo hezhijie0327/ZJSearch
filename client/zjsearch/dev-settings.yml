@@ -278,6 +278,17 @@ engines:
     shortcut: cleversee
     disabled: false
     timeout: 10.0
+  # the image lane rides the multimodal endpoint (text-to-image only: the
+  # API has no timeRange, hence time_range_support: false; numResults caps
+  # at 30 and the tier rides cleversee_multimodal_engine)
+  - name: cleversee images
+    engine: cleversee
+    shortcut: csi
+    cleversee_categ: image
+    time_range_support: false
+    categories: images
+    disabled: false
+    timeout: 10.0
 
 # ── the LLM transport (zjsearch.llm) ─────────────────────────────────────
 # One transport serves BOTH AI features: the whole-page AI Overview

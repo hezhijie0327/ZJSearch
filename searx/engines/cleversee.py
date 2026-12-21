@@ -28,6 +28,27 @@ the search tier per instance (the billed credits differ per tier):
     cleversee_engine: GlobalBasic
     api_key: "..."
     disabled: false
+
+A second instance serves the IMAGE lane through the ``multimodal``
+endpoint -- ``imageItems`` rows (imageUrl / hostPageUrl / width / height),
+like the upstream bocha module's ``bocha_categ``.  The lane is
+text-to-image only: the API carries no timeRange (exclude it from
+time-filtered searches with a per-instance ``time_range_support:
+false``), its ``numResults`` caps at 30, and it answers its own engine
+tiers through ``cleversee_multimodal_engine`` -- ``MultimodalSpeed``
+(~300 ms, the default) or ``MultimodalSpeedAdvanced`` (~3 s, better
+recall; raise the client timeout above 6 s on that tier):
+
+.. code:: yaml
+
+  - name: cleversee images
+    engine: cleversee
+    shortcut: csi
+    cleversee_categ: image
+    time_range_support: false
+    categories: images
+    api_key: "..."
+    disabled: false
 """
 
 import typing as t
@@ -41,6 +62,10 @@ if t.TYPE_CHECKING:
     from searx.search.processors import OnlineParams
 
 
+CleverSeeCateg = t.Literal["text", "image"]
+# the union of both deployments' engine enums: the CN console speaks
+# CNLiteBasic / CNAuto / GlobalBasic / GlobalAdvanced, the international
+# one speaks LiteAdvanced / Deep
 CleverSeeEngine = t.Literal[
     "Generic",
     "GenericAdvanced",
@@ -48,7 +73,10 @@ CleverSeeEngine = t.Literal[
     "CNAuto",
     "GlobalBasic",
     "GlobalAdvanced",
+    "LiteAdvanced",
+    "Deep",
 ]
+CleverSeeMultimodalEngine = t.Literal["MultimodalSpeed", "MultimodalSpeedAdvanced"]
 
 about = {
     "website": "https://aisearch.aliyun.com",
@@ -65,16 +93,27 @@ paging = False
 
 base_url = "https://cloud-iqs.aliyuncs.com"
 api_key = ""
-results_per_page = 10
-"""1-50, passed as ``advancedParams.numResults``; the tiers cap lower
-(Generic answers a fixed 10, CNAuto / GlobalAdvanced 1-10) -- dial back
-here or per instance when unwanted."""
+results_per_page = 20
+"""Passed as ``advancedParams.numResults`` -- an upper bound, not an exact
+count (Generic answers a fixed 10 whatever it asks).  The lane caps differ
+(text 1-50, image 1-30, validated in :py:obj:`setup`); searches are billed
+per call, not per result -- 20 rides the paid-engine convention (unified
+at 20 across the fork's billed engines), dial back here or per instance
+when unwanted."""
+cleversee_categ: CleverSeeCateg = "text"
+"""Which result lane this instance serves: the ``pageItems`` web rows
+(default) or the ``imageItems`` riding the ``multimodal`` endpoint."""
 cleversee_engine: CleverSeeEngine = "Generic"
-"""The search tier (the API's ``engineType``): ``Generic`` standard,
-``GenericAdvanced`` authoritative-heavy (value-added billing),
-``CNLiteBasic`` fast semantic recall, ``CNAuto`` intelligent source
-routing for complex queries, ``GlobalBasic`` / ``GlobalAdvanced`` the
-global lanes (higher latency)."""
+"""The text lane's search tier (the unified endpoint's ``engineType``):
+``Generic`` standard, ``GenericAdvanced`` authoritative-heavy (value-added
+billing), ``CNLiteBasic`` fast semantic recall and ``CNAuto`` intelligent
+source routing on the CN deployment, ``LiteAdvanced`` (semantic lite) /
+``Deep`` (complex queries) on the international one, ``GlobalBasic`` /
+``GlobalAdvanced`` the CN deployment's global lanes (higher latency)."""
+cleversee_multimodal_engine: CleverSeeMultimodalEngine = "MultimodalSpeed"
+"""The image lane's search tier (the multimodal endpoint's
+``engineType``): ``MultimodalSpeed`` (~300 ms, the default) or
+``MultimodalSpeedAdvanced`` (better recall, ~3 s)."""
 
 time_range_support = True
 time_range_dict = {
@@ -84,34 +123,54 @@ time_range_dict = {
     "year": "OneYear",
 }
 
+_LANE_CAPS = {"text": 50, "image": 30}
+"""The API's per-lane ``advancedParams.numResults`` caps (the multimodal
+one answers HTTP 400 beyond 30)."""
+
 
 def setup(engine_data: dict[str, t.Any]):
     if not api_key:
         raise ValueError("missing api key (billed API -- activate CleverSee at https://aisearch.aliyun.com)")
+    if cleversee_categ not in t.get_args(CleverSeeCateg):
+        raise ValueError(f"cleversee_categ '{cleversee_categ}' is not supported (one of: text, image)")
     if cleversee_engine not in t.get_args(CleverSeeEngine):
         raise ValueError(
             f"cleversee_engine '{cleversee_engine}' is not supported (one of: {', '.join(t.get_args(CleverSeeEngine))})"
         )
-    if not 1 <= results_per_page <= 50:
-        raise ValueError("results_per_page must be between 1 and 50")
+    if cleversee_multimodal_engine not in t.get_args(CleverSeeMultimodalEngine):
+        raise ValueError(
+            f"cleversee_multimodal_engine '{cleversee_multimodal_engine}' is not supported"
+            f" (one of: {', '.join(t.get_args(CleverSeeMultimodalEngine))})"
+        )
+    cap = _LANE_CAPS[cleversee_categ]
+    if not 1 <= results_per_page <= cap:
+        raise ValueError(f"results_per_page must be between 1 and {cap} for the {cleversee_categ} lane")
 
 
 def request(query: str, params: "OnlineParams"):
-    body: dict[str, t.Any] = {
-        "query": query,
-        "engineType": cleversee_engine,
+    body: dict[str, t.Any] = {"query": query}
+    if cleversee_categ == "image":
+        # the multimodal lane: images only, no time filter (the API has no
+        # timeRange) -- deployments exclude it from time-filtered searches
+        # with a per-instance time_range_support: false
+        body["engineType"] = cleversee_multimodal_engine
+        body["advancedParams"] = {"numResults": str(results_per_page)}
+        params["url"] = f"{base_url}/search/multimodal"
+    else:
+        body["engineType"] = cleversee_engine
         # the free full-text lane (<= 3000 chars): the row text feeds the
         # snippet (trimmed) and the ranker / AI reader -- the 150-char
         # snippet alone is too thin
-        "contents": {"mainText": True},
-    }
-    if cleversee_engine != "GlobalAdvanced":
-        # the GlobalAdvanced tier rejects timeRange / advancedParams for now
-        if params["time_range"] in time_range_dict:
-            body["timeRange"] = time_range_dict[params["time_range"]]
-        body["advancedParams"] = {"numResults": results_per_page}
+        body["contents"] = {"mainText": True}
+        if cleversee_engine != "GlobalAdvanced":
+            # the GlobalAdvanced tier rejects timeRange / advancedParams for now
+            if params["time_range"] in time_range_dict:
+                body["timeRange"] = time_range_dict[params["time_range"]]
+            body["advancedParams"] = {"numResults": str(results_per_page)}
+        params["url"] = f"{base_url}/search/unified"
 
-    params["url"] = f"{base_url}/search/unified"
+    # advancedParams is a map<string, string> -- the server parses the
+    # values as strings (the multimodal doc's SDK note)
     params["method"] = "POST"
     params["headers"]["Authorization"] = f"Bearer {api_key}"
     params["json"] = body
@@ -143,7 +202,16 @@ def response(resp: "SXNG_Response") -> EngineResults:
     # ladder (404 invalid key / 403 not-activated, arrears or
     # unauthorized / 429 throttling -> the suspension ladder); a 200 body
     # without pageItems is simply an empty result
-    for item in json_resp.get("pageItems") or []:
+    if cleversee_categ == "image":
+        _add_image_rows(res, json_resp.get("imageItems") or [])
+    else:
+        _add_web_rows(res, json_resp.get("pageItems") or [])
+
+    return res
+
+
+def _add_web_rows(res: EngineResults, items: list[dict[str, t.Any]]):
+    for item in items:
         url = item.get("link")
         if not url:
             continue
@@ -159,4 +227,20 @@ def response(resp: "SXNG_Response") -> EngineResults:
             )
         )
 
-    return res
+
+def _add_image_rows(res: EngineResults, items: list[dict[str, t.Any]]):
+    for item in items:
+        img_src = item.get("imageUrl")
+        if not img_src:
+            continue
+        width, height = item.get("width") or 0, item.get("height") or 0
+        res.add(
+            res.types.Image(
+                url=item.get("hostPageUrl") or img_src,
+                title=html_to_text(item.get("title") or "") or img_src,
+                img_src=img_src,
+                thumbnail_src=img_src,
+                resolution=f"{width} x {height}" if width and height else "",
+                publishedDate=_published_date(item.get("publishedTime")),
+            )
+        )
