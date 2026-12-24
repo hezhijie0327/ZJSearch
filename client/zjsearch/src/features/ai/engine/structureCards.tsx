@@ -328,7 +328,7 @@ export function OutputStructureCard({
       aria-expanded={open}
       aria-haspopup="listbox"
       className={cn(
-        "flex w-full items-center gap-2 rounded-field border border-line bg-surface text-start transition-colors dur-fast hover:border-accent/50",
+        "flex w-full items-center gap-2 rounded-field border border-line/60 bg-surface-2/40 text-start transition-colors dur-fast hover:bg-surface-2/60",
         compact ? "h-8 px-2.5 text-xs" : "px-3 py-2",
       )}
       onClick={() => {
@@ -505,7 +505,7 @@ function StructureFace({ deck, direct, templateName }: { deck: boolean; direct?:
         ? t("template_deck_hint")
         : t("ai_output_structure_free");
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-2">
+    <div className="flex items-center gap-2 px-1 py-1">
       <span className="shrink-0 text-ink-3">
         <Icon aria-hidden="true" className="size-3.5" />
       </span>

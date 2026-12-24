@@ -715,7 +715,7 @@ function AiSearchRunSectionImpl({
               ) : null}
             </div>
             <Collapse className={researchOpen ? "mt-3" : ""} open={researchOpen}>
-              <div className="break-words rounded-field bg-surface-2/50 p-1.5">
+              <div className="w-full break-words rounded-field bg-surface-2/40 p-1.5">
                 {researchSteps.map((step, index) => (
                   <StepSegment
                     index={index}
