@@ -29,27 +29,27 @@
     "@hezhijie0327/zjdesign": "latest",
     "@icons-pack/react-simple-icons": "^13.16.0",
     "katex": "^0.19.1",
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.96.0",
     "mermaid": "^13.0.0",
     "ol": "^10.11.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "browserslist": "^4.29.6",
+    "browserslist": "^4.30.0",
     "browserslist-to-esbuild": "^2.1.1",
     "chrome-launcher": "^1.2.3",
     "husky": "^9.1.7",
-    "lighthouse": "^13.9.0",
-    "lint-staged": "^17.7.0",
+    "lighthouse": "^13.9.1",
+    "lint-staged": "^17.7.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.1.2",
-    "vite": "8.4.4"
+    "vite": "8.4.6"
   },
   "lint-staged": {
     "*.{ts,tsx,css,json}": [
