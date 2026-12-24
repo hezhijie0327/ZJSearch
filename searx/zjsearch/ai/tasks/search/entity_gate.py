@@ -20,7 +20,7 @@ import logging
 import time
 import typing as t
 
-from searx.zjsearch.ai.llm import jsongate
+from searx.zjsearch.ai.llm import decision_view, jsongate
 from searx.zjsearch.ai.tasks.search.coverage import Coverage
 
 logger = logging.getLogger(__name__)
@@ -134,23 +134,27 @@ def run_once(state: t.Any, items: list[dict[str, str]]) -> str | None:
     # record_questions carries the richer why-text.  The old custom
     # entities/uncovered fields rendered an EMPTY expanded card (the
     # renderer's map path needs `answer`).
+    entity_choices = {
+        f"task_{index}": {
+            "type": "choice",
+            "choice": "uncovered" if name in uncovered else "covered",
+            "probabilities": {
+                "covered": 0.0 if name in uncovered else 1.0,
+                "uncovered": 1.0 if name in uncovered else 0.0,
+            },
+            "confidence": 1.0,
+        }
+        for index, name in enumerate(names)
+    }
     state.judgments.append(
         {
+            "id": decision_view.stable_decision_id(
+                "entity_coverage", {"question": question[:200], "names": names, "uncovered": uncovered}
+            ),
             "purpose": "entity_coverage",
             "question": "Deliverable entities the answer makes claims about; screened against the plan",
             "target": " / ".join(names)[:200],
-            "answer": {
-                f"task_{index}": {
-                    "type": "choice",
-                    "choice": "uncovered" if name in uncovered else "covered",
-                    "probabilities": {
-                        "covered": 0.0 if name in uncovered else 1.0,
-                        "uncovered": 1.0 if name in uncovered else 0.0,
-                    },
-                    "confidence": 1.0,
-                }
-                for index, name in enumerate(names)
-            },
+            "answer": entity_choices,
             "record_questions": [
                 {
                     "name": f"task_{index}",
@@ -160,6 +164,21 @@ def run_once(state: t.Any, items: list[dict[str, str]]) -> str | None:
                 }
                 for index, name in enumerate(names)
             ],
+            "view": decision_view.build_decision_view(
+                [
+                    decision_view.choice_view_item(
+                        f"task_{index}",
+                        name,
+                        str(entity_choices[f"task_{index}"]["choice"]),
+                        probabilities=entity_choices[f"task_{index}"]["probabilities"],
+                        polarity="for",
+                        status="pass" if name not in uncovered else "warn",
+                        note=str(entities[index].get("why") or ""),
+                        confidence=1.0,
+                    )
+                    for index, name in enumerate(names)
+                ]
+            ),
             "ms": int((time.monotonic() - started) * 1000),
         }
     )

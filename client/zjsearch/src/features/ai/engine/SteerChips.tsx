@@ -99,7 +99,7 @@ export function SteerChips({
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {shown.map((chip, i) => {
-        const draggable = chip.state === "pending";
+        const draggable = chip.state === "pending" && !chip.preempt;
         if (draggable) {
           rank += 1;
         }

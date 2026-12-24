@@ -55,11 +55,14 @@ def _browser_input_view() -> flask.Response:
         # stream and its frames are volatile (stripped from replay), so a
         # refreshed page pulls the current live frame + countdown once and
         # reattaches to the run stream for the live tail
+        sessions = session.cached_sessions(session_id)
         try:
             frame = session.state(session_id)
-        except session.SessionError as exc:
-            return apikit.json({"error": str(exc)}, 502)
-        sessions = session.cached_sessions(session_id)
+        except session.SessionError:
+            # a busy session (lock timeout while the model drives a page) is
+            # a normal transient state on this read-only status poll -- never
+            # a 502 gateway error that spams the browser's console
+            return apikit.json({"ok": True, "active": session.live(session_id), "sessions": sessions})
         if frame is not None:
             remaining = session.wait_left(session_id)
             if remaining is not None:

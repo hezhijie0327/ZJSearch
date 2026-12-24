@@ -2,22 +2,19 @@
 
 import { NotFound } from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
-import { SendButton } from "@hezhijie0327/zjdesign/chat";
-import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
-import { cn, ICON_BTN, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
-import { FastForward, MessageCircleQuestion } from "lucide-react";
+import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
+import { MessageCircleQuestion } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BootDocTitle, BootProse, BootRunBody } from "@/components/BootGhosts.tsx";
 import { HelpModal } from "@/components/HelpModal.tsx";
 import { Shell } from "@/components/Shell.tsx";
 import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx";
-import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
-import { DepthControls, parseDepthMode } from "@/features/ai/engine/depth.tsx";
+import { parseDepthMode } from "@/features/ai/engine/depth.tsx";
+import { FollowUpComposer } from "@/features/ai/engine/FollowUpComposer.tsx";
 import { composeGapsFollowup } from "@/features/ai/engine/ledger.ts";
 import { takeOverviewHandoff } from "@/features/ai/engine/overviewHandoff.ts";
 import type { AiSearchAttachment, AiSearchRun } from "@/features/ai/engine/runModel.ts";
 import { scrollRunHeadIntoView } from "@/features/ai/engine/runScroll.ts";
-import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
 import { useComposerDock } from "@/lib/composerDock.ts";
@@ -271,32 +268,32 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
     submitFollowup();
   };
   const hasThread = aiSearch.runs.length > 0;
-  // citation chips of run N resolve against that run's own sources. IDENTITY
-  // STABILITY IS THE POINT: the runs array is rebuilt by every NDJSON chunk,
-  // but settled run OBJECTS keep identity — when a run object is unchanged
-  // its meta array is REUSED, so a settled section's memo holds and its
-  // markdown is not re-parsed per chunk (ResultsPage's runSourceMetas
-  // pattern, the per-run non-cumulative variant).
+  // Answers cite GLOBAL [n] numbers across the thread -- a run 2 answer citing
+  // [1] from run 1 must still find run 1's source in sourceMeta. Build the
+  // CUMULATIVE meta up to each run (same contract as ResultsPage) while
+  // reusing unchanged runs' arrays so memoized sections skip re-parsing.
   const runSourceMetas = useMemo(() => {
     const prevRuns = runSourceMetaRuns.current;
     const prevMetas = runSourceMetaOut.current;
     const out: AiSourceMeta[][] = [];
+    let cumulative: AiSourceMeta[] = [];
     aiSearch.runs.forEach((run, index) => {
       if (prevRuns[index] === run && prevMetas[index]) {
-        out[index] = prevMetas[index];
+        cumulative = prevMetas[index];
       } else {
-        out[index] = run.sources.map((source) => ({
-          favicon: source.favicon ?? "",
-          // a direct answer has no site: its engine stands in
-          // the chip panel's label slot
-          domain: source.kind === "answer" ? (source.engines?.[0] ?? "") : (source.netloc ?? ""),
-          // the global registry n: citedSourceRows matches by it
-          n: source.n,
-          kind: source.kind === "answer" ? ("answer" as const) : undefined,
-          t: source.title,
-          u: source.url,
-        })) as AiSourceMeta[];
+        cumulative = [
+          ...cumulative,
+          ...run.sources.map((source) => ({
+            favicon: source.favicon ?? "",
+            domain: source.kind === "answer" ? (source.engines?.[0] ?? "") : (source.netloc ?? ""),
+            n: source.n,
+            kind: source.kind === "answer" ? ("answer" as const) : undefined,
+            t: source.title,
+            u: source.url,
+          })),
+        ] as AiSourceMeta[];
       }
+      out[index] = cumulative;
     });
     runSourceMetaRuns.current = aiSearch.runs;
     runSourceMetaOut.current = out;
@@ -399,94 +396,28 @@ function AiThreadPageImpl({ data }: { data: AiThreadPageData }) {
               />
             ))}
             {aiSearch.phase !== "idle" && aiSearch.phase !== "error" ? (
-              // Perplexica's floating follow-up, the takeover page's composer
-              // in the thread page's own measure (no fog scrim -- it washed
-              // out short content underneath)
               <div
                 className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 lg:me-[22rem] xl:me-[26rem]"
                 ref={composerDockRef}
               >
-                <form
-                  aria-label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
-                  className={`overflow-hidden rounded-2xl border bg-surface shadow-card transition-colors focus-within:border-accent ${
-                    steering ? "border-accent/60" : "border-line"
-                  }`}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    sendFollowup();
-                  }}
-                  ref={followupFormRef}
-                >
-                  {/* the ask composer rides the package realtime editor:
-                      markdown lifts in place while typing; Enter submits
-                      (boundary steer while streaming), Shift+Enter stays a
-                      newline while idle and rides the preempt lane while
-                      steering; IME composition owns Enter */}
-                  <TipTapEditor
-                    className="border-0 focus-within:border-transparent"
-                    label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
-                    maxHeight="12rem"
-                    onChange={setFollowupQuery}
-                    onKeyDownCapture={(event) => {
-                      if (event.nativeEvent.isComposing || event.key !== "Enter") {
-                        return;
-                      }
-                      const sends = sendKey === "shift-enter-send" ? event.shiftKey : !event.shiftKey;
-                      if (!sends) {
-                        return;
-                      }
-                      event.preventDefault();
-                      event.stopPropagation();
-                      sendFollowup(event.shiftKey);
-                    }}
-                    placeholder={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
-                    value={followupQuery}
-                  />
-                  <div className="px-5 pb-4">
-                    <SteerChips chips={steer.chips} onReorder={steer.reorder} onRetract={steer.retract} />
-                    <div className={`mt-3 flex items-center gap-2 ${steering ? "justify-end" : "justify-between"}`}>
-                      {steering ? null : (
-                        <DepthControls
-                          mode={researchMode}
-                          onChange={(value) => {
-                            setResearchMode(value);
-                          }}
-                        />
-                      )}
-                      <div className="flex items-center gap-2">
-                        <AttachmentPicker
-                          disabled={aiSearch.phase !== "done"}
-                          items={followupAttachments}
-                          onChange={setFollowupAttachments}
-                        />
-                        {steering ? (
-                          <button
-                            aria-label={t("ai_steer_send")}
-                            className={cn(ICON_BTN, "text-accent hover:bg-accent-soft hover:text-accent")}
-                            disabled={!followupQuery.trim()}
-                            onClick={() => {
-                              sendFollowup(true);
-                            }}
-                            title={t("ai_steer_send")}
-                            type="button"
-                          >
-                            <FastForward aria-hidden="true" className="size-4" />
-                          </button>
-                        ) : null}
-                        <SendButton
-                          disabled={!followupQuery.trim() || (steering ? false : aiSearch.phase !== "done")}
-                          labels={{ send: steering ? t("ai_steer_send") : t("ai_search_followup") }}
-                          onSend={() => {
-                            followupFormRef.current?.requestSubmit();
-                          }}
-                          onSendKeyChange={setSendKey}
-                          sendKey={sendKey}
-                          sendKeyLabels={sendKeyLabels}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </form>
+                <FollowUpComposer
+                  attachments={followupAttachments}
+                  canFollowup={aiSearch.phase === "done"}
+                  followupFormRef={followupFormRef}
+                  onAttachmentsChange={setFollowupAttachments}
+                  onQueryChange={setFollowupQuery}
+                  onResearchModeChange={setResearchMode}
+                  onSend={sendFollowup}
+                  onSendKeyChange={setSendKey}
+                  onSteerReorder={steer.reorder}
+                  onSteerRetract={steer.retract}
+                  query={followupQuery}
+                  researchMode={researchMode}
+                  sendKey={sendKey}
+                  sendKeyLabels={sendKeyLabels}
+                  steerChips={steer.chips}
+                  steering={steering}
+                />
               </div>
             ) : null}
           </div>

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Dropdown } from "@hezhijie0327/zjdesign";
+import { Dropdown, IconButton } from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { OverviewCard } from "@hezhijie0327/zjdesign/ai";
-import { cn, PAGER_BTN, PAGER_BTN_ON } from "@hezhijie0327/zjdesign/styles";
 import { ChevronLeft, ChevronRight, FlaskConical, Pause, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx";
@@ -143,8 +142,8 @@ export function AiDebugStage() {
     // the run section scrolling between them -- the rail's sticky constraint
     // ends at the scroller's bottom, so it never rides up.  The aside
     // override re-fits the rail to the scroller's own viewport.
-    <div className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6 lg:h-full lg:min-h-0 lg:[&_[data-ai-rail]]:lg:h-[calc(100vh-24rem)]">
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 mb-5 border-b border-line bg-bg/90 px-4 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:sticky lg:top-0 lg:shrink-0">
+    <div className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6 lg:h-full lg:min-h-0 lg:[&_[data-ai-rail]]:lg:h-[calc(100dvh-13rem)]">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 mb-5 border-b border-line bg-glass px-4 py-2.5 backdrop-blur-glass backdrop-saturate-125 sm:-mx-6 sm:px-6 lg:sticky lg:top-0 lg:shrink-0">
         {/* ONE compact row: the brand, the scenario picker (a dropdown -- the
             old 14-pill wall wrapped six lines), and the event transport */}
         <div className="flex flex-wrap items-center gap-2">
@@ -168,58 +167,47 @@ export function AiDebugStage() {
           {/* the EVENT TRANSPORT: scrub the wire timeline like a video -- any
               intermediate state is a freezable QA surface */}
           <div className="ml-auto flex items-center gap-2">
-            <button
-              aria-label={t("ai_debug_restart")}
-              className={`grid size-7 shrink-0 place-items-center rounded-md text-ink-3 transition-colors hover:bg-surface-2/50 hover:text-ink ${playing ? "text-accent" : ""}`}
+            <IconButton
+              label={t("ai_debug_restart")}
               onClick={() => {
                 pick(scenario.id);
               }}
-              title={t("ai_debug_restart")}
-              type="button"
+              size="sm"
             >
               <RotateCcw aria-hidden="true" className="size-3.5" />
-            </button>
-            <button
-              aria-label={t("ai_debug_step_back")}
-              className="grid size-7 shrink-0 place-items-center rounded-md text-ink-3 transition-colors hover:bg-surface-2/50 hover:text-ink"
+            </IconButton>
+            <IconButton
+              label={t("ai_debug_step_back")}
               onClick={() => {
                 step(-1);
               }}
-              title={t("ai_debug_step_back")}
-              type="button"
+              size="sm"
             >
               <ChevronLeft aria-hidden="true" className="size-4" />
-            </button>
-            <button
-              aria-label={playing ? t("ai_debug_pause") : t("ai_debug_play")}
-              className={cn(
-                PAGER_BTN,
-                "size-8 shrink-0",
-                playing ? PAGER_BTN_ON : "border border-line bg-surface text-ink-2 hover:text-ink",
-              )}
+            </IconButton>
+            <IconButton
+              active={playing}
+              label={playing ? t("ai_debug_pause") : t("ai_debug_play")}
               onClick={() => {
                 setPlaying(!playing);
               }}
-              title={playing ? t("ai_debug_pause") : t("ai_debug_play")}
-              type="button"
+              size="sm"
             >
               {playing ? (
                 <Pause aria-hidden="true" className="size-3.5" />
               ) : (
                 <Play aria-hidden="true" className="size-3.5" />
               )}
-            </button>
-            <button
-              aria-label={t("ai_debug_step_fwd")}
-              className="grid size-7 shrink-0 place-items-center rounded-md text-ink-3 transition-colors hover:bg-surface-2/50 hover:text-ink"
+            </IconButton>
+            <IconButton
+              label={t("ai_debug_step_fwd")}
               onClick={() => {
                 step(1);
               }}
-              title={t("ai_debug_step_fwd")}
-              type="button"
+              size="sm"
             >
               <ChevronRight aria-hidden="true" className="size-4" />
-            </button>
+            </IconButton>
             <input
               aria-label={t("ai_debug_timeline")}
               className="zj-range min-w-0 flex-1"
@@ -376,58 +364,47 @@ export function AiOverviewDebugStage() {
           ))}
         </div>
         <div className="mt-2.5 flex items-center gap-2">
-          <button
-            aria-label={t("ai_debug_restart")}
-            className="grid size-7 shrink-0 place-items-center rounded-md text-ink-3 transition-colors hover:bg-surface-2/50 hover:text-ink"
+          <IconButton
+            label={t("ai_debug_restart")}
             onClick={() => {
               pick(scenario.id);
             }}
-            title={t("ai_debug_restart")}
-            type="button"
+            size="sm"
           >
             <RotateCcw aria-hidden="true" className="size-3.5" />
-          </button>
-          <button
-            aria-label={t("ai_debug_step_back")}
-            className="grid size-7 shrink-0 place-items-center rounded-md text-ink-3 transition-colors hover:bg-surface-2/50 hover:text-ink"
+          </IconButton>
+          <IconButton
+            label={t("ai_debug_step_back")}
             onClick={() => {
               seek(at - 1);
             }}
-            title={t("ai_debug_step_back")}
-            type="button"
+            size="sm"
           >
             <ChevronLeft aria-hidden="true" className="size-4" />
-          </button>
-          <button
-            aria-label={playing ? t("ai_debug_pause") : t("ai_debug_play")}
-            className={cn(
-              PAGER_BTN,
-              "size-8 shrink-0",
-              playing ? PAGER_BTN_ON : "border border-line bg-surface text-ink-2 hover:text-ink",
-            )}
+          </IconButton>
+          <IconButton
+            active={playing}
+            label={playing ? t("ai_debug_pause") : t("ai_debug_play")}
             onClick={() => {
               setPlaying(!playing);
             }}
-            title={playing ? t("ai_debug_pause") : t("ai_debug_play")}
-            type="button"
+            size="sm"
           >
             {playing ? (
               <Pause aria-hidden="true" className="size-3.5" />
             ) : (
               <Play aria-hidden="true" className="size-3.5" />
             )}
-          </button>
-          <button
-            aria-label={t("ai_debug_step_fwd")}
-            className="grid size-7 shrink-0 place-items-center rounded-md text-ink-3 transition-colors hover:bg-surface-2/50 hover:text-ink"
+          </IconButton>
+          <IconButton
+            label={t("ai_debug_step_fwd")}
             onClick={() => {
               seek(at + 1);
             }}
-            title={t("ai_debug_step_fwd")}
-            type="button"
+            size="sm"
           >
             <ChevronRight aria-hidden="true" className="size-4" />
-          </button>
+          </IconButton>
           <input
             aria-label={t("ai_debug_timeline")}
             className="zj-range min-w-0 flex-1"

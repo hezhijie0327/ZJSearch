@@ -10,9 +10,8 @@ import {
   toast,
 } from "@hezhijie0327/zjdesign";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
-import { cookieThemeStorage } from "@hezhijie0327/zjdesign/hooks";
 import { Footer as PackageFooter } from "@hezhijie0327/zjdesign/layout";
-import { ICON_BTN, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
+import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { SlidersHorizontal, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
@@ -24,10 +23,6 @@ import { type CatalogTag, themeLocaleTag, useLocale, useLocaleSetter, useT } fro
 import { useRouter } from "@/lib/router.tsx";
 import type { GlobalData } from "@/lib/types.ts";
 import { useKnowledgeHealth } from "@/lib/useKnowledgeHealth.ts";
-
-/** The toggle writes the simple_style cookie (the server renders the first
- *  paint from it); one adapter instance keeps useTheme's effect deps stable. */
-const COOKIE_STORAGE = /* @__PURE__ */ cookieThemeStorage();
 
 /** The UI-language cycle: the two shipped catalogs, alternating.  The
  *  choice is the account's `ui_locale` (the server resolves the default
@@ -74,7 +69,7 @@ function KnowledgeButton({ globals }: { globals: GlobalData }) {
   // (the knowledge payload rides the page-data globals outside the
   // packaged GlobalData type — the same local cast main.tsx uses)
   const knowledgeCap = (globals as { knowledge?: unknown } | undefined)?.knowledge;
-  const health = useKnowledgeHealth();
+  const health = useKnowledgeHealth(Boolean(knowledgeCap));
   if ((!globals.ai_search && !globals.ai_overview) || !knowledgeCap) {
     return null;
   }
@@ -112,17 +107,14 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
       {/* project-specific items ride left of the shared family group
           (install -> theme -> language always anchors the right edge) */}
       <KnowledgeButton globals={globals} />
-      <button
-        aria-label={t("preferences")}
-        className={ICON_BTN}
+      <IconButton
+        label={t("preferences")}
         onClick={() => {
           openOverlay("/preferences", t("preferences"));
         }}
-        title={t("preferences")}
-        type="button"
       >
         <SlidersHorizontal className="size-4.5" />
-      </button>
+      </IconButton>
       <InstallAppButton
         onOutcome={(outcome) => {
           if (outcome === "accepted") {
@@ -130,7 +122,11 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
           }
         }}
       />
-      <ThemeToggle order={["auto", "light", "dark", "black"]} storage={COOKIE_STORAGE} variant="dynamic" />
+      {/* The toggle uses the package default localStorage ("zj-theme") storage
+          and single-click cycle: UI theme intentionally ignores the server's
+          simple_style preference and cookie so top-bar switching, the T key
+          and pre-paint boot share one frontend source of truth. */}
+      <ThemeToggle variant="dynamic" />
       <LanguageButton onLocale={onLocale} />
     </div>
   );

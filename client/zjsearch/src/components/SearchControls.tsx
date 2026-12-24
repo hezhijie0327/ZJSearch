@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import type { DropdownOption } from "@hezhijie0327/zjdesign";
-import { Dropdown, TabButton } from "@hezhijie0327/zjdesign";
+import { Button, Dropdown, TabButton } from "@hezhijie0327/zjdesign";
 import { animateScroll } from "@hezhijie0327/zjdesign/hooks";
 import { CATEGORY_ICONS, CategoryIcon } from "@hezhijie0327/zjdesign/results";
 import { SCROLLBAR_NONE, SCROLLBAR_NONE_SM } from "@hezhijie0327/zjdesign/styles";
-import { Clock, Ellipsis, Globe, Languages, Shield } from "lucide-react";
+import { Check, Clock, Ellipsis, Globe, Languages, Shield } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { categoryLabel } from "@/lib/categories.ts";
 import { languageOptions, useLocale, useT } from "@/lib/i18n/instance.ts";
@@ -166,24 +166,42 @@ function SelectField({
   value,
   options,
   onChange,
+  active = false,
 }: {
   label: string;
   icon?: ReactNode;
   value: string;
   options: DropdownOption[];
   onChange: (value: string) => void;
+  active?: boolean;
 }) {
-  return <Dropdown ariaLabel={label} icon={icon} onChange={onChange} options={options} value={value} variant="bare" />;
+  return (
+    <Dropdown
+      ariaLabel={label}
+      icon={icon}
+      onChange={onChange}
+      options={options}
+      triggerClassName={active ? "font-medium text-accent" : undefined}
+      value={value}
+      variant="bare"
+    />
+  );
 }
 
 export function SearchFilters({
   globals,
   values,
   onChange,
+  dirty = false,
+  onApply,
 }: {
   globals: GlobalData;
   values: FilterValues;
   onChange: (next: Partial<FilterValues>) => void;
+  /** true when filterValues differ from the results on screen (draft filters) */
+  dirty?: boolean;
+  /** applies the draft filters in one click (SERPs that stage filters until submit) */
+  onApply?: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -195,6 +213,7 @@ export function SearchFilters({
     // line the tab icons and the result rows' p-4 sit on
     <div className={`flex items-center gap-1 overflow-x-auto ${SCROLLBAR_NONE} [&>*]:shrink-0`}>
       <SelectField
+        active={values.language !== (globals.language || "all")}
         icon={<Languages className="size-3.5 shrink-0" />}
         label={t("search_language")}
         onChange={(language) => onChange({ language })}
@@ -203,6 +222,7 @@ export function SearchFilters({
       />
 
       <SelectField
+        active={values.time_range !== ""}
         icon={<Clock className="size-3.5 shrink-0" />}
         label={t("time_range")}
         onChange={(time_range) => {
@@ -219,6 +239,7 @@ export function SearchFilters({
       />
 
       <SelectField
+        active={values.safesearch !== globals.safesearch}
         icon={<Shield className="size-3.5 shrink-0" />}
         label={t("safesearch")}
         onChange={(value) => {
@@ -231,6 +252,17 @@ export function SearchFilters({
         ]}
         value={String(values.safesearch)}
       />
+      {dirty && onApply ? (
+        <Button
+          className="ms-1 h-7 shrink-0 rounded-full px-3 py-0 text-xs"
+          onClick={onApply}
+          type="button"
+          variant="primary"
+        >
+          <Check aria-hidden="true" className="size-3" />
+          {t("apply_filters")}
+        </Button>
+      ) : null}
     </div>
   );
 }

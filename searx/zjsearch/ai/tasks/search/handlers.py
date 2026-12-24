@@ -30,7 +30,7 @@ from searx.zjsearch.ai.tools import decode_code as decode_code_tool
 from searx.zjsearch.ai.browser import session as browser_session
 from searx.zjsearch.ai.tools import delegate_research as delegate_tool
 from searx.zjsearch.ai.tools import message_subtask
-from searx.zjsearch.ai.llm import decision
+from searx.zjsearch.ai.llm import decision, decision_view
 from searx.zjsearch.ai.tasks.search import conflict as conflict_scan
 from searx.zjsearch.ai.tasks.search import entity_gate
 from searx.zjsearch.ai.tasks.search.progress import (
@@ -80,7 +80,6 @@ from searx.zjsearch.ai.tasks.search.state import MAX_PARALLEL, _FEED_SOFT_LIMIT
 logger = logging.getLogger(__name__)
 
 
-
 def _score_level(answer: dict[str, t.Any]) -> str | None:
     """The score answer's nearest legend level: the wire's legend rides
     string keys, the typesafe family's own parse rides ints -- the
@@ -97,6 +96,7 @@ def _score_level(answer: dict[str, t.Any]) -> str | None:
 _TIME_FEED_CAP = 600
 """One time-tool digest line's ceiling -- the almanac's full block rides
 the client card, the writer needs only the answer-bearing fields."""
+
 
 def _time_tool_feed_line(tool_name: str, payload: dict[str, t.Any]) -> str:
     """One writer-feed digest line for a settled ``clock`` / ``calendar``
@@ -653,33 +653,49 @@ section, do not re-type the numbers."""
                     # SAME named-verdict-map protocol as the referee and the
                     # citation gate: answers + record_questions (name→label),
                     # so the client's one generic renderer covers the evaluate tool too
+                    answers_map = out.get("answers") if isinstance(out.get("answers"), dict) else {}
+                    record_questions = [
+                        {
+                            "name": name,
+                            "instructions": str(q.get("instructions") or "")[:200],
+                        }
+                        for name, q in questions.items()
+                    ]
+                    combined_images = (
+                        [url for url in images if url]
+                        + [url for q in questions.values() for url in (q.get("images") or []) if url]
+                    )[:8]
                     self.judgments.append(
                         {
+                            "id": decision_view.stable_decision_id(
+                                "evaluate",
+                                {
+                                    "state": str(state)[:2000],
+                                    "questions": list(questions),
+                                    "answers": answers_map,
+                                },
+                            ),
                             "purpose": "evaluate",
                             "question": (
                                 " / ".join(
                                     str(q.get("instructions") or "").strip() or name for name, q in questions.items()
                                 )
                             )[:200],
-                            "answers": (out.get("answers") if isinstance(out.get("answers"), dict) else {}),
-                            "record_questions": [
-                                {
-                                    "name": name,
-                                    "instructions": str(q.get("instructions") or "")[:200],
-                                }
-                                for name, q in questions.items()
-                            ],
+                            "answers": answers_map,
+                            "record_questions": record_questions,
+                            "view": decision_view.build_decision_view(
+                                decision_view.evaluate_view_items(
+                                    answers_map,
+                                    record_questions,
+                                    questions,
+                                    include_confidence=out.get("surface") != "chat",
+                                )
+                            ),
                             # the judgment's visual evidence (the raw URLs the
                             # call named -- shared + per-question, one list):
                             # the decisions card renders the thumbnails so a
                             # visual verdict shows what was judged
-                            "images": [url for url in images if url][:8]
-                            + [
-                                url
-                                for q in questions.values()
-                                for url in (q.get("images") or [])
-                                if url
-                            ][:8],
+                            "images": combined_images,
                             "ms": ms,
                         }
                     )
@@ -733,7 +749,9 @@ section, do not re-type the numbers."""
                 established = [str(fact.get("text") or "") for fact in self.facts[:-written]] if written else []
                 auto_gaps = 0
                 for fact in self.facts[-written:] if written else []:
-                    conflict = conflict_scan.finding_conflict(str(fact.get("text") or ""), established, account=self.account)
+                    conflict = conflict_scan.finding_conflict(
+                        str(fact.get("text") or ""), established, account=self.account
+                    )
                     if conflict is not None:
                         fact["conflict_with"] = self.facts[conflict].get("id")
                         if self.open_conflict_gap(fact, self.facts[conflict], rnd):
@@ -790,7 +808,9 @@ section, do not re-type the numbers."""
                     # request's metadata entries, exactly like an empty
                     # index.
                     try:
-                        from searx.zjsearch.store.services import reads as store_reads  # pylint: disable=import-outside-toplevel
+                        from searx.zjsearch.store.services import (
+                            reads as store_reads,
+                        )  # pylint: disable=import-outside-toplevel
 
                         rows = store_reads.recall_entries("corpus", query)
                     except Exception:  # pylint: disable=broad-exception-caught
@@ -913,7 +933,9 @@ section, do not re-type the numbers."""
                 if self.live_recall and not self.memories_pulled:
                     self.memories_pulled = True
                     try:
-                        from searx.zjsearch.store.services import reads as store_reads  # pylint: disable=import-outside-toplevel
+                        from searx.zjsearch.store.services import (
+                            reads as store_reads,
+                        )  # pylint: disable=import-outside-toplevel
 
                         rows = store_reads.recall_entries("memory", "", 200)
                     except Exception:  # pylint: disable=broad-exception-caught

@@ -82,6 +82,7 @@ export function settle(core: Core, failed: { error: string } | null, stopped: bo
           status: "error",
           error: failed.error,
           endedAt,
+          plan: run.plan.length ? completeTasks(run.plan) : run.plan,
           browser: null,
           browserSessions: {},
         }
@@ -94,7 +95,13 @@ export function settle(core: Core, failed: { error: string } | null, stopped: bo
           // run's live view, a frozen frame is not worth the rail space).
           // An AWAITING run keeps it: the wait_user window's mirror IS
           // the human's operation surface.
-          ...(!awaiting ? { browser: null, browserSessions: {} } : {}),
+          // Unfinished plan rows resolve at settle (provenance -> done,
+          // none -> missed): the old sweep checked status === "streaming"
+          // AFTER setting the last run to "done", so completeTasks was dead
+          // code on the settling run and active subtasks survived settle.
+          ...(!awaiting
+            ? { plan: run.plan.length ? completeTasks(run.plan) : run.plan, browser: null, browserSessions: {} }
+            : {}),
         };
   }
   const interrupted = interruptPending(runs);
@@ -753,6 +760,11 @@ export function applyEvent(
         const record = row as Record<string, unknown>;
         return {
           purpose: String(record.purpose ?? ""),
+          ...(typeof record.view === "object" && record.view !== null
+            ? { view: record.view as AiDecision["view"] }
+            : {}),
+          ...(typeof record.id === "string" && record.id ? { id: record.id } : {}),
+          ...(typeof record.threshold === "number" ? { threshold: record.threshold } : {}),
           question: typeof record.question === "string" ? record.question : undefined,
           target: typeof record.target === "string" ? record.target : undefined,
           // the evaluate tool's verdict key is `verdicts` (the others ride

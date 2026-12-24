@@ -10,9 +10,12 @@ import { knowledgeTokenValue } from "@/lib/kb/shared.ts";
 
 export type KnowledgeHealth = "unknown" | "ready" | "error";
 
-export function useKnowledgeHealth(): KnowledgeHealth {
+export function useKnowledgeHealth(enabled = true): KnowledgeHealth {
   const [state, setState] = useState<KnowledgeHealth>("unknown");
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     let alive = true;
     const poll = async () => {
       try {
@@ -34,6 +37,6 @@ export function useKnowledgeHealth(): KnowledgeHealth {
       alive = false;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [enabled]);
   return state;
 }

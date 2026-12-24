@@ -24,9 +24,10 @@ SW_SOURCE = """/* zjsearch service worker -- pass-through + offline fallback.
 
 const OFFLINE_HTML = `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;margin:0;background:#faf9f6;color:#1b1a18}
-main{text-align:center;padding:2rem}h1{font-size:1.1rem;font-weight:600}p{color:#716c61;font-size:.85rem}</style></head>
-<body><main><h1>Offline</h1><p>The network is unreachable -- reconnect and try again.</p></main></body></html>`;
+<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;margin:0;background:#f6f5f2;color:#1e1b16}
+main{text-align:center;padding:2rem;border:1px solid #e3e0d8;border-radius:12px}h1{font-size:1.1rem;font-weight:600;margin:0 0 .5rem}p{color:#686257;font-size:.85rem}button{margin-top:.75rem;padding:.45rem 1rem;border:1px solid #e3e0d8;border-radius:8px;background:#e2b13c;color:#241b0d;font:inherit;cursor:pointer}
+@media (prefers-color-scheme: dark){body{background:#161512;color:#eee9de}main{border-color:#3c372e}p{color:#a39d90}button{background:#e6b94a;border-color:#3c372e;color:#21180a}}</style></head>
+<body><main><h1>Offline</h1><p>The network is unreachable -- reconnect and try again.</p><button type="button" onclick="location.reload()">Retry</button></main></body></html>`;
 
 self.addEventListener("install", () => self.skipWaiting());
 

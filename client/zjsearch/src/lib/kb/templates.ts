@@ -5,10 +5,14 @@
 
 import type { ReportTemplate } from "@hezhijie0327/zjdesign/ai";
 import { ingestOp, listOp } from "@/lib/kb/api.ts";
+import { knowledgeTokenValue } from "@/lib/kb/shared.ts";
 
 export type { ReportTemplate };
 
 export async function listTemplates(): Promise<ReportTemplate[]> {
+  if (!knowledgeTokenValue()) {
+    return [];
+  }
   const response = await listOp<{ templates: ReportTemplate[] }>("templates");
   return (response.templates ?? []) as ReportTemplate[];
 }

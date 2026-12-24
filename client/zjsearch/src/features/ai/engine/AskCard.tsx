@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Button } from "@hezhijie0327/zjdesign";
 import type { SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
-import { Tape } from "@hezhijie0327/zjdesign/paper";
-import { CARD_GLASS, cn } from "@hezhijie0327/zjdesign/styles";
+import { cn, SEGMENT } from "@hezhijie0327/zjdesign/styles";
 import { Search, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { SearchBox } from "@/components/SearchBox.tsx";
@@ -55,7 +55,7 @@ export function AiModeSwitch({
       aria-label={label}
       className={cn(
         "grid place-items-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink",
-        inset ? "size-8" : "size-9",
+        "size-8",
         active && "bg-surface text-accent shadow-card",
       )}
       onClick={onSelect}
@@ -67,14 +67,7 @@ export function AiModeSwitch({
     </button>
   );
   return (
-    <div
-      aria-label={t("search_mode")}
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full",
-        inset ? "h-10 bg-surface-2/70 p-1" : "border border-line/80 bg-bg/80 p-1 shadow-card backdrop-blur-md",
-      )}
-      role="radiogroup"
-    >
+    <div aria-label={t("search_mode")} className={cn(SEGMENT, inset && "bg-surface-2/70")} role="radiogroup">
       {option(t("mode_classic"), !ai, () => onChange(false), <Search aria-hidden="true" className="size-4" />)}
       {option(t("mode_ai"), ai, () => onChange(true), <Sparkles aria-hidden="true" className="size-4" />)}
     </div>
@@ -96,7 +89,6 @@ export function AskCard({
   sendKey,
   onSendKeyChange,
   optionsToggle = null,
-  tapeSeed = "ask-card",
   className = "",
   compact = false,
 }: {
@@ -117,7 +109,6 @@ export function AskCard({
   onSendKeyChange: (key: SendKeyBehavior) => void;
   /** the classic-only options toggle (the homepage's search-options button) */
   optionsToggle?: ReactNode;
-  tapeSeed?: string;
   className?: string;
   /** the results-column tier: tighter paddings and gap — the hero keeps
       the landing-page proportions, the results card must not tower over
@@ -144,14 +135,12 @@ export function AskCard({
   };
   return (
     <div className={cn("relative z-20 w-full", className)}>
-      {/* the family pinned-note dress (§7): the tape is a SIBLING of the
-          card; the card sits perfectly straight (§9: the micro-tilt +
-          focus-within straighten read as a glitch on click) */}
-      <Tape className="hidden w-24 bg-accent-soft/70 sm:block" corner="start" seed={tapeSeed} />
+      {/* An input tool is a solid surface on the page (material law: glass
+          floats above content as chrome; tape belongs to torn paper notes,
+          not to a glass card). */}
       <div
         className={cn(
-          CARD_GLASS,
-          "relative transition-all focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30",
+          "relative rounded-card border border-line bg-surface shadow-card transition-all dur-base focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/20",
           compact ? "px-4 py-2.5" : "p-5",
         )}
       >
@@ -200,18 +189,19 @@ export function AskCard({
               // classic: the SAME send disc as the AI mode's, only its
               // split picker disabled (a single-line input has no newline
               // to trade against Enter) — the chevron menu makes no sense
-              <button
+              <Button
                 aria-label={t("search")}
-                className={`grid h-9 w-12 shrink-0 place-items-center rounded-full bg-accent-strong text-accent-contrast ${SEND_PRESS} hover:bg-accent-strong-hover disabled:pointer-events-none disabled:opacity-50`}
+                className={`size-9 shrink-0 rounded-full px-0 py-0 ${SEND_PRESS}`}
                 disabled={!query.trim()}
                 onClick={() => {
                   submit(query);
                 }}
                 title={t("search")}
                 type="button"
+                variant="primary"
               >
-                <Search aria-hidden="true" className="size-3.5" />
-              </button>
+                <Search aria-hidden="true" className="size-4" />
+              </Button>
             )}
           </div>
         </div>

@@ -151,6 +151,8 @@ export function useOverview(capability: AiCapability | undefined, lang: string):
           consume(line);
         }
         if (!controller.signal.aborted) {
+          // synchronous ordered commit: keeps text and the phase:"done" flip
+          // in one lane (StreamingMarkdown's useStreamReveal smooths visuals)
           setText(accumulated);
         }
       },

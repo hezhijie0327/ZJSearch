@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { ClampReveal, Collapse, formatDuration, RunHeader } from "@hezhijie0327/zjdesign";
+import {
+  Alert,
+  Badge,
+  Button,
+  ClampReveal,
+  Collapse,
+  formatDuration,
+  IconButton,
+  RunHeader,
+} from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta, AiTranslate } from "@hezhijie0327/zjdesign/ai";
 import {
   AiRunFooter,
@@ -29,24 +38,12 @@ import {
   ThinkScroll,
   useCopyToast,
 } from "@hezhijie0327/zjdesign/ai";
-import { animateScroll, scrollIntoViewAnimated, useExitPresence, useImgFallback } from "@hezhijie0327/zjdesign/hooks";
+import { type ChatAttachment, ChatAttachments } from "@hezhijie0327/zjdesign/chat";
+import { animateScroll, scrollIntoViewAnimated, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
-import { Tape } from "@hezhijie0327/zjdesign/paper";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
-import {
-  CHIP_ACCENT,
-  CHIP_BTN,
-  CHIP_OUTLINE,
-  CHIP_OUTLINE_ACTIVE,
-  CHIP_OUTLINE_IDLE,
-  CHIP_OUTLINE_SM,
-  CHIP_OUTLINE_SM_IDLE,
-  cn,
-  META_TOGGLE,
-  SCROLLBAR_NONE,
-  STATUS_CHIP,
-} from "@hezhijie0327/zjdesign/styles";
+import { cn, META_TOGGLE, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import {
   Brain,
   ChevronDown,
@@ -213,6 +210,7 @@ function AiSearchRunSectionImpl({
   const t = useT();
   const copyToast = useCopyToast();
   const [researchForced, setResearchForced] = useState<boolean | null>(null);
+  const [wrapDoneToken, setWrapDoneToken] = useState<string | null>(null);
   // the writer's reasoning toggle (the OverviewCard pattern): the think
   // block stays ABOVE the answer for the run's whole life -- expanded
   // while the think streams, folded once the answer takes over, still
@@ -236,7 +234,7 @@ function AiSearchRunSectionImpl({
   const [viewFile, setViewFile] = useState<number | null>(null);
   // the exit-presence window: a dismissal plays the preview's fade-out
   // instead of snapping it out of the DOM (the lightbox contract)
-  const { render: previewMounted, closing: previewClosing } = useExitPresence(viewFile !== null, 160);
+  const { render: previewMounted, closing: previewClosing } = useExitPresence(viewFile !== null);
   /** the rendered answer document (the 🖨 print action's clone source) */
   const answerBodyRef = useRef<HTMLDivElement | null>(null);
   // THE RUN PAGE SPEAKS GLOBAL: the rail's #n source cards sit right
@@ -331,6 +329,10 @@ function AiSearchRunSectionImpl({
     };
   }, [locate, run.runNo]);
   const streaming = run.status === "streaming" && live;
+  // wrap-up acknowledgement: derived token resets naturally on runNo/stage/
+  // streaming change (no effect needed), button disables while wrap is pending
+  const wrapToken = `${run.runNo}:${streaming}:${run.stage ?? ""}`;
+  const wrapRequested = wrapDoneToken === wrapToken;
   // a re-run reuses this section: drop the manual fold so the new think
   // follows the auto behaviour again (the OverviewCard reset pattern)
   useEffect(() => {
@@ -382,6 +384,34 @@ function AiSearchRunSectionImpl({
     }
     return panels;
   }, [run.sources, run.steps]);
+  const chatAttachments: ChatAttachment[] = useMemo(
+    () =>
+      (run.attachments ?? []).map((attachment, index): ChatAttachment => {
+        const isImage = attachment.kind === "image";
+        return {
+          id: `run-attach-${index}`,
+          type: isImage ? "image" : "file",
+          name: attachment.name ?? t("attach_files"),
+          ...(isImage
+            ? { src: attachment.data, thumbnail: attachment.data }
+            : {
+                meta: attachment.bytes
+                  ? attachment.bytes < 1024
+                    ? `${attachment.bytes} B`
+                    : `${Math.max(1, Math.round(attachment.bytes / 1024))} KB`
+                  : undefined,
+              }),
+          onClick: () => {
+            if (isImage) {
+              setViewAttachment(index);
+            } else {
+              setViewFile(index);
+            }
+          },
+        };
+      }),
+    [run.attachments, t],
+  );
   const totalCalls = run.steps.reduce((sum, step) => sum + (step.kind === "calls" ? step.calls.length : 0), 0);
   // the round counter (round N): the executed steps' count -- while a
   // round streams, its calls step already exists, so N names the round
@@ -474,8 +504,6 @@ function AiSearchRunSectionImpl({
   const relatedBlock =
     run.related.length > 0 && onRelated ? (
       <section aria-label={t("related")}>
-        {/* the shared module header (RunHeader): icon 4.5 + text-base
-            semibold, the same voice as every rail card */}
         <RunHeader icon={Repeat2} title={t("related")} />
         <div className="mt-3">
           {run.related.map((question, i) => (
@@ -536,7 +564,7 @@ function AiSearchRunSectionImpl({
                   scrimClassName="from-bg"
                 >
                   <h2
-                    className="break-words font-medium leading-tight text-ink text-3xl"
+                    className="break-words font-serif font-semibold leading-tight tracking-editorial text-ink text-3xl"
                     dangerouslySetInnerHTML={{ __html: inlineMdHtml(run.q) }}
                     dir="auto"
                   />
@@ -544,7 +572,7 @@ function AiSearchRunSectionImpl({
               </div>
               {run.mode ? (
                 <span
-                  className={cn(CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, "shrink-0 px-2")}
+                  className="inline-flex shrink-0"
                   title={t(
                     run.mode === "speed"
                       ? "mode_speed_desc"
@@ -553,8 +581,10 @@ function AiSearchRunSectionImpl({
                         : "mode_deep_desc",
                   )}
                 >
-                  <ModeGlyph aria-hidden="true" className="size-3" />
-                  {modeLabel}
+                  <Badge tone="neutral" variant="outline">
+                    <ModeGlyph aria-hidden="true" className="size-3" />
+                    {modeLabel}
+                  </Badge>
                 </span>
               ) : null}
             </div>
@@ -570,7 +600,7 @@ function AiSearchRunSectionImpl({
           it covers write/verify which live outside the research box, so it
           must not read as part of the collapsible */}
           <PhaseStrip
-            stage={run.stage}
+            stage={run.stage ?? run.stages?.[run.stages.length - 1]}
             state={
               run.status === "streaming"
                 ? "streaming"
@@ -633,64 +663,59 @@ function AiSearchRunSectionImpl({
           {/* research: think stream + intent + parallel tool calls */}
           <section aria-busy={streaming} aria-label={t("ai_search_process")}>
             <div className="flex flex-wrap items-center gap-2 px-1">
-              <Waypoints
-                aria-hidden="true"
-                className={`size-4.5 shrink-0 ${streaming ? "animate-pulse text-ink-2" : "text-ink-3"}`}
-              />
               <button
                 aria-expanded={researchOpen}
-                className="inline-flex min-h-6 items-center gap-1.5 text-base font-semibold text-ink transition-colors hover:text-ink-2"
+                className="inline-flex min-h-7 items-center gap-2 text-base font-semibold text-ink transition-colors dur-fast hover:text-ink-2"
                 onClick={() => {
                   setResearchForced(!researchOpen);
                 }}
                 type="button"
               >
+                <Waypoints
+                  aria-hidden="true"
+                  className={`size-4 shrink-0 ${streaming ? "text-accent" : "text-ink-3"}`}
+                />
                 {t("ai_search_process")}
                 <ChevronDown
                   aria-hidden="true"
-                  className={`size-4 transition-transform ${researchOpen ? "rotate-180" : ""}`}
+                  className={cn("size-3.5 text-ink-3 transition-transform dur-base", researchOpen && "rotate-180")}
                 />
               </button>
-              {/* the research shape at a glance (morphic/Vane carry a step
-                  count in the collapsed label too) */}
               {totalCalls > 0 ? (
-                <span className={STATUS_CHIP}>{t("ai_search_calls_count", { n: String(totalCalls) })}</span>
+                <Badge tone="neutral" variant="soft">
+                  {t("ai_search_calls_count", { n: String(totalCalls) })}
+                </Badge>
+              ) : null}
+              {streaming && roundCount > 0 ? (
+                <Badge className="tabular-nums" tone="accent" variant="soft">
+                  {t("ai_phase_round", { n: String(roundCount) })}
+                </Badge>
               ) : null}
               <ElapsedTimer endedAt={run.endedAt} startedAt={run.startedAt} />
-              {streaming && roundCount > 0 ? (
-                <span className={cn(STATUS_CHIP, "tabular-nums")}>
-                  {t("ai_phase_round", { n: String(roundCount) })}
+              {streaming ? (
+                <span className="flex shrink-0 items-center gap-1">
+                  {onWrap ? (
+                    <IconButton
+                      active={wrapRequested}
+                      disabled={wrapRequested}
+                      label={t("ai_wrap_up")}
+                      onClick={() => {
+                        setWrapDoneToken(wrapToken);
+                        onWrap();
+                      }}
+                      size="sm"
+                    >
+                      <ListEnd aria-hidden="true" className="size-3.5" />
+                    </IconButton>
+                  ) : null}
+                  <IconButton className="text-danger hover:bg-danger-soft" label={t("stop")} onClick={onStop} size="sm">
+                    <CircleStop aria-hidden="true" className="size-4" />
+                  </IconButton>
                 </span>
               ) : null}
-              {streaming ? (
-                <>
-                  {onWrap ? (
-                    <button
-                      aria-label={t("ai_wrap_up")}
-                      className={`${CHIP_BTN} shrink-0`}
-                      onClick={onWrap}
-                      title={t("ai_wrap_up")}
-                      type="button"
-                    >
-                      <ListEnd className="size-3.5" />
-                    </button>
-                  ) : null}
-                  <button
-                    aria-label={t("stop")}
-                    className={`${CHIP_BTN} shrink-0`}
-                    onClick={onStop}
-                    title={t("stop")}
-                    type="button"
-                  >
-                    <CircleStop className="size-3.5" />
-                  </button>
-                </>
-              ) : null}
             </div>
-            {/* the macro-stage spine: visible even when the timeline folds --
-            this is the orientation element for a ~10-minute deep run */}
             <Collapse className={researchOpen ? "mt-3" : ""} open={researchOpen}>
-              <div className="break-words rounded-xl bg-surface-2/40 p-1.5">
+              <div className="break-words rounded-field bg-surface-2/50 p-1.5">
                 {researchSteps.map((step, index) => (
                   <StepSegment
                     index={index}
@@ -810,19 +835,12 @@ function AiSearchRunSectionImpl({
                   inspector uses) -- the report is a deliverable and the
                   user asked for paper at the surface that produced it. */}
               {onRegenerate ? (
-                <button
-                  aria-label={t("regenerate")}
-                  className={CHIP_BTN}
-                  onClick={onRegenerate}
-                  title={t("regenerate")}
-                  type="button"
-                >
+                <IconButton label={t("regenerate")} onClick={onRegenerate} size="sm">
                   <RefreshCw className="size-3.5" />
-                </button>
+                </IconButton>
               ) : null}
-              <button
-                aria-label={t("copy")}
-                className={CHIP_BTN}
+              <IconButton
+                label={t("copy")}
                 onClick={() => {
                   // THE COPY IS THE SELF-CONTAINED EXPORT: the raw stored
                   // answer carries the run's global registry numbers --
@@ -858,14 +876,12 @@ function AiSearchRunSectionImpl({
                         });
                   copyToast(md);
                 }}
-                title={t("copy")}
-                type="button"
+                size="sm"
               >
                 <Copy className="size-3.5" />
-              </button>
-              <button
-                aria-label={t("print")}
-                className={CHIP_BTN}
+              </IconButton>
+              <IconButton
+                label={t("print")}
                 onClick={() => {
                   const el = answerBodyRef.current;
                   if (!el) {
@@ -915,21 +931,14 @@ function AiSearchRunSectionImpl({
                     title: run.outline?.title || run.q,
                   });
                 }}
-                title={t("print")}
-                type="button"
+                size="sm"
               >
                 <Printer className="size-3.5" />
-              </button>
+              </IconButton>
               {onShare ? (
-                <button
-                  aria-label={t("share_title")}
-                  className={CHIP_BTN}
-                  onClick={onShare}
-                  title={t("share_title")}
-                  type="button"
-                >
+                <IconButton label={t("share_title")} onClick={onShare} size="sm">
                   <Share2 className="size-3.5" />
-                </button>
+                </IconButton>
               ) : null}
             </div>
           ) : null}
@@ -955,14 +964,14 @@ function AiSearchRunSectionImpl({
               only the writing re-runs). */}
           {!streaming && !failed && !run.answer.trim() && totalCalls > 0 && isLast && onContinue ? (
             <div className="mt-1">
-              <button className={CHIP_ACCENT} onClick={onContinue} type="button">
+              <Button className="h-8 rounded-full px-3.5 py-0 text-xs" onClick={onContinue} variant="primary">
                 {run.stopped ? (
                   <Play aria-hidden="true" className="size-3.5" />
                 ) : (
                   <PenLine aria-hidden="true" className="size-3.5" />
                 )}
                 {run.stopped ? t("ai_continue_research") : t("ai_regen_write")}
-              </button>
+              </Button>
             </div>
           ) : null}
 
@@ -970,110 +979,61 @@ function AiSearchRunSectionImpl({
               target core.runs[end] -- on an earlier run they were a
               misleading silent no-op; a mid-thread failure is history) */}
           {failed && isLast ? (
-            // the failure notice on the family paper ground (DESIGN.md §7):
-            // a torn note pinned by two tape corners, the actions riding it
-            <div className="relative -rotate-[0.35deg]">
-              <Tape className="w-20 bg-accent-soft/80" corner="start" seed={`failed-${run.runNo}-a`} />
-              <Tape className="w-16 bg-accent-soft/60" corner="end" seed={`failed-${run.runNo}-b`} />
-              <div className="paper-note px-4 py-3 text-xs text-danger">
-                <p className="font-medium">{t("ai_search_failed")}</p>
-                {run.error ? (
-                  <p className="mt-1 break-words text-danger/80" dir="auto">
-                    {haltText(run.error, t as unknown as AiTranslate)}
-                  </p>
-                ) : null}
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {/* an INTERRUPTED research keeps its ledger: continue resumes
-                      THE SAME RUN in place -- the stored conversation replays
-                      as the request's context, numbering and findings stay,
-                      the researcher continues the open ledger items (the
-                      primary action whenever this run actually gathered
-                      material) */}
+            /* failure is a status signal (solid soft ground + role=alert),
+               not a tilted taped sticky note */
+            <Alert
+              actions={
+                <>
                   {onContinue && !run.answer.trim() && totalCalls > 0 ? (
-                    <button className={CHIP_ACCENT} onClick={onContinue} type="button">
+                    <Button className="h-8 px-3 py-0 text-xs" onClick={onContinue} variant="primary">
                       <Play aria-hidden="true" className="size-3.5" />
                       {t("ai_continue_research")}
-                    </button>
+                    </Button>
                   ) : null}
-                  {/* a transient failure (gateway hiccup, rate limit, a
-                      wrong model id that has since been fixed) is worth one
-                      click to re-run -- the retry re-asks the SAME question
-                      as a fresh run; the share page omits the callback, so
-                      a visitor's failed replay is notice-only */}
                   {onRegenerate ? (
-                    <button
-                      className={`${CHIP_OUTLINE} ${onContinue && !run.answer.trim() && totalCalls > 0 ? CHIP_OUTLINE_IDLE : CHIP_OUTLINE_ACTIVE}`}
-                      onClick={onRegenerate}
-                      type="button"
-                    >
+                    <Button className="h-8 px-3 py-0 text-xs" onClick={onRegenerate} variant="outline">
                       <RefreshCw aria-hidden="true" className="size-3.5" />
                       {t("regenerate")}
-                    </button>
+                    </Button>
                   ) : null}
                   {onFallback ? (
-                    <button className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`} onClick={onFallback} type="button">
+                    <Button className="h-8 px-3 py-0 text-xs" onClick={onFallback} variant="outline">
                       <LayoutGrid aria-hidden="true" className="size-3.5" />
                       {t("ai_search_try_classic")}
-                    </button>
+                    </Button>
                   ) : null}
-                </div>
-              </div>
-            </div>
+                </>
+              }
+              className="border-danger/25 bg-danger-soft text-danger"
+              title={t("ai_search_failed")}
+              tone="danger"
+            >
+              <p className="break-words" dir="auto">
+                {run.error ? haltText(run.error, t as unknown as AiTranslate) : t("ai_search_empty_answer_hint")}
+              </p>
+            </Alert>
           ) : null}
           {relatedBlock ? <div className="hidden lg:block">{relatedBlock}</div> : null}
         </div>
 
-        {/* this run's own source cards -- the evidence behind the
-            answer; the sticky right rail from lg, stacked below it on
-            narrow screens (the run hides the slot entirely when it can
-            never get content: a settled no-source run) */}
+        {/* Original right-rail layout order & slots preserved; upgraded
+            components ride inside their original positions. The desktop
+            AnswerToc wrapper simply drops the overlapping sticky layer. */}
         {run.sources.length > 0 || streaming ? (
-          /* EVERY run pins its rail, so the thread page's rail always
-             shows the run the viewport is in (scroll into the next
-             question and its rail replaces the old one -- the page-level
-             "locked to the current topic" feel).  THE ASIDE IS THE
-             SCROLLER ITSELF (real height + overflow): the old h-0
-             wrapper kept the sticky element at zero height, whose
-             overflowing full-height child never left the viewport when
-             the section scrolled past -- every pinned rail bled over the
-             next run's rail (the original last-run-only pin).  An
-             element with real height is pushed out for real; lg:bg-bg +
-             z-10 keep the hand-off between two rails clean. */
           <aside
             className={`mt-5 w-full lg:sticky lg:top-0 lg:z-10 lg:mt-0 lg:flex lg:h-[calc(100dvh-5.5rem-env(safe-area-inset-top))] lg:w-80 lg:shrink-0 lg:flex-col lg:self-start lg:overflow-y-auto lg:bg-bg lg:pe-0.5 xl:w-96 ${SCROLLBAR_NONE}`}
             data-ai-rail=""
           >
-            {/* the rail's own scrollbar is HIDDEN (the drawer's contract):
-                the fixed-height scroller is the cite-locate lane's surface,
-                and the full answer cards make it overflow often -- a
-                visible track beside the paper cards read as page chrome */}
-            {/* FIXED-HEIGHT SCROLLER, not a max-h: flex children never
-                shrink below their content, so a capped aside only clips
-                its paint -- the bottom sat unreachable under the floating
-                follow-up box.  The rail owns THE scroll; every section is
-                an ordinary block (cap-4 each), and the pb-44 keeps the
-                last card reachable above the follow-up box. */}
             {(() => {
               const mirror: AiSearchRun["browser"] =
                 run.browser ?? Object.values(run.browserSessions ?? {}).find((item) => item.img) ?? null;
               return mirror ? <BrowserMirrorSection sessions={run.browserSessions} view={mirror} /> : null;
             })()}
-            {/* the settled report's outline: rail navigation for the long
-                answer (the deck face has no longform markdown to outline) */}
             {!run.deck && run.answer ? (
               <>
-                {/* desktop: the rail card. phones: the floating trigger —
-                    the rail stacks below a full screen of report and would
-                    bury the outline after the body. */}
-                {/* desktop: the rail card pinned at the rail's top while
-                      the rest of the rail scrolls beneath it (bg-bg masks
-                      the passing cards) — the outline never scrolls away */}
-                <div className="hidden lg:sticky lg:top-0 lg:z-10 lg:block lg:shrink-0 lg:bg-bg lg:pb-2">
+                <div className="hidden lg:block lg:shrink-0 lg:pb-2">
                   <AnswerToc className="mb-0" markdown={run.answer} scopeRef={answerBodyRef} />
                 </div>
-                {/* the floating variant portals to the body — the desktop
-                    hiding rides ITS className, not a wrapper (a portaled
-                    node escapes hidden ancestors) */}
                 <AnswerToc
                   className="bottom-[calc(var(--zjs-composer-h,0px)+1.75rem+env(safe-area-inset-bottom))] lg:hidden"
                   markdown={run.answer}
@@ -1082,20 +1042,6 @@ function AiSearchRunSectionImpl({
                 />
               </>
             ) : null}
-            {/* the output-structure card lives through EVERY run's whole
-                life now (all three tiers can flip the deliverable -- the
-                model's set_deliverable and the reader's pick share one
-                write-boundary lane), and the structure is FIXED once the
-                writer takes over: before that the card is the run-time
-                pick (the write boundary is the last chance to re-mint --
-                research streaming and the clarify wait alike); from the
-                write boundary on it is read-only -- the outline landed
-                (the active structure's identity face + status rows) or
-                the single-write fallback runs without one (the shape
-                identity alone).  EVERY settled record keeps the card: a
-                shaped run wears its report/deck identity, a plain run
-                wears the direct-answer face -- the structure section is
-                the run's format record, never a hole. */}
             {(() => {
               const shapeSignal = run.mode === "report" || run.mode === "deck";
               const live = streaming || run.status === "awaiting";
@@ -1116,49 +1062,14 @@ function AiSearchRunSectionImpl({
               }
               return <StructureIdentityCard deck={run.mode === "deck"} direct={!shapeSignal} />;
             })()}
-            {run.attachments?.length ? (
+            {chatAttachments.length > 0 ? (
               <section aria-label={t("ai_attach_section")} className="mb-5">
-                <RunHeader count={run.attachments.length} icon={Paperclip} title={t("ai_attach_section")} />
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {run.attachments.map((attachment, index) =>
-                    attachment.kind === "file" ? (
-                      <button
-                        className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-1.5 text-[13px] text-ink-2 transition-colors hover:border-accent"
-                        key={index}
-                        onClick={() => {
-                          setViewFile(index);
-                        }}
-                        title={t("ai_attach_preview")}
-                        type="button"
-                      >
-                        {attachment.name}
-                        {attachment.bytes ? (
-                          <span className="font-mono text-ink-3">
-                            {attachment.bytes < 1024
-                              ? `${attachment.bytes}B`
-                              : `${Math.max(1, Math.round(attachment.bytes / 1024))}K`}
-                          </span>
-                        ) : null}
-                      </button>
-                    ) : (
-                      <button
-                        aria-label={attachment.name ?? t("attach_files")}
-                        className="group relative block cursor-zoom-in overflow-hidden rounded-lg border border-line"
-                        key={index}
-                        onClick={() => {
-                          setViewAttachment(index);
-                        }}
-                        type="button"
-                      >
-                        <AttachmentThumb attachment={attachment} />
-                      </button>
-                    ),
-                  )}
-                </div>
+                <RunHeader count={chatAttachments.length} icon={Paperclip} title={t("ai_attach_section")} />
+                <ChatAttachments className="mt-3" items={chatAttachments} />
               </section>
             ) : null}
             {run.clarify !== undefined ? <ClarifyArchiveCard clarify={run.clarify} /> : null}
-            <DecisionsCard decisions={run.decisions ?? []} />
+            <DecisionsCard decisions={run.decisions ?? []} onCite={handleCite} />
             {run.plan.length > 0 ? (
               <TaskCard live={run.status === "streaming"} onCiteN={handleCite} plan={run.plan} />
             ) : null}
@@ -1175,7 +1086,7 @@ function AiSearchRunSectionImpl({
                 expanded={gapsExpanded}
                 gaps={run.gaps ?? []}
                 onCiteN={handleCite}
-                onFollowup={onGapsFollowup}
+                onFollowup={!streaming && run.status === "done" ? onGapsFollowup : undefined}
                 onToggleExpanded={setGapsExpanded}
               />
             ) : null}
@@ -1192,9 +1103,6 @@ function AiSearchRunSectionImpl({
                 sources={run.sources}
               />
             ) : (
-              // the aside only mounts with sources or a live stream, so the
-              // only face here is the streaming skeleton (a settled
-              // no-source run hides the slot entirely)
               <AiSearchSourcesSkeleton />
             )}
           </aside>
@@ -1217,19 +1125,6 @@ function AiSearchRunSectionImpl({
  * props are event handlers only, so they are deliberately excluded from
  * the comparison.
  */
-/** The attachment strip's image thumb (per-item state): dead bytes swap
-    to the mime glyph -- the strip's own empty shape, honest at 64px. */
-function AttachmentThumb({ attachment }: { attachment: { data?: string; mime: string; name?: string } }) {
-  const [failed, markFailed] = useImgFallback(attachment.data);
-  return failed ? (
-    <span className="grid h-16 w-16 place-items-center bg-surface-2/50 text-xs text-ink-3">
-      {attachment.mime.replace("image/", "")}
-    </span>
-  ) : (
-    <img alt={attachment.name ?? ""} className="h-16 w-16 object-cover" onError={markFailed} src={attachment.data} />
-  );
-}
-
 export const AiSearchRunSection = memo(
   AiSearchRunSectionImpl,
   (prev, next) =>

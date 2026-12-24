@@ -160,6 +160,24 @@ class ControlBox:
                 return self._steers.popleft()
         return ("", None)
 
+    def retract(self, text: str) -> bool:
+        """Withdraw ONE matching pending steering message (the composer's
+        chip dismiss). Removes one guide-lane entry and/or clears the
+        preempt slot if it still holds this text. Returns whether anything
+        was still queued -- an already-drained message answers False (it
+        has already been handed to the model and is no longer pending)."""
+        with self._lock:
+            removed = False
+            for pair in self._steers:
+                if pair[0] == text:
+                    self._steers.remove(pair)
+                    removed = True
+                    break
+            if self._preempt == text:
+                self._preempt = None
+                removed = True
+            return removed
+
     def reorder(self, texts: list[str]) -> bool:
         """Permute the guide lane to match ``texts`` (the client's drag
         order -- the head lands at the next boundary first).  ``False``

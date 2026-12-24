@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Pagination } from "@hezhijie0327/zjdesign";
+import { Alert, Pagination } from "@hezhijie0327/zjdesign";
 import {
   type AiSourceMeta,
   aiSourceMeta,
@@ -14,8 +14,6 @@ import {
   useCopyToast,
 } from "@hezhijie0327/zjdesign/ai";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
-import { SendButton } from "@hezhijie0327/zjdesign/chat";
-import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
 import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { BackToTop } from "@hezhijie0327/zjdesign/layout";
 import {
@@ -35,8 +33,8 @@ import {
   SuggestionsBox,
   tryEvaluateExpression,
 } from "@hezhijie0327/zjdesign/results";
-import { ALERT_DANGER, cn, ICON_BTN, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
-import { ChevronDown, FastForward } from "lucide-react";
+import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HelpModal } from "@/components/HelpModal.tsx";
 import { Link } from "@/components/Link.tsx";
@@ -45,18 +43,18 @@ import { CategoryTabs, type FilterValues, SearchFilters } from "@/components/Sea
 import { HeaderActions, Shell } from "@/components/Shell.tsx";
 import { AiBootGhost } from "@/features/ai/engine/AiBootGhost.tsx";
 import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx";
-import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
 import { flashCard } from "@/features/ai/engine/citationFlash.ts";
-import { DepthControls, parseDepthMode } from "@/features/ai/engine/depth.tsx";
+import { parseDepthMode } from "@/features/ai/engine/depth.tsx";
+import { FollowUpComposer } from "@/features/ai/engine/FollowUpComposer.tsx";
 import { composeGapsFollowup } from "@/features/ai/engine/ledger.ts";
 import { OverviewFollowup } from "@/features/ai/engine/OverviewFollowup.tsx";
 import { writeOverviewHandoff } from "@/features/ai/engine/overviewHandoff.ts";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import { scrollRunHeadIntoView } from "@/features/ai/engine/runScroll.ts";
-import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
 import { type AiSearchMode, type AiSearchRun, useAiSearch } from "@/features/ai/engine/useAiSearch.ts";
 import { useAiSteer } from "@/features/ai/engine/useAiSteer.ts";
 import { useOverview } from "@/features/ai/engine/useOverview.ts";
+import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { useComposerDock } from "@/lib/composerDock.ts";
 import { readCookie } from "@/lib/cookies.ts";
 import { focusSearchInput, useHotkeys } from "@/lib/hotkeys.ts";
@@ -64,7 +62,7 @@ import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { recallPages } from "@/lib/kb/recall.ts";
 import { threadUrl } from "@/lib/kb/shared.ts";
 import { useRouter } from "@/lib/router.tsx";
-import { fetchSearchPage, parseSearchUrl, shareableSearchUrl } from "@/lib/searchParams.ts";
+import { buildSearchUrl, fetchSearchPage, parseSearchUrl, shareableSearchUrl } from "@/lib/searchParams.ts";
 import { useHasPlugin, useSettings } from "@/lib/settings.ts";
 import type { AnswerData, ResultItem, SearchPageData } from "@/lib/types.ts";
 import { useSendKeyBehavior, useSendKeyLabels } from "@/lib/useSendKey.ts";
@@ -157,6 +155,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   const t = useT();
   const copyToast = useCopyToast();
   const { navigate, search, loading, error, href } = useRouter();
+  const { openOverlay } = useOverlay();
   const hasPlugin = useHasPlugin();
   const infiniteScroll = hasPlugin("infiniteScroll");
 
@@ -283,14 +282,21 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   const [appended, setAppended] = useState<ResultItem[]>([]);
   const [appendState, setAppendState] = useState<"idle" | "loading" | "error" | "done">("idle");
   const appendedHref = useRef(href);
+  // last page actually loaded by load-more (data.pageno NEVER changes during
+  // append -- reading data.pageno + 1 forever re-fetched page 2 in a loop),
+  // plus a synchronous ref re-entry lock against same-tick double ticks
+  const loadedPageRef = useRef(data.pageno);
+  const appendBusyRef = useRef(false);
 
   useEffect(() => {
     if (appendedHref.current !== href) {
       appendedHref.current = href;
       setAppended([]);
       setAppendState("idle");
+      loadedPageRef.current = data.pageno;
+      appendBusyRef.current = false;
     }
-  }, [href]);
+  }, [href, data.pageno]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: href is the trigger
   useEffect(() => {
@@ -360,43 +366,86 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   };
 
   const onFilters = (next: Partial<FilterValues>) => {
-    // filters apply on the next search submit (magnifier / Enter) — switching
-    // one alone must not fire a new search
+    // filters apply on the next search submit (magnifier / Enter / explicit
+    // Apply filters pill) — switching one alone must not fire a new search
     setFilterValues((prev) => ({ ...prev, ...next }));
+  };
+  // the filters the current page's results were ACTUALLY fetched with:
+  // page turns and load-more append from THIS set, never the draft
+  const appliedFilters = filterValuesFrom();
+  const filtersDirty =
+    filterValues.language !== appliedFilters.language ||
+    filterValues.time_range !== appliedFilters.time_range ||
+    filterValues.safesearch !== appliedFilters.safesearch;
+  const applyFilters = () => {
+    search(buildParams({ pageno: 1 }));
   };
 
   const onPage = (pageno: number) => {
-    search(buildParams({ pageno }));
+    search(
+      buildParams({
+        pageno,
+        language: appliedFilters.language,
+        time_range: appliedFilters.time_range,
+        safesearch: appliedFilters.safesearch,
+      }),
+    );
   };
   const onPageRef = useRef(onPage);
   onPageRef.current = onPage;
 
   const loadNextPage = useRef(() => {});
   loadNextPage.current = () => {
-    if (appendState !== "idle") {
+    if (appendBusyRef.current || appendState === "loading" || appendState === "done") {
       return;
     }
+    appendBusyRef.current = true;
     setAppendState("loading");
     // guard against the mid-flight navigation race: if the user submits a
     // new query while page N+1 is fetching, the reset effect has already
     // cleared `appended` — the stale response must not paste into it
     const hrefAtStart = href;
-    const nextParams = buildParams({ pageno: data.pageno + 1 });
+    const targetPage = loadedPageRef.current + 1;
+    const nextParams = buildParams({
+      pageno: targetPage,
+      language: appliedFilters.language,
+      time_range: appliedFilters.time_range,
+      safesearch: appliedFilters.safesearch,
+    });
     void fetchSearchPage(nextParams, globals.method)
       .then((next) => {
+        appendBusyRef.current = false;
         if (appendedHref.current !== hrefAtStart) {
           return;
         }
-        setAppended((prev) => [...prev, ...next.results]);
-        setAppendState(next.paging ? "idle" : "done");
+        loadedPageRef.current = next.pageno || targetPage;
+        setAppended((prev) => {
+          const seen = new Set([...data.results.map((r) => r.url), ...prev.map((r) => r.url)]);
+          const fresh = next.results.filter((item) => {
+            if (seen.has(item.url)) {
+              return false;
+            }
+            seen.add(item.url);
+            return true;
+          });
+          return fresh.length > 0 ? [...prev, ...fresh] : prev;
+        });
+        // data.paging is an optimistic engine capability flag: stop when it
+        // turns false OR when a fetched page yields zero fresh results, so an
+        // empty optimistic page never spins the sentinel forever
+        setAppendState(next.paging && next.results.length > 0 ? "idle" : "done");
       })
       .catch(() => {
+        appendBusyRef.current = false;
         if (appendedHref.current !== hrefAtStart) {
           return;
         }
         setAppendState("error");
       });
   };
+  const handleInfiniteNext = useCallback(() => {
+    loadNextPage.current();
+  }, []);
 
   // ----- keyboard navigation (default / vim layouts) -----
   // navigable cards are marked with data-hotkey-index (the index into
@@ -458,10 +507,21 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   // itself, so the merged list -- first page AND the infinite-scroll
   // pages -- is re-sorted by score.  One rule for the page and for the
   // AI feed: rank by the engines' score, never by the block layout.
-  const allResults = useMemo(
-    () => [...data.results, ...appended].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)),
-    [data.results, appended],
-  );
+  // Rank the base page by score; append load-more pages AFTER it in arrival
+  // order (SearXNG scores are per-page: re-sorting everything together made
+  // results the reader was already reading jump around on every append).
+  const allResults = useMemo(() => {
+    const base = [...data.results].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+    const seen = new Set(base.map((item) => item.url));
+    const extra: ResultItem[] = [];
+    for (const item of appended) {
+      if (!seen.has(item.url)) {
+        seen.add(item.url);
+        extra.push(item);
+      }
+    }
+    return [...base, ...extra];
+  }, [data.results, appended]);
 
   // AI Search auto-run: once per search, after the results settled.  The raw
   // results are NOT fed to the agent as a seed — with reference material in
@@ -672,13 +732,21 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
       return;
     }
     const onScroll = () => {
-      const fromBottom = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-      setJumpLatest(fromBottom > 480);
+      const col = listRef.current;
+      if (col && window.matchMedia("(min-width: 1024px)").matches) {
+        setJumpLatest(col.scrollHeight - col.clientHeight - col.scrollTop > 480);
+      } else {
+        const fromBottom = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+        setJumpLatest(fromBottom > 480);
+      }
     };
     onScroll();
+    const col = listRef.current;
     window.addEventListener("scroll", onScroll, { passive: true });
+    col?.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
+      col?.removeEventListener("scroll", onScroll);
     };
   }, [aiMode]);
   const aiImages = useMemo(() => collectAiImages(allResults), [allResults]);
@@ -691,9 +759,12 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
   // callback fires; the ai_overview=1 deep link (Lighthouse's own page)
   // recalls IMMEDIATELY -- its card auto-opens before any idle tick.
   const [aiRecall, setAiRecall] = useState<Array<{ url: string; title: string; text: string }>>([]);
+  const knowledgeCap = Boolean((globals as { knowledge?: unknown }).knowledge);
   useEffect(() => {
     setAiRecall([]);
-    if (data.pending || !data.q) {
+    if (data.pending || !data.q || !knowledgeCap) {
+      // knowledge store capability off: never call the disabled recall
+      // endpoint (its 404 logged a console error on every overview page)
       return;
     }
     let cancelled = false;
@@ -744,7 +815,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
         window.removeEventListener(signal, kick);
       }
     };
-  }, [data.q, data.pending]);
+  }, [data.q, data.pending, knowledgeCap]);
   // the direct-answers lane fed to the overview: the SAME list the page
   // renders (slot = the answer's index in the payload, the card's locate
   // key) and the SAME list the context numbers -- one source of truth
@@ -961,7 +1032,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
           Sticky from sm up; below sm it scrolls away with the page (the
           Google-mobile shape -- a sticky strip eats a phone's results). */}
       <header
-        className={`app-bar z-50 border-b border-line/80 bg-bg/80 backdrop-blur-md ${aiMode ? "sticky top-0" : "sm:sticky sm:top-0"}`}
+        className={`app-bar z-50 border-b border-line/80 bg-glass backdrop-blur-glass backdrop-saturate-125 ${aiMode ? "sticky top-0" : "sm:sticky sm:top-0"}`}
       >
         <h1 className="sr-only">{data.q}</h1>
         <div className="zjs-results-header-row mx-auto flex h-14 w-full min-w-0 items-center gap-3 px-4">
@@ -1042,7 +1113,13 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                   />
                 </div>
                 <div className="mt-1">
-                  <SearchFilters globals={globals} onChange={onFilters} values={filterValues} />
+                  <SearchFilters
+                    dirty={filtersDirty}
+                    globals={globals}
+                    onApply={applyFilters}
+                    onChange={onFilters}
+                    values={filterValues}
+                  />
                 </div>
               </>
             ) : null}
@@ -1091,105 +1168,35 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                       className="zjs-print-hide sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 lg:me-[22rem] xl:me-[26rem]"
                       ref={composerDockRef}
                     >
-                      {jumpLatest ? (
-                        <div className="relative z-10 mb-2 flex justify-center">
-                          <button
-                            aria-label={t("ai_scroll_latest")}
-                            className={cn(ICON_BTN, "border border-line bg-surface shadow-card hover:bg-surface")}
-                            onClick={() => {
-                              animateScroll(window, { top: document.documentElement.scrollHeight });
-                            }}
-                            title={t("ai_scroll_latest")}
-                            type="button"
-                          >
-                            <ChevronDown aria-hidden="true" className="size-4.5" />
-                          </button>
-                        </div>
-                      ) : null}
-                      <form
-                        aria-label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
-                        className={`overflow-hidden rounded-2xl border bg-surface shadow-card transition-colors focus-within:border-accent ${
-                          steering ? "border-accent/60" : "border-line"
-                        }`}
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          sendFollowup();
-                        }}
-                        ref={followupFormRef}
-                      >
-                        {/* the ask composer rides the package realtime editor:
-                            markdown lifts in place while typing; Enter
-                            submits (boundary steer while streaming),
-                            Shift+Enter stays a newline while idle and rides
-                            the preempt lane while steering; IME composition
-                            owns Enter */}
-                        <TipTapEditor
-                          className="border-0 focus-within:border-transparent"
-                          label={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
-                          maxHeight="12rem"
-                          onChange={setFollowupQuery}
-                          onKeyDownCapture={(event) => {
-                            if (event.nativeEvent.isComposing || event.key !== "Enter") {
-                              return;
-                            }
-                            const sends = sendKey === "shift-enter-send" ? event.shiftKey : !event.shiftKey;
-                            if (!sends) {
-                              return;
-                            }
-                            event.preventDefault();
-                            event.stopPropagation();
-                            sendFollowup(event.shiftKey);
-                          }}
-                          placeholder={steering ? t("ai_steer_placeholder") : t("ai_search_followup")}
-                          value={followupQuery}
-                        />
-                        <div className="px-5 pb-4">
-                          <SteerChips chips={steer.chips} onReorder={steer.reorder} onRetract={steer.retract} />
-                          <div
-                            className={`mt-3 flex flex-wrap items-center gap-2 ${steering ? "justify-end" : "justify-between"}`}
-                          >
-                            {steering ? null : (
-                              <DepthControls
-                                mode={researchMode}
-                                onChange={(value) => {
-                                  setResearchMode(value);
-                                }}
-                              />
-                            )}
-                            <div className="flex items-center gap-2">
-                              <AttachmentPicker
-                                disabled={aiSearch.phase !== "done"}
-                                items={followupAttachments}
-                                onChange={setFollowupAttachments}
-                              />
-                              {steering ? (
-                                <button
-                                  aria-label={t("ai_steer_send")}
-                                  className={cn(ICON_BTN, "text-accent hover:bg-accent-soft hover:text-accent")}
-                                  disabled={!followupQuery.trim()}
-                                  onClick={() => {
-                                    sendFollowup(true);
-                                  }}
-                                  title={t("ai_steer_send")}
-                                  type="button"
-                                >
-                                  <FastForward aria-hidden="true" className="size-4" />
-                                </button>
-                              ) : null}
-                              <SendButton
-                                disabled={!followupQuery.trim() || (steering ? false : aiSearch.phase !== "done")}
-                                labels={{ send: steering ? t("ai_steer_send") : t("ai_search_followup") }}
-                                onSend={() => {
-                                  followupFormRef.current?.requestSubmit();
-                                }}
-                                onSendKeyChange={setSendKey}
-                                sendKey={sendKey}
-                                sendKeyLabels={sendKeyLabels}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </form>
+                      <FollowUpComposer
+                        attachments={followupAttachments}
+                        canFollowup={aiSearch.phase === "done"}
+                        followupFormRef={followupFormRef}
+                        onAttachmentsChange={setFollowupAttachments}
+                        onJumpLatest={
+                          jumpLatest
+                            ? () => {
+                                if (listRef.current && window.matchMedia("(min-width: 1024px)").matches) {
+                                  animateScroll(listRef.current, { top: listRef.current.scrollHeight });
+                                } else {
+                                  animateScroll(window, { top: document.documentElement.scrollHeight });
+                                }
+                              }
+                            : undefined
+                        }
+                        onQueryChange={setFollowupQuery}
+                        onResearchModeChange={setResearchMode}
+                        onSend={sendFollowup}
+                        onSendKeyChange={setSendKey}
+                        onSteerReorder={steer.reorder}
+                        onSteerRetract={steer.retract}
+                        query={followupQuery}
+                        researchMode={researchMode}
+                        sendKey={sendKey}
+                        sendKeyLabels={sendKeyLabels}
+                        steerChips={steer.chips}
+                        steering={steering}
+                      />
                     </div>
                   ) : null}
                 </div>
@@ -1202,6 +1209,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                     <div className="mt-6">
                       <NoResults
                         hasInfobox={data.infoboxes.length > 0}
+                        onFirstPage={data.pageno > 1 ? () => onPage(1) : undefined}
                         onPrev={data.pageno > 1 ? () => onPage(data.pageno - 1) : undefined}
                         pageno={data.pageno}
                       />
@@ -1228,6 +1236,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                         ) : null
                       }
                       data={data}
+                      open={openOverlay}
                       results={allResults}
                       searchUrl={shareableSearchUrl(data)}
                     />
@@ -1240,9 +1249,9 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
             ) : null}
 
             {error ? (
-              <div className={cn(ALERT_DANGER, "mb-4")} role="alert">
+              <Alert className="mb-4" tone="danger">
                 {t("error_loading_next_page")} ({error})
-              </div>
+              </Alert>
             ) : null}
 
             {showSkeletons ? (
@@ -1321,16 +1330,29 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                   <InfiniteScrollSentinel
                     error={appendState === "error"}
                     loading={appendState === "loading"}
-                    onNext={() => {
-                      loadNextPage.current();
-                    }}
+                    onNext={handleInfiniteNext}
                   />
-                ) : allResults.length > 0 ? (
-                  // a zero-result page is final — the NoResults state above
-                  // owns it (its later-page variant carries the prev action)
+                ) : !infiniteScroll && allResults.length > 0 ? (
+                  // Numbered pager only in non-infinite-scroll mode (after
+                  // appended pages, page={data.pageno} would contradict the
+                  // stacked pages above it); GET mode renders real <a href>
+                  // page links so Ctrl/middle-click opens pages in new tabs.
                   <Pagination
-                    className="mt-6 pb-4"
+                    className="mt-8 pb-6"
                     hasNext={data.paging}
+                    hrefFor={
+                      globals.method === "GET"
+                        ? (p) =>
+                            buildSearchUrl(
+                              buildParams({
+                                pageno: p,
+                                language: appliedFilters.language,
+                                time_range: appliedFilters.time_range,
+                                safesearch: appliedFilters.safesearch,
+                              }),
+                            )
+                        : undefined
+                    }
                     label={t("pagination")}
                     labels={{ next: t("next_page"), prev: t("previous_page") }}
                     onPageChange={onPage}

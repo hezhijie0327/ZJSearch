@@ -57,6 +57,10 @@ const NOUL_BY_NAME = {
   consistent: 0.9,
   covered: 0.9,
   good_title: 0.9,
+  ambiguous: 0.1,
+  high_stakes: 0.05,
+  contradicted: 0.05,
+  reliable_evidence: 0.92,
 };
 
 function systemOneAnswer(body) {
@@ -67,24 +71,34 @@ function systemOneAnswer(body) {
       const options = Object.keys(question.criteria ?? {});
       const choice = options[0] ?? "supports";
       const probabilities = {};
+      const share = options.length > 1 ? 0.1 / (options.length - 1) : 0.1;
       for (const option of options) {
-        probabilities[option] = option === choice ? 0.9 : 0.05;
+        probabilities[option] = option === choice ? 0.9 : share;
       }
       answers[name] = { type, choice, probabilities, confidence: 0.9 };
     } else if (type === "score") {
       const levels = Array.isArray(question.criteria) ? question.criteria : ["low", "high"];
+      const score = Math.min(1, levels.length - 1);
+      const share = levels.length > 1 ? 0.1 / (levels.length - 1) : 0.1;
       answers[name] = {
         type,
-        score: Math.min(1, levels.length - 1),
+        score,
         legend: Object.fromEntries(levels.map((label, index) => [String(index), label])),
-        probabilities: Object.fromEntries(levels.map((_label, index) => [String(index), index === 1 ? 0.9 : 0.1])),
+        probabilities: Object.fromEntries(
+          levels.map((_label, index) => [String(index), index === score ? 0.9 : share]),
+        ),
         confidence: 0.9,
       };
     } else {
       answers[name] = { type: "noul", noul: NOUL_BY_NAME[name] ?? 0.9 };
     }
   }
-  return { model: "zjaudit-decision", answers, usage: { input_tokens: 128, output_tokens: 8 } };
+  return {
+    model: "zjaudit-decision",
+    answers,
+    usage: { input_tokens: 128, output_tokens: 8 },
+    latency_ms: 18,
+  };
 }
 
 const RELATED = [

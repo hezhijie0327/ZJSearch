@@ -44,6 +44,9 @@ export const EN = {
   copied: "Copied",
   back_to_top: "Back to top",
   previous_page: "Previous page",
+  apply_filters: "Apply filters",
+  ai_search_empty_answer_hint:
+    "Research finished, but the model produced no answer text. Continue researching, regenerate, or switch to classic search.",
   next_page: "Next page",
   length: "Length",
   author: "Author",
@@ -499,6 +502,7 @@ export const EN = {
   ai_sub_done: "{n} queries · done",
   ai_sub_running: "researching…",
   ai_steer_placeholder: "Steer the run: Enter applies next round · Shift+Enter interrupts now",
+  ai_steer_placeholder_shift: "Steer the run: Shift+Enter applies next round · Ctrl+Enter interrupts now",
   ai_steer_send: "Steer now (interrupt)",
   ai_steer_undelivered: "undelivered",
   ai_steer_failed: "not delivered",

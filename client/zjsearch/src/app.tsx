@@ -239,7 +239,8 @@ function renderOverlayPanel(data: AnyPageData) {
 }
 
 /** Site-wide keyboard layer (family ShortcutLayer): T cycles the theme (the
- *  simple_style cookie contract), / focuses the query box (any page's
+ *  frontend localStorage "zj-theme" contract, ignoring server simple_style),
+ *  / focuses the query box (any page's
  *  SearchBox surface), ? opens the built-in shortcut help sheet. */
 function SiteShortcuts() {
   const t = useT();

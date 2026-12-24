@@ -5,12 +5,9 @@
 
 @layer components {
   /* basic no-JS mode (noscript.html): self-contained document styling in the
-     RSS feed's visual language — own palette following the system preference,
-     plus the server-rendered theme classes (base.html resolves the
-     simple_style preference onto <html>): an explicit choice beats the
-     system, exactly like in the app.  The palette rides the package tokens
-     resolved by the server-rendered theme classes (html.light / .dark /
-     .black) — no private mirror of the values. */
+     RSS feed's visual language — rides the package tokens on <html> (default
+     light tokens when JS is disabled and no pre-paint theme classes exist;
+     no private mirror of the values). */
   .zjs-noscript {
     box-sizing: border-box;
     min-height: 100vh;

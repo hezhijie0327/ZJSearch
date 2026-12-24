@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Collapse } from "@hezhijie0327/zjdesign";
-import { CARD, CHIP_BTN, cn } from "@hezhijie0327/zjdesign/styles";
+import { Collapse, IconButton } from "@hezhijie0327/zjdesign";
+import { CARD_FLAT, cn } from "@hezhijie0327/zjdesign/styles";
 import { Lightbulb, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { HelpModal } from "@/components/HelpModal.tsx";
@@ -203,7 +203,7 @@ export function IndexPage({ data }: { data: IndexData }) {
             optionsToggle={
               <button
                 aria-expanded={optionsOpen}
-                className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[13px] transition-colors ${
+                className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-control transition-colors ${
                   optionsOpen ? "bg-surface-2 text-ink" : "text-ink-3 hover:bg-surface-2/70 hover:text-ink"
                 }`}
                 onClick={() => {
@@ -217,7 +217,6 @@ export function IndexPage({ data }: { data: IndexData }) {
             }
             query={query}
             sendKey={sendKey}
-            tapeSeed="hero-ask"
           />
         </div>
         {/* classic-only tabs + filters: forced closed in AI mode (an agent run
@@ -235,7 +234,7 @@ export function IndexPage({ data }: { data: IndexData }) {
               wrap
             />
           </div>
-          <div className="relative z-10 mt-2 flex w-full flex-wrap items-center gap-1.5 ps-6">
+          <div className="relative z-10 mt-2 flex w-full flex-wrap items-center gap-1.5 ps-2">
             <SearchFilters
               globals={globals}
               onChange={(next) => {
@@ -250,10 +249,10 @@ export function IndexPage({ data }: { data: IndexData }) {
           keys that work there), the dismiss memory is shared; the re-show
           path lives in the help modal's footer */}
       <Collapse className="mx-auto mb-10 w-full max-w-xl px-4" open={!hintHidden}>
-        <div className={cn(CARD, "flex items-center gap-3 px-4 py-2.5 text-sm")}>
+        <div className={cn(CARD_FLAT, "flex items-center gap-3 px-4 py-2.5 text-sm")}>
           <Lightbulb className="size-4 shrink-0 text-accent" />
           <button
-            className="min-w-0 flex-1 truncate text-left text-[13px] text-ink-2 transition-colors hover:text-ink"
+            className="min-w-0 flex-1 truncate text-left text-control text-ink-2 transition-colors hover:text-ink"
             onClick={() => {
               setHelpOpen(true);
             }}
@@ -261,16 +260,16 @@ export function IndexPage({ data }: { data: IndexData }) {
           >
             {t("hotkeys_hint")}
           </button>
-          <button
-            aria-label={t("close")}
-            className={cn(CHIP_BTN, "shrink-0 text-ink-3")}
+          <IconButton
+            className="shrink-0 text-ink-3"
+            label={t("close")}
             onClick={() => {
               setHintHidden(true);
             }}
-            type="button"
+            size="sm"
           >
             <X aria-hidden="true" className="size-3.5" />
-          </button>
+          </IconButton>
         </div>
       </Collapse>
       <HelpModal ai={aiMode} layout={settings.hotkeys} onClose={() => setHelpOpen(false)} open={helpOpen} />

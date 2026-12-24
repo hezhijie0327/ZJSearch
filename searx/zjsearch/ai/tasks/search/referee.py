@@ -14,7 +14,7 @@ import time
 import typing as t
 
 
-from searx.zjsearch.ai.llm import decision
+from searx.zjsearch.ai.llm import decision, decision_view
 from searx.zjsearch.ai.llm.decision import features as decision_features
 
 logger = logging.getLogger(__name__)
@@ -22,6 +22,13 @@ logger = logging.getLogger(__name__)
 _REFEREE_MAX = 4
 """The coverage referee grades at most this many open subtasks per
 round (the advice note stays one readable block)."""
+
+
+_PLAN_REVIEW_CUTOFF = 0.5
+_PLAN_COMPLETE_INSTRUCTION = (
+    "Does the subtask list cover EVERY listed deliverable entity "
+    "(each entity the final answer makes claims about must be researched by some subtask)?"
+)
 
 
 def _plan_review_instruction() -> str:
@@ -62,7 +69,7 @@ class RefereeMixin:  # pylint: disable=no-member, too-few-public-methods
             if entities:
                 questions["plan_complete"] = {
                     "type": "noul",
-                    "instructions": 'Does the subtask list cover EVERY listed deliverable entity (each entity the final answer makes claims about must be researched by some subtask)?',
+                    "instructions": _PLAN_COMPLETE_INSTRUCTION,
                 }
             judge_state: dict[str, t.Any] = {"subtasks": [str(item.get("title") or "") for item in items[:max_tasks]]}
             if entities:
@@ -84,16 +91,52 @@ class RefereeMixin:  # pylint: disable=no-member, too-few-public-methods
                 and name.startswith("task_")
                 and int(name.split("_")[1]) < len(items)
             ]
+            view_items: list[dict[str, t.Any]] = []
+            for name, answer in answers.items():
+                if not isinstance(answer, dict) or not isinstance(answer.get("noul"), (int, float)):
+                    continue
+                noul = float(answer["noul"])
+                if name.startswith("task_") and name.split("_")[1].isdigit():
+                    idx = int(name.split("_")[1])
+                    if idx >= min(len(items), max_tasks):
+                        continue
+                    label = str(items[idx].get("title") or "") or name
+                    status = "pass" if noul >= _PLAN_REVIEW_CUTOFF else "warn"
+                elif name == "plan_complete":
+                    label = _PLAN_COMPLETE_INSTRUCTION
+                    status = "pass" if noul >= _PLAN_REVIEW_CUTOFF else "fail"
+                else:
+                    continue
+                view_items.append(
+                    decision_view.noul_view_item(
+                        name,
+                        label,
+                        value=noul,
+                        threshold=_PLAN_REVIEW_CUTOFF,
+                        polarity="for",
+                        status=status,
+                    )
+                )
+            target = " / ".join(str(item.get("title") or "")[:60] for item in items[:max_tasks])
             self.judgments.append(
                 {
+                    "id": decision_view.stable_decision_id(
+                        "plan_review", {"round": getattr(self, "round_no", None), "target": target, "answers": answers}
+                    ),
                     "purpose": "plan_review",
                     "question": (
-                        "Per subtask: covered by this round's sources (noul 0-1," " low scores feed the sharpen note)"
+                        "Plan review: per subtask independently researchable and plan covers deliverables "
+                        "(noul 0-1, cutoff 0.5)"
                     ),
-                    "target": " / ".join(str(item.get("title") or "")[:60] for item in items[:max_tasks]),
+                    "target": target,
                     "tasks": len(items[:max_tasks]),
                     "weak": len(self.weak_tasks),
                     "answers": answers,
+                    "record_questions": [
+                        {"name": name, "instructions": str(q.get("instructions") or "")}
+                        for name, q in questions.items()
+                    ],
+                    "view": decision_view.build_decision_view(view_items, threshold=_PLAN_REVIEW_CUTOFF),
                     "ms": int((time.monotonic() - started) * 1000),
                 }
             )
@@ -144,6 +187,7 @@ class RefereeMixin:  # pylint: disable=no-member, too-few-public-methods
         done_min = float(cov.get("done_min", 0.6))
         done_candidates, thin = [], []
         signature: list[tuple[str, str]] = []
+        view_items: list[dict[str, t.Any]] = []
         for name, answer in answers.items():
             if not name.startswith("task_"):
                 continue
@@ -151,10 +195,21 @@ class RefereeMixin:  # pylint: disable=no-member, too-few-public-methods
             if idx >= len(open_tasks):
                 continue
             noul = float(answer.get("noul") or 0.0) if isinstance(answer, dict) else 0.0
-            title = str(open_tasks[idx].get("title") or "")[:60]
+            full_title = str(open_tasks[idx].get("title") or "")
+            title = full_title[:60]
             covered = noul >= done_min
             signature.append((title, "done" if covered else "thin"))
             (done_candidates if covered else thin).append(title)
+            view_items.append(
+                decision_view.noul_view_item(
+                    name,
+                    full_title or title or name,
+                    value=noul,
+                    threshold=done_min,
+                    polarity="for",
+                    status="pass" if covered else "fail",
+                )
+            )
         # the Decisions card only learns of a verdict when it CHANGED: the
         # referee re-grades the same open subtasks every round, and eleven
         # identical rows read as noise, not assurance
@@ -162,10 +217,19 @@ class RefereeMixin:  # pylint: disable=no-member, too-few-public-methods
             self._referee_signature = tuple(signature)
             self.judgments.append(
                 {
+                    "id": decision_view.stable_decision_id(
+                        "coverage",
+                        {
+                            "round": getattr(self, "round_no", None),
+                            "target": " / ".join(str(t.get("title") or "")[:60] for t in open_tasks[:_REFEREE_MAX]),
+                            "answers": answers,
+                        },
+                    ),
                     "purpose": "coverage",
                     "question": "Per open subtask: covered by this round's new sources (noul 0-1, above threshold suggests done)",
                     "target": " / ".join(str(t.get("title") or "")[:60] for t in open_tasks[:_REFEREE_MAX]),
                     "answers": answers,
+                    "view": decision_view.build_decision_view(view_items, threshold=done_min),
                     "ms": int((time.monotonic() - started) * 1000),
                 }
             )
@@ -227,8 +291,10 @@ class RefereeMixin:  # pylint: disable=no-member, too-few-public-methods
         started = time.monotonic()
         src_graded: dict[int, float] = {}
         claim_graded: dict[int, float] = {}
+        src_judged: dict[int, bool] = {}
+        claim_judged: dict[int, bool] = {}
 
-        def _src_one(n_and_meta: tuple[int, dict[str, str]]) -> tuple[int, float]:
+        def _src_one(n_and_meta: tuple[int, dict[str, str]]) -> tuple[int, float, bool]:
             n, meta = n_and_meta
             try:
                 out = decision.evaluate(
@@ -248,18 +314,18 @@ class RefereeMixin:  # pylint: disable=no-member, too-few-public-methods
                 answers = out.get("answers") if isinstance(out, dict) else None
                 reliable = answers.get("reliable_evidence") if isinstance(answers, dict) else None
                 if isinstance(reliable, dict):
-                    return n, float(reliable.get("noul") or 0.0)
+                    return n, float(reliable.get("noul") or 0.0), True
             except Exception:  # pylint: disable=broad-except
                 pass
-            return n, 1.0  # unjudgable counts as PASS (fail-open)
+            return n, 1.0, False  # unjudgable counts as PASS downstream (fail-open), flagged unjudged in view
 
-        def _claim_one(fact: dict[str, t.Any]) -> tuple[int, float]:
+        def _claim_one(fact: dict[str, t.Any]) -> tuple[int, float, bool]:
             fid = int(fact.get("id") or 0)
             try:
                 text = " ".join(str(fact.get("text") or "").split())
                 evidence = [line[:400] for line in self.corpus.pack(text, k=4, budget=2_000) if text[:48] not in line]
                 if not evidence:
-                    return fid, 0.0  # nothing retrieved reads as no contradiction (fail-open)
+                    return fid, 0.0, False  # nothing retrieved reads as no contradiction downstream (fail-open)
                 out = decision.evaluate(
                     {"finding": text, "evidence": "\n".join(evidence)[:1_600]},
                     {
@@ -282,32 +348,58 @@ class RefereeMixin:  # pylint: disable=no-member, too-few-public-methods
                 answers = out.get("answers") if isinstance(out, dict) else None
                 verdict = answers.get("contradicted") if isinstance(answers, dict) else None
                 if isinstance(verdict, dict):
-                    return fid, float(verdict.get("noul") or 0.0)
+                    return fid, float(verdict.get("noul") or 0.0), True
             except Exception:  # pylint: disable=broad-except
                 pass
-            return fid, 0.0  # unjudgable counts as PASS (fail-open)
+            return fid, 0.0, False  # unjudgable counts as PASS downstream (fail-open), flagged unjudged in view
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=8, thread_name_prefix="zjs-prewrite") as pool:
-            futures = [(pool.submit(_src_one, cand), src_graded, cand[0]) for cand in src_candidates]
+            futures = [(pool.submit(_src_one, cand), src_graded, src_judged, cand[0]) for cand in src_candidates]
             futures += [
-                (pool.submit(_claim_one, fact), claim_graded, int(fact.get("id") or 0)) for fact in claim_candidates
+                (pool.submit(_claim_one, fact), claim_graded, claim_judged, int(fact.get("id") or 0))
+                for fact in claim_candidates
             ]
-            for fut, graded, key in futures:
-                _key, score = fut.result()
+            for fut, graded, judged_map, key in futures:
+                _key, score, judged_ok = fut.result()
                 graded[key] = score
+                judged_map[key] = judged_ok
         events: list[dict[str, t.Any]] = []
         if src_candidates:
             # NAMED-VERDICT-MAP shape: one noul per deep source (name s_<n>),
             # labels in record.questions -- the client's generic renderer needs
             # zero per-purpose branches
-            failing = sorted(n for n, score in src_graded.items() if score < float(src_gate.get("pass_min", 0.45)))
+            pass_min = float(src_gate.get("pass_min", 0.45))
+            failing = sorted(n for n, score in src_graded.items() if score < pass_min)
+            src_meta = dict(src_candidates)
+            src_view_items: list[dict[str, t.Any]] = []
+            for n, score in sorted(src_graded.items()):
+                judged = src_judged.get(n, False)
+                source_title = str(self.entries.get(n, {}).get("title") or "") or str(
+                    src_meta.get(n, {}).get("title") or ""
+                )
+                src_view_items.append(
+                    decision_view.noul_view_item(
+                        f"s_{n}",
+                        source_title or f"Deep source [{n}]",
+                        value=score if judged else None,
+                        threshold=pass_min,
+                        polarity="for",
+                        status=("pass" if score >= pass_min else "fail") if judged else "pending",
+                        ref=int(n),
+                    )
+                )
+            answers_map = {
+                f"s_{n}": {"type": "noul", "noul": round(score, 2)} for n, score in sorted(src_graded.items())
+            }
             entry = {
+                "id": decision_view.stable_decision_id(
+                    "evidence",
+                    {"round": getattr(self, "round_no", None), "answers": answers_map, "judged": src_judged},
+                ),
                 "purpose": "evidence",
                 "question": "Per deep source: reliable substantive evidence (noul 0-1, low scores flagged do-not-cite)",
                 "target": f"pre-write check of {len(src_candidates)} deep sources",
-                "answers": {
-                    f"s_{n}": {"type": "noul", "noul": round(score, 2)} for n, score in sorted(src_graded.items())
-                },
+                "answers": answers_map,
                 "record_questions": [
                     {
                         "name": f"s_{n}",
@@ -316,6 +408,7 @@ class RefereeMixin:  # pylint: disable=no-member, too-few-public-methods
                     for n, _score in sorted(src_graded.items())
                 ],
                 "failing": failing,
+                "view": decision_view.build_decision_view(src_view_items, threshold=pass_min),
                 "ms": int((time.monotonic() - started) * 1000),
             }
             self.judgments.append(entry)
@@ -332,25 +425,48 @@ class RefereeMixin:  # pylint: disable=no-member, too-few-public-methods
             # DECISIONS event, not the bare ledger entry
             events.append({"e": "decisions", "round": self.round_no, "items": [entry]})
         if claim_candidates:
-            failing = sorted(
-                fid for fid, score in claim_graded.items() if score >= float(claim_gate.get("contradict_min", 0.55))
-            )
+            contradict_min = float(claim_gate.get("contradict_min", 0.55))
+            failing = sorted(fid for fid, score in claim_graded.items() if score >= contradict_min)
             heads = {
                 int(fact.get("id") or 0): " ".join(str(fact.get("text") or "").split())[:80]
                 for fact in claim_candidates
             }
+            facts_by_id = {int(fact.get("id") or 0): fact for fact in claim_candidates}
+            claim_view_items: list[dict[str, t.Any]] = []
+            for fid, score in sorted(claim_graded.items()):
+                judged = claim_judged.get(fid, False)
+                fact = facts_by_id.get(fid) or {}
+                statement = " ".join(str(fact.get("text") or "").split())
+                claim_view_items.append(
+                    decision_view.noul_view_item(
+                        f"f_{fid}",
+                        f"Finding #{fid}",
+                        value=score if judged else None,
+                        threshold=contradict_min,
+                        polarity="against",
+                        status="pending" if not judged else ("warn" if score >= contradict_min else "pass"),
+                        sources=decision_view.clean_source_numbers(fact.get("refs")),
+                        subject=statement or None,
+                    )
+                )
+            answers_map = {
+                f"f_{fid}": {"type": "noul", "noul": round(score, 2)} for fid, score in sorted(claim_graded.items())
+            }
             entry = {
+                "id": decision_view.stable_decision_id(
+                    "claim_check",
+                    {"round": getattr(self, "round_no", None), "answers": answers_map, "judged": claim_judged},
+                ),
                 "purpose": "claim_check",
                 "question": "Per load-bearing finding: contradicted by the retrieved evidence? (noul 0-1, high scores mark the finding contested)",
                 "target": f"pre-write check of {len(claim_candidates)} ledger figures",
-                "answers": {
-                    f"f_{fid}": {"type": "noul", "noul": round(score, 2)} for fid, score in sorted(claim_graded.items())
-                },
+                "answers": answers_map,
                 "record_questions": [
                     {"name": f"f_{fid}", "instructions": f"Finding #{fid}: {head}"}
                     for fid, head in sorted(heads.items())
                 ],
                 "failing": failing,
+                "view": decision_view.build_decision_view(claim_view_items, threshold=contradict_min),
                 "ms": int((time.monotonic() - started) * 1000),
             }
             self.judgments.append(entry)

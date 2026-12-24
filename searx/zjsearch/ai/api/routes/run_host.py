@@ -170,8 +170,18 @@ def _control_view(run_key: str) -> t.Any:
         texts = [str(text) for text in (payload.get("texts") or []) if str(text).strip()]
         if not handle.control.reorder(texts):
             flask.abort(409, description="stale queue view")
+    elif action == "retract":
+        # withdraw a pending steer BEFORE it drains (the chip's dismiss).
+        # Already-drained items are a benign no-op (removed=False) -- the
+        # chip is retired client-side either way when the call succeeds.
+        text = str(payload.get("text") or "").strip()
+        if not text:
+            error = "text is required"
+        else:
+            removed = handle.control.retract(text[:_MAX_TEXT])
+            return apikit.json({"ok": True, "removed": removed})
     else:
-        error = "action must be state / stop / steer / preempt / wrap / template / shape / reorder"
+        error = "action must be state / stop / steer / preempt / retract / wrap / template / shape / reorder"
     if error:
         flask.abort(422, description=error)
     return apikit.json({"ok": True})

@@ -47,7 +47,7 @@ from searx.zjsearch.ai.agent import loop as engine
 from searx.zjsearch.ai.agent.fences import parse_fence_json
 from searx.zjsearch.ai.llm import config as llm_config
 from searx.zjsearch.ai.api import http
-from searx.zjsearch.ai.llm import decision, jsongate
+from searx.zjsearch.ai.llm import decision, decision_view, jsongate
 from searx.zjsearch.ai.llm.accounts import ModelAccount
 from searx.zjsearch.ai.llm import sdk as sdk_registry
 from searx.zjsearch.ai.tasks.search.context import _relevance_order
@@ -543,13 +543,16 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
                 answers = pre_out.get("answers") if isinstance(pre_out, dict) else None
                 ambiguous = answers.get("ambiguous") if isinstance(answers, dict) else None
                 stakes = answers.get("high_stakes") if isinstance(answers, dict) else None
+                ambiguous_min = float(pre.get("ambiguous_min", 0.65))
+                high_stakes_min = float(pre.get("high_stakes_min", 0.60))
+                ambiguity = float(ambiguous.get("noul") or 0.0) if isinstance(ambiguous, dict) else 0.0
+                stakes_score = float(stakes.get("noul") or 0.0) if isinstance(stakes, dict) else 0.0
                 if isinstance(ambiguous, dict) or isinstance(stakes, dict):
-                    ambiguity = float(ambiguous.get("noul") or 0.0) if isinstance(ambiguous, dict) else 0.0
-                    stakes_score = float(stakes.get("noul") or 0.0) if isinstance(stakes, dict) else 0.0
-                    worth = ambiguity >= float(pre.get("ambiguous_min", 0.65))
-                    clarify_worth_asking = worth or stakes_score >= float(pre.get("high_stakes_min", 0.60))
+                    worth = ambiguity >= ambiguous_min
+                    clarify_worth_asking = worth or stakes_score >= high_stakes_min
                 if isinstance(answers, dict) and answers:
                     pre_entry = {
+                        "id": decision_view.stable_decision_id("clarify_gate", {"q": q[:200], "answers": answers}),
                         "purpose": "clarify_gate",
                         "question": "Per question: ambiguous (intent-dependent) / high_stakes (forecast/investment/health/legal) -- noul 0-1, either above its threshold opens the clarify round-trip",
                         "target": q[:200],
@@ -564,6 +567,26 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
                                 "instructions": "The query is a high-stakes direction",
                             },
                         ],
+                        "view": decision_view.build_decision_view(
+                            [
+                                decision_view.noul_view_item(
+                                    "ambiguous",
+                                    "The query reads intent-ambiguous",
+                                    value=ambiguity,
+                                    threshold=ambiguous_min,
+                                    polarity="against",
+                                    status="warn" if ambiguity >= ambiguous_min else "pass",
+                                ),
+                                decision_view.noul_view_item(
+                                    "high_stakes",
+                                    "The query is a high-stakes direction",
+                                    value=stakes_score,
+                                    threshold=high_stakes_min,
+                                    polarity="against",
+                                    status="warn" if stakes_score >= high_stakes_min else "pass",
+                                ),
+                            ]
+                        ),
                         "worth_asking": clarify_worth_asking,
                         "ms": int((time.monotonic() - started) * 1000),
                     }
@@ -686,21 +709,20 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     if probe.get("enabled") and mode in ("speed", "balanced", "deep") and decision.available():
         try:
             started = time.monotonic()
+            depth_question: dict[str, t.Any] = {
+                "type": "score",
+                "instructions": 'How deep and broad does the research for this question need to be (0 = a quick lookup, 4 = an exhaustive multi-facet investigation)?',
+                "criteria": [
+                    "A quick lookup: one or two searches settle it, or a built-in tool (calendar, clock, calculate) answers it outright",
+                    "A facet overview: a handful of searches",
+                    "Multi-facet research: definitions, mechanics, context",
+                    "A full research project: cross-verification, multiple angles, page reads",
+                    "An exhaustive investigation: many facets, comparisons, recent dynamics",
+                ],
+            }
             out = decision.evaluate(
                 (research_q if research_q else q) + gate_note,
-                {
-                    "depth": {
-                        "type": "score",
-                        "instructions": 'How deep and broad does the research for this question need to be (0 = a quick lookup, 4 = an exhaustive multi-facet investigation)?',
-                        "criteria": [
-                            "A quick lookup: one or two searches settle it, or a built-in tool (calendar, clock, calculate) answers it outright",
-                            "A facet overview: a handful of searches",
-                            "Multi-facet research: definitions, mechanics, context",
-                            "A full research project: cross-verification, multiple angles, page reads",
-                            "An exhaustive investigation: many facets, comparisons, recent dynamics",
-                        ],
-                    }
-                },
+                {"depth": depth_question},
                 timeout=8.0,
                 account=account,
             )
@@ -709,11 +731,28 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
             if isinstance(depth, dict) and depth.get("score") is not None:
                 rung = max(0, min(int(round(float(depth["score"]))), 4))
                 depth_rung = rung
+                legend = depth.get("legend") if isinstance(depth.get("legend"), dict) else None
+                probabilities = depth.get("probabilities") if isinstance(depth.get("probabilities"), dict) else None
+                confidence = depth.get("confidence")
                 depth_probe_entry = {
+                    "id": decision_view.stable_decision_id("depth_probe", {"q": (research_q or q)[:200], "rung": rung}),
                     "purpose": "depth_probe",
                     "question": "How deep and broad does the research need to be (score 0-4)?",
                     "target": (research_q or q)[:200],
                     "answer": depth,
+                    "view": decision_view.build_decision_view(
+                        [
+                            decision_view.score_view_item(
+                                "depth",
+                                str(depth_question["instructions"]),
+                                value=rung,
+                                scale_max=decision_view.score_scale_max(depth, depth_question),
+                                legend=legend,
+                                probabilities=probabilities,
+                                confidence=float(confidence) if isinstance(confidence, (int, float)) else None,
+                            )
+                        ]
+                    ),
                     "ms": int((time.monotonic() - started) * 1000),
                 }
                 # the round LADDER scales WITHIN the tier; speed keeps its
@@ -770,7 +809,9 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
                 "zjsearch_ask_search: restored the interrupted report's outline (%d sections)",
                 len(restored["sections"]),
             )
+    outline_started: float | None = None
     if outline_requested and outline is None:
+        outline_started = time.monotonic()
         if report_template is not None:
             outline = report_outline.build_outline_from_template(
                 cfg,
@@ -839,14 +880,16 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
         # researches become the researcher's <deliverable_entities> block
         # and plan_review's plan_complete question
         state.deliverable_entities = report_outline.uncovered_entities(outline)
+        outline_title = str(outline["title"])
         outline_entry = {
+            "id": decision_view.stable_decision_id("outline", outline_title),
             "purpose": "outline",
             "question": "The report skeleton: sections and the deliverable entities they cover",
-            "target": str(outline["title"])[:120],
+            "target": outline_title[:120],
             "sections": len(outline["sections"]),
             "entities": len(outline.get("entities") or []),
             "uncovered": len(state.deliverable_entities),
-            "ms": 0,
+            "ms": int((time.monotonic() - outline_started) * 1000) if outline_started is not None else 0,
         }
     else:
         outline_entry = None

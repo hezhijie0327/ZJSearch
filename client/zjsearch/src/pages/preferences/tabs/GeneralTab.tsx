@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { SectionLabel, SettingRow, SettingsCard, Switch, TabButton } from "@hezhijie0327/zjdesign";
+import { SectionLabel, Segmented, SettingRow, SettingsCard, Switch, TabButton } from "@hezhijie0327/zjdesign";
 import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
-import { SEGMENT_TOUCH_ACTIVE, SEGMENT_TOUCH_IDLE, SEGMENT_TOUCH_SM } from "@hezhijie0327/zjdesign/styles";
 import {
   ArrowLeftRight,
   Book,
@@ -184,21 +183,18 @@ export function GeneralTab({
               icon={<ArrowLeftRight className="size-4.5" />}
               title={t("http_method")}
             >
-              <div className="inline-flex rounded-xl border border-line bg-surface p-0.5">
-                {(["POST", "GET"] as const).map((value) => (
-                  <button
-                    aria-pressed={form.method === value}
-                    className={`${SEGMENT_TOUCH_SM} rounded-lg ${form.method === value ? SEGMENT_TOUCH_ACTIVE : SEGMENT_TOUCH_IDLE}`}
-                    key={value}
-                    onClick={() => {
-                      form.setMethod(value);
-                    }}
-                    type="button"
-                  >
-                    {value}
-                  </button>
-                ))}
-              </div>
+              <Segmented<"POST" | "GET">
+                label={t("http_method")}
+                onChange={(value) => {
+                  form.setMethod(value);
+                }}
+                options={[
+                  { label: "POST", value: "POST" },
+                  { label: "GET", value: "GET" },
+                ]}
+                size="sm"
+                value={form.method}
+              />
             </SettingRow>
           ) : null}
           {!locked.has("image_proxy") ? (

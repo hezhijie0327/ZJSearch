@@ -192,6 +192,9 @@ export interface AiSearchState extends Core {
       head lands at the next boundary first.  Resolves false on a stale
       queue view (a steer drained mid-drag) -- the caller reverts. */
   reorderSteer(texts: string[]): Promise<boolean>;
+  /** withdraw a still-pending steer from the run host's guide queue / preempt
+      slot (resolves false only when the control call itself failed) */
+  retractSteer(text: string): Promise<boolean>;
   /** wrap-up: end the research gracefully and let the writer answer from
       the material gathered */
   wrap(): void;
@@ -291,7 +294,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       if (event.e === "ctx" || event.e === "attachment" || event.e === "recall") {
         return;
       }
-      setCore((prev) => {
+      const update = (prev: Core): Core => {
         // LATE wire events (related/memory/tags/usage) trail the settle
         // BY DESIGN -- the settled phases must still fold them (the
         // fallback suggestions render live, memory saves persist BEFORE
@@ -304,7 +307,15 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
           return prev;
         }
         return applyEvent(prev, event, Date.now, runNo);
-      });
+      };
+      // Commit EVERY wire event synchronously in strict arrival order.
+      // NEVER wrap these functional `prev.phase`-guarded updates in
+      // startTransition: React commits an urgent `settle` FIRST and replays
+      // skipped TransitionLane updaters on the post-settle `phase: "done"`
+      // state, where the guard above would drop all buffered answer/think
+      // deltas. Visual pacing belongs to StreamingMarkdown/useStreamReveal
+      // downstream, never to reordering the authoritative reducer queue.
+      setCore(update);
     };
   };
 
@@ -816,17 +827,18 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     setCore((prev) => ({ ...prev, phase: "streaming", runs: [...prev.runs, emptyRun(runNo, last.q, mode)] }));
   };
 
-  /** The run host's ONE control plane call (stop / steer / preempt /
-      wrap / template / shape): every inbound lane posts through here --
-      the action payload varies, the transport never does.  Resolves to
-      the endpoint's `ok` (false when no live handle answers). */
-  const control = async (action: string, extra: Record<string, unknown> = {}): Promise<boolean> => {
-    const runKey = runKeyRef.current;
+  /** Low-level control POST addressed to an explicit runKey (never reads a
+      possibly-replaced ref mid-flight). */
+  const postControlTo = async (
+    runKey: string,
+    action: string,
+    extra: Record<string, unknown> = {},
+  ): Promise<boolean> => {
     if (!runKey || !capability) {
       return false;
     }
     try {
-      const out = await fetchJson<{ ok: boolean }>(apiPath(`/runs/${runKeyRef.current}/control`), {
+      const out = await fetchJson<{ ok: boolean }>(apiPath(`/runs/${runKey}/control`), {
         body: JSON.stringify({ tk: capability.tk, run_key: runKey, action, ...extra }),
         headers: { "Content-Type": "application/json" },
         method: "POST",
@@ -837,14 +849,65 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     }
   };
 
+  /** Bridge the pre-header window: `phase` flips to "streaming" optimistically
+      before response headers deliver X-Zjs-Run-Id (after preflight gates).
+      While the composer already invites steering (or the user clicks Stop),
+      hold the control intent until the host key lands -- guarded by the
+      CURRENT stream controller's identity so a superseded/new run can never
+      be steered or stopped by an older run's delayed intent. */
+  const waitForRunKey = (isCurrent: () => boolean, timeoutMs: number): Promise<string> =>
+    new Promise((resolve) => {
+      if (runKeyRef.current) {
+        resolve(runKeyRef.current);
+        return;
+      }
+      const deadline = Date.now() + timeoutMs;
+      const timer = window.setInterval(() => {
+        if (!isCurrent()) {
+          window.clearInterval(timer);
+          resolve("");
+          return;
+        }
+        if (runKeyRef.current) {
+          window.clearInterval(timer);
+          resolve(runKeyRef.current);
+          return;
+        }
+        if (Date.now() >= deadline) {
+          window.clearInterval(timer);
+          resolve("");
+        }
+      }, 100);
+    });
+
+  /** The run host's ONE control plane call (stop / steer / preempt /
+      wrap / template / shape): every inbound lane posts through here --
+      the action payload varies, the transport never does.  Resolves to
+      the endpoint's `ok` (false when no live handle answers). */
+  const control = async (action: string, extra: Record<string, unknown> = {}): Promise<boolean> => {
+    return postControlTo(runKeyRef.current, action, extra);
+  };
+
   const stop = () => {
     // the run host keeps runs alive past the connection: stopping is an
-    // INSTRUCTION now, not a broken pipe (fire-and-forget -- the local
-    // abort below stays the UI's own cutoff either way; the hosted run
-    // sees the flag at its next event slice / round boundary)
-    void control("stop");
-    abortRef.current?.abort();
+    // INSTRUCTION now, not a broken pipe (the hosted run sees the flag at its
+    // next event slice / round boundary). UI folds client.stop IMMEDIATELY;
+    // if clicked before X-Zjs-Run-Id headers arrived, hold local abort for
+    // a short bounded grace so the server handle gets stop instead of
+    // lingering invisibly and burning tokens.
+    const controller = abortRef.current;
     setCore((prev) => applyEvent(prev, { e: "client.stop" }));
+    if (runKeyRef.current) {
+      void postControlTo(runKeyRef.current, "stop");
+      controller?.abort();
+      return;
+    }
+    void waitForRunKey(() => abortRef.current === controller, 4000).then((key) => {
+      if (key) {
+        void postControlTo(key, "stop");
+      }
+      controller?.abort();
+    });
   };
 
   const steer = (text: string, preempt = false): Promise<boolean> => {
@@ -852,7 +915,17 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     if (!value) {
       return Promise.resolve(false);
     }
-    return control(preempt ? "preempt" : "steer", { text: value });
+    if (runKeyRef.current) {
+      return postControlTo(runKeyRef.current, preempt ? "preempt" : "steer", { text: value });
+    }
+    // pre-header window: queue the steer intent until this run's key arrives
+    const controller = abortRef.current;
+    if (!controller || controller.signal.aborted) {
+      return Promise.resolve(false);
+    }
+    return waitForRunKey(() => abortRef.current === controller && !controller.signal.aborted, 20_000).then((key) =>
+      key ? postControlTo(key, preempt ? "preempt" : "steer", { text: value }) : false,
+    );
   };
 
   /** The steer chips' drag order: permute the host's guide lane so the
@@ -863,6 +936,20 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       return Promise.resolve(false);
     }
     return control("reorder", { texts });
+  };
+
+  const retractSteer = async (text: string): Promise<boolean> => {
+    const value = text.trim();
+    if (!value) {
+      return Promise.resolve(false);
+    }
+    const ok = await control("retract", { text: value });
+    if (ok) {
+      // keep the local restored-queue snapshot in sync so the rehydration
+      // effect never re-adds the withdrawn chip
+      setControlState((prev) => ({ ...prev, steers: prev.steers.filter((item) => item !== value) }));
+    }
+    return ok;
   };
 
   const setTemplate = (template: ReportTemplate): Promise<boolean> => control("template", { template });
@@ -1381,6 +1468,7 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
     stop,
     steer,
     reorderSteer,
+    retractSteer,
     setTemplate,
     setShape,
     clearTemplate,

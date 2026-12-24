@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { RunHeader, toast } from "@hezhijie0327/zjdesign";
-import { CHIP_BTN, CHIP_DANGER, CHIP_GHOST, cn } from "@hezhijie0327/zjdesign/styles";
+import { Button, Popover, RunHeader, toast } from "@hezhijie0327/zjdesign";
+import { CHIP_BTN, CHIP_DANGER, cn } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import { AlignLeft, Blocks, Check, ChevronDown, CircleAlert, LoaderCircle, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +13,7 @@ import {
 } from "@/features/ai/engine/reportTemplates.ts";
 import type { AiSearchOutline } from "@/features/ai/engine/runModel.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
+import { knowledgeTokenValue } from "@/lib/kb/shared.ts";
 import { listTemplates } from "@/lib/kb/templates.ts";
 
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
@@ -124,6 +125,7 @@ export function OutputStructureCard({
   shape,
   restoredTemplate = null,
   restoredShape = null,
+  compact = false,
 }: {
   onPick: (template: ReportTemplate) => Promise<boolean>;
   onClearTemplate: () => Promise<boolean>;
@@ -132,6 +134,8 @@ export function OutputStructureCard({
   /** the server's pending template / shape pick restored after a reload */
   restoredTemplate?: ReportTemplate | null;
   restoredShape?: TemplateShape | "direct" | null;
+  /** inline single-row form for the main column's pre-write control bar */
+  compact?: boolean;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -148,14 +152,25 @@ export function OutputStructureCard({
   const [chosen, setChosen] = useState<StructurePick | null>(null);
   const [flipped, setFlipped] = useState<TemplateShape | null>(null);
   const userPickedRef = useRef(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const restoredAppliedRef = useRef(false);
   useEffect(() => {
+    // knowledge store capability off (no HMAC token): user templates live
+    // behind /kb/query which is unregistered in that deployment -- never
+    // fire a guaranteed-404 request from an optional enhancement. Also
+    // swallow transport errors to the built-in templatePresets fallback.
+    if (!knowledgeTokenValue()) {
+      setTemplates([]);
+      return;
+    }
     let cancelled = false;
-    void listTemplates().then((rows) => {
-      if (!cancelled) {
-        setTemplates(rows);
-      }
-    });
+    void listTemplates()
+      .then((rows) => {
+        if (!cancelled) {
+          setTemplates(rows);
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -308,134 +323,161 @@ export function OutputStructureCard({
     setChosen(pick && (!submitted || pickId(pick) !== pickId(submitted)) ? pick : null);
     setOpen(false);
   };
+  const triggerButton = (
+    <button
+      aria-expanded={open}
+      aria-haspopup="listbox"
+      className={cn(
+        "flex w-full items-center gap-2 rounded-field border border-line bg-surface text-start transition-colors dur-fast hover:border-accent/50",
+        compact ? "h-8 px-2.5 text-xs" : "px-3 py-2",
+      )}
+      onClick={() => {
+        setOpen((value) => !value);
+      }}
+      ref={triggerRef}
+      type="button"
+    >
+      {shownOption ? <shownOption.icon aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" /> : null}
+      {compact ? (
+        <span className="min-w-0 flex-1 truncate text-ink">{shownOption?.label}</span>
+      ) : (
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-control text-ink">{shownOption?.label}</span>
+          <span className="mt-0.5 block truncate text-xs text-ink-3">{shownOption?.sub}</span>
+        </span>
+      )}
+      {!compact && shownOption && shownOption.count > 0 ? (
+        <span className="shrink-0 text-xs tabular-nums text-ink-3">
+          {shownOption.count} {t("knowledge_tab_sections")}
+        </span>
+      ) : null}
+      <ChevronDown
+        aria-hidden="true"
+        className={cn("size-3.5 shrink-0 text-ink-3 transition-transform dur-base", open && "rotate-180")}
+      />
+    </button>
+  );
+
+  const menuPopover = (
+    <Popover
+      align="start"
+      anchorRef={triggerRef}
+      matchAnchorWidth
+      onClose={() => {
+        setOpen(false);
+      }}
+      open={open}
+      side="auto"
+      variant="strong"
+    >
+      <div aria-label={t("ai_output_structure")} className="max-h-72 space-y-0.5 overflow-y-auto" role="listbox">
+        {options.map((option) => {
+          const isSelected = option.id === (shown ? pickId(shown) : current);
+          return (
+            <button
+              aria-selected={isSelected}
+              className={cn(
+                "w-full rounded-field px-2.5 py-2 text-start transition-colors dur-fast",
+                isSelected ? "bg-accent-soft text-accent" : "text-ink hover:bg-surface-2",
+              )}
+              key={option.id}
+              onClick={() => {
+                choose(option.id);
+              }}
+              role="option"
+              type="button"
+            >
+              <span className="flex items-center justify-between gap-2 text-control">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <option.icon aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" />
+                  <span className="min-w-0 truncate">{option.label}</span>
+                </span>
+                {option.count > 0 ? (
+                  <span className="shrink-0 font-mono text-xs font-normal tabular-nums text-ink-3">
+                    {option.count} {t("knowledge_tab_sections")}
+                  </span>
+                ) : null}
+              </span>
+              <span className={cn("mt-0.5 block truncate text-xs", isSelected ? "text-accent/80" : "text-ink-3")}>
+                {option.sub}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </Popover>
+  );
+
+  const confirmRow = previewing ? (
+    <div className="mt-2 flex animate-fade-in flex-wrap items-center gap-1.5">
+      <Button className="h-7 rounded-full px-3 py-0 text-xs" onClick={confirm} type="button" variant="primary">
+        <Check aria-hidden="true" className="size-3.5" />
+        {t("template_shape_confirm", { name: shownOption?.label ?? "" })}
+      </Button>
+      <Button
+        className="h-7 rounded-full px-2.5 py-0 text-xs"
+        onClick={() => {
+          setChosen(null);
+        }}
+        type="button"
+        variant="ghost"
+      >
+        {t("ai_delete_cancel")}
+      </Button>
+    </div>
+  ) : flipped !== null && flipped !== shape ? (
+    <p className="mt-1.5 text-xs text-ink-3">{t("template_shape_pending")}</p>
+  ) : null;
+
+  const sectionPreview =
+    !open && (chosen?.kind === "template" || (!chosen && submitted?.kind === "template")) ? (
+      <ol className="mt-2 space-y-1 px-1">
+        {(chosen?.kind === "template"
+          ? chosen.template
+          : submitted?.kind === "template"
+            ? submitted.template
+            : undefined
+        )?.sections.map((section, index) => (
+          <li className="flex items-start gap-2 text-control" key={`${index}-${section.title}`}>
+            <span className="w-3 shrink-0 pt-0.5 text-center font-mono text-xs tabular-nums text-ink-3">
+              {index + 1}
+            </span>
+            <span className="min-w-0 flex-1 leading-relaxed text-ink">{section.title}</span>
+            {section.optional ? (
+              <span className="shrink-0 text-xs text-ink-3">{t("template_optional_short")}</span>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    ) : null;
+
+  if (compact) {
+    return (
+      <section aria-label={t("ai_output_structure")} className="mb-0">
+        <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5 px-1">
+          <span className="inline-flex h-8 shrink-0 items-center gap-1.5 text-xs font-medium text-ink-3">
+            <Blocks aria-hidden="true" className="size-3.5" />
+            {t("ai_output_structure")}
+          </span>
+          <div className="min-w-0 flex-1 sm:max-w-sm">
+            {triggerButton}
+            {menuPopover}
+            {confirmRow}
+          </div>
+        </div>
+        {sectionPreview}
+      </section>
+    );
+  }
+
   return (
     <section aria-label={t("ai_output_structure")} className="mb-5">
       <RunHeader icon={Blocks} title={t("ai_output_structure")} />
-      <div className="relative mt-3">
-        <button
-          aria-expanded={open}
-          aria-haspopup="listbox"
-          className="flex w-full items-center gap-2 rounded-lg border border-line px-2.5 py-2 text-start transition-colors hover:bg-surface-2/40"
-          onClick={() => {
-            setOpen((value) => !value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              setOpen(false);
-            }
-          }}
-          type="button"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] text-ink">
-              <span className="me-1.5 inline-flex items-center align-[-3px] text-ink-3">
-                {shownOption ? <shownOption.icon aria-hidden="true" className="size-3.5" /> : null}
-              </span>
-              {shownOption?.label}
-            </span>
-            <span className="mt-0.5 block truncate text-xs text-ink-3">{shownOption?.sub}</span>
-          </span>
-          {shownOption && shownOption.count > 0 ? (
-            <span className="shrink-0 text-xs tabular-nums text-ink-3">
-              {shownOption.count} {t("knowledge_tab_sections")}
-            </span>
-          ) : null}
-          <ChevronDown
-            aria-hidden="true"
-            className={`size-3.5 shrink-0 text-ink-3 transition-transform ${open ? "rotate-180" : ""}`}
-          />
-        </button>
-        {/* the ONE send button: visible while a preview is pending (it
-            fades in like every conditional surface) */}
-        {previewing ? (
-          <div className="mt-1.5 flex animate-fade-in items-center gap-2">
-            <button
-              className="inline-flex items-center gap-1 rounded-full bg-accent-strong px-3 py-1.5 text-[13px] font-medium text-accent-contrast transition-colors hover:bg-accent-strong-hover"
-              onClick={confirm}
-              type="button"
-            >
-              <Check aria-hidden="true" className="size-3.5" />
-              {t("template_shape_confirm", { name: shownOption?.label ?? "" })}
-            </button>
-            <button
-              className={CHIP_GHOST}
-              onClick={() => {
-                setChosen(null);
-              }}
-              type="button"
-            >
-              {t("ai_delete_cancel")}
-            </button>
-          </div>
-        ) : flipped !== null && flipped !== shape ? (
-          <p className="mt-1.5 text-xs text-ink-3">{t("template_shape_pending")}</p>
-        ) : null}
-        {!open && (chosen?.kind === "template" || (!chosen && submitted?.kind === "template")) ? (
-          <ol className="mt-2 space-y-1 px-1">
-            {(chosen?.kind === "template"
-              ? chosen.template
-              : submitted?.kind === "template"
-                ? submitted.template
-                : undefined
-            )?.sections.map((section, index) => (
-              <li className="flex items-start gap-2 text-[13px]" key={`${index}-${section.title}`}>
-                <span className="w-3 shrink-0 pt-0.5 text-center font-mono text-xs tabular-nums text-ink-3">
-                  {index + 1}
-                </span>
-                <span className="min-w-0 flex-1 leading-relaxed text-ink">{section.title}</span>
-                {section.optional ? (
-                  <span className="shrink-0 text-xs text-ink-3">{t("template_optional_short")}</span>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        ) : null}
-        {open ? (
-          <div
-            aria-label={t("ai_output_structure")}
-            className="absolute inset-x-0 top-full z-90 mt-1.5 max-h-72 animate-fade-in space-y-1 overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-pop"
-            role="listbox"
-          >
-            {options.map((option) => {
-              const isSelected = option.id === (shown ? pickId(shown) : current);
-              return (
-                <button
-                  aria-selected={isSelected}
-                  className={`w-full rounded-md px-2.5 py-2 text-start transition-colors ${
-                    isSelected ? "border border-accent-strong bg-accent-soft" : "hover:bg-surface-2/40"
-                  }`}
-                  key={option.id}
-                  onClick={() => {
-                    choose(option.id);
-                  }}
-                  role="option"
-                  type="button"
-                >
-                  <span
-                    className={`flex items-center justify-between gap-2 text-[13px] ${
-                      isSelected ? "font-medium text-accent" : "text-ink"
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="shrink-0 text-ink-3">
-                        <option.icon aria-hidden="true" className="size-3.5" />
-                      </span>
-                      <span className="min-w-0 truncate">{option.label}</span>
-                    </span>
-                    {option.count > 0 ? (
-                      <span className="shrink-0 text-xs font-normal tabular-nums text-ink-3">
-                        {option.count} {t("knowledge_tab_sections")}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className={`mt-0.5 block truncate text-xs ${isSelected ? "text-accent/70" : "text-ink-3"}`}>
-                    {option.sub}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
+      <div className="mt-3">
+        {triggerButton}
+        {menuPopover}
+        {confirmRow}
+        {sectionPreview}
       </div>
     </section>
   );
@@ -468,7 +510,7 @@ function StructureFace({ deck, direct, templateName }: { deck: boolean; direct?:
         <Icon aria-hidden="true" className="size-3.5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] text-ink">{label}</span>
+        <span className="block truncate text-control text-ink">{label}</span>
         <span className="mt-0.5 block truncate text-xs text-ink-3">{sub}</span>
       </span>
     </div>
@@ -499,7 +541,7 @@ export function ActiveStructureCard({ deck, outline }: { deck: boolean; outline:
       <ol className="mt-2 space-y-1 px-1">
         {outline.sections.map((section, index) => {
           return (
-            <li className="flex items-start gap-2 text-[13px]" key={section.id || index}>
+            <li className="flex items-start gap-2 text-control" key={section.id || index}>
               <span className="w-3 shrink-0 pt-0.5 text-center font-mono text-xs tabular-nums text-ink-3">
                 {index + 1}
               </span>

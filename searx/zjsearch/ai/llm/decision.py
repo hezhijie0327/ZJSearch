@@ -170,7 +170,7 @@ FEATURE_DEFAULTS: dict[str, dict[str, t.Any]] = {
     # thresholds are starting points (the RAG-gate cookbook's), to be
     # tuned against real runs.
     "diversity": {"enabled": True, "cosine": 0.92},
-    "coverage": {"enabled": True},
+    "coverage": {"enabled": True, "done_min": 0.6},
     "plan_review": {"enabled": True, "max_tasks": 4},
     "depth_probe": {
         "enabled": True,
@@ -200,8 +200,8 @@ FEATURE_DEFAULTS: dict[str, dict[str, t.Any]] = {
     },
     "clarify_gate": {
         "enabled": True,
-        # the noul floors: BELOW either the query is genuinely ambiguous OR
-        # high-stakes and the (expensive) clarify gate may ask; above both
+        # the noul floors: AT OR ABOVE either the query is genuinely ambiguous
+        # OR high-stakes and the (expensive) clarify gate may ask; below BOTH
         # the query reads clear AND safe -- skip the round-trip.  Two
         # questions on purpose: "which index fund should I buy" reads clear
         # and still must not run on a guess.
@@ -439,8 +439,10 @@ def evaluate(  # pylint: disable=too-many-return-statements
     family = sdk(block)
     if importlib.util.find_spec(SDK_PACKAGES[family]) is None:
         return None
+    # shallow-copy each question so popping `images` and stamping `image_refs`
+    # below never mutates the caller's question dicts in place
     trimmed = {
-        name: questions[name]
+        name: dict(questions[name])
         for name in list(questions)[:MAX_QUESTIONS]
         if isinstance(questions.get(name), dict) and questions[name].get("type")
     }

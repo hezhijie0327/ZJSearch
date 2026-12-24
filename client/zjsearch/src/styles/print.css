@@ -81,13 +81,12 @@
    heading / sources tail) sizes itself inline or via its own class —
    nothing here re-states a body size or a palette value. ── */
 
-/* paper has no viewport: the §4 fluid long-form base pins at its desktop
-   cap — the sheet keeps the 17px/1.8 voice the screen's wide reading
-   surface uses (a print vw is the page box, an accidental size) */
+/* paper has no viewport: the prose root pins at the family --prose-size
+   (a print vw is the page box, an accidental size) */
 .zjs-print-sheet .zjs-prose,
 .zjs-print-sheet .zjs-prose-overview,
 .zjs-print-sheet .prose-basic {
-  font-size: 1.0625rem;
+  font-size: var(--prose-size);
 }
 
 .zjs-print-sheet p {

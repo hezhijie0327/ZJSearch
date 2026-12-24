@@ -477,8 +477,6 @@ export function SearchBox({
     value: suggestion.text,
   }));
 
-  const showDropdown = open && (suggestions.length > 0 || showAskRow);
-
   const footer = showAskRow ? (
     // the AI hop's row: the typed query rides into the AI research mode
     // (the pill's retired [classic|AI] switch's replacement)
@@ -521,8 +519,8 @@ export function SearchBox({
         editableProps={{
           "aria-activedescendant": active >= 0 && suggestions[active] ? `${listboxId}-${active}` : undefined,
           "aria-autocomplete": "list",
-          "aria-controls": showDropdown && suggestions.length > 0 ? listboxId : undefined,
-          "aria-expanded": showDropdown ? true : undefined,
+          "aria-controls": listboxId,
+          "aria-expanded": open ? "true" : "false",
           autoCapitalize: "none",
           role: "combobox",
           spellCheck: false,
