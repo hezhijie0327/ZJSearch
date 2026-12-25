@@ -2385,14 +2385,14 @@ where the reader has no rail to match against.  The exported markdown
 LINKS its cites: `renumberCitations(text, map, anchor)` emits
 `[n](#引用来源)`-style jumps (引用来源 = "cited sources") to the tail's `## ` heading (every renderer
 that slugs headings follows; thread exports keep plain per-run
-renumbering -- repeated headings would slug unpredictably).  THE GROUP PILL: a multi-number citation `[1,2]` rewrites to ONE
-`#refs-a.b` link (citations.ts) and the renderer's `a` branch mounts
-`CitationGroupChip` -- a single pill whose hover/focus panel lists every
-member source (favicon + domain + title row, each row jumping the rail's
-#n card); the old adjacent `[1][2][3]` chip cluster read as noise.
-Singles keep the plain `#ref-n` shape.  The print path
-(`applyLocalCiteNumbers`) maps each group member and lands the paper's
-group on its FIRST member's tail row (a paper has no hover panel).  The
+renumbering -- repeated headings would slug unpredictably).  GROUPS SPLIT
+AT RENDER: a multi-number citation `[1,2]` rewrites to adjacent single
+`#ref-n` links (`[1](#ref-1)[2](#ref-2)`, citations.ts), each rendered by
+the `a` branch as its own `CitationChip` -- ONE click jumps straight to
+that source (no group hover pill: members stayed one hover-panel row away
+and the panel's chip-blur timer could unmount it before a slow click's
+mouseup).  The print path (`applyLocalCiteNumbers`) maps each single chip
+to its local number, so every chip on the paper lands on its OWN tail row.  The
 paper's chips become REAL ANCHORS and the tail rows carry
 `id="ref-N"` -- the browser's print-to-PDF preserves same-document
 fragment links as internal PDF jumps (a [n] on the paper jumps to its
