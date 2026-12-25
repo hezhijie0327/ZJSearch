@@ -29,6 +29,17 @@ polling, a mid-turn interrupt check (the event wait is sliced so an
 interrupt is seen within ~1s without weakening the idle-timeout
 contract) and the guide lane's drain.  Pure stdlib threading: no flask,
 no event loop -- unit tests run it bare.
+
+The subscriber lane is BOUNDED and COALESCED: a subscriber that stops
+draining is dropped past ``SUBSCRIBER_MAX_LINES`` queued lines or
+``SUBSCRIBER_MAX_BYTES`` queued payload (its reader ends the stream and
+the client's reattach ladder re-subscribes from its last seen seq --
+the buffer still holds every line); each drain leaves as ONE chunk
+instead of one write per line (a write turn streams ~250 deltas a
+second, and an NDJSON reader never sees chunk boundaries); and
+``finish()`` puts a sentinel into every live queue, so a parked reader
+wakes at once instead of noticing the finished flag on its next poll
+slice.
 """
 
 import json
@@ -56,6 +67,24 @@ restart)."""
 POLL_SLICE = 1.0
 """The subscription wait slice: subscriber cancellation and the driver
 finished-flag are observed within about a second."""
+
+SUBSCRIBER_MAX_LINES = 4096
+"""One subscriber's queued-line cap (``SUBSCRIBER_MAX_BYTES`` is the
+other half): a reader that stopped draining -- a stalled socket, a
+frozen tab -- is dropped instead of buffering a run's whole tail.  The
+event-feed doctrine (a bounded queue that fails its slow subscriber):
+the client already owns the recovery, and the host buffer holds every
+line for the reattach."""
+
+SUBSCRIBER_MAX_BYTES = 8 * 1024 * 1024
+"""The byte twin of the line cap: live browser frames are base64 JPEG
+lines of ~100 KB, so a line count alone would pin megabytes on a
+stalled reader."""
+
+_DONE = None
+"""The finish sentinel ``finish()`` puts into every live subscriber
+queue: a parked getter wakes at once.  Wire lines are always ``str``,
+so ``None`` can never collide with one."""
 
 
 def _replay_line(event: dict[str, t.Any], line: str) -> str:
@@ -257,11 +286,21 @@ class ControlBox:
 
 class Subscription:  # pylint: disable=too-few-public-methods
     """One subscriber's live attachment: the backlog at subscribe time
-    plus the queue the driver fans out to."""
+    plus the queue the driver fans out to.  ``bytes`` is the queued
+    payload the reader has not drained yet (the byte half of the
+    subscriber bound); ``overflowed`` marks a subscriber the driver
+    dropped -- its reader ends the stream at its next drain.  ``closed``
+    means the finish sentinel was SEEN: the queue will never grow again,
+    so a later pull answers at once instead of parking for its timeout
+    (a drain that returned the lines queued ahead of the sentinel would
+    otherwise leave the next pull waiting out the whole poll slice)."""
 
-    def __init__(self, backlog: list[str], live: "queue.Queue[str]") -> None:
+    def __init__(self, backlog: list[str], live: "queue.Queue[str | None]") -> None:
         self.backlog = backlog
         self.live = live
+        self.bytes = 0
+        self.overflowed = False
+        self.closed = False
 
 
 class RunHandle:
@@ -292,7 +331,7 @@ class RunHandle:
         self.on_steer: t.Callable[[dict], None] | None = None
         self._lock = threading.Lock()
         self._lines: list[str] = []
-        self._subs: dict[int, "queue.Queue[str]"] = {}
+        self._subs: dict[int, Subscription] = {}
         self._sub_seq = 0
         self._seq = 0
         self._settled = False
@@ -340,8 +379,16 @@ class RunHandle:
             if event.get("e") == "settle":
                 self._settled = True
                 self._settled_at = time.monotonic()
-            for sub in self._subs.values():
-                sub.put(line)
+            size = len(line)
+            for name, sub in list(self._subs.items()):
+                if sub.live.qsize() >= SUBSCRIBER_MAX_LINES or sub.bytes + size > SUBSCRIBER_MAX_BYTES:
+                    # the reader stopped draining: drop it here (the
+                    # sentinel wakes it and its stream ends) instead of
+                    # buffering the run's whole tail
+                    self._drop(name, sub)
+                    continue
+                sub.bytes += size
+                sub.live.put(line)
         if self.journal is not None:
             try:
                 self.journal(seq, replay)
@@ -350,54 +397,89 @@ class RunHandle:
                 self.journal = None
         return line
 
+    def _drop(self, name: int, sub: Subscription) -> None:
+        """Detach one stalled subscriber (the caller holds the lock): out
+        of the fan-out, marked overflowed and woken -- the lines queued
+        ahead of the sentinel still reach its reader."""
+        del self._subs[name]
+        sub.overflowed = True
+        sub.live.put(_DONE)
+
     def subscribe(self, after_seq: int = 0) -> Subscription:
         """Attach: backlog after ``after_seq`` plus a live queue, under
         one lock (no line is missed or duplicated between snapshot and
-        fan-out).  A fresh subscriber clears the detach clock."""
+        fan-out).  A fresh subscriber clears the detach clock.  A handle
+        that already finished hands the late attacher the sentinel at
+        once, so its reader never sits out a poll slice."""
         with self._lock:
             self._sub_seq += 1
             sub = Subscription(list(self._lines[after_seq:]), queue.Queue())
-            self._subs[self._sub_seq] = sub.live
+            self._subs[self._sub_seq] = sub
             self._detached_at = None
+            if self._finished:
+                sub.live.put(_DONE)
         return sub
 
     def unsubscribe(self, sub: Subscription) -> None:
         with self._lock:
             for name, registered in list(self._subs.items()):
-                if registered is sub.live:
+                if registered is sub:
                     del self._subs[name]
             if not self._subs and not self._settled and self._detached_at is None:
                 self._detached_at = time.monotonic()
 
     def pull(self, sub: Subscription, timeout: float = POLL_SLICE) -> list[str]:
         """Blocking drain of one subscriber's queue (up to the timeout --
-        returns whatever arrived)."""
+        returns whatever arrived).  The finish sentinel ends the drain:
+        the lines queued ahead of it are returned first.  The drained
+        payload leaves the subscriber's byte account.  Seeing the sentinel
+        closes the subscription: the lines ahead of it are returned, and
+        every later pull answers ``[]`` at once."""
+        if sub.closed:
+            return []
         try:
             line = sub.live.get(timeout=timeout)
         except queue.Empty:
             return []
+        if line is _DONE:
+            sub.closed = True
+            return []
         lines = [line]
+        sub.bytes -= len(line)
         while True:
             try:
-                lines.append(sub.live.get_nowait())
+                line = sub.live.get_nowait()
             except queue.Empty:
                 return lines
+            if line is _DONE:
+                sub.closed = True
+                return lines
+            lines.append(line)
+            sub.bytes -= len(line)
 
     def stream(self, after_seq: int = 0, idle_cap: float = 300.0) -> t.Iterator[str]:
         """The subscription as a response iterator: backlog, then live
         lines, until the driver finishes (the late tail AFTER the settle
-        flows through too).  The idle cap only fires on a driver that
-        died without its guaranteed finish -- defensive, not policy."""
+        flows through too).  Each drain is yielded as ONE chunk -- the
+        consumer is an NDJSON reader, so chunk boundaries are invisible
+        to it and one socket write per batch replaces one per line.  An
+        overflowed subscriber ends here (its client reattaches).  The
+        idle cap only fires on a driver that died without its guaranteed
+        finish -- defensive, not policy."""
         sub = self.subscribe(after_seq)
         idle = 0.0
         try:
-            yield from sub.backlog
+            if sub.backlog:
+                yield "".join(sub.backlog)
             while True:
                 lines = self.pull(sub, POLL_SLICE)
                 if lines:
                     idle = 0.0
-                    yield from lines
+                    yield "".join(lines)
                     continue
+                if sub.overflowed:
+                    logger.info("zjsearch run host: dropped a stalled subscriber on run %s", self.key[:8])
+                    return
                 if self.finished:
                     return
                 idle += POLL_SLICE
@@ -409,9 +491,12 @@ class RunHandle:
 
     def finish(self) -> None:
         """The driver's terminal flag: every event (settle + late tail)
-        is published; subscribers may drain and exit."""
+        is published; subscribers may drain and exit.  The sentinel
+        wakes every parked reader at once."""
         with self._lock:
             self._finished = True
+            for sub in self._subs.values():
+                sub.live.put(_DONE)
 
     def directives(self) -> list[dict[str, t.Any]]:
         """The loop's round-boundary control poll: an explicit user stop

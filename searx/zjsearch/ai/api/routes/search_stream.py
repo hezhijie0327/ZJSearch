@@ -502,18 +502,13 @@ def drive(  # pylint: disable=too-many-branches
         handle.finish()
 
 
-def hosted_response(handle: run_host.RunHandle) -> flask.Response:
-    """The research run's response FROM the run handle: prime from the
-    subscription (a dead upstream still answers the plain-text 502),
-    then stream the same subscription to the end.  The run key rides the
-    ``X-Zjs-Run-Id`` response header -- the client's reattach handle for
-    a dropped connection (the SAME run, never a restart).
-
-    Priming consumes from ONE flattened queue -- the backlog first (the
-    events published before we attached), then the live pulls -- and
-    NEVER discards a pulled line: the pending list holds the batch tail
-    while the content check decides."""
-    sub = handle.subscribe(0)
+def _prime(handle: run_host.RunHandle, sub: run_host.Subscription) -> tuple[list[str], list[str], str]:
+    """Pull events until the upstream proves alive: ``(primed, pending,
+    verdict)`` -- the lines up to and including the proof, the batch tail
+    the content check stopped in front of, and ``"alive"`` or the failure
+    text.  Consumes from ONE flattened queue -- the backlog first (the
+    events published before the attach), then the live pulls -- and NEVER
+    discards a pulled line."""
     primed: list[str] = []
     pending: list[str] = list(sub.backlog)
     verdict = ""
@@ -524,6 +519,13 @@ def hosted_response(handle: run_host.RunHandle) -> flask.Response:
         else:
             lines = handle.pull(sub, 0.5)
             if not lines:
+                if sub.overflowed:
+                    # the reader could not keep up before the first content
+                    # event: the response opens and ends at once, and the
+                    # client's reattach ladder resubscribes (the host
+                    # buffer still holds every line)
+                    verdict = "alive"
+                    break
                 if handle.finished:
                     # the driver finished without any event at all -- a run
                     # that died before its first token
@@ -550,24 +552,45 @@ def hosted_response(handle: run_host.RunHandle) -> flask.Response:
             break
         if time.monotonic() > deadline:
             verdict = "the run produced no content in time"
+    return primed, pending, verdict
+
+
+def hosted_response(handle: run_host.RunHandle) -> flask.Response:
+    """The research run's response FROM the run handle: prime from the
+    subscription (a dead upstream still answers the plain-text 502),
+    then stream the same subscription to the end.  The run key rides the
+    ``X-Zjs-Run-Id`` response header -- the client's reattach handle for
+    a dropped connection (the SAME run, never a restart)."""
+    sub = handle.subscribe(0)
+    primed, pending, verdict = _prime(handle, sub)
     if verdict != "alive":
         handle.unsubscribe(sub)
         return http.upstream_error_response("error", verdict)
 
     def rest() -> t.Iterator[str]:
         try:
-            yield from primed
+            # every drain leaves as ONE chunk: an NDJSON reader never sees
+            # chunk boundaries, and one socket write per batch replaces one
+            # per line (a write turn streams ~250 deltas a second)
+            if primed:
+                yield "".join(primed)
             # the batch tail the content check stopped in front of: pulled
             # out of the subscription already, so the loop below can never
             # re-receive it -- dropping it here lost every event published
             # back-to-back with the trigger line (the plan snapshot rode
             # the same 0.5s batch as the open)
-            yield from pending
+            if pending:
+                yield "".join(pending)
             while True:
                 lines = handle.pull(sub)
                 if lines:
-                    yield from lines
+                    yield "".join(lines)
                     continue
+                if sub.overflowed:
+                    # dropped as a stalled reader: the stream ends here and
+                    # the client reattaches from its last seen seq
+                    logger.info("zjsearch_ask_search: dropped a stalled subscriber on run %s", handle.key[:8])
+                    return
                 if handle.finished:
                     return
         finally:

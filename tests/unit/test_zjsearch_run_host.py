@@ -7,12 +7,21 @@ import json
 import threading
 import time
 import unittest
+from unittest import mock
 
 from searx.zjsearch.ai.runtime import host as run_host
 
 
+def events_of(chunks):
+    """The wire events of a stream's chunks: each chunk is one coalesced
+    drain, so the NDJSON lines are split back apart here."""
+    return [json.loads(line) for chunk in chunks for line in chunk.splitlines() if line]
+
+
 class RunHandleTest(unittest.TestCase):
-    """The handle's buffer, subscription and control arithmetic."""
+    """The handle's buffer, subscription and control arithmetic -- the
+    coalesced drains, the finish sentinel and the bounded subscriber lane
+    included."""
 
     def test_publish_seqs(self):
         handle = run_host.RunHandle("k1")
@@ -90,24 +99,24 @@ class RunHandleTest(unittest.TestCase):
             handle.publish({"e": "related", "items": ["q1"]})
             handle.finish()
 
-        lines: list[str] = []
+        chunks: list[str] = []
 
         def consume():
-            lines.extend(handle.stream(0))
+            chunks.extend(handle.stream(0))
 
         consumer = threading.Thread(target=consume)
         consumer.start()
         drive()
         consumer.join(timeout=5.0)
         self.assertFalse(consumer.is_alive())
-        kinds = [json.loads(line)["e"] for line in lines]
-        self.assertEqual(kinds, ["open", "settle", "related"])
+        # each drain is ONE chunk: the consumer splits the lines apart
+        self.assertEqual([event["e"] for event in events_of(chunks)], ["open", "settle", "related"])
 
     def test_finished_drains(self):
         handle = run_host.RunHandle("k9")
         handle.publish({"e": "open", "id": 1, "kind": "research", "round": 1})
         handle.finish()
-        self.assertEqual([json.loads(line)["e"] for line in handle.stream(0)], ["open"])
+        self.assertEqual([event["e"] for event in events_of(handle.stream(0))], ["open"])
 
     def test_terminal_ttl_sweep(self):
         handle = run_host.RunHandle("k10")
@@ -120,6 +129,92 @@ class RunHandleTest(unittest.TestCase):
             handle._settled_at -= run_host.TERMINAL_TTL + 1.0  # pylint: disable=protected-access
         run_host.sweep()
         self.assertIsNone(run_host.get(handle.key))
+
+    def test_backlog_is_one_chunk(self):
+        handle = run_host.RunHandle("k11")
+        for number in range(4):
+            handle.publish({"e": "think", "id": 1, "t": str(number)})
+        handle.finish()
+        chunks = list(handle.stream(0))
+        # one socket write per drain, not per line: the whole backlog is a
+        # single chunk an NDJSON reader splits apart itself
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(len(chunks[0].splitlines()), 4)
+
+    def test_finish_sentinel_wakes(self):
+        handle = run_host.RunHandle("k12")
+        handle.publish({"e": "open", "id": 1, "kind": "research", "round": 1})
+        sub = handle.subscribe(0)
+        started = time.monotonic()
+        threading.Timer(0.1, handle.finish).start()
+        # no POLL_SLICE wait: the sentinel wakes the getter the moment the
+        # driver finishes
+        self.assertEqual(handle.pull(sub, 5.0), [])
+        self.assertLess(time.monotonic() - started, 0.9)
+
+    def test_sentinel_behind_lines(self):
+        handle = run_host.RunHandle("k17")
+        sub = handle.subscribe(0)
+        for number in range(3):
+            handle.publish({"e": "think", "id": 1, "t": str(number)})
+        handle.finish()
+        # the sentinel sits BEHIND the lines: this drain returns them and
+        # must remember it saw the sentinel, or the next pull parks
+        self.assertEqual(len(handle.pull(sub, 1.0)), 3)
+        started = time.monotonic()
+        self.assertEqual(handle.pull(sub, 5.0), [])
+        self.assertLess(time.monotonic() - started, 0.9)
+
+    def test_late_attach_ends_at_once(self):
+        handle = run_host.RunHandle("k13")
+        handle.publish({"e": "settle", "status": "done"})
+        handle.finish()
+        started = time.monotonic()
+        # the backlog still replays, then the stream ends without sitting
+        # out a poll slice
+        chunks = list(handle.stream(0))
+        self.assertEqual([event["e"] for event in events_of(chunks)], ["settle"])
+        self.assertLess(time.monotonic() - started, 0.9)
+
+    def test_stalled_subscriber_dropped(self):
+        handle = run_host.RunHandle("k14")
+        stalled = handle.subscribe(0)
+        healthy = handle.subscribe(0)
+        with mock.patch.object(run_host, "SUBSCRIBER_MAX_LINES", 4):
+            for number in range(4):
+                handle.publish({"e": "think", "id": 1, "t": str(number)})
+            # the healthy reader keeps draining; the stalled one does not
+            drained = handle.pull(healthy, 1.0)
+            for number in range(4, 6):
+                handle.publish({"e": "think", "id": 1, "t": str(number)})
+            drained += handle.pull(healthy, 1.0)
+        # four lines reached the stalled reader, then it was dropped: out
+        # of the fan-out, marked, woken -- the healthy sibling got them all
+        self.assertTrue(stalled.overflowed)
+        self.assertEqual([json.loads(line)["t"] for line in handle.pull(stalled, 1.0)], ["0", "1", "2", "3"])
+        self.assertEqual(handle.pull(stalled, 1.0), [])
+        self.assertFalse(healthy.overflowed)
+        self.assertEqual([json.loads(line)["t"] for line in drained], ["0", "1", "2", "3", "4", "5"])
+
+    def test_byte_bound_drops_at_once(self):
+        handle = run_host.RunHandle("k15")
+        sub = handle.subscribe(0)
+        with mock.patch.object(run_host, "SUBSCRIBER_MAX_BYTES", 16):
+            # a live frame over the byte budget drops the reader on the spot
+            handle.publish({"e": "think", "id": 1, "t": "x" * 40})
+        self.assertTrue(sub.overflowed)
+        self.assertEqual(handle.pull(sub, 1.0), [])
+
+    def test_byte_account_drains(self):
+        handle = run_host.RunHandle("k16")
+        sub = handle.subscribe(0)
+        first = handle.publish({"e": "think", "id": 1, "t": "abc"})
+        second = handle.publish({"e": "say", "id": 1, "t": "def"})
+        self.assertEqual(sub.bytes, len(first) + len(second))
+        self.assertEqual(handle.pull(sub, 1.0), [first, second])
+        # the drained payload leaves the account: a reading subscriber never
+        # accumulates toward the bound
+        self.assertEqual(sub.bytes, 0)
 
 
 class ControlBoxTest(unittest.TestCase):
