@@ -366,13 +366,16 @@ export function applyEvent(
         // open segment (the top-level path's stepIndexFor rule) -- one
         // inner row per delta once shredded a child's think into
         // one-word think-process toggles
+        // keyed by the CHILD TURN (``turn``; every turn shares the row's
+        // gid) -- the close later asks by it whether this turn spoke
+        const turn = Number(event.turn) || entryId;
         return patchSub((sub) => {
           const inner = [...sub.inner];
           const last = inner[inner.length - 1];
-          if (last && last.kind === "think" && last.entry === entryId) {
+          if (last && last.kind === "think" && last.entry === turn) {
             inner[inner.length - 1] = { ...last, text: last.text + text };
           } else {
-            inner.push({ kind: "think", text, entry: entryId });
+            inner.push({ kind: "think", text, entry: turn });
           }
           return { ...sub, inner };
         });
@@ -394,13 +397,14 @@ export function applyEvent(
       if (inSub) {
         // the same delta-merge rule as the sub think path: the child's
         // narration streams too
+        const turn = Number(event.turn) || entryId;
         return patchSub((sub) => {
           const inner = [...sub.inner];
           const last = inner[inner.length - 1];
-          if (last && last.kind === "intent" && last.entry === entryId) {
+          if (last && last.kind === "intent" && last.entry === turn) {
             inner[inner.length - 1] = { ...last, text: last.text + text };
           } else {
-            inner.push({ kind: "intent", text, entry: entryId });
+            inner.push({ kind: "intent", text, entry: turn });
           }
           return { ...sub, inner };
         });
@@ -760,14 +764,24 @@ export function applyEvent(
       if (inSub) {
         // the subagent settled: its row flips to done (the digest arrived
         // as the delegation call's tool result)
+        // every child turn shares the row's gid and closes exactly once:
+        // the turn's own text items (keyed by its id) exist on a live
+        // stream -- the deltas built them, several think segments may
+        // interleave -- and a delta-free replay takes the close's
+        // channels instead.  A close without ``turn`` (an event older
+        // than the stamp) falls back to the row: text anywhere means the
+        // deltas ran
+        const turn = Number(event.turn) || 0;
         return patchSub((sub) => {
           const inner = [...sub.inner];
-          // a step the deltas already built is left alone (a sub row may
-          // hold several think segments for one entry); only a delta-free
-          // replay creates one from the close
-          for (const [kind, text] of channels) {
-            if (text && !inner.some((item) => item.kind === kind && item.entry === entryId)) {
-              inner.push({ kind, text, entry: entryId });
+          const spoke = inner.some(
+            (item) =>
+              (item.kind === "think" || item.kind === "intent") &&
+              (turn ? Number((item as { entry?: number }).entry) === turn : true),
+          );
+          if (!spoke) {
+            for (const [kind, text] of channels) {
+              if (text) inner.push({ kind, text, entry: turn || entryId });
             }
           }
           return { ...sub, inner, status: "done" };
@@ -838,7 +852,7 @@ export function applyEvent(
       runs[lastIdx] = { ...run, decisions: [...(run.decisions ?? []), ...items] };
       return { ...core, runs };
     }
-    case "findings": {
+    case "findings":
       // the BELIEF LEDGER's AUTHORITATIVE snapshot -- replace, never
       // merge (the server's list is the truth, the writer read the same)
       runs[lastIdx] = {
@@ -847,7 +861,6 @@ export function applyEvent(
         gaps: learningGaps(event.gaps),
       };
       return { ...core, runs };
-    }
     case "sources": {
       // the global [n] registry of the cited feed -- new entries append, a
       // crawled re-emission upgrades the existing card in place, an
@@ -1079,12 +1092,11 @@ export function applyEvent(
       runs[lastIdx] = { ...run, sections, answer: run.answer + sep + delta };
       return { ...core, runs };
     }
-    case "answer": {
+    case "answer":
       // the writer's answer buffer -- ITS OWN channel, never narration
       runs[lastIdx] = { ...run, answer: run.answer + String(event.t ?? "") };
       return { ...core, runs };
-    }
-    case "ask": {
+    case "ask":
       runs[lastIdx] = {
         ...run,
         ask: {
@@ -1097,7 +1109,6 @@ export function applyEvent(
         },
       };
       return { ...core, runs };
-    }
     case "gallery": {
       const items = (event.items as Array<Record<string, unknown>>) ?? [];
       const fresh: AiSearchGallery[] = [];

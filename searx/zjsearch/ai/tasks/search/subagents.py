@@ -199,7 +199,7 @@ class SubagentsMixin:
                     )
                 elif kind in ("think", "say", "calls", "call", "close", "browser"):
                     out = dict(event)
-                    if kind in ("calls", "call"):
+                    if kind in ("calls", "call", "think", "say", "close"):
                         # the child's per-turn entry id survives the remap
                         # as ``turn``: the gid only ROUTES the event into
                         # the sub row (every batch shares it), while
@@ -208,6 +208,10 @@ class SubagentsMixin:
                         # the same-position rows of EVERY past round.  The
                         # base keeps turns unique across passes (a
                         # follow-up's loop restarts its entry ids at 1).
+                        # The text events carry it too (2026-12): a
+                        # delta-free replay rebuilds each turn's think and
+                        # narration off its own close, and the fold tells
+                        # one turn's text from the next by it.
                         child_turn = int(out.pop("entry", 0) or out.get("id") or 0)
                         turn = handles[seq].turn_base + max(child_turn, 1)
                         out["turn"] = turn

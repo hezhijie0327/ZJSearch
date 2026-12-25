@@ -48,9 +48,9 @@ export const SUB_STAGE: DebugScenario = {
       title: `S1 · ${SUBTASK}`,
       objective: OBJECTIVE,
     },
-    { e: "think", id: 10000, t: "子代理:先宽后窄," },
-    { e: "think", id: 10000, t: "先找三种折法的实测," },
-    { e: "think", id: 10000, t: "再补滑翔形的滞空数据。" },
+    { e: "think", id: 10000, turn: 1, t: "子代理:先宽后窄," },
+    { e: "think", id: 10000, turn: 1, t: "先找三种折法的实测," },
+    { e: "think", id: 10000, turn: 1, t: "再补滑翔形的滞空数据。" },
     {
       ...calls([call(1, "search_web", "纸飞机 三种折法 实测 距离", { query: "纸飞机 三种折法 实测 距离" })], 10000),
       round: 1,
@@ -76,7 +76,7 @@ export const SUB_STAGE: DebugScenario = {
       h: 1080,
       agent: "sub-10000",
     },
-    { e: "close", id: 10000 },
+    { e: "close", id: 10000, turn: 1 },
     { e: "open", id: 10000, kind: "sub", round: 2, agent: "S1", title: "" },
     {
       e: "call",
@@ -123,7 +123,7 @@ export const SUB_STAGE: DebugScenario = {
       feed: "往届成绩的投掷口径未决:补一个同口径的对比",
     },
     { e: "open", id: 10000, kind: "sub", round: 1, agent: "S1", title: "" },
-    { e: "think", id: 10000, t: "跟进收到:在已入册的实测矩阵上补往届口径,不重开调研。" },
+    { e: "think", id: 10000, turn: 2, t: "跟进收到:在已入册的实测矩阵上补往届口径,不重开调研。" },
     {
       ...calls(
         [
@@ -159,6 +159,8 @@ export const SUB_STAGE: DebugScenario = {
       text: "## 往届比赛成绩表\n\n去年冠军用滑翔形飞出 18.6 米,平均滞空 6.2 秒;成绩按室内、无风条件记录,与社团实测同口径。",
       feed: `${RECORDS.title}\n\n去年冠军用滑翔形飞出 18.6 米…(this page is ${S.cite("records")})`,
     },
+    // every child turn closes (the third pass opens its own)
+    { e: "close", id: 10000, turn: 2 },
     {
       ...calls(
         [
@@ -230,6 +232,7 @@ export const SUB_STAGE: DebugScenario = {
       feed: FOLLOWUP_DIGEST,
       result: FOLLOWUP_DIGEST,
     },
+    { e: "close", id: 10000, turn: 3 },
     { e: "findings", round: 3, items: [], gaps: [] },
     { e: "close", id: 3 },
     { e: "open", id: 2, kind: "write", round: 0 },

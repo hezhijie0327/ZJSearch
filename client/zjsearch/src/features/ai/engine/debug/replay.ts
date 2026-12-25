@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { DONE_STAGE } from "@/features/ai/engine/debug/done.ts";
+import { SUB_STAGE } from "@/features/ai/engine/debug/sub.ts";
 import type { DebugScenario } from "@/features/ai/engine/debug/types.ts";
 
 type WireEvent = Record<string, unknown>;
 const DELTAS = new Set(["think", "say", "answer"]);
+
+/** The entry a text event belongs to: a subagent's turns share the row's
+    id, so theirs are told apart by ``turn`` (as the loop's own text
+    channels are -- a close carries ITS turn's text, never a later or an
+    earlier one). */
+function ownerKey(event: WireEvent): string {
+  return event.turn === undefined ? String(event.id) : `${event.id}#${event.turn}`;
+}
 
 /** A research turn the model ends WITHOUT a tool call: it narrates, thinks
     and the loop moves on to the writer.  The entry has no `calls` step, so
@@ -47,7 +56,7 @@ function toReplayShape(events: WireEvent[]): WireEvent[] {
     const kind = String(event.e);
     if (kind === "open" && event.kind === "write") writeEntry = event.id;
     if (DELTAS.has(kind)) {
-      const owner = kind === "answer" ? writeEntry : event.id;
+      const owner = kind === "answer" ? String(writeEntry) : ownerKey(event);
       if (owner === null || owner === undefined) continue;
       const slot = texts.get(owner) ?? { order: [], text: {} };
       slot.text[kind] = (slot.text[kind] ?? "") + String(event.t ?? "");
@@ -56,7 +65,7 @@ function toReplayShape(events: WireEvent[]): WireEvent[] {
       continue;
     }
     if (kind === "close") {
-      const slot = texts.get(event.id);
+      const slot = texts.get(ownerKey(event));
       const close: WireEvent = { ...event };
       // key insertion order is the channel order the fold reads
       if (slot) {
@@ -80,4 +89,16 @@ export const REPLAY_STAGE: DebugScenario = {
   name: "回放形态",
   label: "durable-boundary replay (no deltas, text on close)",
   events: toReplayShape(REPLAY_LIVE_EVENTS),
+};
+
+/** The same boundary over a SUBAGENT row: every child turn shares the
+    row's gid, so a delta-free replay must rebuild EACH turn's text off
+    its own close (the live stream interleaves several think segments per
+    turn; the replay yields the turn's whole think and narration). */
+export const REPLAY_SUB_STAGE: DebugScenario = {
+  ...SUB_STAGE,
+  id: "replay-sub",
+  name: "回放 · 子代理",
+  label: "durable-boundary replay of a delegated run (every child turn rebuilt from its close)",
+  events: toReplayShape(SUB_STAGE.events),
 };

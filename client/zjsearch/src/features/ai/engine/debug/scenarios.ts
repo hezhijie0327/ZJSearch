@@ -33,6 +33,7 @@
  * | stopped by the user | `stopped` |
  * | failed settle (receipt + continue) | `failed` |
  * | the `direct_answer` control tool: a no-research question answered in the first turn, one tool row, no writer turn | `direct` |
+ * | the durable-boundary replay of a delegated run: every child turn's text rebuilt from its close | `replay-sub` |
  * | the durable-boundary replay: no text deltas, every entry's whole text on its `close`, among them a research turn that ends without a tool call (the shape the store and the journal keep) | `replay` |
  */
 
@@ -49,7 +50,7 @@ import { LONGTEXT_STAGE } from "@/features/ai/engine/debug/longtext.ts";
 import { MODEL_FLIP_STAGE } from "@/features/ai/engine/debug/modelFlip.ts";
 import { PAID_STAGE } from "@/features/ai/engine/debug/paid.ts";
 import { PANORAMA_STAGE } from "@/features/ai/engine/debug/panorama.ts";
-import { REPLAY_STAGE } from "@/features/ai/engine/debug/replay.ts";
+import { REPLAY_STAGE, REPLAY_SUB_STAGE } from "@/features/ai/engine/debug/replay.ts";
 import { REPORT_STAGE } from "@/features/ai/engine/debug/report.ts";
 import { SEARCH_STAGE } from "@/features/ai/engine/debug/search.ts";
 import { SHAPE_FLIP_STAGE } from "@/features/ai/engine/debug/shapeFlip.ts";
@@ -80,6 +81,7 @@ export const DEBUG_SCENARIOS: DebugScenario[] = [
   DONE_STAGE,
   DIRECT_STAGE,
   REPLAY_STAGE,
+  REPLAY_SUB_STAGE,
   ALL_TYPES_STAGE,
   STOPPED_STAGE,
   FAILED_STAGE,
