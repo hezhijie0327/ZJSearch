@@ -8,7 +8,7 @@ import type {
   OverviewStep,
 } from "@hezhijie0327/zjdesign/ai";
 import { useEffect, useRef, useState } from "react";
-import { apiPath, errorMessage, fetchStream } from "@/lib/http.ts";
+import { apiPath, errorMessage, fetchJson, fetchStream } from "@/lib/http.ts";
 import { newThreadId } from "@/lib/kb/shared.ts";
 
 /** ResultsPage-level state: the trigger chip lives in the results meta row,
@@ -129,35 +129,50 @@ export function useOverview(capability: AiCapability | undefined, lang: string):
         setSteps((prev) => prev.map((step) => (step.id === callId ? { ...step, status } : step)));
       }
     };
-    void fetchStream(
-      apiPath("/runs"),
-      {
-        clarify_state: "skipped",
-        context,
-        images,
-        lang,
-        mode: "overview",
-        q,
-        sources,
-        thread: tid,
-        tk: capability.tk,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      },
-      (chunk) => {
-        lineBuffer += chunk;
-        const lines = lineBuffer.split("\n");
-        lineBuffer = lines.pop() ?? "";
-        for (const line of lines) {
-          consume(line);
-        }
-        if (!controller.signal.aborted) {
-          // synchronous ordered commit: keeps text and the phase:"done" flip
-          // in one lane (StreamingMarkdown's useStreamReveal smooths visuals)
-          setText(accumulated);
-        }
-      },
-      controller.signal,
-    )
+    void (async () => {
+      // TWO-PHASE ADMISSION: the POST only admits the run (202 + its
+      // key); the answer streams off the attach endpoint's first
+      // subscription.  request_id is the idempotency key
+      const admitted = await fetchJson<{ run_key?: string }>(apiPath("/runs"), {
+        body: JSON.stringify({
+          clarify_state: "skipped",
+          context,
+          images,
+          lang,
+          mode: "overview",
+          q,
+          sources,
+          thread: tid,
+          tk: capability.tk,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          request_id: crypto.randomUUID(),
+        }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+      });
+      const runKey = String(admitted?.run_key ?? "");
+      if (!runKey) {
+        throw new Error("the run admission carried no run key");
+      }
+      return fetchStream(
+        apiPath(`/runs/${encodeURIComponent(runKey)}/stream`),
+        { tk: capability.tk, run_key: runKey, after_seq: 0 },
+        (chunk) => {
+          lineBuffer += chunk;
+          const lines = lineBuffer.split("\n");
+          lineBuffer = lines.pop() ?? "";
+          for (const line of lines) {
+            consume(line);
+          }
+          if (!controller.signal.aborted) {
+            // synchronous ordered commit: keeps text and the phase:"done" flip
+            // in one lane (StreamingMarkdown's useStreamReveal smooths visuals)
+            setText(accumulated);
+          }
+        },
+        controller.signal,
+      );
+    })()
       .then(() => {
         consume(lineBuffer);
         if (!controller.signal.aborted) {

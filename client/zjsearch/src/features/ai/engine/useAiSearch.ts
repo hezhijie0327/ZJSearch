@@ -428,22 +428,49 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       // the consumption machinery (the seq guard, the stream watchdog,
       // the reattach ladder, the heartbeat, the background kicks) is the
       // hook's shared consumeRunStream -- the probe path of continueRun
-      // rides the exact same machinery against the attach endpoint
+      // rides the exact same machinery
       try {
-        const outcome = await consumeRunStream(threadId, runNo, apiPath("/runs"), body, (response) => {
-          runKeyRef.current = response.headers.get("X-Zjs-Run-Id") ?? "";
-          // B-3: the continue path's pre-POST stop raced a dead network?
-          // these headers prove the network is back -- re-send once
-          if (pendingStopRef.current && capability) {
-            const stale = pendingStopRef.current;
-            pendingStopRef.current = null;
-            void fetchJson(apiPath(`/runs/${runKeyRef.current}/control`), {
-              body: JSON.stringify({ tk: capability.tk, run_key: stale, action: "stop" }),
-              headers: { "Content-Type": "application/json" },
-              method: "POST",
-            }).catch(() => {});
-          }
-        });
+        // TWO-PHASE ADMISSION: the POST only admits the run (202 + its key,
+        // no model call waits behind it); the stream is the attach
+        // endpoint's first subscription.  request_id is the idempotency
+        // key -- a resend of an admission whose answer never arrived is
+        // answered with the SAME run, so one network retry is safe
+        const admit = () =>
+          fetchJson<{ run_key?: string }>(apiPath("/runs"), {
+            body: JSON.stringify({ ...body, request_id: crypto.randomUUID() }),
+            headers: { "Content-Type": "application/json" },
+            method: "POST",
+          });
+        let admitted: { run_key?: string };
+        try {
+          admitted = await admit();
+        } catch (error) {
+          if (!(error instanceof TypeError)) throw error;
+          admitted = await admit();
+        }
+        runKeyRef.current = String(admitted?.run_key ?? "");
+        if (!runKeyRef.current) {
+          throw new Error("the run admission carried no run key");
+        }
+        const outcome = await consumeRunStream(
+          threadId,
+          runNo,
+          apiPath(`/runs/${encodeURIComponent(runKeyRef.current)}/stream`),
+          { tk: capability.tk, run_key: runKeyRef.current, after_seq: 0 },
+          () => {
+            // B-3: the continue path's pre-POST stop raced a dead network?
+            // these headers prove the network is back -- re-send once
+            if (pendingStopRef.current && capability) {
+              const stale = pendingStopRef.current;
+              pendingStopRef.current = null;
+              void fetchJson(apiPath(`/runs/${runKeyRef.current}/control`), {
+                body: JSON.stringify({ tk: capability.tk, run_key: stale, action: "stop" }),
+                headers: { "Content-Type": "application/json" },
+                method: "POST",
+              }).catch(() => {});
+            }
+          },
+        );
         if (signal.aborted) {
           return;
         }
