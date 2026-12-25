@@ -835,7 +835,20 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     hour in instead (`spine.now_line` at write time), keeping its
     zero-tool shape.  Weekday tables and the zone resolve live in ONE
     place (`core/dates.py`), consumed by `spine` and the tool alike.
-  THE
+  THE ARCHIVED SEARCH'S REST: `search_more(query, count)` rides every
+  tier beside `search_web` -- each search_web archives its FULL ranked
+  list (8 most recent, keyed by the model's own query text) and the
+  tool mints fresh [n]s for the next unfed hits (registry, corpus,
+  coverage, the writer feed).  A promising-but-thin SERP deepens
+  instead of forcing a re-search with mutated keywords; unknown queries
+  and exhausted lists answer honestly.  The thread LEDGER is the
+  SERVER'S: reads.thread_ledger mirrors the client fold's gather over
+  the persisted findings events (the last snapshot per run, active
+  facts first, open gaps, one dedup, the 40/12 caps) and the run route
+  assembles it where the researcher prompt needs it -- the client's
+  uploaded thread_ledger field stays only as the legacy fallback, and a
+  fresh tab or a scheduled run sees the same context the submitting tab
+  had.
   DEPLOYMENT-DERIVED SEARCH SURFACE: `search_web`'s `category` enum is
   NOT a fixed list — `available_categories()` (tools/search_web.py)
   derives it from `searx.engines` at spec-build time (every category ≥1
