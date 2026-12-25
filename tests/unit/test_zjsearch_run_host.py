@@ -50,6 +50,17 @@ class RunHandleTest(unittest.TestCase):
         # never repeats a line the subscriber already saw
         self.assertEqual(json.loads(sub.backlog[0])["t"], "3")
 
+    def test_control_snapshot_orders_pending_steers(self):
+        """The control plane's rehydration snapshot: the queued guide
+        steers in delivery order (the checkpoint's steers section and
+        the client's pending chips read the same shape)."""
+        box = run_host.ControlBox()
+        box.steer("first")
+        box.steer("second", meta={"shape": "direct"})
+        self.assertEqual(box.snapshot()["steers"], ["first", "second"])
+        box.drain_steers()
+        self.assertEqual(box.snapshot()["steers"], [])
+
     def test_stream_heartbeats_when_quiet(self):
         """A silent stream carries the `{"e":"hb"}` transport frame every
         HEARTBEAT_S, touches the detach clock, and never touches the

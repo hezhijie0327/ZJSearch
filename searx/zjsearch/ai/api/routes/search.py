@@ -294,10 +294,26 @@ def parse_resume(raw: t.Any, sources_base: int) -> dict[str, t.Any] | None:
                 "facts": (item.get("facts") if isinstance(item.get("facts"), list) else []),
                 "gaps": item.get("gaps") if isinstance(item.get("gaps"), list) else [],
             }
+    # the PENDING guide steers (D8): the previous attempt died with
+    # steers still queued on its control plane -- they ride the checkpoint
+    # (delivery order kept) and the continue re-queues them, so the user's
+    # steering survives the process border like the rest of the run state
+    steers: list[str] = []
+    raw_steers = raw.get("steers")
+    if isinstance(raw_steers, list):
+        for item in raw_steers:
+            if not isinstance(item, str):
+                continue
+            text = item.strip()[:2000]
+            if text:
+                steers.append(text)
+            if len(steers) >= 3:
+                break
     return {
         "messages": messages,
         "sources": sources,
         "subagents": subagents,
+        "steers": steers,
         "entry_base": _clamped("entry_base", 100_000),
         "round_base": _clamped("round_base", 1000),
         # the interrupted REPORT's stored outline (best-effort -- the
@@ -558,6 +574,13 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
     # subagents -- today the delegation batch blocked the stop until every
     # child burnt its own budget
     state.run_control = handle.control
+    if resume is not None:
+        # the restored PENDING steers: the first boundary drains them
+        # visibly (the wire steer events) and the model reads them as
+        # <user_steering> -- the user's course corrections outlive the
+        # restart that killed their first run
+        for text in resume.get("steers") or []:
+            handle.control.steer(text)
 
     # the direct-answer pick's STATE-SIDE withdrawal: the drained steer's
     # structured meta reaches back here (the loop's round boundary, the
@@ -1019,7 +1042,10 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
             entry_base=resume["entry_base"] if resume else 0,
             round_base=resume["round_base"] if resume else 0,
             compact_state=lambda: state_block(state),
-            snapshot_extra=lambda: {"subagents": serialize_subagents(state)},
+            snapshot_extra=lambda: {
+                "subagents": serialize_subagents(state),
+                "steers": state.run_control.snapshot().get("steers") or [],
+            },
             late_feed=_late_feed(state),
         )
         # the run host's DRIVER thread pulls the loop into the handle; the

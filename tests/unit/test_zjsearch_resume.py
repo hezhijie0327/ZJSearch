@@ -81,6 +81,21 @@ class ParseResumeTest(unittest.TestCase):
         resume = parse_resume(raw, sources_base=10)
         self.assertEqual([item["n"] for item in resume["sources"]], [2])
 
+    def test_pending_steers_ride_the_checkpoint(self):
+        """The queued guide steers survive the process border: validated,
+        capped at the guide lane's own three-slot cap, delivery order
+        kept, junk dropped."""
+        messages = [{"role": "user", "content": "q"}]
+        raw = {
+            "messages": messages,
+            "steers": [" 优先看中文来源 ", 42, "", "x" * 3000, "第二条", "第三条", "第四条"],
+        }
+        resume = parse_resume(raw, sources_base=10)
+        self.assertEqual(resume["steers"], ["优先看中文来源", "x" * 2000, "第二条"])
+        self.assertEqual(resume["steers"][1], "x" * 2000)  # clamped, not dropped
+        self.assertEqual(parse_resume({"messages": messages, "steers": "no"}, 10)["steers"], [])
+        self.assertEqual(parse_resume({"messages": messages}, 10)["steers"], [])
+
     def test_note_is_model_facing_prose(self):
         # the researcher never sees machine keys: the note is sentences,
         # and the only identifiers inside are real tool names
