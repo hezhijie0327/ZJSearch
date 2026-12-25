@@ -2,8 +2,10 @@
 """The CONTINUE replay contract's unit tests: the ``ctx`` wire event (the
 closed set admits it), :py:func:`search_route.parse_resume` (validation,
 thinking-strip, size budget, sources filter) and the loop's resume seeds
-(``_Run.entry_base`` + :py:func:`loop._ctx_snapshot`)."""
+(``_Run.entry_base`` + :py:func:`loop._ctx_snapshot`) and the entry
+clock behind the ``close`` event (``ms`` / ``first_ms``)."""
 
+import time
 import unittest
 
 from searx.zjsearch.ai.agent import loop as engine_loop
@@ -102,6 +104,36 @@ class LoopSeedTest(unittest.TestCase):
         # the loop keeps mutating its list -- the snapshot must not move
         messages.append({"role": "assistant", "content": "later"})
         self.assertEqual(len(event["messages"]), 1)
+
+
+class RunClockTest(unittest.TestCase):
+    """The entry clock behind the ``close`` event: ``ms`` (the entry's
+    wall time) and ``first_ms`` (its time to first output)."""
+
+    # the entry clock is the loop's private seam -- unit-tested bare
+    # pylint: disable=protected-access
+
+    def test_close_carries_timings(self):
+        run_state = engine_loop._Run({}, 1.0, 1.0)  # noqa: SLF001
+        opened = run_state.open_event(1, "research", round=3)
+        self.assertEqual(opened, {"e": "open", "id": 1, "kind": "research", "round": 3})
+        time.sleep(0.02)
+        run_state.note_output()
+        time.sleep(0.02)
+        closed = run_state.close_event(1)
+        self.assertEqual((closed["e"], closed["id"]), ("close", 1))
+        self.assertGreaterEqual(closed["first_ms"], 15)
+        self.assertGreaterEqual(closed["ms"], closed["first_ms"] + 15)
+
+    def test_mute_close_and_clock_reset(self):
+        run_state = engine_loop._Run({}, 1.0, 1.0)  # noqa: SLF001
+        run_state.open_event(1, "research", round=1)
+        run_state.note_output()
+        self.assertIn("first_ms", run_state.close_event(1))
+        # the next entry starts a fresh clock: an earlier entry's output
+        # mark never leaks into it
+        run_state.open_event(2, "research", round=2)
+        self.assertNotIn("first_ms", run_state.close_event(2))
 
 
 if __name__ == "__main__":

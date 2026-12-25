@@ -416,6 +416,47 @@ class Ndjson:  # pylint: disable=too-few-public-methods
             self.finalize()
 
 
+class _PhaseMarks:  # pylint: disable=too-few-public-methods
+    """The driver's phase marks, cut into the settle's ``timing``:
+    ``startup_ms`` (the request's arrival to the first entry -- the
+    pre-flight, the store recall and the driver start), ``research_ms``
+    (the first entry to the write entry) and ``write_ms`` (the write
+    entry to the settle).  A leg the run never reached stays ``None`` (a
+    stop skips the writer).  A run's latency budget used to be assembled
+    by hand from event timestamps; it now rides the settle itself, and
+    the store's event log keeps it."""
+
+    def __init__(self, started_at: float | None) -> None:
+        self.started_at = started_at
+        self.open_at: float | None = None
+        self.write_at: float | None = None
+        self.startup_ms: int | None = None
+
+    def note(self, event: dict[str, t.Any]) -> None:
+        """Record an ``open`` event: the first entry of all, then the write entry."""
+        if event.get("e") != "open":
+            return
+        now = time.monotonic()
+        if self.open_at is None:
+            self.open_at = now
+            if self.started_at:
+                self.startup_ms = int(time.time() * 1000.0 - self.started_at)
+        if event.get("kind") == "write" and self.write_at is None:
+            self.write_at = now
+
+    def timing(self) -> dict[str, t.Any]:
+        now = time.monotonic()
+        return {
+            "startup_ms": self.startup_ms,
+            "research_ms": (
+                int((self.write_at - self.open_at) * 1000)
+                if self.open_at is not None and self.write_at is not None
+                else None
+            ),
+            "write_ms": int((now - self.write_at) * 1000) if self.write_at is not None else None,
+        }
+
+
 def drive(  # pylint: disable=too-many-branches
     handle: run_host.RunHandle,
     events: t.Iterator[dict[str, t.Any]],
@@ -423,6 +464,7 @@ def drive(  # pylint: disable=too-many-branches
     preamble: list[dict[str, t.Any]] | None,
     projection: t.Any = None,
     account: str = "",
+    started_at: float | None = None,
 ) -> None:
     """The run host's DRIVER thread: pull the loop's wire events into the
     run handle.  The settle's usage merges AT GENERATION (the executor's
@@ -435,7 +477,9 @@ def drive(  # pylint: disable=too-many-branches
     run settles with or without a returning client.  ``account`` is the
     submitter's identity captured at request time -- the contextvar
     lives per thread, so the driver re-binds it before anything feeds
-    the store."""
+    the store.  ``started_at`` is the request's arrival (epoch ms): with
+    the phase marks the driver keeps while relaying, it cuts the
+    settle's ``timing``."""
 
     if account:
         auth_service.set_account(account)
@@ -452,12 +496,15 @@ def drive(  # pylint: disable=too-many-branches
     awaiting = False
     related_seen = False
     fence_title: str | None = None
+    # the phase marks the settle's ``timing`` is cut from
+    marks = _PhaseMarks(started_at)
     try:
         for event in preamble or []:
             handle.publish(event)
             project(event)
         for event in events:
             kind = event.get("e")
+            marks.note(event)
             if kind == "answer" or (kind == "section" and not event.get("think")):
                 answer_parts.append(str(event.get("t") or ""))
             elif kind == "ask":
@@ -467,7 +514,7 @@ def drive(  # pylint: disable=too-many-branches
             elif kind == "title":
                 fence_title = str(event.get("text") or "").strip()[:60] or None
             if kind == "settle":
-                merged = tail.merged_settle(event)
+                merged = {**tail.merged_settle(event), "timing": marks.timing()}
                 handle.publish(merged)
                 project(merged)
                 for late in tail.late_events("".join(answer_parts).strip(), awaiting, related_seen, fence_title):

@@ -24,7 +24,11 @@ bug and :py:func:`encode` refuses it):
                         it before persisting, the reading pane of the
                         ``read`` action is ``text``/``chars`` as
                         usual).
-``close``               entry ``id`` is final.
+``close``               entry ``id`` is final: ``{id, ms, first_ms?}`` --
+                        ``ms`` is the entry's whole wall time (a research
+                        entry's includes its tool round), ``first_ms`` the
+                        time to its first relayed output (absent when the
+                        entry never spoke).
 ``phase``               the run's macro stage: ``{name: plan|
                         research|write}`` -- the timeline's one
                         coarse spine (Qwen Deep Research's phase
@@ -136,8 +140,11 @@ bug and :py:func:`encode` refuses it):
                         machine key naming WHY a guard ended the
                         research early (``stalled | time_budget |
                         round_budget | loop_detected`` -- client i18n;
-                        null when the run ended on its own).  After it,
-                        only ``related`` / ``memory`` may follow (the
+                        null when the run ended on its own); a research
+                        run's settle also carries ``timing``
+                        ``{startup_ms, research_ms, write_ms}`` (the
+                        driver's phase marks).  After it, only
+                        ``related`` / ``memory`` may follow (the
                         follow-up box must not wait for the related
                         fallback completion) -- plus the ONE sanctioned
                         exception, the section REWRITE lane's

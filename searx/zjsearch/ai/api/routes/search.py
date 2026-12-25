@@ -1304,7 +1304,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     )
     driver = threading.Thread(
         target=drive,
-        args=(handle, events, tail, driver_preamble or None, projection, auth_service.capture()),
+        args=(handle, events, tail, driver_preamble or None, projection, auth_service.capture(), started_at),
         daemon=True,
         name="zjsearch-run-driver",
     )

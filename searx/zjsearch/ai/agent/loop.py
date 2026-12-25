@@ -37,6 +37,7 @@ import concurrent.futures
 import inspect
 import json
 import logging
+import time
 import typing as t
 
 from searx.zjsearch.ai.agent.tally import Tally
@@ -190,10 +191,39 @@ class _Run:
         self.entries = entry_base
         # the write turn's gallery counter (the {{zjs-gallery:i}} indexes)
         self.galleries = 0
+        # the open entry's clock: when it opened and when it first spoke
+        # (its ``close`` carries both -- the per-turn latency record)
+        self._opened_at = 0.0
+        self._first_at: float | None = None
 
     def next_entry(self) -> int:
         self.entries += 1
         return self.entries
+
+    def open_event(self, entry: int, kind: str, **fields: t.Any) -> dict[str, t.Any]:
+        """The entry's ``open`` event, starting the entry's clock: its
+        ``close`` carries the entry's wall time and, when the entry spoke,
+        the time to its first relayed output (``ms`` / ``first_ms``)."""
+        self._opened_at = time.monotonic()
+        self._first_at = None
+        return {"e": "open", "id": entry, "kind": kind, **fields}
+
+    def note_output(self) -> None:
+        """The open entry's first relayed output (a think, say or answer
+        delta): its time-to-first-token mark."""
+        if self._first_at is None:
+            self._first_at = time.monotonic()
+
+    def close_event(self, entry: int) -> dict[str, t.Any]:
+        """The entry's ``close`` event with its timings: ``ms`` is the
+        entry's whole wall time (a research entry's includes its tool
+        round), ``first_ms`` -- absent when the entry never spoke -- the
+        time to its first output."""
+        now = time.monotonic()
+        event: dict[str, t.Any] = {"e": "close", "id": entry, "ms": int((now - self._opened_at) * 1000)}
+        if self._first_at is not None:
+            event["first_ms"] = int((self._first_at - self._opened_at) * 1000)
+        return event
 
     def stream_turn(  # pylint: disable=too-many-branches, too-many-statements, too-many-locals
         self, entry: int, messages: list[dict[str, t.Any]], with_tools: bool
@@ -239,9 +269,11 @@ class _Run:
                     break
                 if kind == "think":
                     turn_reasoning += str(payload or "")
+                    self.note_output()
                     yield {"e": "think", "id": entry, "t": str(payload or "")}
                 elif kind == "delta":
                     turn_text += str(payload or "")
+                    self.note_output()
                     yield {"e": "say", "id": entry, "t": str(payload or "")}
                 elif kind == "tool_calls":
                     calls = list(payload or [])
@@ -507,7 +539,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
                 # never while a stop/preempt is pending
                 yield from compactor.maybe_compact(messages, next_round=rounds + 1)
             entry = run_state.next_entry()
-            yield {"e": "open", "id": entry, "kind": _RESEARCH, "round": rounds + 1}
+            yield run_state.open_event(entry, _RESEARCH, round=rounds + 1)
             turn_text, turn_reasoning, calls, meta, outcome = yield from run_state.stream_turn(entry, messages, True)
             if compactor is not None:
                 compactor.observe(meta)
@@ -517,7 +549,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
                 # a PREEMPT injects its steering text and the loop
                 # CONTINUES on the steered course
                 ikind, itext = run_state.last_interrupt or ("stop", "")
-                yield {"e": "close", "id": entry}
+                yield run_state.close_event(entry)
                 if ikind == "preempt" and itext:
                     yield {"e": "steer", "text": itext, "delivery": "preempt", "status": "drained"}
                     inject_steering(itext)
@@ -540,7 +572,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
                         yield compact_event
                     if compacted:
                         logger.warning("zjsearch loop: context overflow -- compacted, retrying the turn")
-                        yield {"e": "close", "id": entry}
+                        yield run_state.close_event(entry)
                         continue
                 # a research turn died mid-stream: the transport blip must
                 # not throw away the whole run -- the writer still answers
@@ -548,7 +580,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
                 # real error for the settle halt when there is one
                 provider_error = _clean_error((meta or {}).get("error"))
                 carried_error = carried_error or (provider_error or "the AI stream was cut before any content")
-                yield {"e": "close", "id": entry}
+                yield run_state.close_event(entry)
                 break
             ask_call = next((c for c in calls if str(c.get("name")) == ask_tool), None) if ask_tool else None
             if ask_call is not None:
@@ -558,7 +590,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
                 # answers travel back as clarifications on the next request
                 yield {"e": "calls", "id": entry, "round": rounds + 1, "items": (display or _noop_display)(calls)}
                 shaped = (ask_shape or (lambda _: None))(str(ask_call.get("arguments") or "{}"))
-                yield {"e": "close", "id": entry}
+                yield run_state.close_event(entry)
                 if shaped:
                     yield {"e": "ask", **shaped}
                     yield wire.settle("awaiting", halt="awaiting the user's direction")
@@ -568,7 +600,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
             if not calls:
                 steered = poll_control()
                 if stop_requested:
-                    yield {"e": "close", "id": entry}
+                    yield run_state.close_event(entry)
                     break
                 if steered:
                     # a steer outranks the ledger-closure contract: the
@@ -591,7 +623,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
                     # a cut-off turn as "stopped researching" (capped at
                     # three so a runaway output loop still ends)
                     length_continues += 1
-                    yield {"e": "close", "id": entry}
+                    yield run_state.close_event(entry)
                     messages.append({"role": "assistant", "content": turn_text})
                     messages.append({"role": "user", "content": compact.LENGTH_RESUME_NOTE})
                     continue
@@ -600,7 +632,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
                 # run ends when the LEDGER closes, not when the model got
                 # bored): the continuation note goes back as a user
                 # message and the loop runs another turn
-                yield {"e": "close", "id": entry}
+                yield run_state.close_event(entry)
                 note = None
                 if continuation is not None:
                     try:
@@ -656,7 +688,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
             # COMPLETE through this round's tool results -- exactly the
             # state a continued run replays
             yield _ctx_snapshot(messages, rounds, extra=snapshot_extra)
-            yield {"e": "close", "id": entry}
+            yield run_state.close_event(entry)
             if round_progress is not None:
                 # the progress verdict lands AFTER the round's results are in
                 # the conversation: the next loop iteration sees the halt.
@@ -837,7 +869,7 @@ def _write_turn(  # pylint: disable=too-many-branches, too-many-statements, too-
     is NOT retried (the identical request would repeat the misroute)."""
     run_state.tally.phase = "write"
     entry = run_state.next_entry()
-    yield {"e": "open", "id": entry, "kind": _WRITE}
+    yield run_state.open_event(entry, _WRITE)
     splitter = fences.FenceSplitter()
     answered = False
     reasoning = False
@@ -866,7 +898,7 @@ def _write_turn(  # pylint: disable=too-many-branches, too-many-statements, too-
         yield {"e": "answer", "t": prose}
     for fence_kind, body in closed:
         yield from _fence(fence_kind, body, gallery_validator, run_state)
-    yield {"e": "close", "id": entry}
+    yield run_state.close_event(entry)
     if not answered:
         halt = (
             transport_error
@@ -904,6 +936,7 @@ def _write_attempt(  # pylint: disable=too-many-branches
             kind, payload = stream.next_event(wait)
             first = False
             if kind == "delta":
+                run_state.note_output()
                 prose, closed = splitter.feed(str(payload or ""))
                 if prose:
                     spoke_answer = True
@@ -911,6 +944,7 @@ def _write_attempt(  # pylint: disable=too-many-branches
                 for fence_kind, body in closed:
                     yield from _fence(fence_kind, body, gallery_validator, run_state)
             elif kind == "think":
+                run_state.note_output()
                 spoke_think = True
                 yield {"e": "think", "id": entry, "t": str(payload or "")}
             elif kind == "finish":
