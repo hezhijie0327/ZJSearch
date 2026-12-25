@@ -870,7 +870,11 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
 - The wire protocol v2 (NDJSON, one JSON object per line, NEVER ends
   silently): events are TIMELINE OPERATIONS — `{"e":"open","id","kind":
   research|write,"round"}` opens an entry; `think`/`say` deltas carry
-  that entry's id; `calls` announces the entry's batch; `call` settles
+  that entry's id and ride the bridge's 100 ms batching window (the
+  turn's leading delta relays at once -- the time-to-first-token never
+  pays the window; a structural event pulled mid-window is held for the
+  next call, never dropped, never reordered); `calls` announces the
+  entry's batch; `call` settles
   ONE call (`{id, call, status, n/chars/result/text/preview/label/
   action/dupes}` — the web_reader settlement rides it too: `chars` +
   `text` carry the reading pane and the reader-cache archive; `dupes`
@@ -3067,6 +3071,20 @@ the MECHANICAL state block (`compact_state` callback →
 `state_block()`: active facts, open gaps, task card, the `[n]→title`
 source table) + the preserved last round verbatim.  The prefix
 (system + history + opener) never moves — it is the cache-stable zone.
+**PRECOMPUTE** (2026-12, Stage 3): a boundary spent ON the summary is a
+stalled run -- once the size climbs into `PRECOMPUTE_HEADROOM_TOKENS`
+(30k) below the threshold the summary starts in the BACKGROUND over a
+private snapshot (`_maybe_start_precompute`; ONE per epoch, so a size
+hovering in the band never re-spends the call), and the boundary that
+crosses the threshold applies the ready result WITHOUT a model call
+(the spend folds into the tally at harvest, on the driver).  The
+COVERAGE GATE keeps it honest: a precompute applies only when it covers
+every round the commit will drop (`groups_covered >= dropped`, with the
+commit's `_retained` shared by both sides) -- a stale one (the
+conversation grew past its span), a failed one (the breaker counts it)
+or an unfinished one (the trigger joins `PRECOMPUTE_JOIN_S`, then falls
+back) runs the synchronous pass as before.  A run that settles before
+crossing loses at most one summary call's spend.
 **REACTIVE**: a provider rejection matching the overflow patterns gets
 ONE forced compaction (min-rounds relaxed) and a turn retry.  The wire
 `compact` event (`{round, trigger: micro|auto|reactive, pre, post,

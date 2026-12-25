@@ -27,6 +27,7 @@ is just messages: ``ctx`` checkpoints, ``parse_resume`` and every dialect
 projection need no changes.
 """
 
+import copy
 import logging
 import threading
 import time
@@ -109,6 +110,19 @@ leaves slack for estimate drift on very large contexts."""
 SUMMARY_MAX_OUTPUT_TOKENS = 4_000
 SUMMARY_FIRST_EVENT_TIMEOUT = 45.0
 SUMMARY_TOTAL_TIMEOUT = 120.0
+
+PRECOMPUTE_HEADROOM_TOKENS = 30_000
+"""The auto summary starts in the BACKGROUND once the context climbs
+into this much headroom below the threshold: the boundary that actually
+crosses the threshold then applies a ready summary instead of stalling
+on the call (the precompute had a whole round's head start).  A run
+that settles before crossing loses one summary call's spend -- the
+price of the head start, paid at most once per compaction epoch."""
+
+PRECOMPUTE_JOIN_S = 20.0
+"""How long the trigger boundary waits for an in-flight precompute
+before falling back to the synchronous call (the worker keeps running
+-- its result is simply no longer consumed)."""
 
 SENTINEL = (
     "\n[... the rest of this older page text was cleared to keep the"
@@ -515,6 +529,13 @@ class Compactor:
         self.last_input_tokens = 0
         self.consecutive_failures = 0
         self.summary_lock = threading.Lock()
+        # THE BACKGROUND PRECOMPUTE (at most one): the summary over a
+        # private snapshot, started when the context climbs into the
+        # headroom below the threshold.  Only the driver thread touches
+        # the slot; the worker publishes its result under the pre's own
+        # lock (the tally fold rides the DRIVER at harvest -- never on
+        # the worker).
+        self._precompute: "_Precompute | None" = None
 
     # -- observation -------------------------------------------------
 
@@ -529,6 +550,93 @@ class Compactor:
 
     def _size_estimate(self, messages: list[dict[str, t.Any]]) -> int:
         return max(self.last_input_tokens, estimate_messages(messages))
+
+    # -- the background precompute -------------------------------------
+
+    def _maybe_start_precompute(self, messages: list[dict[str, t.Any]], size: int) -> None:
+        """Start the background summary when the context climbs into the
+        headroom below the threshold.  ONE per epoch: the slot stays
+        taken until a boundary harvests it, so a size hovering in the
+        band never re-spends the summary call (the coverage gate judges
+        the result at the trigger, not the start)."""
+        if self._precompute is not None:
+            return
+        if size >= self.threshold or size < self.threshold - PRECOMPUTE_HEADROOM_TOKENS:
+            return
+        if self.consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
+            return
+        _prefix, groups = split_rounds(messages)
+        if len(groups) < MIN_ROUNDS:
+            return
+        pre = _Precompute(groups_covered=len(groups))
+        pre.thread = threading.Thread(
+            target=self._precompute_worker,
+            args=(copy.deepcopy(messages), pre),
+            daemon=True,
+            name="zjs-compact-precompute",
+        )
+        self._precompute = pre
+        pre.thread.start()
+        logger.info(
+            "zjsearch compact: precompute started in the background (%s rounds, %s est. tokens)",
+            len(groups),
+            size,
+        )
+
+    def _precompute_worker(self, snapshot: list[dict[str, t.Any]], pre: "_Precompute") -> None:
+        """The background summary over the private snapshot.  Fails open
+        (an unusable result simply never gets consumed); the spend rides
+        the run's tally at harvest, on the driver thread."""
+        try:
+            cfg, request = self._summary_request(snapshot)
+            summary, meta = _complete_text(cfg, request)
+        except Exception as exc:  # pylint: disable=broad-except
+            logger.warning(
+                "zjsearch compact: precompute summary failed: %s: %s",
+                type(exc).__name__,
+                str(exc)[:200],
+            )
+            summary, meta = "", None
+        ok = bool(summary.strip())
+        with self.summary_lock:
+            self.consecutive_failures = 0 if ok else self.consecutive_failures + 1
+        with pre.lock:
+            pre.summary = summary if ok else None
+            pre.meta = meta
+            pre.done = True
+
+    def _precomputed_summary(self, groups_needed: int) -> str | None:
+        """Harvest the precompute at the trigger boundary: a ready result
+        that covers every round about to be dropped applies WITHOUT a
+        model call; anything else (not ready after the bounded join,
+        failed, stale) returns ``None`` and the synchronous pass runs."""
+        pre = self._precompute
+        if pre is None:
+            return None
+        self._precompute = None  # consumed either way
+        if pre.thread.is_alive():
+            pre.thread.join(timeout=PRECOMPUTE_JOIN_S)
+        with pre.lock:
+            summary, meta = pre.summary, pre.meta
+        if not summary:
+            return None
+        if pre.groups_covered < groups_needed:
+            logger.info(
+                "zjsearch compact: precompute is stale (%s rounds covered, %s needed) -- synchronous pass",
+                pre.groups_covered,
+                groups_needed,
+            )
+            return None
+        if meta and self.tally is not None:
+            try:
+                self.tally.absorb(meta)
+            except Exception:  # pylint: disable=broad-except
+                pass
+        logger.info(
+            "zjsearch compact: precomputed summary applied (%s rounds covered, no model call)",
+            pre.groups_covered,
+        )
+        return summary
 
     # -- the round-boundary hook ---------------------------------------
 
@@ -602,13 +710,17 @@ class Compactor:
         # auto-compact: the summary pass
         size = self._size_estimate(messages)
         if not force and size < self.threshold:
+            self._maybe_start_precompute(messages, size)
             return
         prefix, groups = split_rounds(messages)
         min_groups = 2 if force else MIN_ROUNDS
         if len(groups) < min_groups:
             return
-        summary = None
-        if self.consecutive_failures < MAX_CONSECUTIVE_FAILURES:
+        kept = self._retained(groups)
+        # a ready background precompute applies without a model call;
+        # otherwise the synchronous call (the breaker gates both)
+        summary = self._precomputed_summary(len(groups) - len(kept))
+        if summary is None and self.consecutive_failures < MAX_CONSECUTIVE_FAILURES:
             summary = self._run_summary(messages, force=force)
         if summary is None:
             if not force:
@@ -644,19 +756,13 @@ class Compactor:
                 "kept": len(kept),
             }
             return
-        kept = groups[-self.keep_rounds :]
-        if self.retain_target:
-            # the verbatim-tail budget: extend the retained rounds toward
-            # the configured share of the window (DSH's retainTokens)
-            retained_estimate = sum(estimate_messages(group) for group in kept)
-            index = len(groups) - len(kept) - 1
-            while index >= 0 and retained_estimate < self.retain_target:
-                kept.insert(0, groups[index])
-                retained_estimate += estimate_messages(groups[index])
-                index -= 1
         summarized_count = len(groups) - len(kept)
         pre = size
-        messages[:] = [*prefix, self._summary_message(summary), *[m for group in kept for m in group]]
+        messages[:] = [
+            *prefix,
+            self._summary_message(summary),
+            *[m for group in kept for m in group],
+        ]
         self.last_input_tokens = estimate_messages(messages)
         logger.info(
             "zjsearch compact: auto-compact %s -> %s est. tokens (%s rounds summarized, %s kept)",
@@ -706,6 +812,36 @@ class Compactor:
         parts.append("</compacted_context>")
         return {"role": "user", "content": "\n".join(parts)}
 
+    def _retained(self, groups: list[list[dict[str, t.Any]]]) -> list[list[dict[str, t.Any]]]:
+        """The commit's verbatim tail: the last ``keep_rounds`` groups,
+        extended backward toward the configured share of the window
+        (DSH's retainTokens).  Shared with the precompute's coverage
+        gate, so both sides agree on exactly which rounds survive."""
+        kept = groups[-self.keep_rounds :]
+        if self.retain_target:
+            retained_estimate = sum(estimate_messages(group) for group in kept)
+            index = len(groups) - len(kept) - 1
+            while index >= 0 and retained_estimate < self.retain_target:
+                kept.insert(0, groups[index])
+                retained_estimate += estimate_messages(groups[index])
+                index -= 1
+        return kept
+
+    def _summary_request(self, messages: list[dict[str, t.Any]]) -> tuple[dict[str, t.Any], list[dict[str, t.Any]]]:
+        """The summary completion's wire shape: the to-be-summarized span
+        verbatim plus the compaction prompt, on the transport's OWN
+        model -- the run's existing prefix makes the call a cache hit,
+        and a second model's pricing/quality trade-off is not worth a
+        cold one."""
+        prefix, groups = split_rounds(messages)
+        span = prefix + [m for group in groups for m in group]
+        request = [*span, {"role": "user", "content": COMPACTION_PROMPT}]
+        summary_cfg = dict(self.cfg)
+        params = dict(summary_cfg.get("params") or {})
+        params["max_tokens"] = self.summary_max_tokens
+        summary_cfg["params"] = params
+        return summary_cfg, request
+
     def _run_summary(self, messages: list[dict[str, t.Any]], *, force: bool = False) -> str | None:
         """One text-only completion over the to-be-summarized span.
         Returns the summary text or ``None`` on any failure (the breaker
@@ -713,24 +849,11 @@ class Compactor:
         The reactive ``force`` relaxes the minimum-rounds gate -- a dying
         run summarizes what exists."""
         with self.summary_lock:
-            prefix, groups = split_rounds(messages)
-            if len(groups) < (2 if force else MIN_ROUNDS):
+            if len(split_rounds(messages)[1]) < (2 if force else MIN_ROUNDS):
                 return None
-            span = prefix + [m for group in groups for m in group]
-            request = [*span, {"role": "user", "content": COMPACTION_PROMPT}]
-            summary_cfg = dict(self.cfg)
-            # the summary rides the transport's OWN model -- the run's
-            # existing prefix makes the call a cache hit, and a second
-            # model's pricing/quality trade-off is not worth a cold one
-            params = dict(summary_cfg.get("params") or {})
-            params["max_tokens"] = self.summary_max_tokens
-            summary_cfg["params"] = params
+            cfg, request = self._summary_request(messages)
             try:
-                summary = _complete_text(
-                    summary_cfg,
-                    request,
-                    tally=self.tally,
-                )
+                summary, _meta = _complete_text(cfg, request)
             except Exception as exc:  # pylint: disable=broad-except
                 self.consecutive_failures += 1
                 logger.warning(
@@ -747,14 +870,33 @@ class Compactor:
             return summary
 
 
+class _Precompute:  # pylint: disable=too-few-public-methods
+    """One background summary's state: the worker thread, the span it
+    covers (round count at snapshot time -- the coverage gate compares
+    it against the rounds the trigger boundary will drop), and the
+    published result."""
+
+    __slots__ = ("thread", "groups_covered", "summary", "meta", "done", "lock")
+
+    def __init__(self, groups_covered: int) -> None:
+        self.thread: threading.Thread | None = None
+        self.groups_covered = groups_covered
+        self.summary: str | None = None
+        self.meta: dict[str, t.Any] | None = None
+        self.done = False
+        self.lock = threading.Lock()
+
+
 def _complete_text(
     cfg: dict[str, t.Any],
     messages: list[dict[str, t.Any]],
     *,
     tally: t.Any = None,
-) -> str:
+) -> "tuple[str, dict[str, t.Any] | None]":
     """One bounded plain-text completion on the shared loop (no tools, no
-    reasoning relay).  Raises on transport failure / timeout."""
+    reasoning relay).  Raises on transport failure / timeout.  Returns
+    ``(text, finish meta)`` -- the meta carries the call's usage for the
+    caller to fold (``tally`` folds it right here instead when given)."""
     stream = LlmStream(
         cfg,
         messages,
@@ -762,11 +904,15 @@ def _complete_text(
         tools=None,
     )
     chunks: list[str] = []
+    meta: dict[str, t.Any] | None = None
     deadline = time.monotonic() + SUMMARY_TOTAL_TIMEOUT
     first = True
     try:
         while True:
-            budget = min(SUMMARY_FIRST_EVENT_TIMEOUT if first else 30.0, max(0.5, deadline - time.monotonic()))
+            budget = min(
+                SUMMARY_FIRST_EVENT_TIMEOUT if first else 30.0,
+                max(0.5, deadline - time.monotonic()),
+            )
             kind, payload = stream.wait_event(budget)
             first = False
             if kind == "timeout":
@@ -782,6 +928,7 @@ def _complete_text(
                         tally.absorb(payload)
                     except Exception:  # pylint: disable=broad-except
                         pass
+                meta = payload if isinstance(payload, dict) else None
                 break
             elif kind in ("error", "end"):
                 if kind == "error":
@@ -789,4 +936,4 @@ def _complete_text(
                 break
     finally:
         stream.cancel()
-    return "".join(chunks)
+    return "".join(chunks), meta
