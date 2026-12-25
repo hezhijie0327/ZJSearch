@@ -18,6 +18,7 @@ import typing as t
 
 from searx.network.client import get_loop
 
+from . import retry
 from .sdk import resolve
 from .streaming import LlmStream
 
@@ -27,6 +28,19 @@ _JSON_COMPLETION_TIMEOUT = 90.0
 """Wall clock for one native structured-object call (the gates): a
 reasoning model may think for a while before emitting its single JSON
 payload."""
+
+_GATE_RETRIES = 2
+"""Extra attempts one native structured-output tier earns when the
+provider clearly did not run it (429, a 5xx, a transport failure) -- the
+one-shot rule: a gate is a single small completion, so a retry can never
+duplicate output.  A timeout is NOT retried (the next tier, then the
+plain fallback, take over at once: a slow tier is this call's answer,
+never a re-wait) and neither is a 4xx (a capability fact, remembered
+per endpoint below)."""
+
+_GATE_RETRY_CAP_SECONDS = 5.0
+"""The longest wait a gate retry may add: the loop's own backoff curve
+runs to 30 s for a research turn -- a gate rides the next tier instead."""
 
 
 def json_object_of(text: str) -> dict[str, t.Any] | None:
@@ -115,6 +129,48 @@ constraint is remembered per endpoint instead of re-paid with a 400 on
 every gate call."""
 
 
+def _gate_retry_delay(exc: BaseException, attempt: int) -> float | None:
+    """The wait before a gate's retry ``attempt`` (1-based), or ``None``
+    when the failure is not retried: a spent budget, a timeout, a 4xx,
+    anything the failure classifier does not call retryable."""
+    if attempt > _GATE_RETRIES:
+        return None
+    retryable, retry_after = retry.classify_failure(exc)
+    if not retryable or "timeout" in type(exc).__name__.lower():
+        return None
+    return min(retry.backoff_delay(attempt - 1, retry_after), _GATE_RETRY_CAP_SECONDS)
+
+
+def _await_tier(make: t.Callable[[], t.Awaitable[t.Any]]) -> tuple[str, dict[str, t.Any] | None]:
+    """One native tier attempt on the shared loop, under the one-shot
+    retry: a failure the provider clearly did not run waits the retry
+    delay and runs the SAME tier again; everything else propagates to the
+    caller's tier ladder.  A timed-out attempt is cancelled towards the
+    loop (``LlmStream``'s doctrine: no request outlives its consumer)."""
+    attempt = 0
+    while True:
+        future = asyncio.run_coroutine_threadsafe(make(), get_loop())
+        try:
+            return future.result(_JSON_COMPLETION_TIMEOUT)
+        except TimeoutError:
+            future.cancel()
+            raise
+        except Exception as exc:  # pylint: disable=broad-except
+            attempt += 1
+            delay = _gate_retry_delay(exc, attempt)
+            if delay is None:
+                raise
+            logger.warning(
+                "zjsearch_ai: native structured output was not run (%s: %.140s) -- retry %d/%d in %.1fs",
+                type(exc).__name__,
+                str(exc),
+                attempt,
+                _GATE_RETRIES,
+                delay,
+            )
+            time.sleep(delay)
+
+
 def json_completion(
     cfg: dict[str, t.Any],
     messages: list[dict[str, t.Any]],
@@ -141,7 +197,9 @@ def json_completion(
     still goes through a lenient brace-scan repair (gateways ignore
     output constraints), and any native failure falls back to the plain
     streaming completion every dialect speaks.  The value is ``None``
-    when every tier missed (callers fail open)."""
+    when every tier missed (callers fail open).  A tier the provider
+    clearly did not run (429, a 5xx, a transport failure) earns a narrow
+    on-the-spot retry first -- never a timeout, never a 4xx."""
     sdk = resolve(cfg, account=account)
     tiers = max(1, int(sdk.json_tiers))
     attempts = [
@@ -154,7 +212,7 @@ def json_completion(
     start = _json_tier_cache.get(cache_key, 0)
     for offset, make in enumerate(attempts[start:], start):
         try:
-            text, usage = asyncio.run_coroutine_threadsafe(make(), get_loop()).result(_JSON_COMPLETION_TIMEOUT)
+            text, usage = _await_tier(make)
         except Exception as exc:  # pylint: disable=broad-except
             # an endpoint that rejects this constraint (or lacks it) lands
             # here -- the next tier, then the plain fallback, still answer.
