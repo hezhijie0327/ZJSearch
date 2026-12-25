@@ -10,6 +10,7 @@ so no request outlives its consumer.
 import asyncio
 import logging
 import queue
+import time
 import typing as t
 
 from searx.network.client import get_loop
@@ -18,6 +19,14 @@ from . import accounts
 from .sdk import resolve
 
 logger = logging.getLogger(__name__)
+
+DELTA_WINDOW_S = 0.1
+"""The text-delta batching window: same-channel deltas arriving within
+100 ms of the turn's leading delta fold into ONE event.  Wire lines and
+client folds drop from ~30-100/s to ~10/s on a streaming turn -- the
+durable boundary made deltas live-only, so nothing durable reads them
+one by one any more.  The leading delta always relays at once: the
+time-to-first-token must not pay the window (the plan's D3 contract)."""
 
 
 async def _llm_pump(
@@ -66,9 +75,50 @@ class LlmStream:
         self.events: "queue.Queue[tuple[str, t.Any]]" = queue.Queue()
         self.loop = get_loop()
         self.ledger = ledger
+        # the delta batching state (consumer-thread only): the turn's
+        # first delta relays immediately, later ones ride the window; a
+        # structural event pulled mid-window is held for the next call
+        # -- never dropped, never reordered
+        self._held: "tuple[str, t.Any] | None" = None
+        self._leading_relayed = False
         self.task = asyncio.run_coroutine_threadsafe(
             _llm_pump(cfg, messages, self.events, relay_reasoning, tools), self.loop
         )
+
+    def _pull(self, timeout: float) -> "tuple[str, t.Any] | None":
+        """One raw queue pull honouring the one-slot pushback; ``None``
+        when the budget elapsed quietly."""
+        if self._held is not None:
+            held, self._held = self._held, None
+            return held
+        try:
+            return self.events.get(timeout=timeout)
+        except queue.Empty:
+            return None
+
+    def _coalesce(self, kind: str, payload: t.Any) -> "tuple[str, t.Any]":
+        """The batching window over one pulled event: text deltas fold,
+        everything else passes through untouched (the held structural
+        event rides the NEXT pull, in order)."""
+        if kind not in ("delta", "think"):
+            return kind, payload
+        text = str(payload or "")
+        if not self._leading_relayed:
+            self._leading_relayed = True
+            return kind, text
+        window_end = time.monotonic() + DELTA_WINDOW_S
+        while True:
+            remaining = window_end - time.monotonic()
+            if remaining <= 0:
+                return kind, text
+            pulled = self._pull(remaining)
+            if pulled is None:
+                return kind, text
+            kind2, payload2 = pulled
+            if kind2 != kind:
+                self._held = (kind2, payload2)
+                return kind, text
+            text += str(payload2 or "")
 
     def _fold_usage(self, kind: str, payload: t.Any) -> None:
         """One passing finish event into the bound ledger (no-op when
@@ -87,11 +137,11 @@ class LlmStream:
             )
 
     def next_event(self, timeout: float) -> tuple[str, str | None]:
-        try:
-            kind, payload = self.events.get(timeout=timeout)
-        except queue.Empty:
+        pulled = self._pull(timeout)
+        if pulled is None:
             logger.warning("zjsearch_ai: LLM stream idle timeout")
             return ("error", "LLM stream idle timeout")
+        kind, payload = self._coalesce(*pulled)
         if kind == "error":
             logger.warning("zjsearch_ai: LLM stream error: %s", payload)
         self._fold_usage(kind, payload)
@@ -105,11 +155,13 @@ class LlmStream:
         auto-cancel (the caller accumulates the budget; that is what
         makes sub-second slicing safe).  The research turn uses this to
         observe the run's stop flag between slices without weakening
-        :py:meth:`next_event`'s idle-timeout contract."""
-        try:
-            kind, payload = self.events.get(timeout=timeout)
-        except queue.Empty:
+        :py:meth:`next_event`'s idle-timeout contract.  Text deltas ride
+        the batching window (see :func:`DELTA_WINDOW_S`); a structural
+        event pulled mid-window is delivered on the next call."""
+        pulled = self._pull(timeout)
+        if pulled is None:
             return ("timeout", None)
+        kind, payload = self._coalesce(*pulled)
         self._fold_usage(kind, payload)
         return (kind, payload)
 
