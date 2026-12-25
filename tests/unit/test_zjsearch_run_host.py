@@ -50,6 +50,29 @@ class RunHandleTest(unittest.TestCase):
         # never repeats a line the subscriber already saw
         self.assertEqual(json.loads(sub.backlog[0])["t"], "3")
 
+    def test_stream_heartbeats_when_quiet(self):
+        """A silent stream carries the `{"e":"hb"}` transport frame every
+        HEARTBEAT_S, touches the detach clock, and never touches the
+        seq buffer (it is not a timeline op -- a replay never sees it)."""
+        handle = run_host.RunHandle("k-hb")
+        handle.publish({"e": "think", "id": 1, "t": "before"})
+        before = handle._detached_at or 0.0  # the detach clock is dormant until first touched
+        with (
+            mock.patch.object(run_host, "POLL_SLICE", 0.01),
+            mock.patch.object(run_host, "HEARTBEAT_S", 0.03),
+        ):
+            chunks = []
+            for chunk in handle.stream():
+                chunks.append(chunk)
+                if any('"e":"hb"' in chunk for chunk in chunks):
+                    break
+        self.assertTrue(any('"e":"hb"' in chunk for chunk in chunks))
+        self.assertGreater(handle._detached_at or 0.0, before)  # pylint: disable=protected-access
+        # the heartbeat is not part of the buffer: a reattach replays only
+        # the published timeline events
+        events = [json.loads(line) for line in handle.subscribe(0).backlog]
+        self.assertEqual([event["e"] for event in events], ["think"])
+
     def test_settle_keeps_tail(self):
         handle = run_host.RunHandle("k4")
         handle.publish({"e": "open", "id": 1, "kind": "research", "round": 1})

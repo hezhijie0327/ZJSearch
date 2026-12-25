@@ -68,6 +68,14 @@ POLL_SLICE = 1.0
 """The subscription wait slice: subscriber cancellation and the driver
 finished-flag are observed within about a second."""
 
+HEARTBEAT_S = 15.0
+"""Quiet time before one subscription emits a heartbeat line: a long
+model turn or tool round keeps the socket silent far longer than a
+human's patience -- the frame proves the transport and the process are
+alive, lets the client's watchdog count the line as liveness, and
+carries ``touch()`` (an attached reader keeps the detach grace alive
+exactly like the POST keepalive)."""
+
 SUBSCRIBER_MAX_LINES = 4096
 """One subscriber's queued-line cap (``SUBSCRIBER_MAX_BYTES`` is the
 other half): a reader that stopped draining -- a stalled socket, a
@@ -439,6 +447,18 @@ class RunHandle:
             if not self._subs and not self._settled and self._detached_at is None:
                 self._detached_at = time.monotonic()
 
+    def heartbeat(self) -> str:
+        """The quiet-channel line a subscriber emits on a silent stream:
+        NOT a timeline op (it never passes the closed wire set, the
+        journal or the projection -- it is yielded straight into the
+        response), just a transport frame the client's fold ignores
+        while its watchdog counts it as liveness.  ``touch()`` rides it:
+        an attached reader keeps the detach grace alive exactly like the
+        POST keepalive, so a backgrounded tab whose socket died is the
+        only thing the POST lane still proves."""
+        self.touch()
+        return '{"e":"hb"}\n'
+
     def pull(self, sub: Subscription, timeout: float = POLL_SLICE) -> list[str]:
         """Blocking drain of one subscriber's queue (up to the timeout --
         returns whatever arrived).  The finish sentinel ends the drain:
@@ -479,6 +499,7 @@ class RunHandle:
         finish -- defensive, not policy."""
         sub = self.subscribe(after_seq)
         idle = 0.0
+        quiet = 0.0
         try:
             if sub.backlog:
                 yield "".join(sub.backlog)
@@ -486,6 +507,7 @@ class RunHandle:
                 lines = self.pull(sub, POLL_SLICE)
                 if lines:
                     idle = 0.0
+                    quiet = 0.0
                     yield "".join(lines)
                     continue
                 if sub.overflowed:
@@ -494,6 +516,14 @@ class RunHandle:
                 if self.finished:
                     return
                 idle += POLL_SLICE
+                quiet += POLL_SLICE
+                if quiet >= HEARTBEAT_S:
+                    # the heartbeat resets ONLY the quiet clock: the idle
+                    # cap still counts real silence -- a driver that died
+                    # without its finish keeps tripping it (the cap stays
+                    # meaningful beside the heartbeats)
+                    quiet = 0.0
+                    yield self.heartbeat()
                 if idle >= idle_cap:
                     logger.warning("zjsearch run host: subscription idle cap on run %s", self.key[:8])
                     return

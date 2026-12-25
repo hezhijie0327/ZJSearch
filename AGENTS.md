@@ -987,7 +987,15 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   before its first content event answers 502 (the route PRIMES the
   stream before responding).  The route's streaming machinery (the
   Ndjson writer, the settle-tail replay gate, the clarify drain) lives
-  beside it in `search_stream.py`.
+  beside it in `search_stream.py`.  Every subscription drain emits a
+  `{"e":"hb"}` transport frame after 15 s of quiet (`RunHandle.heartbeat`
+  -- NOT a timeline op: it never passes the closed wire set, the journal
+  or the projection, and a replay never sees it; the client's fold
+  ignores the unknown kind and its seq watermark skips the seq-less
+  line while the watchdog counts it as liveness) and `touch()` rides
+  it -- an attached reader keeps the detach grace alive exactly like
+  the POST keepalive, which stays as the proof for a tab whose socket
+  died.
 
 - The client mirror is `features/ai/engine/useAiSearch.ts`: a
   dumb renderer over the timeline ops — steps mirror entries one-to-one

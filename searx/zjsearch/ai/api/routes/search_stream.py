@@ -273,7 +273,15 @@ class _PhaseMarks:  # pylint: disable=too-few-public-methods
 
 
 RunSource: t.TypeAlias = tuple[
-    t.Callable[[bool], tuple[t.Iterator[dict[str, t.Any]], "SettleTail", list[dict[str, t.Any]] | None, t.Any]],
+    t.Callable[
+        [bool],
+        tuple[
+            t.Iterator[dict[str, t.Any]],
+            "SettleTail",
+            list[dict[str, t.Any]] | None,
+            t.Any,
+        ],
+    ],
     t.Callable[[], bool],
 ]
 """What the route hands the driver: ``(open_run, has_images)``.
@@ -418,7 +426,10 @@ def drive(  # pylint: disable=too-many-branches,too-many-locals
             str(exc)[:300],
         )
         logger.warning("zjsearch_ask_search: driver traceback", exc_info=True)
-        logger.warning("zjsearch_ask_search: last event repr: %s", repr(locals().get("event"))[:400])
+        logger.warning(
+            "zjsearch_ask_search: last event repr: %s",
+            repr(locals().get("event"))[:400],
+        )
         try:
             synthetic = wire.settle("error", halt=f"the run driver failed: {exc}")
             handle.publish(synthetic)
@@ -514,18 +525,27 @@ def hosted_response(handle: run_host.RunHandle) -> flask.Response:
             # the same 0.5s batch as the open)
             if pending:
                 yield "".join(pending)
+            quiet = 0.0
             while True:
                 lines = handle.pull(sub)
                 if lines:
+                    quiet = 0.0
                     yield "".join(lines)
                     continue
                 if sub.overflowed:
                     # dropped as a stalled reader: the stream ends here and
                     # the client reattaches from its last seen seq
-                    logger.info("zjsearch_ask_search: dropped a stalled subscriber on run %s", handle.key[:8])
+                    logger.info(
+                        "zjsearch_ask_search: dropped a stalled subscriber on run %s",
+                        handle.key[:8],
+                    )
                     return
                 if handle.finished:
                     return
+                quiet += run_host.POLL_SLICE
+                if quiet >= run_host.HEARTBEAT_S:
+                    quiet = 0.0
+                    yield handle.heartbeat()
         finally:
             handle.unsubscribe(sub)
 
