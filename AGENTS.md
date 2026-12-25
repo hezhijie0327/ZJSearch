@@ -2942,9 +2942,15 @@ storage-only `ctx` wire event at every round boundary (`{round,
 messages}` — the researcher's EXACT message list, a JSON-frozen copy;
 the client upserts it into ONE knowledge row of kind `runctx`,
 out-of-log because the full list is redundant across rounds), and the
-continue POST carries it back as `resume` — the route's
-`parse_resume` validates it (malformed/oversized ⇒ silent
-fresh-conversation fallback), strips assistant `thinking` blocks (their
+continue POST carries the run's ADDRESS back as `resume_from`
+(resume-by-reference, D5: the server loads the checkpoint envelope, the
+thread's sources, the outline and the write mark from the store -- the
+client uploads no transcript; the v2 envelope carries the id-space
+seeds, the subagent registry and the pending steers beside the
+messages; a legacy client's full `resume` payload still wins) — the
+route's `parse_resume` validates the rebuilt payload (malformed/oversized
+⇒ silent fresh-conversation fallback), strips assistant `thinking`
+blocks (their
 signatures never survive a process border), reseeds the [n] registry
 from the stored sources (a repeat url reuses ITS number; `sources_base`'
 s clamp is 2000 — a heavy deep run gathers hundreds), and replaces
