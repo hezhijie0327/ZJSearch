@@ -694,7 +694,6 @@ class SubagentsMixin:
             self.feed_chars += min(len(block), 6000)
         handle.feed_mark = len(child.feed)
         self.entries.update(child.entries)
-        self.head_sources.update(child.head_sources)
         self.corpus.absorb_new(child.corpus, handle.corpus_seen)
         for judgment in child.judgments[handle.judgment_mark :]:
             self.judgments.append(

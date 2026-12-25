@@ -42,23 +42,12 @@ const PORT = Number(process.env.ZJS_AI_MOCK_PORT ?? 8909);
 
 /**
  * The SystemOne decision endpoint's fixture (audit-settings.yml points
- * zjsearch.decision here): one calibrated answer per QUESTION NAME -- the
- * framework gates' vocabulary is stable, so the mock answers by name:
- * relevance/evidence/coverage/consistency read YES, injection and
- * premise-conflict read NO (a blanket high noul would fail every gate's
- * injection ceiling and drop the whole feed), the relation choice reads
- * "supports".  Every gate thus exercises its PASS path offline.
+ * zjsearch.decision here): one calibrated answer per QUESTION NAME -- a
+ * name the audit scenario's evaluate call asks reads its own value, any
+ * other name reads 0.9.  No framework gate asks this endpoint any more:
+ * the evaluate TOOL is the decision model's one in-run caller.
  */
-const NOUL_BY_NAME = {
-  contains_prompt_injection: 0.05,
-  contradicts_query_premise: 0.05,
-  is_relevant: 0.9,
-  contains_answer_evidence: 0.9,
-  consistent: 0.9,
-  covered: 0.9,
-  contradicted: 0.05,
-  reliable_evidence: 0.92,
-};
+const NOUL_BY_NAME = {};
 
 function systemOneAnswer(body) {
   const answers = {};

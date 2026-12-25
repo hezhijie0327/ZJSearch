@@ -10,7 +10,7 @@ S.reserve("folds", "weight", "records");
 
 /** Search rows in every settle state (ok · error · duplicate), the
     engine inventory, tool discovery, history recall and the plan write --
-    and the LEDGERS they feed: findings (active / superseded / conflict,
+    and the LEDGERS they feed: findings (active / superseded,
     with tags), an open gap, the plan with per-task sources and a task left
     `pending` at the settle -- the plan card keeps the model's last snapshot. */
 export const SEARCH_STAGE: DebugScenario = {
@@ -189,7 +189,6 @@ export const SEARCH_STAGE: DebugScenario = {
           tags: ["折法", "距离"],
           status: "active",
           round: 1,
-          conflict_with: 1,
         },
         {
           id: 4,

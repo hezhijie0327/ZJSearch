@@ -655,6 +655,10 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
         image_parts, attached_files = ([], []) if degraded else uploads.parse_uploads(raw_attachments)
         if not degraded:
             built["images"] = bool(image_parts)
+        # the set_deliverable flip's outline completion reads the run's
+        # attachments off the state (an attachment may BIND the
+        # deliverable's structure -- a framework, a house format)
+        state.attached_files = attached_files
         # the conversion receipt: the client shipped BYTES, only the server's
         # converter can read PDFs/Office documents -- the extracted markdown
         # rides as a STORAGE-ONLY event the run projection files as a document
@@ -999,7 +1003,6 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
             round_progress=round_progress(state, budget("stall_rounds", mode, 2), budget("max_seconds", mode, 0)),
             extend_budget=_budget_extension_tail(cfg, q, state, max_rounds, account),
             continuation=continuation,
-            pre_write=state.evidence_check,
             ask_tool=ASK_USER_TOOL,
             ask_shape=_ask_shape,
             direct_answer_of=_direct_shape,

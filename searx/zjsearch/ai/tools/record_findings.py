@@ -38,11 +38,12 @@ decoration, they place the fact in the knowledge graph and decide which
 topic searches resurface it.  Revise honestly: supersede or retract a
 fact the moment better evidence overturns it.  A load-bearing WEB number
 you confirmed but never dispute-checked owes a gap ("is <claim>
-contested anywhere?") -- tool-grounded facts owe none.  When the ledger flags two facts as conflicting
-it opens a Resolve gap: settle it with a search or a read, then close
-it with the VERDICT -- which side wins and why, or "sources disagree,
-present both" (an honest split IS a resolution; an unresolved conflict
-must never reach the writer silently).  Skip a round honestly when it
+contested anywhere?") -- tool-grounded facts owe none.  When two of your facts
+disagree, judge it yourself (evaluate can attach both sources by
+number), settle it with a search or a read, and close the gap you
+opened with the VERDICT -- which side wins and why, or "sources
+disagree, present both" (an honest split IS a resolution; an unresolved
+conflict must never reach the writer silently).  Skip a round honestly when it
 produced nothing durable."""
 """The ledger doctrine -- injected into the system prompt's
 <tool_notes> whenever the tool is registered."""

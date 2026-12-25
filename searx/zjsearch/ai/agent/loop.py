@@ -354,7 +354,6 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
     round_progress: t.Callable[[int], tuple[str, str] | None] | None = None,
     extend_budget: t.Callable[[int], tuple[int, str]] | None = None,
     continuation: t.Callable[[], str | None] | None = None,
-    pre_write: t.Callable[[], list[dict[str, t.Any]]] | None = None,
     ask_tool: str | None = None,
     ask_shape: t.Callable[[str], dict[str, t.Any] | None] | None = None,
     direct_answer_of: t.Callable[[dict[str, t.Any]], str | None] | None = None,
@@ -383,16 +382,6 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
       keeps researching, a ``(note, halt_reason)`` pair explains the halt
       and ends the phase (the note rides the writer prompt, the reason
       the settle event).
-    - ``pre_write()``: the PRE-WRITE verification pass -- runs AFTER the
-      research ends and BEFORE the write opens; the returned events
-      stream as-is (evidence checks land in the Decisions card), so the
-      writer only consumes verified material.
-    - ``continuation()``: the LEDGER-CLOSE contract -- consulted when a
-      turn ends with ZERO calls (the model "stopped researching").
-      ``None`` (or a missing callback) lets the run end; a string is the
-      continuation note that goes back as a user message and the loop
-      runs another turn (capped at two nudges -- a model with genuinely
-      nothing left must never be trapped).
     - ``ask_tool`` + ``ask_shape(arguments) -> {intro, questions} | None``:
       the human-in-the-loop escape hatch; an unusable ask degrades to an
       error settle.
@@ -821,17 +810,6 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
             yield from _direct_turn(run_state, direct_answer)
             return
         if synthesizer is not None or writer is not None:
-            # the PRE-WRITE verification pass (the verification stage):
-            # runs under its own phase BEFORE the write opens -- the
-            # writer consumes verified material only
-            if pre_write is not None:
-                try:
-                    pre_events = pre_write()
-                except Exception as exc:  # pylint: disable=broad-except
-                    logger.warning("zjsearch loop: pre-write pass failed: %r", exc)
-                    pre_events = []
-                if pre_events:
-                    yield from pre_events
             # the researcher/writer handoff: the recalled past-research
             # sources fly as one sources event (numbered AFTER the live
             # feed's final [n], so the answer can cite them), then a FRESH

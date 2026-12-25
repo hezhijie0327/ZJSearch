@@ -143,12 +143,12 @@ def sdk_missing() -> str | None:
 
 def available() -> bool:
     """The decision model's FULL availability: the feature flag, the
-    transport config AND the SDK package importable -- the ONE gate every
-    framework-side consumer shares (the referee's passes).  The ``evaluate``
-    TOOL is the one consumer this deliberately does NOT gate: it has the
-    chat fallback (:py:func:`judge_via_chat`) and registers regardless
-    -- a framework gate must stay free, a model-invoked tool may cost
-    main-model tokens."""
+    transport config AND the SDK package importable.  NO framework code
+    calls the decision model any more (2026-12: the pre-flight gates, the
+    referee passes and the conflict judge are gone) -- the ``evaluate``
+    TOOL is the one in-run consumer, and it reads this only to choose its
+    chat fallback (:py:func:`judge_via_chat`) when the decision model is
+    absent: the tool registers regardless."""
     return enabled() and configured() and sdk_missing() is None
 
 
@@ -163,22 +163,13 @@ def capability() -> dict[str, str] | None:
 
 
 FEATURE_DEFAULTS: dict[str, dict[str, t.Any]] = {
-    # the framework-side judgment features: every one FAILS OPEN -- an
-    # unconfigured decision model, a timeout or a low confidence simply
-    # leaves the previous behavior standing.  The thresholds are starting
-    # points, to be tuned against real runs.
+    # the framework-side feature knobs that remain: `diversity` (the
+    # embedding cosine of the search cascade's near-duplicate gate) and
+    # `memory_dedup` (the persona store's near-duplicate floor).  The
+    # judgment gates that once lived here -- clarify pre-screen, depth
+    # probe, plan review, coverage referee, evidence and claim checks --
+    # are gone: the model judges through the `evaluate` tool.
     "diversity": {"enabled": True, "cosine": 0.92},
-    "coverage": {"enabled": True, "done_min": 0.6},
-    "plan_review": {"enabled": True, "max_tasks": 4},
-    "evidence_check": {"enabled": True, "head": 8, "pass_min": 0.45},
-    # the pre-write CLAIM check (rides the evidence_check pass,
-    # referee.py): the ledger's load-bearing figures judged against
-    # BM25-retrieved corpus evidence -- a finding the evidence
-    # CONTRADICTS is marked contested for the writer (present the
-    # disagreement, never average).  The noul asks the POSITIVE question
-    # (contradicted?) -- small models read it reliably, the double
-    # negative did not survive the live probe -- so a HIGH score flags.
-    "claim_check": {"enabled": True, "max_facts": 6, "contradict_min": 0.55},
     "memory_dedup": {
         "enabled": True,
         # the cosine above which a new fact "reads as" a stored one -- the
@@ -189,10 +180,11 @@ FEATURE_DEFAULTS: dict[str, dict[str, t.Any]] = {
 
 
 def features(key: str) -> dict[str, t.Any]:
-    """One framework gate's merged config: ``zjsearch.decision.features.
+    """One framework feature's merged config: ``zjsearch.decision.features.
     <key>`` over :py:data:`FEATURE_DEFAULTS` -- unknown keys fall back to
-    the defaults wholesale (a gate the deployment never named still
-    works, still fails open)."""
+    the defaults wholesale (a feature the deployment never named still
+    works, still fails open).  Only `diversity` and `memory_dedup` are
+    read; the tool-side judgment needs no feature block."""
     merged = dict(FEATURE_DEFAULTS.get(key, {}))
     block = cfg().get("features")
     if isinstance(block, dict) and isinstance(block.get(key), dict):

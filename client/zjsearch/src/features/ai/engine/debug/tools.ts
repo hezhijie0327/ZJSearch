@@ -217,26 +217,6 @@ export const TOOLS_STAGE: DebugScenario = {
           record_questions: [{ name: "best", instructions: "哪种折法最适合比赛?" }],
           ms: 940,
         },
-        {
-          purpose: "coverage",
-          question: "Per open subtask: covered by this round's new sources (noul 0-1, above threshold suggests done)",
-          target: "折法对比:距离与滞空 / 纸张与投掷角度",
-          answers: { task_0: { noul: 0.86, type: "noul" }, task_1: { noul: 0.74, type: "noul" } },
-          ms: 583,
-        },
-        {
-          purpose: "claim_check",
-          question:
-            "Per load-bearing finding: contradicted by the retrieved evidence? (noul 0-1, high scores mark the finding contested)",
-          target: "pre-write check of 2 ledger figures",
-          answers: { f_1: { noul: 0.08, type: "noul" }, f_2: { noul: 0.72, type: "noul" } },
-          record_questions: [
-            { name: "f_1", instructions: "Finding #1: 滑翔形平均滞空 6.4 秒" },
-            { name: "f_2", instructions: "Finding #2: 80g A4 纸平均多飞 1.8 米" },
-          ],
-          failing: [2],
-          ms: 640,
-        },
       ],
     },
     { e: "close", id: 1 },

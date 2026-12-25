@@ -31,7 +31,6 @@ from searx.zjsearch.ai.browser import session as browser_session
 from searx.zjsearch.ai.tools import delegate_research as delegate_tool
 from searx.zjsearch.ai.tools import message_subtask
 from searx.zjsearch.ai.llm import decision, decision_view
-from searx.zjsearch.ai.tasks.search import conflict as conflict_scan
 from searx.zjsearch.ai.tasks.search.progress import (
     BUDGET_LAST_ROUND_NOTE,
     FEED_CONVERGE_NOTE,
@@ -193,7 +192,6 @@ class DispatchMixin(BrowserDispatchMixin, SubagentsMixin):  # pylint: disable=no
         self.round_new_hits = 0
         feeds: list[str | None] = [None] * len(calls)
         judgment_mark = len(self.judgments)
-        self.round_new_titles = []
         self.round_learned = False
         search_jobs: list[tuple[int, str, str, str, list[str], list[str], str]] = []
         browse_jobs: list[tuple[int, dict[str, t.Any]]] = []
@@ -341,33 +339,13 @@ class DispatchMixin(BrowserDispatchMixin, SubagentsMixin):  # pylint: disable=no
                 # evidence back to zero.
                 self.coverage.carry_provenance(items)
                 self.coverage.task_list = items
-                # the plan REVIEW (fail-open): one decision pass per subtask -- the
-                # weak ones get an early sharpen-note in the plan's feed
-                self._plan_review(items)
                 yield ("plan", {"round": rnd, "id": wire_id, "items": items})
                 done = sum(1 for item in items if item["status"] == "done")
-                summary = f"{done}/{len(items)}"
                 # the row settles like every other (a plan write is instant
                 # work -- leaving it pending read as interrupted at the settle)
                 feed_text = f"""\
 plan written: {done}/{len(items)} subtasks. Work the plan step by step;
-statuses are yours to update (resend the complete list to revise it),
-and the referee advises when a subtask's evidence runs thin."""
-                if getattr(self, "weak_tasks", None):
-                    feed_text += (
-                        "\n(plan review: these subtasks look hard to research independently --"
-                        " sharpen them into concrete searchable questions: "
-                        + "; ".join(f'"{t}"' for t in self.weak_tasks[:3])
-                        + ")"
-                    )
-                    self.weak_tasks = []
-                if getattr(self, "entity_gap", None):
-                    feed_text += (
-                        "\n(plan review: the list does not yet cover these deliverable entities the"
-                        " final answer makes claims about -- add a subtask or delegate a"
-                        " delegate_research for each: " + "; ".join(self.entity_gap[:3]) + ")"
-                    )
-                    self.entity_gap = []
+statuses are yours to update (resend the complete list to revise it)."""
                 feeds[wire_id - 1] = feed_text
                 yield (
                     "call",
@@ -680,8 +658,8 @@ section, do not re-type the numbers."""
                 # the row settlement's ``ms`` (never double-timed)
                 ms = int((time.monotonic() - started) * 1000)
                 if out is not None:
-                    # SAME named-verdict-map protocol as the referee and the
-                    # citation gate: answers + record_questions (name→label),
+                    # The ONE named-verdict-map protocol: answers +
+                    # record_questions (name→label),
                     # so the client's one generic renderer covers the evaluate tool too
                     answers_map = out.get("answers") if isinstance(out.get("answers"), dict) else {}
                     record_questions = [
@@ -769,23 +747,6 @@ section, do not re-type the numbers."""
                 # the active facts, the next rounds chase the open gaps
                 ops = parse_record_findings_call(call)
                 written, opened, closed = self.apply_learnings(ops, rnd)
-                # the conflict scan: each NEW fact vs the previously
-                # established ones (embedding nearest-neighbour + one
-                # consistency noul) -- a flagged pair rides the fact, the
-                # findings card renders the ⚡ AND a Resolve gap opens so
-                # the loop's own continuation contract chases the
-                # contradiction (fail-open: an unconfigured model simply
-                # never flags)
-                established = [str(fact.get("text") or "") for fact in self.facts[:-written]] if written else []
-                auto_gaps = 0
-                for fact in self.facts[-written:] if written else []:
-                    conflict = conflict_scan.finding_conflict(
-                        str(fact.get("text") or ""), established, account=self.account
-                    )
-                    if conflict is not None:
-                        fact["conflict_with"] = self.facts[conflict].get("id")
-                        if self.open_conflict_gap(fact, self.facts[conflict], rnd):
-                            auto_gaps += 1
                 self.round_learned = True
                 yield (
                     "findings",
@@ -804,8 +765,6 @@ section, do not re-type the numbers."""
                     parts.append(f"opened {opened} gap(s)")
                 if closed:
                     parts.append(f"closed {closed} gap(s)")
-                if auto_gaps:
-                    parts.append(f"flagged {auto_gaps} conflict gap(s) to resolve")
                 feed_text = (
                     "ledger updated: "
                     + ", ".join(parts)
@@ -1136,11 +1095,6 @@ section, do not re-type the numbers."""
             yield from self._dispatch(pool, rnd, search_jobs, browse_jobs, feeds, mcp_jobs)
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
-        # Jina's failure-becomes-information: an unproductive round tells
-        # the coverage REFEREE (advice-only -- the update_plan TOOL is the
-        # plan's single writer): grades open subtasks against this round's
-        # new sources; the model writes statuses via update_plan itself
-        self._coverage_referee(feeds)
         # the record-as-you-go discipline: material arrived but the ledger
         # stayed untouched -- nudge BEFORE the next round so facts/gaps are
         # recorded while fresh (end-of-run summaries lose the in-flight

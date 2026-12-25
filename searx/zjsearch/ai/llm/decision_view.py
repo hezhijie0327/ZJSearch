@@ -1,14 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""Calibrated ``view`` payloads for decision-model gate records.
+"""Calibrated ``view`` payloads for decision-model records.
 
-Pure stdlib helpers (no SDK or server imports) shared by the preflight
-gates (``api.routes.search``), the referee / entity gates (``tasks``) and
-the ``evaluate`` tool handler.  Every producer keeps its legacy wire
-fields (``answer`` / ``answers`` / ``record_questions`` / ``failing``)
-untouched and attaches a ``view`` describing ONLY real values, real gate
-config thresholds and honest statuses: ``pending`` + omitted ``value``
-when the gate failed open without a model judgment, never a fabricated
-pass or a fabricated threshold.
+Pure stdlib helpers (no SDK or server imports) consumed by the
+``evaluate`` tool handler (the one in-run decision caller since
+2026-12): a producer keeps its legacy wire fields (``answer`` /
+``answers`` / ``record_questions``) untouched and attaches a ``view``
+describing ONLY real values and honest statuses -- ``pending`` + omitted
+``value`` when no model judgment arrived, never a fabricated pass.
 """
 
 import hashlib

@@ -56,8 +56,10 @@ export interface LedgerFact {
   refs: number[];
   status: "active" | "superseded" | "retracted";
   round?: number;
-  /** the id of an established fact this one CONFLICTS with (the audit's
-      consistency scan) -- the findings card renders the ⚡ */
+  /** the id of an established fact this one conflicts with -- the
+      findings card renders the ⚡.  A STORED-THREAD shape: the framework's
+      conflict scan stopped writing it in 2026-12 (the researcher judges
+      disagreements itself through evaluate); it is read for old threads */
   conflict_with?: number;
   /** the model's own concept tags (1-3, the write-time naming of the
       topics the fact belongs to) -- the findings card renders them as

@@ -7,8 +7,8 @@ tracker, the belief ledger (facts + gaps + their wire events), the
 compact ``[n]`` feed the writer reads, the model-facing budgets and the
 notes appended to a round's tool results.  The BEHAVIOR around the
 state is split into mixins beside this module -- :py:mod:`.gather` (the
-worker pool), :py:mod:`.referee` (the decision gates) and
-:py:mod:`.handlers` (the per-tool dispatch); :py:mod:`.executor`
+worker pool) and :py:mod:`.handlers` (the per-tool dispatch);
+:py:mod:`.executor`
 composes them into :class:`Searches`.
 """
 
@@ -453,19 +453,6 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
         self.facts: list[dict[str, t.Any]] = []
         self.gaps: list[dict[str, t.Any]] = []
         self._ledger_seq = 0
-        # the plan review's weak-subtask note (one shot per plan write)
-        self.weak_tasks: list[str] = []
-        # plan_review's plan_complete verdict: the deliverable entities the
-        # current plan still does not cover (consumed by the update_plan
-        # feed, then cleared -- one note per plan write)
-        self.entity_gap: list[str] = []
-        # the deliverable-entity heuristic: entities the FINAL answer
-        # depends on understanding that no planned subtask covers (the
-        # report outline's screen fills it before the run; the single-write
-        # entity gate fills it on the first update_plan).  The researcher's
-        # <deliverable_entities> block and plan_review's plan_complete
-        # question consume it.
-        self.deliverable_entities: list[str] = []
         # THE DELIVERABLE FLIP (the set_deliverable tool's lane): the
         # route stashes its route-time outline (or None) plus the outline
         # gate's context (the clarified direction, the knowledge base's
@@ -477,34 +464,20 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
         self.clarified_direction: str = ""
         self.prior_topics: list[str] | None = None
         self.flip_deliverable: dict[str, t.Any] | None = None
-        # the run's attachments (sanitized {name, text}), the entity gate's
-        # extraction context (the attachment may name the actors the answer
-        # makes claims about)
+        # the run's attachments (sanitized {name, text}), filled in by the
+        # route's build: the set_deliverable flip's outline completion
+        # reads them (an attachment may BIND the deliverable's structure)
         self.attached_files: list[dict[str, str]] = []
-        # the route's gate-usage list, RE-BOUND onto the state (the route
-        # assigns the same list object): loop-side gate completions (the
-        # entity gate's extraction) append here and fold into the settle's
-        # gates bucket through the route's own accounting
-        # THIS round's new source titles (the coverage referee's evidence)
-        self.round_new_titles: list[str] = []
         # whether THIS round recorded findings (the record-as-you-go note)
         self.round_learned = False
-        # the run's question (the pre-write evidence check's judgment target;
-        # set by route at construction time)
+        # the run's question as the tools cite it (set by the route at
+        # construction time)
         self.question_held: str = ""
-        # the DEEP sources (head-of-feed per search) -- the pre-write
-        # evidence check grades exactly these (what the writer leans on)
-        self.head_sources: dict[int, dict[str, str]] = {}
         # the run's wall clock (the max_seconds budget reads it)
         self.started_at = time.monotonic()
         # the numbered entries' identity (n -> title + snippet) -- the
-        # pre-write evidence check's source pool
+        # tools' lookup by [n]
         self.entries: dict[int, dict[str, str]] = {}
-        # the coverage referee's last verdict bands ((title, band) per
-        # judged subtask): the Decisions entry only re-emits when a band
-        # CHANGES -- identical per-round verdicts are not news (the feed
-        # advice keeps its cadence, the card does not)
-        self._referee_signature: tuple[tuple[str, str], ...] = ()
         # the RUN CORPUS (tasks.search.corpus): the report synthesizer's
         # retrievable memory -- every result/page/fact lands here while
         # the research runs; a plain answer run never reads it (zero cost)
@@ -748,37 +721,6 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
                     gap["close_as"] = str(op.get("close_as") or "")
                     closed += 1
         return written, opened, closed
-
-    def open_conflict_gap(self, fact: dict[str, t.Any], other: dict[str, t.Any], rnd: int) -> bool:
-        """The conflict scan's follow-through: a flagged pair opens ONE
-        ``Resolve`` gap (deduped on the pair's texts), so the contradiction
-        joins the loop's own continuation contract -- the next round is
-        steered at it like any other open question, and the model's
-        ``close_gaps`` verdict (which side wins, or "sources disagree,
-        present both") is the auditable resolution.  Returns whether a gap
-        was opened (the caller's feed counts it)."""
-        head_a = " ".join(str(fact.get("text") or "").split())[:70]
-        head_b = " ".join(str(other.get("text") or "").split())[:70]
-        q = f'Resolve conflict: "{head_a}" vs "{head_b}"'
-        if any(str(gap.get("q") or "").lower() == q.lower() for gap in self.gaps):
-            return False
-        self._ledger_seq += 1
-        self.gaps.append(
-            {
-                "id": self._ledger_seq,
-                "q": q,
-                "why": (
-                    "The ledger conflict scan flagged these two facts as"
-                    " inconsistent -- verify which source holds (or that"
-                    " both describe different scopes/dates) and close with"
-                    " the verdict."
-                ),
-                "status": "open",
-                "close_as": "",
-                "round": rnd,
-            }
-        )
-        return True
 
     def ledger_echo(self) -> str:
         """The tool feed's ledger summary -- the per-round injection that

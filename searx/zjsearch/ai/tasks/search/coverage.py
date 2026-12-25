@@ -5,8 +5,7 @@
 every executed search onto that plan for PROVENANCE: returned source
 titles matching a subtask merge their [n] numbers into the card (the
 matching sources' evidence rides the card as provenance).  Statuses are
-NEVER written here -- the model updates them through ``update_plan``;
-the round referee only advises via notes.
+NEVER written here -- the model updates them through ``update_plan``.
 
 Terms match by BIDIRECTIONAL CONTAINMENT, not exact equality -- an
 English query must still light up a Chinese subtask title ("Next.js" vs
@@ -75,8 +74,7 @@ class Coverage:
         ONLY: source titles matching a subtask merge their [n] numbers
         into the task card's per-subtask source count.  Statuses are
         NEVER written here -- the update_plan TOOL is the plan's single
-        writer (the model updates statuses; the round referee only
-        advises via notes).  Terms match by BIDIRECTIONAL CONTAINMENT,
+        writer (the model updates statuses).  Terms match by BIDIRECTIONAL CONTAINMENT,
         not exact equality -- an English query must still light up a
         Chinese subtask title ("Next.js" vs a Chinese title like "Next.js
         16 release-and-feature research") and CJK phrases have no word

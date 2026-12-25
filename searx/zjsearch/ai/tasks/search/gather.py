@@ -24,7 +24,6 @@ from searx.webadapter import get_search_query_from_webapp
 from searx.zjsearch.ai.tools.browse import read as reader
 from searx.zjsearch.ai.tools import mcp
 from searx.zjsearch.ai.tasks.search.feed import (
-    FEED_DEEP,
     RESULTS_CAP,
     build_search_feed,
     display_only_results,
@@ -470,7 +469,7 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
             # the query-quality feedback loop ("failure becomes information"
             # at the query layer): a no-signal or duplicate-dominated search
             # tells the model to REPHRASE instead of repeating the angle --
-            # the cascade's own statistics are the referee's evidence here
+            # the cascade's own statistics are the evidence here
             if not items and not plugin_answers and not infoboxes_wire:
                 # the explicit ZERO verdict, distinct from the no-signal
                 # note below (which also fires for results without textual
@@ -549,13 +548,6 @@ approach from another angle or change language)"""
             # on (agent, round, call id) -- the pairs collide across the
             # lead and the subagents sharing this registry
             entry["agent"] = getattr(self, "agent_key", "lead")
-            self.round_new_titles.append(str(entry.get("title") or ""))
-            n = int(entry.get("n") or 0)
-            if int(entry.get("idx") or 99) < FEED_DEEP and n:
-                self.head_sources[n] = {
-                    "title": str(entry.get("title") or "")[:200],
-                    "snippet": str(entry.get("content") or "")[:400],
-                }
         feeds[idx - 1] = feed_block
         self.feed.append(feeds[idx - 1])
         self.feed_chars += len(feeds[idx - 1])
