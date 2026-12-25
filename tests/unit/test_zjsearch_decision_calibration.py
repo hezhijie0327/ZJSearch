@@ -9,7 +9,7 @@ from unittest import mock
 
 from searx.zjsearch.ai.core import wire_format
 from searx.zjsearch.ai.llm import decision, decision_view
-from searx.zjsearch.ai.tasks.search import entity_gate, referee
+from searx.zjsearch.ai.tasks.search import referee
 
 
 class DecisionViewHelperTest(unittest.TestCase):
@@ -408,34 +408,6 @@ class ProducerCalibrationTest(unittest.TestCase):
         self.assertNotIn("value", quiet_item)
         self.assertEqual(quiet_claim["failing"], [])
         self.assertNotIn("contested", quiet.facts[0])
-
-    def test_entity_gate_view_uses_clean_name_and_note(self):
-        state = SimpleNamespace(
-            entity_gate_done=False,
-            question_held="Recommend for Cytiva",
-            cfg={},
-            attached_files=[],
-            account=None,
-            judgments=[],
-            deliverable_entities=[],
-        )
-        extracted = [{"name": "Cytiva", "why": "Counterparty"}, {"name": "BetaCorp", "why": "Competitor to profile"}]
-        with (
-            mock.patch.object(entity_gate, "_extract", return_value=extracted),
-            mock.patch.object(entity_gate, "_uncovered", return_value=["BetaCorp"]),
-        ):
-            note = entity_gate.run_once(state, [{"title": "Cytiva overview"}])
-        self.assertIsNotNone(note)
-        entry = state.judgments[0]
-        self.assertEqual(entry["record_questions"][0]["instructions"], "Cytiva -- Counterparty")
-        items = entry["view"]["items"]
-        self.assertEqual([i["label_text"] for i in items], ["Cytiva", "BetaCorp"])
-        self.assertEqual([i["note"] for i in items], ["Counterparty", "Competitor to profile"])
-        self.assertEqual([i["chosen"] for i in items], ["covered", "uncovered"])
-        self.assertEqual([i["status"] for i in items], ["pass", "warn"])
-        for item in items:
-            self.assertNotIn("threshold", item)
-        self.assertEqual(entry["answer"]["task_1"]["choice"], "uncovered")
 
 
 if __name__ == "__main__":

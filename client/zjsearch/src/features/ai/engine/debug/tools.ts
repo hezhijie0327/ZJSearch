@@ -210,19 +210,6 @@ export const TOOLS_STAGE: DebugScenario = {
       e: "decisions",
       items: [
         {
-          purpose: "depth_probe",
-          question: "How deep and broad does the research need to be (score 0-4)?",
-          target: QUESTION,
-          answer: {
-            type: "score",
-            score: 3,
-            probabilities: { "0": 0.01, "1": 0.04, "2": 0.18, "3": 0.52, "4": 0.25 },
-            legend: { "3": "Thorough" },
-            confidence: 0.52,
-          },
-          ms: 812,
-        },
-        {
           purpose: "evaluate",
           question: "哪种折法最适合比赛?",
           target: "折法对比:距离与滞空",
@@ -236,20 +223,6 @@ export const TOOLS_STAGE: DebugScenario = {
           target: "折法对比:距离与滞空 / 纸张与投掷角度",
           answers: { task_0: { noul: 0.86, type: "noul" }, task_1: { noul: 0.74, type: "noul" } },
           ms: 583,
-        },
-        {
-          purpose: "entity_coverage",
-          question: "Deliverable entities the answer makes claims about; screened against the plan",
-          target: "滑翔形 / 示例体育馆",
-          answer: {
-            task_0: { choice: "covered", confidence: 1, probabilities: { covered: 1, uncovered: 0 }, type: "choice" },
-            task_1: { choice: "uncovered", confidence: 1, probabilities: { covered: 0, uncovered: 1 }, type: "choice" },
-          },
-          record_questions: [
-            { name: "task_0", instructions: "滑翔形 -- the recommended fold rests on its distance and airtime" },
-            { name: "task_1", instructions: "示例体育馆 -- no subtask studied its booking rules" },
-          ],
-          ms: 120,
         },
         {
           purpose: "claim_check",

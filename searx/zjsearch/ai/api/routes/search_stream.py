@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-"""The search route's streaming settlement machinery: the NDJSON writer
-(``Ndjson``), the settle-tail replay gate (``SettleTail``), the clarify
-gate's event drain and the hosted-run response -- everything the
-``/api/v1/runs`` view delegates to after it has assembled the
-payload.  The view itself stays in search.py."""
+"""The search route's streaming settlement machinery: the NDJSON
+writer (``Ndjson``), the settle-tail replay gate (``SettleTail``) and the
+hosted-run response -- everything the ``/api/v1/runs`` view delegates to
+after it has assembled the payload.  The view itself stays in search.py."""
 
 import json
 import logging
@@ -17,7 +16,6 @@ from searx.zjsearch.ai.core.ndjson import UpstreamDead as _UpstreamDead
 from searx.zjsearch.ai.agent import wire
 from searx.zjsearch.auth import service as auth_service
 from searx.zjsearch.ai.api import http
-from searx.zjsearch.ai.llm import decision
 from searx.zjsearch.ai.runtime import host as run_host
 from searx.zjsearch.ai.tasks.search.gates import generate_title, related_questions
 from searx.zjsearch.ai.tools.memory import extract_insights
@@ -57,24 +55,16 @@ def respond(stream: "Ndjson") -> flask.Response:
     return http.streaming_response(iter(stream), "application/x-ndjson")
 
 
-def clarify_events(gate: dict[str, t.Any]) -> t.Iterator[dict[str, t.Any]]:
-    """The clarify-gate run: the ask event then the settle -- a run that
-    settles as ``awaiting`` (the user's answers travel on the next
-    request).  The SAME wire event set as every other run."""
-    yield {"e": "ask", **gate}
-    yield wire.settle("awaiting", halt="awaiting the user's direction")
-
-
 class SettleTail:
     """The settle's usage merge (the gates/rerank/decision buckets plus
     the judgments) and the LATE post-settle work (the related fallback
     completion and the memory extraction, both suppressed on an
     ``awaiting`` run).  One definition, two consumers: the request-thread
-    ``Ndjson`` (the short clarify / no-research streams) and the run
-    host's DRIVER thread (research runs -- the merge must happen at the
-    settle's GENERATION point there, because the executor's usage dicts
-    are only final once the loop is done, and a detached client must not
-    cost the late work)."""
+    ``Ndjson`` (the overview's single write) and the run host's DRIVER
+    thread (research runs -- the merge must happen at the settle's
+    GENERATION point there, because the executor's usage dicts are only
+    final once the loop is done, and a detached client must not cost the
+    late work)."""
 
     def __init__(  # pylint: disable=too-many-arguments
         self,
@@ -144,35 +134,14 @@ class SettleTail:
     def _title_pass(self, answer: str, fence_title: str | None) -> str | None:
         """The thread title's UNIFIED generation path, all three modes:
         the candidate is the WRITER's own fence title (every single-write
-        answer carries one) or the report's outline title -- ONE decision
-        noul judges it (a short specific subject noun phrase?); GOOD
-        keeps it (the common case: no extra call), BAD or MISSING falls
-        to one small generation completion.  Fail-open everywhere: a dead
-        decision model or transport leaves the client's mechanical derive
+        answer carries one) or the report's outline title and stands as
+        written; MISSING falls to one small generation completion.
+        Fail-open: a dead transport leaves the client's mechanical derive
         standing."""
         candidate = fence_title or self.outline_title
-        if candidate and decision.available():
-            try:
-                out = decision.evaluate(
-                    {"question": self.question[:500], "title": candidate},
-                    {
-                        "good_title": {
-                            "type": "noul",
-                            "instructions": "Is this a good THREAD TITLE: a short, specific noun phrase naming the research subject (in the question's language; not a generic label like 'report' or 'research', not a question, no quotes or trailing punctuation)?",
-                        }
-                    },
-                    timeout=5.0,
-                    account=self.account,
-                )
-                answers = out.get("answers") if isinstance(out, dict) else None
-                verdict = answers.get("good_title") if isinstance(answers, dict) else None
-                if isinstance(verdict, dict) and float(verdict.get("noul") or 0.0) >= 0.6:
-                    return candidate
-            except Exception as exc:  # pylint: disable=broad-except
-                logger.debug("zjsearch_ask_search: title gate skipped: %r", exc)
-        elif candidate:
-            # the decision model is off: an existing writer/outline title
-            # stands (no gate, no spend)
+        if candidate:
+            # the writer's fence title or the report's own outline title
+            # stands as written -- no model judges it
             return candidate
         # ONE RETRY: a failed fallback generation gets a second attempt --
         # a transient transport blip must not leave the thread on its
@@ -203,8 +172,8 @@ class SettleTail:
         related_seen: bool,
         fence_title: str | None = None,
     ) -> t.Iterator[dict[str, t.Any]]:
-        """The LATE events after the settle: the TITLE pass (decision-gate
-        the writer's own fence title; regenerate only when it fails), the
+        """The LATE events after the settle: the TITLE pass (the writer's
+        own fence title stands; generate only when it is missing), the
         related fallback and the memory extraction (related/memory
         suppressed on an awaiting run), then the trailing usage event
         with the absolute gates sum."""
@@ -270,9 +239,9 @@ class SettleTail:
 
 class Ndjson:  # pylint: disable=too-few-public-methods
     """The loop's timeline ops as NDJSON lines, with the LATE work after
-    the settle -- the request-thread shape for the SHORT streams (the
-    clarify gate, the no-research single write).  Research runs go
-    through the run host's driver instead (see :py:func:`drive`)."""
+    the settle -- the request-thread shape for the SHORT stream (the
+    overview's single write).  Research runs go through the run host's
+    driver instead (see :py:func:`drive`)."""
 
     def __init__(  # pylint: disable=too-many-arguments
         self,
@@ -302,8 +271,8 @@ class Ndjson:  # pylint: disable=too-few-public-methods
         self.projection = projection
         for event in preamble or []:
             self._project(event)
-        # events that precede the loop's own stream (the depth probe runs
-        # BEFORE the executor exists) -- flushed first when iterating
+        # events that precede the loop's own stream -- flushed first when
+        # iterating
         self.preamble = [wire.encode(e) for e in (preamble or [])]
         self.buffer: list[str] = []
         self.rest: t.Iterator[str] | None = None

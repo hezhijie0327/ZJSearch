@@ -39,8 +39,10 @@ import typing as t
 
 from searx.zjsearch.ai.prompts import spine as shared
 from searx.zjsearch.ai.tools import (
+    ASK_USER_TOOL,
     BROWSE_TOOL,
     DELEGATE_RESEARCH_TOOL,
+    DIRECT_ANSWER_TOOL,
     EVALUATE_TOOL,
     RECALL_HISTORY_TOOL,
     RECORD_FINDINGS_TOOL,
@@ -164,6 +166,25 @@ def _examples(toolset: t.AbstractSet[str], mode: str) -> str:
           document is written at the write phase, not by the call.
 """
     )
+    first_turn = (
+        ""
+        if DIRECT_ANSWER_TOOL not in toolset
+        else f"""
+        - BEFORE the first search, decide what the question needs -- the
+          decision is yours, no gate makes it for you.  A question that
+          needs no gathering (conversation, a writing or rewriting task, a
+          translation, a fact you know) you answer outright with
+          {DIRECT_ANSWER_TOOL}.  A question whose subject, scope or success
+          criterion you would have to guess -- and ALWAYS a high-stakes one
+          (money, health, safety, the law) -- you settle FIRST with
+          {ASK_USER_TOOL} instead of researching the wrong thing.  A request
+          that names a deliverable (a report, a deck) you commit in this
+          first round with {SET_DELIVERABLE_TOOL}.  Everything else you
+          research.  Torn between asking and searching: one quick search
+          that would settle the doubt beats a question, but a question
+          beats a whole run on a guess.
+"""
+    )
     evaluate = (
         ""
         if EVALUATE_TOOL not in toolset
@@ -189,7 +210,7 @@ def _examples(toolset: t.AbstractSet[str], mode: str) -> str:
 {disconfirm}
         - "Should I pick A or B?": both sides before any verdict -- search_web
           ("A pros cons", "B pros cons"){plan}.
-{evaluate}{deliverable}
+{evaluate}{deliverable}{first_turn}
 {delegate}
         - A second round opens with reflection on the results so far ("[4]
           covers the official specs, but pricing is missing -- this round
@@ -356,22 +377,16 @@ def _user_steering() -> str:
     )
 
 
-def _research_policy(max_rounds: int, depth_rung: int) -> str:
+def _research_policy(max_rounds: int) -> str:
     """The round-budget honesty: the real rule is progress, not the cap."""
     if not max_rounds:
         return ""
-    rung_note = (
-        f" -- the depth probe graded this question {depth_rung}/4, so size"
-        " the ambition (facets, reads, delegations) to that grade"
-        if depth_rung
-        else ""
-    )
     return shared.block(
         "research_policy",
         f"""\
         There is NO time limit and no cap on how many searches you may run
         -- only a safety ceiling of {max_rounds} rounds (a round = one
-        parallel batch){rung_note}.  The REAL rule is progress: every round
+        parallel batch).  The REAL rule is progress: every round
         must add NEW information.  Repeating a query or finding nothing new
         wastes the run -- if your latest round produced no new leads, first
         CHANGE THE INSTRUMENT or angle (different keywords, another
@@ -400,15 +415,12 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
     toolset: t.AbstractSet[str],
     max_rounds: int = 0,
     clarifications: str = "",
-    clarify_skipped: bool = False,
     steerable: bool = False,
     user_memories: list[dict[str, str]] | None = None,
     thread_ledger: dict[str, t.Any] | None = None,
     episodes: list[dict[str, str]] | None = None,
     image_parts: list[dict[str, t.Any]] | None = None,
     attached_files: list[dict[str, str]] | None = None,
-    deliverable_entities: list[str] | None = None,
-    depth_rung: int = 0,
     mcp_servers: dict[str, str] | None = None,
     tool_notes: list[tuple[str, str]] | None = None,
     user_tz: str | None = None,
@@ -461,7 +473,7 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
     # the memory block's plain assignment below them silently DISCARDED
     # what they had built
     run_context = ""
-    research_policy = _research_policy(max_rounds, depth_rung)
+    research_policy = _research_policy(max_rounds)
     if research_policy:
         run_context += f"{research_policy}\n"
     if clarifications:
@@ -469,14 +481,6 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
             shared.block(
                 "clarified",
                 f"The user already confirmed the research direction before this run (honor it; do not re-ask):\n{clarifications}",
-            )
-            + "\n"
-        )
-    elif clarify_skipped:
-        run_context += (
-            shared.block(
-                "clarified",
-                "The user declined to clarify the direction: proceed with your best interpretation and cover the plausible facets.",
             )
             + "\n"
         )
@@ -561,24 +565,6 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
                 figures and context they reveal.  They are question
                 material, not search results: never treat them as
                 sources.""",
-            )
-            + "\n"
-        )
-    deliverable = [str(x) for x in (deliverable_entities or []) if str(x)]
-    if deliverable:
-        entity_lines = "\n".join(f"- {name}" for name in deliverable[:5])
-        run_context += (
-            shared.block(
-                "deliverable_entities",
-                f"""\
-                The final answer will make claims or recommendations ABOUT
-                these entities, but the current plan has NO subtask
-                researching them -- the reader cannot use such
-                recommendations without knowing what each entity is:
-                {entity_lines}
-                Add a subtask for each via {UPDATE_PLAN_TOOL} (or delegate
-                a delegate_research) and gather their basic sourced facts
-                before the research ends.""",
             )
             + "\n"
         )

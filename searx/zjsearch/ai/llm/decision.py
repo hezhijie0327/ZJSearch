@@ -144,8 +144,7 @@ def sdk_missing() -> str | None:
 def available() -> bool:
     """The decision model's FULL availability: the feature flag, the
     transport config AND the SDK package importable -- the ONE gate every
-    framework-side consumer shares (the referee's gates, the depth
-    probe, the clarify pre-gate, the title judge).  The ``evaluate``
+    framework-side consumer shares (the referee's passes).  The ``evaluate``
     TOOL is the one consumer this deliberately does NOT gate: it has the
     chat fallback (:py:func:`judge_via_chat`) and registers regardless
     -- a framework gate must stay free, a model-invoked tool may cost
@@ -164,25 +163,13 @@ def capability() -> dict[str, str] | None:
 
 
 FEATURE_DEFAULTS: dict[str, dict[str, t.Any]] = {
-    # the framework-side judgment gates (v5's model funnel): every gate
-    # FAILS OPEN -- an unconfigured decision model, a timeout or a low
-    # confidence simply leaves the previous behavior standing.  The
-    # thresholds are starting points (the RAG-gate cookbook's), to be
-    # tuned against real runs.
+    # the framework-side judgment features: every one FAILS OPEN -- an
+    # unconfigured decision model, a timeout or a low confidence simply
+    # leaves the previous behavior standing.  The thresholds are starting
+    # points, to be tuned against real runs.
     "diversity": {"enabled": True, "cosine": 0.92},
     "coverage": {"enabled": True, "done_min": 0.6},
     "plan_review": {"enabled": True, "max_tasks": 4},
-    "depth_probe": {
-        "enabled": True,
-        # the round LADDERS the probe's score (0-4) scales to -- the
-        # model-controlled depth made literal: an exhaustive question
-        # earns a huge runway, a quick lookup a small one.  The top rungs
-        # MATCH profile.py's runaway caps (balanced 60 / deep 120); the
-        # route carries the same numbers as its code-side fallback -- keep
-        # the two lists identical or the fallback's drift silently wins
-        "ladder_deep": [15, 35, 60, 90, 120],
-        "ladder_balanced": [12, 24, 36, 48, 60],
-    },
     "evidence_check": {"enabled": True, "head": 8, "pass_min": 0.45},
     # the pre-write CLAIM check (rides the evidence_check pass,
     # referee.py): the ledger's load-bearing figures judged against
@@ -197,16 +184,6 @@ FEATURE_DEFAULTS: dict[str, dict[str, t.Any]] = {
         # the cosine above which a new fact "reads as" a stored one -- the
         # save gate AND the extractor's filter share the one floor
         "cosine": 0.92,
-    },
-    "clarify_gate": {
-        "enabled": True,
-        # the noul floors: AT OR ABOVE either the query is genuinely ambiguous
-        # OR high-stakes and the (expensive) clarify gate may ask; below BOTH
-        # the query reads clear AND safe -- skip the round-trip.  Two
-        # questions on purpose: "which index fund should I buy" reads clear
-        # and still must not run on a guess.
-        "ambiguous_min": 0.65,
-        "high_stakes_min": 0.60,
     },
 }
 
@@ -569,7 +546,7 @@ def judge_via_chat(
 ) -> dict[str, t.Any] | None:
     """The evaluate TOOL's chat fallback: the SAME named-question
     judgment run through the main chat transport's structured-output
-    gate (the research_gate's own route) when the decision model is not
+    gate (a plain structured completion) when the decision model is not
     configured.  Returns the ``evaluate`` shape verbatim (answers +
     usage + latency) or ``None`` -- the caller cannot tell the two
     surfaces apart, and should not.  Scope discipline: ONLY the

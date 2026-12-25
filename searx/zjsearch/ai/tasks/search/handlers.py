@@ -32,7 +32,6 @@ from searx.zjsearch.ai.tools import delegate_research as delegate_tool
 from searx.zjsearch.ai.tools import message_subtask
 from searx.zjsearch.ai.llm import decision, decision_view
 from searx.zjsearch.ai.tasks.search import conflict as conflict_scan
-from searx.zjsearch.ai.tasks.search import entity_gate
 from searx.zjsearch.ai.tasks.search.progress import (
     BUDGET_LAST_ROUND_NOTE,
     FEED_CONVERGE_NOTE,
@@ -369,14 +368,6 @@ and the referee advises when a subtask's evidence runs thin."""
                         " delegate_research for each: " + "; ".join(self.entity_gap[:3]) + ")"
                     )
                     self.entity_gap = []
-                # the deliverable-entity gate: ONCE per run, on the FIRST
-                # plan write -- entities the final answer depends on but
-                # no subtask covers become a feed note (the model closes
-                # the gap itself); the referee's plan_complete question
-                # keeps checking on later plan writes
-                note = entity_gate.run_once(self, items)
-                if note:
-                    feed_text += note
                 feeds[wire_id - 1] = feed_text
                 yield (
                     "call",

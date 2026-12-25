@@ -56,9 +56,6 @@ const NOUL_BY_NAME = {
   contains_answer_evidence: 0.9,
   consistent: 0.9,
   covered: 0.9,
-  good_title: 0.9,
-  ambiguous: 0.1,
-  high_stakes: 0.05,
   contradicted: 0.05,
   reliable_evidence: 0.92,
 };
@@ -270,17 +267,6 @@ function questionOf(messages) {
 }
 
 function gate(name, messages, res) {
-  if (name === "clarify_gate") {
-    jsonCompletion(res, { ask: false, intro: "", questions: [] });
-    return;
-  }
-  if (name === "standalone_question") {
-    const question = questionOf(messages)
-      .match(/<follow_up>([\s\S]*?)<\/follow_up>/)?.[1]
-      ?.trim();
-    jsonCompletion(res, { question: question || "" });
-    return;
-  }
   if (name === "related_questions") {
     jsonCompletion(res, { questions: RELATED });
     return;
@@ -317,8 +303,8 @@ function gate(name, messages, res) {
     jsonCompletion(res, { items });
     return;
   }
-  // research_gate and anything unknown: research on (the fail-open verdict)
-  jsonCompletion(res, { research: true });
+  // anything unknown: the empty object (every reader fails open)
+  jsonCompletion(res, {});
 }
 
 function researcher(answered, messages, res, tools = [], port = PORT) {

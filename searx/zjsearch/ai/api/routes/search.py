@@ -16,14 +16,12 @@ import base64
 import json
 
 from searx.zjsearch import apikit
-from searx.zjsearch.ai.llm.decision import features as decision_features
 from searx.zjsearch.auth import service as auth_service
 from searx.zjsearch.ai.prompts.notes import RESUME_NOTE, RESUME_NOTE_WRITE
 from searx.zjsearch.ai.prompts.researcher import initial_messages
 from searx.zjsearch.ai.runtime.profile import budget, enabled, overview_enabled, SEARCH_MODES
 from searx.zjsearch.ai.tasks.search.writer import writer_messages
 from searx.zjsearch.ai.api.routes.search_stream import (
-    clarify_events,
     drive,
     hosted_response,
     Ndjson,
@@ -31,7 +29,6 @@ from searx.zjsearch.ai.api.routes.search_stream import (
     SettleTail,
 )
 import logging
-import re
 import sqlite3
 import threading
 import time
@@ -47,7 +44,7 @@ from searx.zjsearch.ai.agent import loop as engine
 from searx.zjsearch.ai.agent.fences import parse_fence_json
 from searx.zjsearch.ai.llm import config as llm_config
 from searx.zjsearch.ai.api import http
-from searx.zjsearch.ai.llm import decision, decision_view, jsongate
+from searx.zjsearch.ai.llm import jsongate
 from searx.zjsearch.ai.llm.accounts import ModelAccount
 from searx.zjsearch.ai.llm import sdk as sdk_registry
 from searx.zjsearch.ai.tasks.search.context import _relevance_order
@@ -63,13 +60,7 @@ from searx.zjsearch.ai.runtime import host as run_host
 from searx.zjsearch.ai.runtime import journal as run_journal
 from searx.zjsearch.ai.tasks.search.progress import continuation_note, round_progress
 from searx.zjsearch.ai.tasks.search.surface import build_tool_surface
-from searx.zjsearch.ai.tasks.search.gates import (
-    clarify_gate,
-    extend_budget_gate,
-    research_gate,
-    sanitize_questions,
-    standalone_question,
-)
+from searx.zjsearch.ai.tasks.search.gates import extend_budget_gate, sanitize_questions
 from searx.zjsearch.ai.tools import (
     ASK_USER_TOOL,
     DIRECT_ANSWER_TOOL,
@@ -79,8 +70,6 @@ from searx.zjsearch.ai.tools import (
 from searx.zjsearch.ai.tools import memory as memory_cap
 
 logger = logging.getLogger(__name__)
-
-_URL_RE = re.compile(r"https?://[^\s<>\"']+")
 
 
 def _ask_shape(arguments: str) -> dict[str, t.Any] | None:
@@ -454,13 +443,6 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
         if attached_files
         else None
     )
-    # the clarify gates are TEXT-only completions -- without this note they
-    # answer "no image came through" about an image the researcher WILL see
-    gate_note = (
-        "\n(The user has attached image(s) to this question; the research" " agent can see them.)"
-        if image_parts
-        else ""
-    )
     mode = str(payload.get("mode") or "balanced").strip().lower()
     if mode != "overview" and mode not in SEARCH_MODES:
         mode = "balanced"
@@ -469,29 +451,21 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     raw_search_language = str(payload.get("search_language") or "").strip()
     if raw_search_language.lower() in ("", "auto", "all"):
         raw_search_language = ""
-    # the clarify round-trip: "ask" = the gate may fire (first run of a
-    # gated mode), "answered"/"skipped" = the user responded -- the run
-    # then researches with the confirmed direction (or without one)
+    # the ask_user round-trip: "answered" carries the user's answers back
+    # from a run that settled awaiting (the run then continues with the
+    # confirmed direction); anything else means no confirmed direction
     clarify_state = str(payload.get("clarify_state") or "ask").strip().lower()
     if clarify_state not in ("ask", "answered", "skipped"):
         clarify_state = "ask"
     clarifications = str(payload.get("clarifications") or "").strip()[:2000]
     if resume is not None:
-        # a resume re-enters a conversation that already passed every
-        # gate: no clarify (the direction is in the transcript), and the
-        # research phase is the POINT of the call
+        # a resume re-enters the conversation mid-run: its ask round-trip
+        # (if any) is already in the transcript
         clarify_state = "answered"
         clarifications = ""
-    if mode == "overview" and clarify_state == "ask":
-        # the overview card auto-answers on the results page -- nobody is
-        # watching a clarify card there; the tier skips the gate entirely
-        clarify_state = "skipped"
     # the REPORT shape: an outline-driven, per-section document -- EVERY
-    # mode serves it now (the write-boundary flip lane resolved the old
-    # balanced/deep gate; a speed run's flipped document is honestly thin
-    # because its corpus is), always subject to the outline gate (a
-    # malformed skeleton falls back to the single-write answer shape
-    # below)
+    # mode serves it (the write-boundary flip lane; a speed run's flipped
+    # document is honestly thin because its corpus is)
     report_requested = bool(payload.get("report"))
     # the DECK shape: the SAME outline-driven machinery on the SLIDE output
     # contract (the synthesizer takes the deck flag) -- mutually exclusive
@@ -499,8 +473,8 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     deck_requested = bool(payload.get("deck")) and not report_requested
     # THE STORE PROJECTION: the run's server-side shadow (start row, event
     # log, archives, memories, ctx checkpoints, the terminal settle).  It
-    # opens HERE, before every gate, so even a clarify-gate / failed run
-    # lands in the library whether or not the browser comes back.
+    # It opens HERE, before the first turn, so even a run that dies at its
+    # first token lands in the library whether or not the browser comes back.
     store_mode = "deck" if deck_requested else ("report" if report_requested else mode)
     projection = None
     if thread:
@@ -523,124 +497,13 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
             )
         except Exception:  # pylint: disable=broad-exception-caught
             logger.warning("zjsearch ai search: the store projection failed to open", exc_info=True)
-    # everything outline-driven downstream (template parsing, the
-    # continue-restore, the gates, the synthesizer injection) reads the
-    # union; only the PROMPTS care which shape it is
-    outline_requested = report_requested or deck_requested
     max_rounds = budget("max_rounds", mode, 2)
-    # the delegation gate's rung: 0 unless the depth probe graded the
-    # question -- subagents are the HEAVY question's tool (rung >= 3) and
-    # never fire without the effort grader
-    depth_rung = 0
-    # the pre-flight gate (Vane's skipSearch, narrowed to our contract): a
-    # question carrying a URL always researches (the page read IS the
-    # research); everything else passes one small completion that skips
-    # research only for greetings, chat and writing tasks -- a CONTINUE
-    # always researches (the transcript IS the research, no gate spend)
     account = ModelAccount()
-    research_needed = resume is not None or (
-        mode != "overview" and (bool(_URL_RE.search(q)) or research_gate(cfg, q, account=account))
-    )
-    # the clarify PRE-GATE (fail-open): two decision nouls decide whether
-    # the query even reaches the (expensive) clarify completion -- AMBIGUOUS
-    # (the answer's key depends on unstated intent) or HIGH-STAKES (a
-    # forecasting/investment/purchase/health/legal direction).  They are
-    # separate questions ON PURPOSE: "which index fund should I buy" reads
-    # perfectly clear and still must not run on a guess -- one bundled
-    # noul let clear-but-risky queries through.  The gate itself stays as
-    # the second opinion for everything ambiguous enough to reach it; the
-    # pre-screen's verdict + spend join the Decisions card either way.
-    clarify_worth_asking = True
-    pre_entry: dict[str, t.Any] | None = None
-    if research_needed and clarify_state == "ask" and not history:
-        pre = decision_features("clarify_gate")
-        if pre.get("enabled") and decision.available():
-            try:
-                started = time.monotonic()
-                pre_out = decision.evaluate(
-                    q,
-                    {
-                        "ambiguous": {
-                            "type": "noul",
-                            "instructions": "Is this question genuinely ambiguous (the answer's key depends on unstated user intent/scope/criteria, and guessing wrong wastes the whole research)?",
-                        },
-                        "high_stakes": {
-                            "type": "noul",
-                            "instructions": 'Is this a high-stakes question (forecast, investment, purchase, health, legal) whose assumptions change the answer?',
-                        },
-                    },
-                    timeout=5.0,
-                    account=account,
-                )
-                answers = pre_out.get("answers") if isinstance(pre_out, dict) else None
-                ambiguous = answers.get("ambiguous") if isinstance(answers, dict) else None
-                stakes = answers.get("high_stakes") if isinstance(answers, dict) else None
-                ambiguous_min = float(pre.get("ambiguous_min", 0.65))
-                high_stakes_min = float(pre.get("high_stakes_min", 0.60))
-                ambiguity = float(ambiguous.get("noul") or 0.0) if isinstance(ambiguous, dict) else 0.0
-                stakes_score = float(stakes.get("noul") or 0.0) if isinstance(stakes, dict) else 0.0
-                if isinstance(ambiguous, dict) or isinstance(stakes, dict):
-                    worth = ambiguity >= ambiguous_min
-                    clarify_worth_asking = worth or stakes_score >= high_stakes_min
-                if isinstance(answers, dict) and answers:
-                    pre_entry = {
-                        "id": decision_view.stable_decision_id("clarify_gate", {"q": q[:200], "answers": answers}),
-                        "purpose": "clarify_gate",
-                        "question": "Per question: ambiguous (intent-dependent) / high_stakes (forecast/investment/health/legal) -- noul 0-1, either above its threshold opens the clarify round-trip",
-                        "target": q[:200],
-                        "answers": answers,
-                        "record_questions": [
-                            {
-                                "name": "ambiguous",
-                                "instructions": "The query reads intent-ambiguous",
-                            },
-                            {
-                                "name": "high_stakes",
-                                "instructions": "The query is a high-stakes direction",
-                            },
-                        ],
-                        "view": decision_view.build_decision_view(
-                            [
-                                decision_view.noul_view_item(
-                                    "ambiguous",
-                                    "The query reads intent-ambiguous",
-                                    value=ambiguity,
-                                    threshold=ambiguous_min,
-                                    polarity="against",
-                                    status="warn" if ambiguity >= ambiguous_min else "pass",
-                                ),
-                                decision_view.noul_view_item(
-                                    "high_stakes",
-                                    "The query is a high-stakes direction",
-                                    value=stakes_score,
-                                    threshold=high_stakes_min,
-                                    polarity="against",
-                                    status="warn" if stakes_score >= high_stakes_min else "pass",
-                                ),
-                            ]
-                        ),
-                        "worth_asking": clarify_worth_asking,
-                        "ms": int((time.monotonic() - started) * 1000),
-                    }
-            except Exception:  # pylint: disable=broad-except
-                clarify_worth_asking = True
-    if research_needed and clarify_worth_asking and clarify_state == "ask" and not history:
-        gate = clarify_gate(cfg, q, lang, account=account, attachments_note=gate_note)
-        if gate:
-            gate_preamble = ([{"e": "decisions", "items": [pre_entry]}] if pre_entry else []) + (
-                [attachment_event] if attachment_event else []
-            )
-            stream = Ndjson(
-                clarify_events(gate),
-                cfg,
-                q,
-                lang,
-                account=account,
-                judgments=[pre_entry] if pre_entry else None,
-                preamble=gate_preamble or None,
-                projection=projection,
-            )
-            return respond(stream)
+    # EVERY non-overview run researches: whether a question needs research
+    # is the model's own judgment (the direct_answer control tool is its
+    # no-research exit) and whether to ask first is the ask_user tool's --
+    # the route runs no model call before the first turn
+    research_needed = mode != "overview"
     # the interactive browser session (its read included) rides when the
     # built-in engine is ready (zjsearch.browser): the reader lane, the
     # login/interaction escape hatch -- one tool surface
@@ -657,31 +520,11 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     # the MCP bridge (zjsearch.mcp) assembles with the toolset below:
     # the search_tools discovery index covers the MCP servers' tools
     if not research_needed:
-        # the no-research run: the writer alone -- the zero-tool case of the
-        # shared loop (one streamed write turn whose prose IS the answer).
-        # THE RECALL FALLBACK: the client's pre-run recall may have surfaced
-        # the user's OWN uploaded files (url-less file entries) -- a
-        # write-classified question that actually points at them ("find X
-        # in my framework files" misread as writing) still reaches the
-        # material:
-        # the recalled heads ride the writer's <attached_file> channel,
-        # the same block a real request attachment uses.  Request
-        # attachments win when present (no mixing of the two channels).
-        recalled_files = (
-            [
-                {"name": entry["title"], "text": entry["text"]}
-                for entry in recall_entries
-                if not entry["url"] and entry["text"]
-            ]
-            if recall_entries
-            else []
-        )
-        writer_files = attached_files or (recalled_files or None)
-        # THE OVERVIEW TIER's feed: the page context's [n] lines are the
-        # whole corpus -- the writer cites them positionally, exactly like
-        # a researched run's feed, and the shape ladder's overview rung
-        # sizes the answer
-        overview_feed = [line for line in overview_ctx.split("\n") if line.strip()] if mode == "overview" else []
+        # THE OVERVIEW TIER: the zero-tool case of the shared loop (one
+        # streamed write turn whose prose IS the answer) -- the page's own
+        # results ride in as the seeded source registry and the writer's
+        # <sources> context
+        overview_feed = [line for line in overview_ctx.split("\n") if line.strip()]
         events = engine.run(
             cfg,
             writer_messages(
@@ -695,11 +538,10 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
                 sources_base,
                 # the overview tier rides the CITED contract (its [n] feed
                 # is the whole corpus, the shape ladder's overview rung
-                # sizes the answer); only the greeting/chat write stays
-                # direct -- direct=True drops the context and bans [n]
-                direct=mode != "overview",
+                # sizes the answer)
+                direct=False,
                 image_parts=image_parts or None,
-                attached_files=writer_files,
+                attached_files=attached_files or None,
                 tz=user_tz,
                 user_name=user_name,
             ),
@@ -734,154 +576,21 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
             return _search(degraded=True)
         return response
 
-    research_q = (standalone_question(cfg, q, history, lang, account=account) if history else "") or q
-    depth_probe_entry: dict[str, t.Any] | None = None
-    # the DEPTH PROBE: the decision model grades how deep/broad the
-    # question needs to be (one score call) and the mode's round LADDER
-    # scales accordingly -- the model-controlled depth made literal (the
-    # budget number is only the top rung; fail-open keeps the default)
-    probe = decision_features("depth_probe")
-    # the code-side LADDER FALLBACK: the deployment may tune the ladder
-    # per mode, but the model-judged sizing must not silently depend on
-    # it -- without settings these defaults keep both directions of the
-    # budget alive (a trivial question on deep still lands on a small
-    # rung, an exhaustive one still earns the top)
-    _LADDER_DEFAULTS = {
-        "balanced": [12, 24, 36, 48, 60],
-        "deep": [15, 35, 60, 90, 120],
-    }
-    if probe.get("enabled") and mode in ("speed", "balanced", "deep") and decision.available():
-        try:
-            started = time.monotonic()
-            depth_question: dict[str, t.Any] = {
-                "type": "score",
-                "instructions": 'How deep and broad does the research for this question need to be (0 = a quick lookup, 4 = an exhaustive multi-facet investigation)?',
-                "criteria": [
-                    "A quick lookup: one or two searches settle it, or a built-in tool (calendar, clock, calculate) answers it outright",
-                    "A facet overview: a handful of searches",
-                    "Multi-facet research: definitions, mechanics, context",
-                    "A full research project: cross-verification, multiple angles, page reads",
-                    "An exhaustive investigation: many facets, comparisons, recent dynamics",
-                ],
-            }
-            out = decision.evaluate(
-                (research_q if research_q else q) + gate_note,
-                {"depth": depth_question},
-                timeout=8.0,
-                account=account,
-            )
-            answers = out.get("answers") if isinstance(out, dict) else None
-            depth = answers.get("depth") if isinstance(answers, dict) else None
-            if isinstance(depth, dict) and depth.get("score") is not None:
-                rung = max(0, min(int(round(float(depth["score"]))), 4))
-                depth_rung = rung
-                legend = depth.get("legend") if isinstance(depth.get("legend"), dict) else None
-                probabilities = depth.get("probabilities") if isinstance(depth.get("probabilities"), dict) else None
-                confidence = depth.get("confidence")
-                depth_probe_entry = {
-                    "id": decision_view.stable_decision_id("depth_probe", {"q": (research_q or q)[:200], "rung": rung}),
-                    "purpose": "depth_probe",
-                    "question": "How deep and broad does the research need to be (score 0-4)?",
-                    "target": (research_q or q)[:200],
-                    "answer": depth,
-                    "view": decision_view.build_decision_view(
-                        [
-                            decision_view.score_view_item(
-                                "depth",
-                                str(depth_question["instructions"]),
-                                value=rung,
-                                scale_max=decision_view.score_scale_max(depth, depth_question),
-                                legend=legend,
-                                probabilities=probabilities,
-                                confidence=float(confidence) if isinstance(confidence, (int, float)) else None,
-                            )
-                        ]
-                    ),
-                    "ms": int((time.monotonic() - started) * 1000),
-                }
-                # the round LADDER scales WITHIN the tier; speed keeps its
-                # one-round policy (its budget is the runaway guard only)
-                ladder = [int(x) for x in (probe.get(f"ladder_{mode}") or [])] or _LADDER_DEFAULTS.get(mode, [])
-                if ladder:
-                    max_rounds = ladder[min(rung, len(ladder) - 1)]
-        except Exception:  # pylint: disable=broad-except
-            pass
-    # TIER AUTO-SIZING: the probe's extreme grades move the run ONE step
-    # across the product ladder.  Down: a quick lookup (0) on the default
-    # tier is the speed product's job (one round, no plan machinery,
-    # compact answer).  Up: a research-project grade (3+) earns one step
-    # up (speed -> balanced -> deep -- the delegation tools and the
-    # THOROUGH writer budget are the full project's).  Middle grades keep
-    # the chosen tier; deep is the ceiling and never moves.  An explicit
-    # deliverable (report/deck) is never a lookup, so it skips the
-    # downgrade but earns the upgrade; a CONTINUE never switches product
-    # mid-thread; a failed probe keeps the chosen tier (fail-open).  The
-    # verdict rides the probe's Decisions row so the move is visible.
-    if depth_probe_entry and resume is None:
-        if mode == "balanced" and depth_rung == 0 and not outline_requested:
-            mode = "speed"
-            max_rounds = budget("max_rounds", mode, 2)
-            depth_probe_entry["downgrade"] = mode
-        elif mode in ("speed", "balanced") and depth_rung >= 3:
-            mode = "balanced" if mode == "speed" else "deep"
-            ladder = [int(x) for x in (probe.get(f"ladder_{mode}") or [])] or _LADDER_DEFAULTS[mode]
-            max_rounds = ladder[min(depth_rung, len(ladder) - 1)]
-            depth_probe_entry["upgrade"] = mode
     outline: dict[str, t.Any] | None = None
-    # the output TEMPLATE rides the request body (presets AND user-defined
-    # ones): a valid template switches the outline gate from free
-    # generation to FIXED-structure adaptation
-    report_template = report_outline.parse_template(payload.get("template")) if outline_requested else None
-    if outline_requested and payload.get("template") is not None and report_template is None:
-        logger.info("zjsearch_ask_search: malformed report template -- falling back to the free outline")
-    outline_attachments = [
-        {"name": str(f.get("name") or "attachment"), "text": str(f.get("text") or "")} for f in (attached_files or [])
-    ]
-    # the outline gate's topic screen: `prior_topics` came from the store's
-    # pre-flight recall above (titles only -- the researcher's feed never
-    # sees recalled content)
-    if outline_requested and resume is not None and resume.get("outline"):
-        # THE CONTINUE's outline restoration: the interrupted report's
-        # stored skeleton re-validated -- a fresh gate completion would
-        # mint a DIFFERENT TOC mid-thread (the outline event replaces the
-        # stored one client-side); a malformed restore falls through to
-        # the gates below
-        restored = report_outline.restored_outline(resume["outline"], research_q)
+    # THE CONTINUE's outline restoration: the interrupted report's stored
+    # skeleton re-validated -- a fresh completion would mint a DIFFERENT
+    # TOC mid-thread (the outline event replaces the stored one
+    # client-side); a malformed restore falls through to the plain answer.
+    # A fresh run carries no route outline: the reader picks a template
+    # on the rail or the model commits one with set_deliverable
+    if resume is not None and resume.get("outline"):
+        restored = report_outline.restored_outline(resume["outline"], q)
         if restored is not None:
             outline = restored
             logger.info(
                 "zjsearch_ask_search: restored the interrupted report's outline (%d sections)",
                 len(restored["sections"]),
             )
-    outline_started: float | None = None
-    if outline_requested and outline is None:
-        outline_started = time.monotonic()
-        if report_template is not None:
-            outline = report_outline.build_outline_from_template(
-                cfg,
-                research_q,
-                lang,
-                clarifications if clarify_state == "answered" else "",
-                report_template,
-                account=account,
-                attachments=outline_attachments,
-                deck=deck_requested,
-                tz=user_tz,
-            )
-        else:
-            outline = report_outline.build_outline(
-                cfg,
-                research_q,
-                lang,
-                clarifications if clarify_state == "answered" else "",
-                account=account,
-                attachments=outline_attachments,
-                prior_topics=prior_topics,
-                deck=deck_requested,
-                tz=user_tz,
-            )
-        if outline is None:
-            logger.info("zjsearch_ask_search: outline gate failed -- falling back to the single write")
     # the image-proxy preference, read ON the request thread: the run
     # executes on the run host's driver thread and the writer coroutine
     # bridges onto the shared network loop -- NEITHER carries a flask
@@ -911,39 +620,13 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
         account=account,
         tz=user_tz,
     )
-    state.question_held = research_q
-    # THE DELIVERABLE FLIP's route-side stash: the outline gate's context
-    # travels on the state so the set_deliverable handler can mint a flip
-    # skeleton with the same inputs the route-time gate used (the flip
-    # lane reads back through state.take_flip_deliverable at the boundary)
+    state.question_held = q
+    # the route-side stash the set_deliverable flip reads: a CONTINUE's
+    # restored outline (None otherwise), the confirmed direction and the
+    # prior topics
     state.route_outline = outline
     state.clarified_direction = clarifications if clarify_state == "answered" else ""
     state.prior_topics = prior_topics
-    if outline:
-        # the outline's deliverable-entity screen: entities no section
-        # researches become the researcher's <deliverable_entities> block
-        # and plan_review's plan_complete question
-        state.deliverable_entities = report_outline.uncovered_entities(outline)
-        outline_title = str(outline["title"])
-        outline_entry = {
-            "id": decision_view.stable_decision_id("outline", outline_title),
-            "purpose": "outline",
-            "question": "The report skeleton: sections and the deliverable entities they cover",
-            "target": outline_title[:120],
-            "sections": len(outline["sections"]),
-            "entities": len(outline.get("entities") or []),
-            "uncovered": len(state.deliverable_entities),
-            "ms": int((time.monotonic() - outline_started) * 1000) if outline_started is not None else 0,
-        }
-    else:
-        outline_entry = None
-    # the PRE-FLIGHT verdicts surface BEFORE the loop's first event (the
-    # Decisions card opens with them): the clarify pre-screen, the depth
-    # probe and the outline gate -- each already judged while the client
-    # watched the boot skeleton
-    preflight = [entry for entry in (pre_entry, depth_probe_entry, outline_entry) if entry]
-    if depth_probe_entry:
-        state.judgments.append(depth_probe_entry)
     past_ref: list[dict[str, t.Any]] = []
 
     # the single write's document cells: the boundary's shape resolution
@@ -1007,7 +690,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
         if template_pick is not None:
             deck = shape_pick if shape_pick is not None else deck_requested
             skeleton = {
-                "title": research_q[:80],
+                "title": q[:80],
                 "subtitle": "",
                 "template": str(template_pick.get("name") or "template"),
                 "sections": [
@@ -1058,7 +741,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
 
     async def write(halt: str | None) -> list[dict[str, t.Any]]:
         messages = writer_messages(
-            research_q,
+            q,
             lang,
             history,
             state.feed,
@@ -1074,7 +757,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
             # model to copy a prefix the whitelist will reject
             images_proxied=images_proxied,
             past_sources=assign_past_sources(),
-            relevance=await _relevance_order(research_q, state.feed, account=state.account),
+            relevance=await _relevance_order(q, state.feed, account=state.account),
             findings=state.facts,
             gaps=state.gaps,
             procedures=[
@@ -1142,7 +825,6 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     def _withdraw_route_shape(meta: t.Any) -> None:
         if isinstance(meta, dict) and meta.get("shape") == "direct":
             state.route_outline = None
-            state.deliverable_entities = []
 
     handle.on_steer = _withdraw_route_shape
 
@@ -1166,7 +848,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
         # journal is a durable shadow -- a broken one degrades the reload
         # matcher, it must never 500 the run itself.
         try:
-            run_journal.journal().index_run(thread, handle.key, research_q, mode)
+            run_journal.journal().index_run(thread, handle.key, q, mode)
         except sqlite3.Error:
             logger.warning(
                 "zjsearch ai search: journal index failed -- reload matcher degraded",
@@ -1199,7 +881,6 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     # servers' alone.
     tool_surface = build_tool_surface(
         mode=mode,
-        depth_rung=depth_rung,
         browser_on=browser_on,
         recall_on=recall_on,
         has_images=bool(image_parts),
@@ -1231,7 +912,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
             if facts or gaps:
                 thread_ledger = {"facts": facts, "gaps": gaps}
         research_messages = initial_messages(
-            research_q,
+            q,
             lang,
             history,
             sources_base,
@@ -1239,14 +920,11 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
             toolset=toolset,
             max_rounds=max_rounds,
             clarifications=clarifications if clarify_state == "answered" else "",
-            clarify_skipped=clarify_state == "skipped",
             steerable=handle is not None,
-            depth_rung=depth_rung,
-            user_memories=memory_cap.rank_memories(user_memories, research_q),
+            user_memories=memory_cap.rank_memories(user_memories, q),
             episodes=episodes or None,
             image_parts=image_parts or None,
             attached_files=attached_files or None,
-            deliverable_entities=state.deliverable_entities,
             thread_ledger=thread_ledger,
             mcp_servers=(mcp.server_instructions() or None) if mcp.mcp_specs() else None,
             tool_notes=tool_notes or None,
@@ -1263,9 +941,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
         post_round_injections=state.drain_image_injections,
         max_rounds=max_rounds,
         round_progress=round_progress(state, budget("stall_rounds", mode, 2), budget("max_seconds", mode, 0)),
-        extend_budget=(
-            _budget_extension_tail(cfg, research_q or q, state, max_rounds, account) if research_needed else None
-        ),
+        extend_budget=_budget_extension_tail(cfg, q, state, max_rounds, account),
         continuation=continuation,
         pre_write=state.evidence_check,
         ask_tool=ASK_USER_TOOL,
@@ -1292,7 +968,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
     # final), the late work trails it -- a detached client costs neither
     tail = SettleTail(
         cfg,
-        research_q,
+        q,
         lang,
         account=state.account,
         judgments=state.judgments,
@@ -1307,13 +983,9 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
         outline_title=str(outline["title"]) if outline else None,
         clarifications=clarifications,
     )
-    # the pre-flight verdicts + the attachment receipt precede the loop's
-    # first event (the Decisions card opens with them) -- a FLAT event list:
-    # every element is ONE wire event dict (the decisions batch is an
-    # element, not a wrapper)
-    driver_preamble = ([{"e": "decisions", "items": preflight}] if preflight else []) + (
-        [attachment_event] if attachment_event else []
-    )
+    # the attachment receipt precedes the loop's first event (the file is
+    # the user's material whatever the run shape)
+    driver_preamble = [attachment_event] if attachment_event else None
     driver = threading.Thread(
         target=drive,
         args=(handle, events, tail, driver_preamble or None, projection, auth_service.capture(), started_at),

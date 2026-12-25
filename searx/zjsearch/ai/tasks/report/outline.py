@@ -1,17 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
-"""The report OUTLINE gate: one structured completion turns the (already
-clarified) question into the report's section skeleton.  Fail-open: a
-dead transport or a malformed skeleton returns ``None`` and the run
-falls back to the single-write answer shape.
+"""The report OUTLINE: one structured completion turns the (already
+clarified) question into the report's section skeleton -- the
+``set_deliverable`` flip mints one mid-run.  Fail-open: a dead transport
+or a malformed skeleton returns ``None``.  :func:`restored_outline`
+re-validates a CONTINUE's stored skeleton and :func:`parse_template`
+validates a template for the rail's picker."""
 
-The gate also carries the DELIVERABLE-ENTITY heuristic: the skeleton
-comes with the entities the final deliverable depends on understanding
-but that no section directly researches (the "opportunities for Cytiva"
-case -- the report cannot recommend for an actor it never studied), and
-:func:`uncovered_entities` screens them against the sections with the
-task card's term matcher (zero model cost)."""
-
-import json
 import logging
 import typing as t
 
@@ -19,16 +13,11 @@ from searx.zjsearch.ai.llm import jsongate
 from searx.zjsearch.ai.prompts import deck as deck_prompts
 from searx.zjsearch.ai.prompts import report as report_prompts
 from searx.zjsearch.ai.prompts import spine
-from searx.zjsearch.ai.tasks.search.coverage import Coverage
 
 logger = logging.getLogger(__name__)
 
 MAX_SECTIONS = 8
 MIN_SECTIONS = 3
-
-MAX_ENTITIES = 6
-"""Deliverable entities per outline -- a handful of blind spots, not a
-second research plan."""
 
 _ATTACHMENT_HEAD = 3_000
 """Per-attachment head inside the outline gate's user message: the
@@ -115,21 +104,10 @@ def _parse_outline(value: t.Any, question: str) -> dict[str, t.Any] | None:
         )
     if len(sections) < MIN_SECTIONS:
         return None
-    entities: list[dict[str, str]] = []
-    for raw in value.get("entities") or []:
-        if not isinstance(raw, dict):
-            continue
-        name = str(raw.get("name") or "").strip()[:80]
-        if not name:
-            continue
-        entities.append({"name": name, "why": str(raw.get("why") or "").strip()[:200]})
-        if len(entities) >= MAX_ENTITIES:
-            break
     return {
         "title": str(value.get("title") or "").strip()[:160] or question[:80],
         "subtitle": str(value.get("subtitle") or "").strip()[:200],
         "sections": sections,
-        "entities": entities,
     }
 
 
@@ -186,63 +164,6 @@ def parse_template(payload: t.Any) -> dict[str, t.Any] | None:
     }
 
 
-def build_outline_from_template(  # pylint: disable=too-many-arguments, too-many-positional-arguments
-    cfg: dict[str, t.Any],
-    question: str,
-    lang: str,
-    clarified: str,
-    template: dict[str, t.Any],
-    account: t.Any = None,
-    attachments: list[dict[str, str]] | None = None,
-    prior_topics: list[str] | None = None,
-    deck: bool = False,
-    tz: str | None = None,
-) -> dict[str, t.Any] | None:
-    """The TEMPLATE instantiation gate: one structured completion adapts
-    the fixed skeleton to THIS question (entity names into the titles,
-    briefs sharpened, optional sections dropped) -- the structure is the
-    user's contract, the wording is the desk's.  Same fail-open + same
-    output shape as :func:`build_outline`; ``deck`` switches to the
-    presentation wording."""
-    system = "\n".join(
-        [
-            spine.today_line(tz),
-            deck_prompts.DECK_TEMPLATE_ADAPT_SYSTEM if deck else report_prompts.TEMPLATE_ADAPT_SYSTEM,
-            spine.language_directive(lang),
-        ]
-    )
-    user = spine.block("question", question[:2000])
-    if clarified:
-        user += f"\n<clarified_direction>{clarified}</clarified_direction>"
-    template_json = json.dumps({"name": template["name"], "sections": template["sections"]}, ensure_ascii=False)
-    user += f"\n<template name=\"{template['name']}\">\n{template_json[:6000]}\n</template>"
-    user += _prior_topics_block(prior_topics)
-    for file in attachments or []:
-        text = str(file.get("text") or "")[:_ATTACHMENT_HEAD]
-        if not text:
-            continue
-        user += f'\n<attachment name="{file.get("name") or "attachment"}">\n{text}\n</attachment>'
-    try:
-        value, _usage = jsongate.json_completion(
-            cfg,
-            [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            "deck_outline_template" if deck else "report_outline_template",
-            report_prompts.OUTLINE_SCHEMA,
-            account=account,
-        )
-    except Exception as exc:  # pylint: disable=broad-except
-        logger.warning("zjsearch report: template outline gate failed: %r", exc)
-        return None
-    outline = _parse_outline(value, question)
-    if outline is not None:
-        # the structure's IDENTITY rides the skeleton: the rail's
-        # output-structure card names the template it was written to after
-        # the pick lane closes (the outline event carries it; the client's
-        # TOC face)
-        outline["template"] = str(template.get("name") or "").strip()[:80] or "template"
-    return outline
-
-
 def _prior_topics_block(topics: list[str] | None) -> str:
     """The knowledge base's METADATA recall (titles only -- the research
     feed's red line stays): the plan may build on, refresh, or explicitly
@@ -264,37 +185,3 @@ def _prior_topics_block(topics: list[str] | None) -> str:
         "",
     ]
     return "\n".join(parts)
-
-
-def uncovered_entities(outline: dict[str, t.Any]) -> list[str]:
-    """The outline's deliverable entities NO section covers -- the
-    task card's own bidirectional-containment matcher applied to
-    entity-vs-section (title + brief + key_questions) terms, zero model
-    cost.  An entity whose name light up any section's text counts as
-    covered (the section will research it)."""
-    sections = outline.get("sections") or []
-    section_terms: list[str] = []
-    for sec in sections:
-        section_terms.extend(
-            Coverage.match_terms(
-                " ".join(
-                    [
-                        str(sec.get("title") or ""),
-                        str(sec.get("brief") or ""),
-                        *[str(q) for q in (sec.get("key_questions") or [])],
-                    ]
-                )
-            )
-        )
-    uncovered: list[str] = []
-    for entity in outline.get("entities") or []:
-        name = str(entity.get("name") or "")
-        if not name:
-            continue
-        terms = Coverage.match_terms(name)
-        if not terms:
-            continue
-        hit = any(a in b or b in a for a in terms for b in section_terms)
-        if not hit:
-            uncovered.append(name)
-    return uncovered

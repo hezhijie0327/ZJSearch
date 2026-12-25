@@ -465,8 +465,6 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
         # <deliverable_entities> block and plan_review's plan_complete
         # question consume it.
         self.deliverable_entities: list[str] = []
-        # the single-write entity gate runs ONCE, on the first update_plan
-        self.entity_gate_done = False
         # THE DELIVERABLE FLIP (the set_deliverable tool's lane): the
         # route stashes its route-time outline (or None) plus the outline
         # gate's context (the clarified direction, the knowledge base's
@@ -684,7 +682,9 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
             if fact["text"] and fact["text"].strip().lower() in exact_texts:
                 survivor = exact_texts[fact["text"].strip().lower()]
             else:
-                dup = conflict_scan.near_duplicate(fact["text"], [item["text"] for item in active], account=self.account)
+                dup = conflict_scan.near_duplicate(
+                    fact["text"], [item["text"] for item in active], account=self.account
+                )
                 if dup is not None:
                     survivor = active[dup]
             if survivor is not None:

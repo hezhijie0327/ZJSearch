@@ -522,13 +522,11 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
         extended = False
         while halt_message is None:
             if rounds >= max_rounds:
-                # THE BUDGET TAIL -- the judged other end of the depth
-                # probe: the probe sized the run from the question's
-                # apparent complexity at start, this gate judges from what
-                # the research actually found (an open ledger with live
-                # material earns more rounds, a closed one wraps to the
-                # writer).  ONE extension per run, model-facing through
-                # the next turn's user message.
+                # THE BUDGET TAIL: one judged extension per run -- the
+                # gate reads the ledger for what the research actually
+                # found (an open ledger with live material earns more
+                # rounds, a closed one wraps to the writer), model-facing
+                # through the next turn's user message.
                 if extend_budget is None or extended:
                     halt_reason = halt_reason or _REASON_ROUNDS
                     break

@@ -2,7 +2,7 @@
 """The run's TOOL SURFACE: one pure function assembling everything the
 model sees.
 
-The route hands in the run's AVAILABILITY FLAGS (mode, depth rung,
+The route hands in the run's AVAILABILITY FLAGS (mode,
 browser/decision/recall readiness, whether images or an outline ride
 the request) and gets back the registered specs, the ``toolset``
 frozenset the researcher prompt derives its blocks from, and the
@@ -62,16 +62,15 @@ class ToolSurface(t.NamedTuple):
 
 def build_tool_surface(
     mode: str,
-    depth_rung: int = 0,
     browser_on: bool = False,
     recall_on: bool = False,
     has_images: bool = False,
     has_outline: bool = False,
 ) -> ToolSurface:
     """Assemble the run's tool surface.  ``mode`` is one of
-    ``runtime.profile.SEARCH_MODES``; ``depth_rung`` is the depth probe's
-    grade (the delegation tools are the HEAVY deep question's -- rung
-    >= 2 mints them); the ``*_on`` flags are the run's availability
+    ``runtime.profile.SEARCH_MODES`` (the delegation tools ride the
+    balanced and deep tiers, never speed); the ``*_on`` flags are the
+    run's availability
     gates (the browser engine, a live recall); ``has_images``/
     ``has_outline`` reflect the request's attachments and the
     report/deck outline.  The evaluate tool carries NO availability
@@ -80,7 +79,7 @@ def build_tool_surface(
     capability never disappears from the surface.  PURE: no settings
     reads -- the MCP servers' specs (the discovery index's content) are
     process state consulted through :py:func:`search_tools.tools_surface`."""
-    delegating = mode == "deep" and depth_rung >= 2
+    delegating = mode in ("balanced", "deep")
     research_tier = mode in ("balanced", "deep")
     if mode == "overview":
         # THE OVERVIEW BRANCH: the classic page's AI Overview -- the page's

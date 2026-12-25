@@ -21,13 +21,13 @@ const outline = {
 
 /** A REPORT written by the SINGLE writer (the unified architecture -- the
     document is one streamed answer under the outline's skeleton): the run
-    opens with two attachments and the depth probe, researches one round,
+    opens with two attachments, researches one round,
     then the write boundary announces the outline and the writer streams
     the whole document as answer deltas.  The stage's DEFAULT scenario. */
 export const REPORT_STAGE: DebugScenario = {
   id: "report",
   name: "报告写作",
-  label: "single-write report (attachments · depth probe · outline · answer)",
+  label: "single-write report (attachments · outline · answer)",
   q: QUESTION,
   mode: "report",
   events: [
@@ -45,33 +45,6 @@ export const REPORT_STAGE: DebugScenario = {
           data: "# 活动计划\n\n- 12 月 5 日在示例体育馆比赛\n- 每人限带 3 架,纸自备",
         },
         { kind: "image", mime: "image/svg+xml", name: "折法草图.svg", bytes: 480, data: GALLERY_IMAGE },
-      ],
-    },
-    {
-      e: "decisions",
-      items: [
-        {
-          purpose: "depth_probe",
-          question: "How deep and broad does the research need to be (score 0-4)?",
-          target: QUESTION,
-          answer: {
-            type: "score",
-            score: 3,
-            probabilities: { "0": 0.01, "1": 0.04, "2": 0.18, "3": 0.52, "4": 0.25 },
-            legend: { "3": "Thorough" },
-            confidence: 0.52,
-          },
-          ms: 620,
-        },
-        {
-          purpose: "outline",
-          question: "The report skeleton: sections and the deliverable entities they cover",
-          target: TITLE,
-          sections: 4,
-          entities: 3,
-          uncovered: 1,
-          ms: 1480,
-        },
       ],
     },
     { ...base },

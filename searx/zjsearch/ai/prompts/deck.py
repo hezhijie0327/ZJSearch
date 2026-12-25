@@ -27,25 +27,7 @@ middle, implications, risks and a recommendation last.  Do NOT include
 an executive summary, an agenda or an appendix chapter -- the desk adds
 the cover slide itself."""
 
-DECK_OUTLINE_SYSTEM = (
-    f"{report.OUTLINE_EDITOR_LINE}  {_OUTLINE_FREE}"
-    f"  {report.outline_entities_paragraph('chapter')}  " + report.OUTLINE_RESPONSE_CONTRACT
-)
-
-_OUTLINE_TEMPLATE = """\
-The desk works from a FIXED presentation template supplied below -- its
-chapter structure is BINDING.  Instantiate the template for the
-question: keep every chapter the template marks non-optional, in the
-template's order (drop one ONLY when it is marked optional AND truly
-irrelevant to the question), write each chapter title with the
-question's ACTUAL entity names (a placeholder like "{company}" or "the
-target company" becomes the concrete name), and sharpen every brief +
-key_questions so the chapter's evidence answers THIS question."""
-
-DECK_TEMPLATE_ADAPT_SYSTEM = (
-    f"{report.OUTLINE_EDITOR_LINE}  {_OUTLINE_TEMPLATE}"
-    f"  {report.outline_entities_paragraph('chapter')}  " + report.OUTLINE_RESPONSE_CONTRACT
-)
+DECK_OUTLINE_SYSTEM = f"{report.OUTLINE_EDITOR_LINE}  {_OUTLINE_FREE}" + "  " + report.OUTLINE_RESPONSE_CONTRACT
 
 DECK_DOCUMENT_DIALECT = spine.block(
     "shape",

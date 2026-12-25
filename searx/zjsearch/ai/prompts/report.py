@@ -16,7 +16,7 @@ OUTLINE_EDITOR_LINE = "You are the outline editor of a research desk."
 
 OUTLINE_RESPONSE_CONTRACT = 'Respond with ONLY: {"title": "...", "subtitle": "...", "sections": [{"title": "...", "brief": "...", "key_questions": ["...", ...]}, ...], "entities": [{"name": "...", "why": "..."}, ...]}'
 """The JSON contract every outline completion answers with -- identical
-for the free gate, the template adaptation, and the deck's variants."""
+for the report's free outline and the deck's variant."""
 
 OUTLINE_SCHEMA: dict = {
     "type": "object",
@@ -35,31 +35,9 @@ OUTLINE_SCHEMA: dict = {
                 "required": ["title", "brief"],
             },
         },
-        "entities": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {"name": {"type": "string"}, "why": {"type": "string"}},
-                "required": ["name"],
-            },
-        },
     },
     "required": ["title", "subtitle", "sections"],
 }
-
-
-def outline_entities_paragraph(unit: str, extra_clause: str = "") -> str:
-    """The deliverable-entities paragraph both outline gates carry: the
-    entities the FINAL deliverable leans on that no section studies.
-    ``unit`` is "section" (report) or "chapter" (deck); ``extra_clause``
-    rides inside the sentence (the report's opportunities-for-X rule)."""
-    extra = f" {extra_clause}" if extra_clause else ""
-    return f"""\
-ALSO list the deliverable_entities: up to 6 named entities the FINAL
-deliverable depends on understanding but that NO {unit} directly
-researches -- a counterpart, a competitor, a technology or a market the
-recommendations rest on{extra}.  The research desk must gather basic
-sourced facts about each before writing starts."""
 
 
 _OUTLINE_FREE = """\
@@ -71,34 +49,7 @@ Order the sections the way a decision-maker reads: the landscape first,
 mechanics/actors in the middle, implications and risks last.  Do NOT
 include an executive summary, a methodology note or an appendix."""
 
-OUTLINE_SYSTEM = (
-    f"{OUTLINE_EDITOR_LINE}  {_OUTLINE_FREE}"
-    + "  "
-    + outline_entities_paragraph(
-        "section",
-        extra_clause='(when the question asks for "opportunities for X", X itself belongs here unless a section studies it)',
-    )
-    + "  "
-    + OUTLINE_RESPONSE_CONTRACT
-)
-
-_OUTLINE_TEMPLATE = """\
-The desk works from a FIXED report template supplied below -- its
-section structure is BINDING.  Instantiate the template for the
-question: keep every section the template marks non-optional, in the
-template's order (drop one ONLY when it is marked optional AND truly
-irrelevant to the question), write each section title with the
-question's ACTUAL entity names (a placeholder like "{company}" or "the
-target company" becomes the concrete name), and sharpen every brief +
-key_questions so the section's evidence answers THIS question."""
-
-TEMPLATE_ADAPT_SYSTEM = (
-    f"{OUTLINE_EDITOR_LINE}  {_OUTLINE_TEMPLATE}"
-    + "  "
-    + outline_entities_paragraph("section")
-    + "  "
-    + OUTLINE_RESPONSE_CONTRACT
-)
+OUTLINE_SYSTEM = f"{OUTLINE_EDITOR_LINE}  {_OUTLINE_FREE}" + "  " + OUTLINE_RESPONSE_CONTRACT
 
 REPORT_DOCUMENT_SHAPE = spine.block(
     "shape",
