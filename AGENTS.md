@@ -449,9 +449,18 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     profile `<profile>/<sha256(account)[:16]>` and two users' site
     logins can never see each other — the account is resolved on the
     WORKER side and passed in explicitly (a loop task's contextvar is
-    the loop thread's, never the caller's); an idle context with no
-    live pages closes after 30 min (the profile survives, the next
-    action relaunches the same store).  The identity OS is PINNED
+    the loop thread's, never the caller's).  THE LIVE-CONTEXT CAP:
+    `zjsearch.browser.max_contexts` (default 2) closes the
+    least-recently-used context WITHOUT live pages before a launch past
+    the cap -- one warm camoucat per account that ever browsed cannot
+    all stay warm, and the cap bounds memory without killing an active
+    browse session (the profile survives, the next action relaunches
+    the same store); the idle sweep stays the no-launch fallback.  THE
+    DRIVER IS ONE per process (a per-launch `async_playwright().start()`
+    LEAKED a node subprocess per relaunch) and the launch raises the
+    process's soft fd limit toward 8192 -- the browser child inherits
+    it, and two accounts browsing together died with "too many open
+    files" on the stock 256-1024 limits.  The identity OS is PINNED
     `windows` in the launch kwargs (camoucat would otherwise randomize
     all three OSes per launch; windows is the mainstream desktop claim
     and a Linux fingerprint is itself a rarity flag) and the Docker
@@ -953,6 +962,14 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   `{startup_ms, research_ms, write_ms}` — the driver's phase marks, the
   run's latency budget riding the settle itself (each entry's `close`
   likewise carries `ms` and, when the entry spoke, `first_ms`).  THE
+  TOK/S PAIR: the `close` also carries `tok` (the entry's turns'
+  canonical usage sum `{in, out, cached?, thoughts?}`) and `gen_ms`
+  (the summed generation windows -- first delta to stream end, per
+  turn; tool rounds sit OUTSIDE every window), so the client renders
+  per-row tokens-per-second off the SAME canonical payloads the Tally
+  absorbs (the closes reconcile with the settle's research/write
+  buckets; the compaction summary's spend rides the settle only -- it
+  has no entry, invisible generation is not a speed metric).
   DURABLE BOUNDARY (2026-12): every `close` also carries the entry's
   WHOLE text — `think` / `say` on a research entry, `answer` on the write
   entry, each channel listed in the order it first spoke — and the text
@@ -1100,7 +1117,12 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   `note` (the 404's nav-less centered notice).  The AI run
   starts from the BOOT payload (the
   start gate ignores `pending` — the server skipped the classic fan-out),
-  so the research begins during the boot round-trip.  The three-way swap
+  so the research begins during the boot round-trip.  THREAD PAGES ARE
+  KEYED BY THREAD (and the share page by token): a thread→thread
+  navigation swaps the payload on the SAME route -- without the key the
+  takeover instance survived and its once-per-page resume never
+  re-fired (the reader stayed on the old thread under the new url);
+  the remount replays the resume the boot path runs.  The three-way swap
   static skeleton → React pending → real results must never shift layout:
   change `skeleton.html`, the `.zjs-boot` CSS and the mirroring client
   pieces together in one change, and re-verify at mobile / lg / xl
@@ -1225,6 +1247,23 @@ descriptions.
   any content`.  The v1 route/run-host forwards the event unchanged and the
   projection records the real error in `schedule_runs.detail_json`.
   `halt_reason` remains the closed machine-key set for guard halts.
+  THE SURFACE FENCES (2026-12 audit): the run POST's `thread` id must
+  match the minted uuid shape (`[A-Za-z0-9_-]+` -- anything else
+  degrades to a fresh conversation) because it joins the on-disk
+  attachment paths; inline (no-id) attachment entries ride the same
+  ~20 MB envelope the files/upload route enforces and the attachment
+  writer re-validates both ids and drops oversized bytes; the run
+  journal's `run_index` carries the owning account (a lightweight
+  ALTER) and the thread-addressed replay filters on the CALLER's
+  identity -- the journal was the one accountless surface;
+  `MAX_CONTENT_LENGTH` (128 MB) bounds every JSON/multipart body and
+  the shared AI prologue clamps q/context; the SSRF gate re-runs PER
+  REDIRECT HOP (`core.guard.gated_hops`, 4-hop budget) on the three
+  fetched lanes (images / decision assets / documents) -- curl's
+  auto-redirect would carry a public url that 302s to an intranet
+  address straight through the gate; the embed backfill drains EVERY
+  account's pending set (the in-thread contextvar resolution chased
+  the shared account forever on oidc).
 - The client renders every failure through `errorMessage(error, fallback)` in
   `lib/http.ts` (`HttpError` / `WireStreamError` → `HTTP <status>: <api
   message>`; JSON bodies unwrap `message` → `error` → text, 500-char cap).
