@@ -24,6 +24,7 @@ from searx.utils import gen_useragent
 from searx.zjsearch.ai.browser import config as browser_config
 from searx.zjsearch.ai.browser.extract import PageReadError, _cap
 from searx.zjsearch.ai.core import config as core_config
+from searx.zjsearch.ai.core import guard as core_guard
 from searx.zjsearch.ai.core import convert as convert_service
 from searx.zjsearch.ai.core.guard import public_url_rejection
 
@@ -146,13 +147,24 @@ def _fetch_document(url: str) -> bytes:
     the same ``guard_url`` gate the session lane's navigations passed.
     Raises :class:`PageReadError` on anything unreadable."""
 
-    async def _get():
+    async def _get(current: str):
+        # the hops re-gate MANUALLY (see core_guard.gated_hops): the
+        # document url's redirects never bypass the public-url gate
         return await _document_network().request(
-            "GET", url, timeout=_DOC_FETCH_TIMEOUT, headers={"User-Agent": gen_useragent()}
+            "GET",
+            current,
+            timeout=_DOC_FETCH_TIMEOUT,
+            allow_redirects=False,
+            headers={"User-Agent": gen_useragent()},
         )
 
+    async def _follow():
+        return await core_guard.gated_hops(url, _get)
+
     try:
-        resp = asyncio.run_coroutine_threadsafe(_get(), get_loop()).result(_DOC_FETCH_TIMEOUT + 5)
+        resp = asyncio.run_coroutine_threadsafe(_follow(), get_loop()).result(_DOC_FETCH_TIMEOUT + 5)
+    except core_guard.GuardBlocked as exc:
+        raise PageReadError(f"the document url was refused ({exc})") from exc
     except Exception as exc:  # pylint: disable=broad-except
         raise PageReadError(f"the document could not be fetched ({exc})") from exc
     content = resp.content or b""

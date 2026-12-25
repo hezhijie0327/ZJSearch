@@ -30,6 +30,7 @@ from searx.zjsearch.ai.api.routes.search_stream import (
 import logging
 import sqlite3
 import threading
+import re
 import time
 import typing as t
 
@@ -174,7 +175,7 @@ def _index_run(thread: str, run_key: str, question: str, mode: str) -> None:
     durable shadow -- a broken one degrades the reload matcher, it must
     never 500 the run itself."""
     try:
-        run_journal.journal().index_run(thread, run_key, question, mode)
+        run_journal.journal().index_run(auth_service.current_account(), thread, run_key, question, mode)
     except sqlite3.Error:
         logger.warning("zjsearch ai search: journal index failed -- reload matcher degraded", exc_info=True)
 
@@ -327,6 +328,12 @@ def parse_resume(raw: t.Any, sources_base: int) -> dict[str, t.Any] | None:
     }
 
 
+_INLINE_ATTACHMENT_MAX_CHARS = 27_000_000
+
+
+# an inline (no id) attachment entry's data cap -- ~20 MB decoded, the
+# upload route's document cap; the upload lane's own caps live in
+# files.py and this lane must never become the wide-open twin.
 def _resolve_uploads(raw: t.Any) -> list[t.Any]:
     """The composer uploads at PICK time and the run carries IDs: resolve
     them into the inline attachment shape ``parse_uploads`` reads (an image
@@ -341,7 +348,14 @@ def _resolve_uploads(raw: t.Any) -> list[t.Any]:
             continue
         upload_id = str(item.get("id") or "").strip()
         if not upload_id:
-            out.append(item)  # an inline entry (an older client) passes through
+            # an inline entry (an older client) passes through UNDER THE SAME
+            # envelope the files/upload route enforces: a payload past the
+            # decoded cap is dropped like every other bad attachment (the
+            # upload lane caps by bytes, base64 inflates 4/3)
+            if len(str(item.get("data") or "")) > _INLINE_ATTACHMENT_MAX_CHARS:
+                logger.warning("zjsearch_ask_search: inline attachment dropped (over cap)")
+                continue
+            out.append(item)
             continue
         found = upload_store.load(upload_id)
         if not found:
@@ -385,6 +399,12 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
     # the client-owned thread identity (browser-stored conversation): logged
     # for problem localization; the STORE it projects into is the server's
     thread = str(payload.get("thread") or "").strip()[:64]
+    # the thread id names the store projection's run rows AND the on-disk
+    # attachment files (run_id rides every storage path) -- anything outside
+    # the client-minted uuid shape degrades to a fresh conversation, it
+    # never reaches a filesystem join
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", thread):
+        thread = ""
     if thread:
         logger.info("zjsearch_ask_search: thread %s", thread)
     try:
@@ -606,13 +626,6 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
     # child burnt its own budget
     state.run_control = handle.control
 
-    if resume is not None:
-        # the restored PENDING steers: the first boundary drains them
-        # visibly (the wire steer events) and the model reads them as
-        # <user_steering> -- the user's course corrections outlive the
-        # restart that killed their first run
-        for text in resume.get("steers") or []:
-            handle.control.steer(text)
     if resume is not None:
         # the restored PENDING steers: the first boundary drains them
         # visibly (the wire steer events) and the model reads them as

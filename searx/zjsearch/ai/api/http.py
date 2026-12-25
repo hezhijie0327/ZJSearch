@@ -39,8 +39,11 @@ def authorize(gate: bool, *, context: bool = False) -> tuple[dict[str, t.Any], s
     from searx.zjsearch import apikit  # pylint: disable=import-outside-toplevel
 
     payload = token_payload(gate)
-    q = str(payload.get("q") or "").strip()
-    ctx = str(payload.get("context") or "") if context else ""
+    # the question rides the researcher's prompt and the store projection --
+    # a multi-MB body must not become a multi-MB prompt (the body itself is
+    # bounded by MAX_CONTENT_LENGTH, this is the field's own guard)
+    q = str(payload.get("q") or "").strip()[:16_000]
+    ctx = str(payload.get("context") or "")[:32_000] if context else ""
     if not q:
         apikit.api_error(422, "question is required")
     if context and not ctx.strip():

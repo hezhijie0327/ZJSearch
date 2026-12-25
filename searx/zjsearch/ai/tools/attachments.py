@@ -105,9 +105,22 @@ async def _fetch_image(url: str) -> str:
     is too large or the content is not an image.  Runs on the network loop
     (see :py:func:`_fetch_images_b64`)."""
     try:
-        resp = await _image_network().request(
-            "GET", url, timeout=_IMAGE_FETCH_TIMEOUT, headers={"User-Agent": gen_useragent()}
+        # the hops re-gate MANUALLY (curl's auto-redirect never re-checks
+        # the hop's host -- a public url that 302s to an intranet address
+        # would ride the gate straight through)
+        resp = await core_guard.gated_hops(
+            url,
+            lambda current: _image_network().request(
+                "GET",
+                current,
+                timeout=_IMAGE_FETCH_TIMEOUT,
+                allow_redirects=False,
+                headers={"User-Agent": gen_useragent()},
+            ),
         )
+    except core_guard.GuardBlocked as exc:
+        logger.warning("zjsearch_ai: image fetch refused (%s): %s", exc, url[:120])
+        return ""
     except Exception as exc:  # pylint: disable=broad-except
         logger.warning("zjsearch_ai: image fetch failed for %r: %r", url, exc)
         return ""

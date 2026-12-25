@@ -34,6 +34,7 @@ from searx.zjsearch.ai.api import http
 from searx.zjsearch.ai.llm import config as llm_config
 from searx.zjsearch.ai.runtime import host as run_host
 from searx.zjsearch.ai.runtime import journal as run_journal
+from searx.zjsearch.auth import service as auth_service
 from searx.zjsearch.ai.api.routes.search_stream import hosted_response
 from searx.zjsearch.ai.runtime.profile import enabled
 
@@ -231,7 +232,7 @@ def _journal_view(run_key: str = "") -> t.Any:
         # FAIL-OPEN: a broken journal IS the unknown journal -- 404, the
         # client keeps its local interrupted state and the continue path.
         try:
-            found = run_journal.journal().latest_for_thread(thread)
+            found = run_journal.journal().latest_for_thread(auth_service.current_account(), thread)
         except sqlite3.Error:
             logger.warning("zjsearch run host: journal thread lookup failed", exc_info=True)
             found = None

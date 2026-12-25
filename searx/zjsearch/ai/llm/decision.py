@@ -290,7 +290,14 @@ def _resolve_one(url: str, client: t.Any, profile: str = "typesafe") -> dict[str
     if rejection is not None:
         logger.debug("zjsearch_decision: image url refused: %s", rejection)
         return None
-    response = client.get(url)
+    # the hops re-gate MANUALLY (see core_guard.gated_hops): httpx's
+    # auto-redirect never re-checks the hop's host -- a public url that
+    # 302s to an intranet address would ride the gate straight through
+    try:
+        response = guard.gated_hops(url, lambda current: client.get(current, follow_redirects=False))
+    except guard.GuardBlocked as exc:
+        logger.debug("zjsearch_decision: image url refused: %s", exc)
+        return None
     if response.status_code != 200:
         return None
     content_type = str(response.headers.get("content-type") or "").split(";")[0].strip().lower()
@@ -333,7 +340,7 @@ def resolve_images(images: t.Any, start: int = 1, profile: str = "typesafe") -> 
             return None
 
     pairs = [(index, url) for index, url in enumerate(candidates, start) if url]
-    with httpx2.Client(timeout=IMAGE_FETCH_TIMEOUT, follow_redirects=True) as client:
+    with httpx2.Client(timeout=IMAGE_FETCH_TIMEOUT) as client:
         # the fetches run CONCURRENTLY (bounded by MAX_IMAGES): four
         # serial worst-case fetches held the calling thread -- the
         # evaluate gate on the executor's scan loop -- for ~32s

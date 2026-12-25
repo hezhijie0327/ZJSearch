@@ -58,6 +58,14 @@ from werkzeug.routing import Map  # pylint: disable=wrong-import-position,import
 app.url_map = Map()
 app.view_functions.clear()
 
+# THE BODY ENVELOPE: every /api/v1 JSON route parses the full body before
+# any field validation, and the multipart upload spools it to disk -- an
+# unbounded request body is a memory/DoS lever on a public surface.  128 MB
+# covers the honest maximum (the upload route's 4 x 20 MB documents plus
+# multipart overhead, the run POST's capped inline attachments) and nothing
+# else gets in; werkzeug answers 413.
+app.config["MAX_CONTENT_LENGTH"] = 128 * 1024 * 1024
+
 
 def _ui(rule: str, endpoint: str, view: t.Callable, methods: tuple[str, ...] = ("GET",)) -> None:
     """One borrowed upstream view under its ORIGINAL endpoint name (the
@@ -103,7 +111,12 @@ _ui("/favicon.ico", "favicon", upstream.favicon)
 # lives at `/api/v1/search` (json|csv|rss) -- each route answers only its
 # own shape and points at the other for anything else
 _ui("/search", "search", zjs_stream.search_view, ("GET", "POST"))
-_ui(apikit.rule("/search"), "zjs_api_search", zjs_stream.api_search_view, ("GET", "POST"))
+_ui(
+    apikit.rule("/search"),
+    "zjs_api_search",
+    zjs_stream.api_search_view,
+    ("GET", "POST"),
+)
 
 
 def _api_no_cache(view: t.Callable) -> t.Callable:
@@ -122,7 +135,11 @@ def _api_no_cache(view: t.Callable) -> t.Callable:
 
 
 _ui(apikit.rule("/config"), "zjs_api_config", _api_no_cache(upstream.config))
-_ui(apikit.rule("/engines"), "engine_descriptions", _api_no_cache(upstream.engine_descriptions))
+_ui(
+    apikit.rule("/engines"),
+    "engine_descriptions",
+    _api_no_cache(upstream.engine_descriptions),
+)
 # the signed asset proxies keep their endpoint names (the signers inside
 # the upstream helpers build the URLs through url_for)
 _ui(apikit.rule("/image"), "image_proxy", upstream.image_proxy)

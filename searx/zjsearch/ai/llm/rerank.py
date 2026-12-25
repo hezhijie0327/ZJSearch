@@ -151,11 +151,33 @@ def rerank(query: str, docs: list[str], account: t.Any = None) -> tuple[list[int
     return order, tokens
 
 
+SDK_PACKAGES = {"openai": "openai", "dashscope": "dashscope"}
+"""The import name per wire family -- the install gate's lookup."""
+
+
+def sdk_missing(cfg_block: dict[str, t.Any] | None = None) -> str | None:
+    """The missing SDK package for the configured wire, or ``None`` when
+    it imports (the install gate, embed's pattern)."""
+    import importlib.util  # pylint: disable=import-outside-toplevel
+
+    package = SDK_PACKAGES.get(sdk(cfg_block), "openai")
+    if importlib.util.find_spec(package) is None:
+        return package
+    return None
+
+
 def _dispatch(cfg_block: dict[str, t.Any], query: str, docs: list[str]) -> tuple[list[int] | None, int]:
     family = sdk(cfg_block)
-    if family == "dashscope":
-        return _dashscope(cfg_block, query, docs)
-    return _openai(cfg_block, query, docs)
+    # FAIL-OPEN: a missing/broken SDK transport answers no-order (the
+    # caller keeps its previous order) instead of crashing into the
+    # route's 500 -- the configured() gate cannot see an ImportError
+    try:
+        if family == "dashscope":
+            return _dashscope(cfg_block, query, docs)
+        return _openai(cfg_block, query, docs)
+    except Exception as err:  # pylint: disable=broad-except
+        logger.warning("zjsearch rerank: the wire failed (%r) -- keeping the previous order", err)
+        return None, 0
 
 
 def _openai_client(cfg_block: dict[str, t.Any]) -> t.Any:

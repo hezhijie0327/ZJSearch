@@ -61,12 +61,21 @@ def save(kind: str, mime: str, name: str, raw: bytes) -> dict[str, t.Any]:
     path = os.path.join(_root(), upload_id)
     with open(path, "wb") as handle:
         handle.write(raw)
-    with db.write_tx() as conn:
-        conn.execute(
-            """INSERT INTO uploads (account_id, id, kind, mime, name, bytes, storage_path, created)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            (db.current_account(), upload_id, kind, mime, name[:200], len(raw), path, time.time()),
-        )
+    try:
+        with db.write_tx() as conn:
+            conn.execute(
+                """INSERT INTO uploads (account_id, id, kind, mime, name, bytes, storage_path, created)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (db.current_account(), upload_id, kind, mime, name[:200], len(raw), path, time.time()),
+            )
+    except Exception:
+        # the sweep iterates DB rows -- an orphaned file would never be
+        # reclaimed; undo the write and let the caller see the failure
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+        raise
     return {"id": upload_id, "kind": kind, "mime": mime, "name": name[:200], "bytes": len(raw)}
 
 

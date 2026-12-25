@@ -10,11 +10,49 @@ the callers wrap it in their own error type (the reader raises
 ask the boolean question)."""
 
 import ipaddress
+import typing as t
+from urllib.parse import urljoin
 from urllib.parse import urlsplit
 
 _DENIED_SUFFIXES = (".local", ".internal", ".lan", ".intranet", ".home.arpa", ".localdomain")
 """DNS names that only exist inside an intranet -- nothing public ends
 in one."""
+
+
+REDIRECT_STATUSES = frozenset((301, 302, 303, 307, 308))
+"""The hop statuses a gated manual redirect-follow honors."""
+
+MAX_GATED_HOPS = 4
+"""The hop budget of a gated manual redirect-follow -- honest shorteners
+and CDN shards stay inside it; a longer chain is not a fetch target."""
+
+
+def gated_hops(url: str, hop) -> t.Any:
+    """Follow redirects MANUALLY behind the public-url gate.
+
+    curl/httpx's auto-redirect re-resolves every hop but the GATE only
+    ever saw the FIRST url: a public address that 302s to an intranet
+    host (or a loopback service) fetched with ``follow_redirects`` rides
+    the gate straight through.  ``hop(current_url)`` must fetch WITHOUT
+    following redirects and return a response with ``status_code`` and
+    ``headers``; the gate re-runs on every hop, the budget bounds the
+    chain, and a refused or exhausted follow raises :class:`GuardBlocked`
+    (the caller owns the user-facing shape)."""
+    current = url
+    for _ in range(MAX_GATED_HOPS):
+        rejection = public_url_rejection(current)
+        if rejection is not None:
+            raise GuardBlocked(rejection)
+        resp = hop(current)
+        location = str((getattr(resp, "headers", None) or {}).get("location") or "")
+        if not location or getattr(resp, "status_code", 0) not in REDIRECT_STATUSES:
+            return resp
+        current = urljoin(current, location)
+    raise GuardBlocked("too many redirects")
+
+
+class GuardBlocked(Exception):
+    """A gated fetch refused a url or exhausted its redirect budget."""
 
 
 def public_url_rejection(url: str, *, max_length: int = 2000) -> str | None:

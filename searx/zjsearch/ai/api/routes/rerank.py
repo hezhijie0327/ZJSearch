@@ -31,7 +31,7 @@ shape the ranking cascade itself ranks by."""
 
 
 def _rerank_view() -> flask.Response:
-    payload = http.token_payload(gate=rerank.enabled() and rerank.configured())
+    payload = http.token_payload(gate=rerank.enabled() and rerank.configured() and rerank.sdk_missing() is None)
     query = payload.get("query")
     documents = payload.get("documents")
     if not isinstance(query, str) or not query.strip():

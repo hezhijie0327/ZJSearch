@@ -127,6 +127,7 @@ CREATE TABLE IF NOT EXISTS run_journal (
   PRIMARY KEY (key, seq))""",  # fmt: skip
         "run_index": """CREATE TABLE IF NOT EXISTS run_index (
   thread_id TEXT,
+  account_id TEXT NOT NULL DEFAULT '',
   run_key   TEXT,
   q         TEXT,
   mode      TEXT,
@@ -134,10 +135,11 @@ CREATE TABLE IF NOT EXISTS run_journal (
   PRIMARY KEY (run_key))""",  # fmt: skip
     }
 
-    SQL_INDEX = """INSERT INTO run_index (thread_id, run_key, q, mode, run_no) VALUES (?, ?, ?, ?, ?)
+    SQL_INDEX = """INSERT INTO run_index (thread_id, account_id, run_key, q, mode, run_no)
+VALUES (?, ?, ?, ?, ?, ?)
 ON CONFLICT (run_key) DO UPDATE SET q = excluded.q, mode = excluded.mode, run_no = excluded.run_no"""
     SQL_LATEST_FOR_THREAD = """SELECT run_key, q, mode, run_no FROM run_index
-WHERE thread_id = ? ORDER BY created DESC, rowid DESC LIMIT 1"""
+WHERE thread_id = ? AND account_id = ? ORDER BY created DESC, rowid DESC LIMIT 1"""
     SQL_APPEND = "INSERT OR IGNORE INTO run_journal (key, seq, line) VALUES (?, ?, ?)"
     SQL_TAIL = "SELECT line FROM run_journal WHERE key = ? AND seq > ? ORDER BY seq"
     SQL_DROP = "DELETE FROM run_journal WHERE key = ?"
@@ -161,6 +163,10 @@ DELETE FROM run_journal WHERE key IN (
         # unlink 72h of replayable runs for a cosmetic field)
         try:
             self.DB.execute("ALTER TABLE run_index ADD COLUMN run_no INTEGER NOT NULL DEFAULT 1")
+        except sqlite3.OperationalError:
+            pass  # the column already exists
+        try:
+            self.DB.execute("ALTER TABLE run_index ADD COLUMN account_id TEXT NOT NULL DEFAULT ''")
         except sqlite3.OperationalError:
             pass  # the column already exists
         try:
@@ -191,24 +197,31 @@ DELETE FROM run_journal WHERE key IN (
         conn.execute("PRAGMA synchronous=NORMAL")
         return conn
 
-    def index_run(self, thread_id: str, run_key: str, query: str, mode: str) -> None:
-        """Match a run to its thread uuid (the reload matcher): called
-        once per run at handle registration.  The run's ORDINAL derives
-        from the indexed count for the thread (the client numbers its
-        runs the same way -- one per registration)."""
+    def index_run(self, account: str, thread_id: str, run_key: str, query: str, mode: str) -> None:
+        """Match a run to its OWNER + thread uuid (the reload matcher):
+        called once per run at handle registration.  The run's ORDINAL
+        derives from the indexed count for the thread (the client numbers
+        its runs the same way -- one per registration).  The account is
+        stored and every lookup filters on it -- the journal was the one
+        accountless surface, its thread-addressed replay answered another
+        user's run text on a known uuid."""
         with self._lock, self.DB as conn:
-            row = conn.execute("SELECT COUNT(*) FROM run_index WHERE thread_id = ?", (thread_id[:64],)).fetchone()
+            row = conn.execute(
+                "SELECT COUNT(*) FROM run_index WHERE account_id = ? AND thread_id = ?",
+                (account, thread_id[:64]),
+            ).fetchone()
             run_no = int(row[0] if row else 0) + 1
             conn.execute(
                 self.SQL_INDEX,
-                (thread_id[:64], run_key, query[:300], mode[:16], run_no),
+                (thread_id[:64], account, run_key, query[:300], mode[:16], run_no),
             )
 
-    def latest_for_thread(self, thread_id: str) -> tuple[str, str, str, int] | None:
-        """The thread's newest journaled run: ``(run_key, q, mode,
-        run_no)``, or ``None`` when this thread has no journaled run."""
+    def latest_for_thread(self, account: str, thread_id: str) -> tuple[str, str, str, int] | None:
+        """The ACCOUNT's newest journaled run for the thread: ``(run_key,
+        q, mode, run_no)``, or ``None`` when this thread has no journaled
+        run under this account (another user's uuid answers 404)."""
         with self._lock:
-            row = self.DB.execute(self.SQL_LATEST_FOR_THREAD, (thread_id[:64],)).fetchone()
+            row = self.DB.execute(self.SQL_LATEST_FOR_THREAD, (thread_id[:64], account)).fetchone()
         return (str(row[0]), str(row[1]), str(row[2]), int(row[3] or 1)) if row else None
 
     def append(self, key: str, seq: int, line: str) -> None:
