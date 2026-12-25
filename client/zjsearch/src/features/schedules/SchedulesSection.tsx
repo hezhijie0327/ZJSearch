@@ -8,7 +8,7 @@
     state row, and the latest result as one subtle link.  The run history
     folds open into a timeline whose rows open their thread directly. */
 
-import { Collapse, CompactPager, ConfirmDialog, EmptyState, Switch, toast } from "@hezhijie0327/zjdesign";
+import { Collapse, ConfirmDialog, EmptyState, Pagination, Switch, toast } from "@hezhijie0327/zjdesign";
 import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
 import { ArrowUpRight, Gauge, History, Pencil, Play, Plus, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -459,7 +459,13 @@ export function SchedulesSection({ onOpenThread }: { onOpenThread: (threadId: st
         )}
         {rows.length > 0 && paged.pages > 1 ? (
           <div className="mt-4">
-            <CompactPager onPage={paged.setPage} page={paged.page} pages={paged.pages} />
+            <Pagination
+              label={t("pagination")}
+              labels={{ next: t("next_page"), prev: t("previous_page") }}
+              onPageChange={(next) => paged.setPage(next - 1)}
+              page={paged.page + 1}
+              pageCount={paged.pages}
+            />
           </div>
         ) : null}
       </section>

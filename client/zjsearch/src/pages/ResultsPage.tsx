@@ -1258,7 +1258,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
               aiMode ? (
                 <AiBootGhost q={data.q} t={t} />
               ) : (
-                <div aria-busy="true" className="mt-2 space-y-1">
+                <div aria-busy="true" className="mt-2 space-y-3">
                   {Array.from({ length: 5 }, (_, index) => (
                     <ResultSkeleton key={index} />
                   ))}
@@ -1323,12 +1323,10 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                   </CacheUrlProvider>
                 )}
 
-                {infiniteScroll &&
-                allResults.length > 0 &&
-                appendState !== "done" &&
-                (data.paging || appended.length > 0) ? (
+                {infiniteScroll && allResults.length > 0 ? (
                   <InfiniteScrollSentinel
                     error={appendState === "error"}
+                    hasMore={appendState !== "done" && Boolean(data.paging || appended.length > 0)}
                     loading={appendState === "loading"}
                     onNext={handleInfiniteNext}
                   />

@@ -3,7 +3,7 @@
 import { Button, Popover, RunHeader, toast } from "@hezhijie0327/zjdesign";
 import { CHIP_BTN, CHIP_DANGER, cn } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
-import { AlignLeft, Blocks, Check, ChevronDown, CircleAlert, LoaderCircle, Trash2, X } from "lucide-react";
+import { AlignLeft, Blocks, Check, ChevronDown, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   type ReportTemplate,
@@ -11,7 +11,6 @@ import {
   type TemplateShape,
   templatePresets,
 } from "@/features/ai/engine/reportTemplates.ts";
-import type { AiSearchOutline } from "@/features/ai/engine/runModel.ts";
 import { themeLocaleTag, useLocale, useT } from "@/lib/i18n/instance.ts";
 import { knowledgeTokenValue } from "@/lib/kb/shared.ts";
 import { listTemplates } from "@/lib/kb/templates.ts";
@@ -328,8 +327,8 @@ export function OutputStructureCard({
       aria-expanded={open}
       aria-haspopup="listbox"
       className={cn(
-        "flex w-full items-center gap-2 rounded-field border border-line/60 bg-surface-2/40 text-start transition-colors dur-fast hover:bg-surface-2/60",
-        compact ? "h-8 px-2.5 text-xs" : "px-3 py-2",
+        "flex w-full items-center gap-2.5 rounded-field border border-line bg-surface text-start transition-colors dur-fast hover:border-accent-strong/40",
+        compact ? "h-8 px-2.5 text-xs" : "px-3 py-2.5",
       )}
       onClick={() => {
         setOpen((value) => !value);
@@ -337,17 +336,25 @@ export function OutputStructureCard({
       ref={triggerRef}
       type="button"
     >
-      {shownOption ? <shownOption.icon aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" /> : null}
+      {shownOption ? (
+        compact ? (
+          <shownOption.icon aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" />
+        ) : (
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+            <shownOption.icon aria-hidden="true" className="size-3.5" />
+          </span>
+        )
+      ) : null}
       {compact ? (
         <span className="min-w-0 flex-1 truncate text-ink">{shownOption?.label}</span>
       ) : (
         <span className="min-w-0 flex-1">
           <span className="block truncate text-control text-ink">{shownOption?.label}</span>
-          <span className="mt-0.5 block truncate text-xs text-ink-3">{shownOption?.sub}</span>
+          <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-ink-3">{shownOption?.sub}</span>
         </span>
       )}
       {!compact && shownOption && shownOption.count > 0 ? (
-        <span className="shrink-0 text-xs tabular-nums text-ink-3">
+        <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs tabular-nums text-ink-3">
           {shownOption.count} {t("knowledge_tab_sections")}
         </span>
       ) : null}
@@ -389,7 +396,10 @@ export function OutputStructureCard({
             >
               <span className="flex items-center justify-between gap-2 text-control">
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <option.icon aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" />
+                  <option.icon
+                    aria-hidden="true"
+                    className={cn("size-3.5 shrink-0", isSelected ? "text-accent" : "text-ink-3")}
+                  />
                   <span className="min-w-0 truncate">{option.label}</span>
                 </span>
                 {option.count > 0 ? (
@@ -398,7 +408,7 @@ export function OutputStructureCard({
                   </span>
                 ) : null}
               </span>
-              <span className={cn("mt-0.5 block truncate text-xs", isSelected ? "text-accent/80" : "text-ink-3")}>
+              <span className={cn("mt-0.5 block truncate text-xs", isSelected ? "text-accent" : "text-ink-3")}>
                 {option.sub}
               </span>
             </button>
@@ -431,20 +441,25 @@ export function OutputStructureCard({
 
   const sectionPreview =
     !open && (chosen?.kind === "template" || (!chosen && submitted?.kind === "template")) ? (
-      <ol className="mt-2 space-y-1 px-1">
+      <ol className="mt-2 space-y-1.5 px-1">
         {(chosen?.kind === "template"
           ? chosen.template
           : submitted?.kind === "template"
             ? submitted.template
             : undefined
         )?.sections.map((section, index) => (
-          <li className="flex items-start gap-2 text-control" key={`${index}-${section.title}`}>
-            <span className="w-3 shrink-0 pt-0.5 text-center font-mono text-xs tabular-nums text-ink-3">
+          <li
+            className="flex items-center gap-2 rounded-field border border-line/70 bg-surface px-2.5 py-1.5 text-control"
+            key={`${index}-${section.title}`}
+          >
+            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-surface-2 font-mono text-xs leading-none tabular-nums text-ink-3">
               {index + 1}
             </span>
             <span className="min-w-0 flex-1 leading-relaxed text-ink">{section.title}</span>
             {section.optional ? (
-              <span className="shrink-0 text-xs text-ink-3">{t("template_optional_short")}</span>
+              <span className="shrink-0 rounded-full bg-surface-2 px-1.5 py-0.5 text-xs leading-4 text-ink-3">
+                {t("template_optional_short")}
+              </span>
             ) : null}
           </li>
         ))}
@@ -473,7 +488,7 @@ export function OutputStructureCard({
   return (
     <section aria-label={t("ai_output_structure")} className="mb-5">
       <RunHeader icon={Blocks} title={t("ai_output_structure")} />
-      <div className="mt-3">
+      <div className="mt-2.5">
         {triggerButton}
         {menuPopover}
         {confirmRow}
@@ -483,105 +498,4 @@ export function OutputStructureCard({
   );
 }
 
-/** The structure's FIXED identity face -- icon + what this run's output
-    structure IS (the template's own name, the free smart-report/smart-deck
-    shape, or the direct answer a plain run kept) with its one-line
-    description.  Non-interactive by design: the pick lane is consumed
-    ONCE at the write boundary, so a structure change past it is a new
-    run, not a hidden control.  Shared by the active card (outline
-    landed) and the no-outline record -- the card NEVER vanishes once the
-    writer has taken over or the run settled. */
-function StructureFace({ deck, direct, templateName }: { deck: boolean; direct?: boolean; templateName?: string }) {
-  const t = useT();
-  const Icon = direct ? AlignLeft : deck ? TEMPLATE_SHAPE_ICONS.deck : TEMPLATE_SHAPE_ICONS.report;
-  const label = direct
-    ? t("ai_output_structure_direct")
-    : (templateName ?? (deck ? t("template_free_deck") : t("report_template_free")));
-  const sub = direct
-    ? t("ai_output_structure_direct_sub")
-    : templateName
-      ? t("template_fixed_sub")
-      : deck
-        ? t("template_deck_hint")
-        : t("ai_output_structure_free");
-  return (
-    <div className="flex items-center gap-2 px-1 py-1">
-      <span className="shrink-0 text-ink-3">
-        <Icon aria-hidden="true" className="size-3.5" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-control text-ink">{label}</span>
-        <span className="mt-0.5 block truncate text-xs text-ink-3">{sub}</span>
-      </span>
-    </div>
-  );
-}
-
-/** The rail's output-structure card AFTER the outline landed -- the run's ACTIVE
-    structure: the fixed identity face (what it is) over the numbered
-    rows (what it looks like), living through the write phase (per-
-    section status marks) and the settled record alike.  READ-ONLY by
-    design: the template pick lane is consumed ONCE at the write
-    boundary, so a post-outline pick could only re-mint nothing -- a
-    structure change past that point is a new run, not a hidden control.
-    The one exception is a FAILED section's row: its rewrite chip is the
-    repair affordance (the section re-streams through the run host's
-    rewrite lane), not a structure change. */
-export function ActiveStructureCard({ deck, outline }: { deck: boolean; outline: AiSearchOutline }) {
-  const t = useT();
-  if (outline.sections.length === 0) {
-    return null;
-  }
-  return (
-    <section aria-label={t("ai_output_structure")} className="mb-5">
-      <RunHeader count={outline.sections.length} icon={Blocks} title={t("ai_output_structure")} />
-      <div className="mt-3">
-        <StructureFace deck={deck} templateName={outline.template} />
-      </div>
-      <ol className="mt-2 space-y-1 px-1">
-        {outline.sections.map((section, index) => {
-          return (
-            <li className="flex items-start gap-2 text-control" key={section.id || index}>
-              <span className="w-3 shrink-0 pt-0.5 text-center font-mono text-xs tabular-nums text-ink-3">
-                {index + 1}
-              </span>
-              <span className="min-w-0 flex-1 leading-relaxed text-ink" dir="auto">
-                {section.title}
-              </span>
-              <span className="grid w-3.5 shrink-0 place-items-center pt-0.5">
-                {section.status === "done" ? (
-                  <Check aria-hidden="true" className="size-3 text-ok" />
-                ) : section.status === "writing" ? (
-                  <LoaderCircle aria-hidden="true" className="size-3 animate-spin text-accent" />
-                ) : section.status === "failed" ? (
-                  <CircleAlert aria-hidden="true" className="size-3 text-warning" />
-                ) : (
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-line" />
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
-
-/** The rail's output-structure card for a run WITHOUT a minted skeleton:
-    a report/deck run whose writer answered WITHOUT one (the outline gate
-    fell back to the single write), an interrupted research -- and the
-    PLAIN run's own settled record (``direct``: the run kept its birth
-    format, the face says so).  While the run still researches (or awaits
-    clarify) the PICKER occupies this slot instead; the write phase swaps
-    to this fixed face. */
-export function StructureIdentityCard({ deck, direct }: { deck: boolean; direct?: boolean }) {
-  const t = useT();
-  return (
-    <section aria-label={t("ai_output_structure")} className="mb-5">
-      <RunHeader icon={Blocks} title={t("ai_output_structure")} />
-      <div className="mt-3">
-        <StructureFace deck={deck} direct={direct} />
-      </div>
-    </section>
-  );
-}
+export { ActiveStructureCard, StructureIdentityCard } from "@hezhijie0327/zjdesign/ai";

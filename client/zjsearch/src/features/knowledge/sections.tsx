@@ -7,7 +7,7 @@
     Page-private to MePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { CompactPager, EmptyState, FaviconMark, formatDate, Snippet } from "@hezhijie0327/zjdesign";
+import { EmptyState, FaviconMark, formatDate, Pagination, Snippet } from "@hezhijie0327/zjdesign";
 import { newTabLinkProps, useHostFavicon } from "@hezhijie0327/zjdesign/ai";
 import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
@@ -189,7 +189,13 @@ export function ThreadRows({
       )}
       {paged.pages > 1 ? (
         <div className="mt-4">
-          <CompactPager onPage={paged.setPage} page={paged.page} pages={paged.pages} />
+          <Pagination
+            label={t("pagination")}
+            labels={{ next: t("next_page"), prev: t("previous_page") }}
+            onPageChange={(next) => paged.setPage(next - 1)}
+            page={paged.page + 1}
+            pageCount={paged.pages}
+          />
         </div>
       ) : null}
     </section>

@@ -8,13 +8,13 @@
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
 import {
-  CompactPager,
   coTagGraph,
   EmptyState,
   Field,
   FormDialog,
   formatDate,
   Input,
+  Pagination,
   Segmented,
   TagGraphCard,
   Textarea,
@@ -209,7 +209,13 @@ export function MemorySection({
           ) : null}
           {paged.pages > 1 ? (
             <div className="mt-4">
-              <CompactPager onPage={paged.setPage} page={paged.page} pages={paged.pages} />
+              <Pagination
+                label={t("pagination")}
+                labels={{ next: t("next_page"), prev: t("previous_page") }}
+                onPageChange={(next) => paged.setPage(next - 1)}
+                page={paged.page + 1}
+                pageCount={paged.pages}
+              />
             </div>
           ) : null}
         </>

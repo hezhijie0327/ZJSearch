@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import {
-  CompactPager,
   ConfirmDialog,
   coTagGraph,
   Dropdown,
+  Pagination,
   SearchBox,
   Tabs,
   TagGraphCard,
@@ -887,10 +887,12 @@ export function MePage() {
                             />
                           </div>
                           <div className="mt-4">
-                            <CompactPager
-                              onPage={(p) => setReadingPage(p)}
-                              page={readingPageSafe}
-                              pages={readingPages}
+                            <Pagination
+                              label={t("pagination")}
+                              labels={{ next: t("next_page"), prev: t("previous_page") }}
+                              onPageChange={(next) => setReadingPage(next - 1)}
+                              page={readingPageSafe + 1}
+                              pageCount={readingPages}
                             />
                           </div>
                         </>

@@ -881,8 +881,13 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   too, under the same fold discipline as every other lane; it also
   carries `more_results` — the hits PAST the feed window (title/url/
   netloc/favicon/content, no [n], never fed, never citable): the row's
-  result strip (ONE swipeable row, the whole set -- no view-all fold)
-  lists them beside the fed cells).
+  result body lists them in ONE auto-fill ivory result grid beside the
+  fed cells (`ResultCellView`: title `<a>` + `Snippet` measured 2-line
+  full-summary expand + host/favicon + `[n]` chip on fed cells, never an
+  `<a>` wrapping a `<button>`); leading `direct_answers` render through
+  the shared `DirectAnswerCard` (`accent-soft` shell + engine chip +
+  `compact` `AnswerSurface` over ivory `ANSWER_CELL` cells), also used
+  by the rail's `kind:"answer"` source card).
   SUBAGENT rows address by `turn` (`calls`/`call` carry it): the
   delegation pump (`_interleave`) overwrites the child events' ids with
   the sub row's permanent gid — which only ROUTES them into the row —
@@ -1288,7 +1293,7 @@ alias (`tsconfig.paths` + vite `resolve.alias`), never deep relative paths:
   pure logic and hooks: `overlay/` (drawer, panels injected by app.tsx),
   `ai/render/` (the ONE shared AI answer/document surface — the sanctioned
   cross-cutting domain noted above), `results/` (layout.ts detection,
-  ResultsView, CategoryBlocks, CardList, ResultRow, cards/, answers/, image/,
+  ResultsView, MixedFlow, CardList, ResultRow, cards/, answers/, image/,
   grids, infobox/debug/suggestions; the AI Overview contract lives in
   `ai/render/aiOverview.ts`).  Pure logic modules belong in
   `lib/` (`calculator.ts`), not under features/.
@@ -1317,14 +1322,14 @@ alias (`tsconfig.paths` + vite `resolve.alias`), never deep relative paths:
 
 - Knowledge drawer list tabs (资料, 研究, 记忆, 模板, 定时任务) paginate
   client-side at a fixed six rows via `lib/paging.ts` (`KNOWLEDGE_PAGE_SIZE`,
-  `usePaged` + `CompactPager`; the page clamps when the list shrinks and
-  resets on query/filter changes).  Keep any new list tab on the same
-  constant/pager.
+  `usePaged` + the package `Pagination` — never `CompactPager`, 1-based
+  `page`/`pageCount` mapped from 0-based `usePaged` state; the page clamps
+  when the list shrinks and resets on query/filter changes).  Keep any
+  new list tab on the same constant/pager (`MePage` reading list too).
 
 Naming: components PascalCase (one primary export per file), hooks
 `useXxx.ts`, pure logic camelCase `.ts`, locale catalogs named by their
-BCP-47 tag. Export only what other modules need. Full rationale and the
-"add a language" recipe: `client/zjsearch/README.md`.
+BCP-47 tag. Export only what other modules need.
 
 ## Conventions
 
@@ -2016,7 +2021,7 @@ ask spec / recorded facts), the BUG chip beside it reveals the debug
 panes (raw arguments + the model's receipt — the timing lives ON the row
 in a fixed-width column so all rows align); every fold plays through
 `Collapse`, and the rail's cap-and-expand lists reveal their older tail
-inside one too (the +N/收起 (collapse) is a height animation, not a swap).
+inside one too (the 展开更多/收起 reveal is a height animation, not a swap).
 In-card action ghosts are the 28px/14px `CHIP_BTN` tier (`ICON_BTN`'s
 36px stays chrome-level); hover-revealed corner chips must ALSO reveal
 on `focus-within` (keyboard users tab to invisible controls otherwise).
@@ -2079,18 +2084,19 @@ Motion & disclosure:
 Shared style & logic tokens (import, never re-type):
 
 - Panel furniture (`Card`, `SectionLabel`, `SettingRow`, `SettingsCard`,
-  `CompactPager`) ships from `@hezhijie0327/zjdesign` — shared by every
+  `Pagination`) ships from `@hezhijie0327/zjdesign` — shared by every
   slide-in panel (preferences, knowledge, stats); tune panel styling in
   ZJDesign, never per page.
 - `CapList` (the package) is the CAP-AND-EXPAND LIST: head items + the
-  older tail inside a Collapse (the +N reveal is a height animation) +
-  the CapChip -- eight views hand-wired the slice+Collapse+CapChip trio
-  before this.  The cap STATE stays the caller's where a citation click
+  older tail inside a Collapse (height animation).  Default
+  `variant="more"` renders the family `CapMoreButton` (展开更多/收起);
+  `variant="count"` renders the inline `CapChip` (+N).  The cap STATE
+  stays the caller's where a citation click
   must force the list open (pass `expanded`+`onToggle`), `reverse`
   renders newest-first without the caller slicing, and `renderItem`
   receives the item's ORIGINAL index (a keyed/open-state identity).
-- `features/ai/engine/calls/bodyParts.tsx` is the TOOL-ROW BODY
-  furniture (the search_web result-card standard at body scale) --
+- `@hezhijie0327/zjdesign/ai`'s `calls/bodyParts.tsx` is the TOOL-ROW BODY
+  furniture (ivory card stock + hairline, the result-card standard) --
   REUSE-FIRST: a new list-shaped tool body composes these instead of
   re-typing grounds (six views had hand-rolled the same structures
   before this was extracted).  `BodyRow` (one item card on the body
@@ -2172,12 +2178,12 @@ Shared style & logic tokens (import, never re-type):
   `Table`, `LightboxViewer`, and `TipTapEditor` all ship from
   `@hezhijie0327/zjdesign`; `useCopyToast` (`lib/clipboard.ts`) rides
   package `copyText`.
-- Cap-and-expand chip rows ("show 3 + N") pair the package `useCapExpand` (owns
-  the visibility state machine) with the package `CapList` (renders the
-  one "+N ⇄ ‹ show less" chip, `aria-expanded` included) — EnginesLine,
-  paper/package tags and weather sources all consume both; never hand-type
-  the toggle again (the four hand-rolled copies had already drifted, one
-  losing its `aria-expanded`).
+- Capped **vertical** lists everywhere (`DecisionsCard`, `FindingsCard`,
+  `GapsCard`, `AiSearchSources`, `CapList` default `variant="more"`, tool-body
+  tails) share ONE family disclosure (`CapMoreButton` — the 展开更多 /
+  收起 outline pill, `aria-expanded` included, below a `Collapse` tail).
+  Inline horizontal chip-count rows (`EnginesLine`, paper/package tags,
+  weather sources) keep `CapChip` (`+N`) with `useCapExpand`.
 - Clamp-and-reveal (long content shown as a fixed preview + gradient +
   full-width expand pill: infobox abstract, AI overview) goes through
   the package `ClampReveal` — it owns the ResizeObserver measurement
@@ -2273,26 +2279,28 @@ its content, all sharing one visual language:
 - FilesGrid has no cover art: the tile shows a type icon + detected file
   extension, the filesize takes the badge slot, seed/leech health reads as
   colored ↑↓ counts, and the magnet link is an accent circle button.
-- Mixed searches render one **collapsible block per original search
-  category** (`collectBlocks` / `blockKeyOf` in the package `./results` blocks module,
-  rendered through `CategoryBlocks`): general,
-  images, videos, news, map, music, it, science, files, social media,
-  other — pure relevance order inside each block, in tab order by
-  default; apps and products blocks render their grids too.  Blocks are
-  titled with the bare category name (综合 (General) / 图片 (Images) / ... via
-  `category_labels`), never with a 结果 (results) suffix.  Each block
-  header (category icon + label + count + chevron) toggles collapse —
-  folding is the quick-locate mechanism and it works on mobile.  Blocks
-  default to expanded; do not reintroduce compact strip previews or
-  drag-reorder handles for them (both were tried and removed).  Every block renders the same full presentation as its
-  single-category page (`ImageGrid` masonry, `VideoGrid`/`MusicGrid`/
-  `FilesGrid`/`PackageGrid` full grids) — never a stripped-down preview.
-  Grid cells take `indexOffset` so hotkey indices stay page-global.
-  Single-category intent pages (it, ...) keep a plain
-  relevance-ordered list instead — extracting a type into a block there
-  would break the relevance order (see the `singleCategory` gate in
-  the package `./results` layout).  Infinite scroll appends results into their matching
-  block; loading pauses while the general block is collapsed.
+- Mixed searches render through the package `./results` `MixedFlow` — ONE
+  relevance flow in the server's merged order, with grid-shaped verticals
+  (`STRIP_CATEGORIES`: images, videos, music, files, movies, packages,
+  apps, products) lifted into one-row horizontal strips AT the position of
+  their first hit.  Each strip has a proper header (`CategoryIcon` +
+  localized `cat_<id>` label + mono count + the family outline
+  `查看更多`/`收起` chip) and expanding swaps its single-scroller strip
+  for the category's own full grid (never a stripped-down preview grid).
+  Non-grid text results stay as `ResultCard` rows in payload order
+  (`flex-col gap-3` plus extra strip breathing room); classic
+  `CardList` pages (`list`/`dictionary`/`science`) use `space-y-3` (12px)
+  between cards so cards and dashed cited outlines never touch.  Single-
+  category intent pages keep a plain relevance-ordered `CardList`.
+  Infinite scroll appends into the same flow (`InfiniteScrollSentinel`
+  from the package `./results`: one always-mounted observer wrapper
+  across states — `idle` renders a compact manual `加载更多结果` outline
+  pill alongside in-view auto-fetch, `loading` a labeled `LoaderCircle`
+  row, `error` an `ALERT_DANGER` retry card, `hasMore={false}` the
+  `已加载全部结果` hairline end marker).  `CompactPager` is retired from
+  all theme lists (inline `+N` chip expansion stays on `CapChip`).
+  Non-infinite classic pages render the package `Pagination`
+  (`variant="labeled"`, real `<a>` links in GET mode).
 
 Results right rail (desktop): the infobox scrolls inside its own area
 (`min-h-0 flex-1 overflow-y-auto`); the rail wrapper renders only while it
@@ -2327,8 +2335,8 @@ empty-state-FIRST: the NoResults hero leads the column and the meta line
 reads 「来自搜索引擎的消息」 (Messages from search engines) (never 「耗时 0 秒」 (took 0 seconds) when nothing was
 found) and starts expanded with `animateOnMount`.  Infinite scroll never engages on a zero-result page (the
 empty state is final — no phantom loader hunting page 2), and the
-sentinel renders its spinner only while a page is actually loading
-(idle = quiet spacer, error = red message).  The export chips in the results strip (RSS/JSON/CSV) download
+`InfiniteScrollSentinel` shows its labeled loading row only while
+loading (idle = quiet load-more pill, error = retry card, done = end marker).  The export chips in the results strip (RSS/JSON/CSV) download
 the results currently on screen client-side (`downloadResults` in
 `lib/exporters.ts`): with infinite scroll the merged list (payload page +
 appended pages) only exists in the browser, so a plain click must never
@@ -4093,6 +4101,5 @@ Python edits — the repo policy forbids them):
   fix→regress→docs loop. Run audits FROM that file.
 - The family `DESIGN.md` (ZJBlog repository) — design tokens, fragments,
   motion and quality contract the theme must conform to.
-- `client/zjsearch/README.md` — theme architecture and workflow.
 - `docs/dev/templates.rst` — result field reference (the upstream render contract).
 - `docs/dev/plugins/` — server plugin registry used by the preferences UI.

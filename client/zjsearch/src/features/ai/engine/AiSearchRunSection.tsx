@@ -348,7 +348,7 @@ function AiSearchRunSectionImpl({
   // joined back through the call's direct_answers[slot] so the payload
   // rides the wire once (the settlement), never duplicated per source
   const answerPanels = useMemo(() => {
-    const panels = new Map<number, { kind?: string; text: string; data?: Record<string, unknown> }>();
+    const panels = new Map<number, { kind?: string; text: string; data?: Record<string, unknown>; engine?: string }>();
     if (!run.sources.some((source) => source.kind === "answer")) {
       return panels;
     }
@@ -379,7 +379,7 @@ function AiSearchRunSectionImpl({
         ) ?? calls.find(({ call }) => call.id === source.callId);
       const answer = hit?.call.direct_answers?.[source.slot];
       if (answer) {
-        panels.set(source.n, { kind: answer.kind, text: answer.text, data: answer.data });
+        panels.set(source.n, { kind: answer.kind, text: answer.text, data: answer.data, engine: answer.engine });
       }
     }
     return panels;

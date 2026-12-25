@@ -5,6 +5,8 @@ import type { DebugScenario } from "@/features/ai/engine/debug/types.ts";
 
 const QUESTION = "三种纸飞机折法的距离与滞空对比";
 const S = sourceBook();
+// the record_findings args cite pages their own round is about to gather
+S.reserve("folds", "weight", "records");
 
 /** Search rows in every settle state (ok · error · duplicate), the
     engine inventory, tool discovery, history recall and the plan write --
@@ -39,6 +41,20 @@ export const SEARCH_STAGE: DebugScenario = {
             { title: "往届成绩的口径", status: "done" },
             { title: "比赛日风险与备选方案", status: "pending" },
           ],
+        }),
+        call(9, "record_findings", "", {
+          facts: [
+            { text: `滑翔形平均滞空 **6.4 秒**${S.cite("folds")}`, refs: [S.number("folds")], tags: ["折法", "滞空"] },
+            {
+              text: `80g 纸比 70g 纸平均多飞 1.8 米${S.cite("weight")}`,
+              refs: [S.number("weight")],
+              tags: ["纸张", "距离"],
+              supersedes: 4,
+            },
+            { text: "早期未经实测的 10 米估计撤回", tags: ["距离"], retracts: 2 },
+          ],
+          open_gaps: [{ q: "特技形在有风条件下稳定性如何?", why: "体育馆门口的风会影响回旋动作" }],
+          close_gaps: [{ q: "往届成绩是否同口径?", close_as: `同场地同口径记录 ${S.cite("records")}` }],
         }),
       ],
       1,
@@ -128,6 +144,15 @@ export const SEARCH_STAGE: DebugScenario = {
       status: "ok",
       ms: 412,
       feed: "plan written: 2/4 subtasks covered. Search each subtask's keywords; when a subtask's evidence is sufficient, mark it done.",
+    },
+    {
+      e: "call",
+      id: 1,
+      call: 9,
+      status: "ok",
+      n: 3,
+      ms: 640,
+      feed: "ledger: +3 facts (1 supersedes, 1 retracts), +1 gap, -1 gap",
     },
     {
       e: "plan",

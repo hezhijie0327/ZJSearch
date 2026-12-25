@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import {
-  CompactPager,
   ConfirmDialog,
   EmptyState,
   Field,
   FormDialog,
   Input,
+  Pagination,
   Segmented,
   toast,
 } from "@hezhijie0327/zjdesign";
@@ -295,7 +295,13 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
         )}
         {!loading && !loadFailed && paged.pages > 1 ? (
           <div className="mt-4">
-            <CompactPager onPage={paged.setPage} page={paged.page} pages={paged.pages} />
+            <Pagination
+              label={t("pagination")}
+              labels={{ next: t("next_page"), prev: t("previous_page") }}
+              onPageChange={(next) => paged.setPage(next - 1)}
+              page={paged.page + 1}
+              pageCount={paged.pages}
+            />
           </div>
         ) : null}
       </section>

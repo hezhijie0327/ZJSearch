@@ -122,7 +122,16 @@ export const BROWSER_OPS_STAGE: DebugScenario = {
       feed: `scrolled to '示例百科'. now: ${SEARCH_TITLE} (${SEARCH_URL})`,
       page: SEARCH_PAGE,
     },
-    { ...calls([call(3, "browse", "", { action: "fetch", url: PDF_URL })], 2), round: 2 },
+    {
+      ...calls(
+        [
+          call(3, "browse", "", { action: "fetch", url: PDF_URL }),
+          call(4, "browse", "", { action: "decode", ref: "e118" }),
+        ],
+        2,
+      ),
+      round: 2,
+    },
     {
       e: "call",
       id: 2,
@@ -133,6 +142,15 @@ export const BROWSER_OPS_STAGE: DebugScenario = {
       text: "示例体育馆使用规则\n\n比赛日场地按小时计费;观众席限 200 人;馆内风速需低于 0.5 米/秒。\n\n(表格:各时段的价格与开放时间)",
       feed: "示例体育馆使用规则\n\n比赛日场地按小时计费;观众席限 200 人;馆内风速需低于 0.5 米/秒。\n\n(表格:各时段的价格与开放时间)",
       page: { url: PDF_URL, title: PDF_TITLE },
+    },
+    {
+      e: "call",
+      id: 2,
+      call: 4,
+      status: "ok",
+      ms: 180,
+      feed: "decoded QR_CODE: https://club.example.org/join?ref=poster",
+      page: SEARCH_PAGE,
     },
     { ...base, id: 3, round: 3 },
     { e: "say", id: 3, t: "一组机械动作打包成一次调用:滚动、点进百科、回列表。" },
