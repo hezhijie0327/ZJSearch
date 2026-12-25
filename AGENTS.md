@@ -2714,21 +2714,45 @@ shared) and the input route returns the POST-ACTION frame with every
 forwarded input (between the model's settlements the takeover stared at
 the stale prior frame -- fatally so for a navigation, whose whole
 effect IS the new page; the client overlays the frame locally until the
-next wire frame supersedes it).  THE DIRECT-CONTROL REDESIGN (2026-12): the rail card and the full
-takeover share ONE browser chrome (`BrowserToolbar` + `SessionTabs` +
-`PageTabs` in `mirrorParts.tsx`): history/reload, the address pill (an
-EDITABLE URL bar in the takeover -- `type: navigate` runs the same
-public-url guard as the model's open lane), the session switcher (lead +
-the delegating subagents' keyed sessions) and the in-session page tab
-strip (click switches the ACTIVE page via `type: switch_tab`, the close
-glyph drops it).  EVERY live session and page is directly controllable
-at ALL times -- no wait window needed, no read-only background tabs:
+next wire frame supersedes it).  THE BROWSER CONSOLE LIVES IN ZJDESIGN
+(2026-12, `@hezhijie0327/zjdesign/ai` `mirror/` — ZJSearch renders
+`BrowserMirrorSection` from `AiSearchRunSection` and keeps NO local copy):
+both the rail card and the takeover ride the package `MonitorFrame` on
+ZJKVM's console grammar — status strip (`StatusChip` live/wait + mono
+resolution + countdown/Done/picture-fullscreen/close; on multi-session
+a status-bar `SessionMenu` dropdown labeled by session IDENTITY
+`主会话` / `Subagent {name}`, NEVER the page `<title>`), ONE `PageTabs`
+Globe-icon row ONLY when the active session holds >1 page (NEVER a
+stacked `SessionTabs` row above it — that two-row identical-chip stack
+read as duplicate tabs), seam `BrowserToolbar` address bar
+(`type: navigate` runs the same public-url guard as the model's open
+lane), and a fixed-black media well.  The rail card uses
+`density="compact"` and a corner takeover chip revealed on hover/focus
+(always visible on touch).  Desktop window mode fits the well
+to the frame's exact `aspectRatio` on the `--bg` desk; phone portrait
+(`useIsMobile`) drops to a flush black cinema well between status strip
+and a bottom `ActionDock` (Back/Forward/Reload direct, Tabs/Keys opening
+`MobileSheet`s with always-visible close buttons).  `画面全屏` (Picture
+fullscreen) and short landscape phones (`useLandscapeCompact`) switch to
+`MonitorFrame fullscreen immersive` — native fullscreen on
+`document.documentElement` with a visual-immersive fallback — showing
+only a centred exact-aspect picture (`[data-mirror-frame-box]`) plus ONE
+auto-hiding `TOOLBAR` glass pill (2.5s non-touch idle, never while a panel
+is open).  Panels (`Popover` / `MobileSheet`) portal into the dialog via
+`container` so their z-60/z-90 tiers and Escape/focus stay nested inside
+the z-100 modal.  EVERY live session and page is directly controllable at
+ALL times -- no wait window needed, no read-only background tabs:
 every input payload carries `session` and `POST /api/v1/browser` accepts
 any live session id (lead or a subagent's keyed session), answering the
 post-action frame; the overlay clears when the next wire frame arrives.
-The byte-less frame renders a designed placeholder (dot-grid ground +
-icon disc + page identity) with no stray action mark, and `frameSrc`
-accepts raw base64 (server frames) or a data URL (debug fixtures).  The MODEL ACTION MARK rides the wire
+`postBrowserInput` in ZJDesign also maps drag `x1`/`y1` onto wire `x`/`y`
+(the Python route reads `x`/`y` as the drag origin — do NOT remove that
+mapping without updating both ends).  Mirror/takeover labels come from
+ZJDesign's OWN `aiBrowser` catalog via `useZjT()` (`LocaleProvider`), NOT
+the host catalog.  The byte-less frame renders a designed placeholder
+(dot-grid ground + icon disc + page identity) with no stray action mark,
+and `frameSrc` accepts raw base64 (server frames) or a data URL (debug
+fixtures).  The MODEL ACTION MARK rides the wire
 frames: `click`/`type_text`/`hover`/`select` track their target
 element's bounding box (`_mark_ref_action` — box + landing point +
 intent label), `drag` carries its full from→to gesture, the aimed
