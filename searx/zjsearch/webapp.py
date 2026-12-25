@@ -224,10 +224,14 @@ _GRANIAN_ENV = {
     "GRANIAN_BLOCKING_THREADS_IDLE_TIMEOUT": "5m",
 }
 
-# the blocking-thread cap is derived from the host's cores: granian warns
-# past cores * 2 + 1 (which trips a fixed 16 on a <=7-core host), so take
-# that ceiling, capped at the 16 the long-lived lanes want on big hosts.
-_GRANIAN_BLOCKING_THREADS_MAX = 16
+# the blocking-thread cap: every attached AI stream holds one thread for
+# minutes, so the old cores-derived ceiling (16 at most) let a dozen
+# concurrent viewers starve EVERY request, the classic search included.
+# A thread parked on its subscription queue does not hold the GIL, so the
+# headroom is nearly free; granian's "more threads than cores" warning is
+# expected and harmless here.  Operators override it with
+# GRANIAN_BLOCKING_THREADS.
+_GRANIAN_BLOCKING_THREADS = 128
 
 
 def _serve() -> None:
@@ -254,8 +258,7 @@ def _serve() -> None:
     # the server's tuning is the ENTRYPOINT's knowledge, not the image's:
     # `setdefault` keeps every value an operator sets in the real
     # environment, and granian reads them through its own envvar prefix
-    blocking_threads = min(_GRANIAN_BLOCKING_THREADS_MAX, (os.cpu_count() or 4) * 2 + 1)
-    env = {"GRANIAN_BLOCKING_THREADS": str(blocking_threads), **_GRANIAN_ENV}
+    env = {"GRANIAN_BLOCKING_THREADS": str(_GRANIAN_BLOCKING_THREADS), **_GRANIAN_ENV}
     for key, value in env.items():
         os.environ.setdefault(key, value)
     sys.argv = [
