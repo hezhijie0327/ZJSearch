@@ -70,14 +70,19 @@ function Pages() {
   if (isAiThreadPageData(data)) {
     return (
       <Suspense fallback={<PageFallback brand={globals.instance_name} shape="thread" />}>
-        <AiThreadPage data={data} />
+        {/* KEYED BY THREAD: a thread→thread navigation swaps the payload on
+            the same component — without the key the takeover instance
+            survives (its once-per-page resume ref never re-fires) and the
+            reader stays on the OLD thread under the NEW url. The remount
+            replays the resume the boot path runs. */}
+        <AiThreadPage data={data} key={data.thread} />
       </Suspense>
     );
   }
   if (isSharePageData(data)) {
     return (
       <Suspense fallback={<PageFallback brand={globals.instance_name} shape="thread" />}>
-        <SharePage data={data} />
+        <SharePage data={data} key={data.share.token} />
       </Suspense>
     );
   }
