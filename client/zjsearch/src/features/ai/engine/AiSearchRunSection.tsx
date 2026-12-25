@@ -1022,7 +1022,9 @@ function AiSearchRunSectionImpl({
 
         {/* Original right-rail layout order & slots preserved; upgraded
             components ride inside their original positions. The desktop
-            AnswerToc wrapper simply drops the overlapping sticky layer. */}
+            TOC pins INSIDE the rail's own scroller: the outline stays
+            reachable while the sections below scroll under its opaque
+            ground (z-10 beats the entrance-animation stacking contexts). */}
         {run.sources.length > 0 || streaming ? (
           <aside
             className={`mt-5 w-full lg:sticky lg:top-0 lg:z-10 lg:mt-0 lg:flex lg:h-[calc(100dvh-5.5rem-env(safe-area-inset-top))] lg:w-80 lg:shrink-0 lg:flex-col lg:self-start lg:overflow-y-auto lg:bg-bg lg:pe-0.5 xl:w-96 ${SCROLLBAR_NONE}`}
@@ -1035,9 +1037,14 @@ function AiSearchRunSectionImpl({
             })()}
             {!run.deck && run.answer ? (
               <>
-                <div className="hidden lg:block lg:shrink-0 lg:pb-2">
-                  <AnswerToc className="mb-0" markdown={run.answer} scopeRef={answerBodyRef} />
-                </div>
+                {/* The sticky classes ride AnswerToc's own root (it renders
+                    null below the row minimum) -- an empty wrapper div here
+                    would pin an invisible band over the scrolled sections. */}
+                <AnswerToc
+                  className="mb-0 hidden lg:sticky lg:top-0 lg:z-10 lg:block lg:shrink-0 lg:bg-bg lg:pb-2"
+                  markdown={run.answer}
+                  scopeRef={answerBodyRef}
+                />
                 <AnswerToc
                   className="bottom-[calc(var(--zjs-composer-h,0px)+1.75rem+env(safe-area-inset-bottom))] lg:hidden"
                   markdown={run.answer}
