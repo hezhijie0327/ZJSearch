@@ -24,11 +24,15 @@ bug and :py:func:`encode` refuses it):
                         it before persisting, the reading pane of the
                         ``read`` action is ``text``/``chars`` as
                         usual).
-``close``               entry ``id`` is final: ``{id, ms, first_ms?}`` --
-                        ``ms`` is the entry's whole wall time (a research
-                        entry's includes its tool round), ``first_ms`` the
-                        time to its first relayed output (absent when the
-                        entry never spoke).
+``close``               entry ``id`` is final: ``{id, ms, first_ms?,
+                        think?, say?, answer?}`` -- ``ms`` is the entry's
+                        whole wall time (a research entry's includes its
+                        tool round), ``first_ms`` the time to its first
+                        relayed output (absent when the entry never
+                        spoke), and the text channels carry the entry's
+                        WHOLE text: the durable boundary (think / say /
+                        answer deltas are live-only in the store and the
+                        journal -- a replay reads the text off the close).
 ``phase``               the run's macro stage: ``{name: plan|
                         research|write}`` -- the timeline's one
                         coarse spine (Qwen Deep Research's phase

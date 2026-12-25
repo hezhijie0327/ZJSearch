@@ -191,28 +191,49 @@ class _Run:
         self.entries = entry_base
         # the write turn's gallery counter (the {{zjs-gallery:i}} indexes)
         self.galleries = 0
-        # the open entry's clock: when it opened and when it first spoke
-        # (its ``close`` carries both -- the per-turn latency record)
+        # the open entry's clock (when it opened, when it first spoke) and
+        # its text channels: ``close`` carries all of it -- the per-turn
+        # latency record and the DURABLE BOUNDARY (the entry's whole text)
         self._opened_at = 0.0
         self._first_at: float | None = None
+        self._text: dict[str, list[str]] = {"think": [], "say": [], "answer": []}
+        self._spoken: list[str] = []
+        """The channels in the order they first spoke: the close lists its
+        text channels the same way, so a replay builds the entry's steps in
+        the order the live fold did (a say before a think stays before)."""
 
     def next_entry(self) -> int:
         self.entries += 1
         return self.entries
 
     def open_event(self, entry: int, kind: str, **fields: t.Any) -> dict[str, t.Any]:
-        """The entry's ``open`` event, starting the entry's clock: its
-        ``close`` carries the entry's wall time and, when the entry spoke,
-        the time to its first relayed output (``ms`` / ``first_ms``)."""
+        """The entry's ``open`` event, starting the entry's clock and its
+        text channels: ``close`` carries the wall time, the time to the
+        first relayed output and the entry's whole text."""
         self._opened_at = time.monotonic()
         self._first_at = None
+        self._text = {"think": [], "say": [], "answer": []}
+        self._spoken = []
         return {"e": "open", "id": entry, "kind": kind, **fields}
 
-    def note_output(self) -> None:
-        """The open entry's first relayed output (a think, say or answer
-        delta): its time-to-first-token mark."""
+    def mark_output(self) -> None:
+        """The open entry's first relayed output: its time-to-first-token mark."""
         if self._first_at is None:
             self._first_at = time.monotonic()
+
+    def add_text(self, channel: str, text: str) -> None:
+        """One relayed text piece joins the entry's channel: ``close``
+        carries the whole text, the DURABLE BOUNDARY -- think / say /
+        answer deltas are live-only in the store and the journal, a
+        replay reads the text off the close."""
+        if not self._text[channel]:
+            self._spoken.append(channel)
+        self._text[channel].append(text)
+
+    def note_output(self, channel: str, text: str) -> None:
+        """A relayed delta: the first-token mark and the text piece."""
+        self.mark_output()
+        self.add_text(channel, text)
 
     def close_event(self, entry: int) -> dict[str, t.Any]:
         """The entry's ``close`` event with its timings: ``ms`` is the
@@ -223,6 +244,8 @@ class _Run:
         event: dict[str, t.Any] = {"e": "close", "id": entry, "ms": int((now - self._opened_at) * 1000)}
         if self._first_at is not None:
             event["first_ms"] = int((self._first_at - self._opened_at) * 1000)
+        for channel in self._spoken:
+            event[channel] = "".join(self._text[channel])
         return event
 
     def stream_turn(  # pylint: disable=too-many-branches, too-many-statements, too-many-locals
@@ -268,13 +291,15 @@ class _Run:
                     logger.warning("zjsearch loop: turn interrupted by the run's stop flag")
                     break
                 if kind == "think":
-                    turn_reasoning += str(payload or "")
-                    self.note_output()
-                    yield {"e": "think", "id": entry, "t": str(payload or "")}
+                    delta = str(payload or "")
+                    turn_reasoning += delta
+                    self.note_output("think", delta)
+                    yield {"e": "think", "id": entry, "t": delta}
                 elif kind == "delta":
-                    turn_text += str(payload or "")
-                    self.note_output()
-                    yield {"e": "say", "id": entry, "t": str(payload or "")}
+                    delta = str(payload or "")
+                    turn_text += delta
+                    self.note_output("say", delta)
+                    yield {"e": "say", "id": entry, "t": delta}
                 elif kind == "tool_calls":
                     calls = list(payload or [])
                 else:
@@ -895,6 +920,7 @@ def _write_turn(  # pylint: disable=too-many-branches, too-many-statements, too-
         logger.warning("zjsearch loop: the writer produced no events (attempt %d/2)", attempt)
     prose, closed = splitter.finish()
     if prose:
+        run_state.add_text("answer", prose)
         yield {"e": "answer", "t": prose}
     for fence_kind, body in closed:
         yield from _fence(fence_kind, body, gallery_validator, run_state)
@@ -936,17 +962,19 @@ def _write_attempt(  # pylint: disable=too-many-branches
             kind, payload = stream.next_event(wait)
             first = False
             if kind == "delta":
-                run_state.note_output()
+                run_state.mark_output()
                 prose, closed = splitter.feed(str(payload or ""))
                 if prose:
                     spoke_answer = True
+                    run_state.add_text("answer", prose)
                     yield {"e": "answer", "t": prose}
                 for fence_kind, body in closed:
                     yield from _fence(fence_kind, body, gallery_validator, run_state)
             elif kind == "think":
-                run_state.note_output()
+                delta = str(payload or "")
+                run_state.note_output("think", delta)
                 spoke_think = True
-                yield {"e": "think", "id": entry, "t": str(payload or "")}
+                yield {"e": "think", "id": entry, "t": delta}
             elif kind == "finish":
                 run_state.tally.absorb(payload)
             elif kind == "error":
@@ -993,6 +1021,7 @@ def _fence(
     # the placeholder RIDES the answer text: the client's renderer expands
     # `{{zjs-gallery:i}}` positions against the galleries array -- a gallery
     # event alone would leave the group stored but never rendered
+    run_state.add_text("answer", mark.strip())
     yield {"e": "answer", "t": mark.strip()}
     yield {"e": "gallery", "items": items}
 

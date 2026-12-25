@@ -118,7 +118,7 @@ class RunClockTest(unittest.TestCase):
         opened = run_state.open_event(1, "research", round=3)
         self.assertEqual(opened, {"e": "open", "id": 1, "kind": "research", "round": 3})
         time.sleep(0.02)
-        run_state.note_output()
+        run_state.mark_output()
         time.sleep(0.02)
         closed = run_state.close_event(1)
         self.assertEqual((closed["e"], closed["id"]), ("close", 1))
@@ -128,12 +128,30 @@ class RunClockTest(unittest.TestCase):
     def test_mute_close_and_clock_reset(self):
         run_state = engine_loop._Run({}, 1.0, 1.0)  # noqa: SLF001
         run_state.open_event(1, "research", round=1)
-        run_state.note_output()
+        run_state.mark_output()
         self.assertIn("first_ms", run_state.close_event(1))
         # the next entry starts a fresh clock: an earlier entry's output
         # mark never leaks into it
         run_state.open_event(2, "research", round=2)
         self.assertNotIn("first_ms", run_state.close_event(2))
+
+    def test_close_carries_the_text(self):
+        run_state = engine_loop._Run({}, 1.0, 1.0)
+        run_state.open_event(1, "research", round=1)
+        run_state.note_output("think", "a")
+        run_state.note_output("think", "b")
+        run_state.note_output("say", "c")
+        closed = run_state.close_event(1)
+        # the durable boundary: the entry's whole text rides its close
+        self.assertEqual((closed["think"], closed["say"]), ("ab", "c"))
+        self.assertNotIn("answer", closed)
+        # the next entry starts with empty channels
+        run_state.open_event(2, "write")
+        run_state.mark_output()
+        run_state.add_text("answer", "x")
+        written = run_state.close_event(2)
+        self.assertEqual(written["answer"], "x")
+        self.assertNotIn("think", written)
 
 
 if __name__ == "__main__":
