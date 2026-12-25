@@ -11,22 +11,40 @@ attach backlog -- the settle, the report, the sources -- hours later,
 across restarts.
 
 Write path: :py:meth:`searx.zjsearch.ai.runtime.host.RunHandle.publish`
-calls the wired ``append`` outside its lock, one row per event (the
-driver thread is the only writer for a run).  Read path: the
-``/api/v1/runs/journal`` route replays ``seq > after_seq`` as NDJSON
--- the SAME wire format the attach endpoint serves, consumed by the
-client's existing fold.  Rows expire (``JOURNAL_TTL``); a run whose
-journal is gone is back to the storage question it always was.
+calls ``append`` outside its lock, and since 2026-12 that call NEVER
+touches the database -- the line joins a pending buffer and a WRITER
+THREAD drains it, one ``executemany`` transaction per drain.  The driver
+thread used to pay a lock + cap probe + INSERT + commit per wire line on
+its own clock (a per-token commit on the hottest path, ~16 us an event
+against ~0.6 us batched); now it pays a list append and an event set,
+the batches coalesce naturally (whatever queued while the writer was
+busy rides one transaction), and the hourly sweep runs on the writer
+thread instead of inline on whichever caller crossed the hour.  ``tail``
+and ``drop`` flush first, and the flush is a FIFO BARRIER: a flush marker
+is queued like a line and the writer sets it once everything queued
+ahead of it is committed, so a reader waits for ITS lines on a private
+event.  (Waiting on shared buffer state was tried and dropped: an
+"idle" flag let a busy appender starve a reader to its whole timeout, a
+counted condition let the appender's lock traffic hold the reader off
+its own wake-up for tens of seconds.)
+a busy appender's lock traffic starve a reader for tens of seconds.)
+Read path: the ``/api/v1/runs/journal`` route replays ``seq >
+after_seq`` as NDJSON -- the SAME wire format the attach endpoint
+serves, consumed by the client's existing fold.  Rows expire
+(``JOURNAL_TTL``); a run whose journal is gone is back to the storage
+question it always was.
 
 Pure stdlib threading + one SQLiteAppl instance -- no flask, no loop.
 """
 
 import logging
 import os
+import queue
 import sqlite3
 import tempfile
 import threading
 import time
+import typing as t
 
 from searx.sqlitedb import SQLiteAppl
 
@@ -46,6 +64,20 @@ _MAX_RUNS = 512
 dropped with their rows regardless of age (an abandoned run's key never
 comes back once its TTL lapses -- old keys are dead weight)."""
 
+FLUSH_TIMEOUT = 5.0
+"""How long ``flush`` waits for its counted target before a reader
+settles for the committed prefix."""
+
+MAX_BATCH = 256
+"""The most lines one writer cycle gathers before it commits: a producer
+faster than the writer would otherwise grow one batch without bound and
+hold every commit (and every flush marker behind it) until a lull."""
+
+_MAX_CONSECUTIVE_FAILURES = 3
+"""Failed batches in a row that stop the writer: a dead disk must not log
+per batch (the old synchronous path unhooked the journal on its first
+failure -- this keeps that spirit on the writer thread)."""
+
 _DB_NAME = "sxng_zjs_run_journal.db"
 """The journal file in the temp dir; rebuild generation ``N > 0`` lives at
 the ``.N``-suffixed sibling (see ``_open_or_rebuild``)."""
@@ -57,6 +89,26 @@ _GEN = 0
 def _db_path(gen: int) -> str:
     name = _DB_NAME if gen == 0 else _DB_NAME.replace(".db", f".{gen}.db")
     return tempfile.gettempdir() + os.sep + name
+
+
+_DONE = object()
+"""The writer's stop sentinel: queued by ``close()``, so everything
+appended before it lands first."""
+
+_SWEEP = object()
+"""A sweep request, queued like a line: the writer commits the batch
+ahead of it, then sweeps."""
+
+
+class _Flush:  # pylint: disable=too-few-public-methods
+    """A flush barrier: queued like a line, ``done`` is set by the writer
+    once everything queued ahead of it is committed (FIFO makes that
+    exact) -- the reader waits on this private event and nothing else."""
+
+    __slots__ = ("done",)
+
+    def __init__(self) -> None:
+        self.done = threading.Event()
 
 
 class RunJournal(SQLiteAppl):
@@ -86,13 +138,17 @@ ON CONFLICT (run_key) DO UPDATE SET q = excluded.q, mode = excluded.mode, run_no
     SQL_LATEST_FOR_THREAD = """SELECT run_key, q, mode, run_no FROM run_index
 WHERE thread_id = ? ORDER BY created DESC, rowid DESC LIMIT 1"""
     SQL_APPEND = "INSERT OR IGNORE INTO run_journal (key, seq, line) VALUES (?, ?, ?)"
-    SQL_CAP = "SELECT 1 FROM run_journal WHERE key = ? AND seq >= ? LIMIT 1"
     SQL_TAIL = "SELECT line FROM run_journal WHERE key = ? AND seq > ? ORDER BY seq"
     SQL_DROP = "DELETE FROM run_journal WHERE key = ?"
     SQL_SWEEP_AGE = "DELETE FROM run_journal WHERE created < ?"
     SQL_SWEEP_RANK = """\
 DELETE FROM run_journal WHERE key IN (
   SELECT key FROM run_journal GROUP BY key ORDER BY max(seq) DESC LIMIT -1 OFFSET ?)"""
+    SQL_CREATED_INDEX = "CREATE INDEX IF NOT EXISTS run_journal_created ON run_journal(created)"
+    """The age sweep's index: ``created`` had none, so the hourly delete
+    scanned the whole table.  Idempotent, like the ``run_no`` ALTER below
+    -- a lightweight add keeps every pre-existing shadow (a DB_SCHEMA bump
+    would unlink 72h of replayable runs for an index)."""
 
     def __init__(self) -> None:
         super().__init__(_db_path(_GEN))
@@ -106,6 +162,20 @@ DELETE FROM run_journal WHERE key IN (
             self.DB.execute("ALTER TABLE run_index ADD COLUMN run_no INTEGER NOT NULL DEFAULT 1")
         except sqlite3.OperationalError:
             pass  # the column already exists
+        try:
+            with self._lock, self.DB as conn:
+                conn.execute(self.SQL_CREATED_INDEX)
+        except sqlite3.Error:
+            logger.warning("zjsearch run journal: the created index failed", exc_info=True)
+        # the writer thread's hand-off: ONE FIFO queue carries the lines,
+        # the flush markers and the sweep requests -- the C-implemented
+        # SimpleQueue, so appending never touches a Python lock
+        self._queue: "queue.SimpleQueue[t.Any]" = queue.SimpleQueue()
+        self._capped: set[str] = set()
+        self._closed = False
+        self._failures = 0
+        self._writer = threading.Thread(target=self._writer_loop, daemon=True, name="zjsearch-run-journal")
+        self._writer.start()
 
     def _connect(self) -> sqlite3.Connection:
         # WAL + synchronous=NORMAL: the journal is a RECOVERY SHADOW
@@ -138,28 +208,43 @@ DELETE FROM run_journal WHERE key IN (
         return (str(row[0]), str(row[1]), str(row[2]), int(row[3] or 1)) if row else None
 
     def append(self, key: str, seq: int, line: str) -> None:
-        # the documented row cap, actually enforced: one PK-indexed probe
-        # (a run past its cap short-circuits every further append -- the
-        # docstring's "beyond the cap the appends no-op" was aspirational
-        # for a while)
-        with self._lock, self.DB as conn:
-            if conn.execute(self.SQL_CAP, (key, MAX_LINES_PER_RUN)).fetchone():
-                return
-            conn.execute(self.SQL_APPEND, (key, seq, line))
+        """Queue one wire line for the writer thread.  The documented row
+        cap applies per run, enforced by the writer (a capped run's later
+        lines never reach a transaction).  This call never waits on the
+        database or on a Python lock: the driver's publish path pays one
+        ``put``."""
+        if self._closed:
+            return
+        self._queue.put((key, seq, line))
+
+    def flush(self, timeout: float = FLUSH_TIMEOUT) -> bool:
+        """Wait until every line appended before this call is on disk;
+        ``False`` on the timeout or a stopped writer (the caller then
+        sees the committed prefix).  A FIFO barrier -- the flush marker is
+        queued like a line and the writer sets it once everything queued
+        ahead of it is committed -- so the reader waits for ITS lines
+        only, on a private event."""
+        marker = _Flush()
+        self._queue.put(marker)
+        ok = marker.done.wait(timeout)
+        return ok
 
     def tail(self, key: str, after_seq: int) -> list[str]:
+        self.flush()
         with self._lock:
             rows = self.DB.execute(self.SQL_TAIL, (key, after_seq)).fetchall()
         return [str(row[0]) for row in rows]
 
     def drop(self, key: str) -> None:
+        self.flush()
         with self._lock, self.DB as conn:
             conn.execute(self.SQL_DROP, (key,))
 
     def sweep(self) -> None:
         """The TTL + rank sweep: rows past ``JOURNAL_TTL`` go, and beyond
-        the newest ``_MAX_RUNS`` runs everything goes too.  Piggybacks on
-        ``journal()`` at most once an hour (runs are infrequent; no timer)."""
+        the newest ``_MAX_RUNS`` runs everything goes too.  Runs on the
+        writer thread (``request_sweep``), which holds the lock for its
+        whole run instead of a request or driver thread."""
         with self._lock, self.DB as conn:
             with conn:
                 conn.execute(self.SQL_SWEEP_AGE, (int(time.time()) - JOURNAL_TTL,))
@@ -169,6 +254,102 @@ DELETE FROM run_journal WHERE key IN (
             "zjsearch run journal: swept, %s rows remain",
             leftover[0] if leftover else "?",
         )
+
+    def request_sweep(self) -> None:
+        """Hand the sweep to the writer thread: it holds the journal lock
+        for its whole run (measured ~0.4 s at one million rows), and the
+        old piggyback ran it inline on whichever caller crossed the hour
+        -- a driver thread's publish stalled behind it."""
+        self._queue.put(_SWEEP)
+
+    def close(self) -> None:
+        """Stop the writer after a last drain (the stale-schema rebuild
+        discards its first candidate): the stop sentinel is queued, so
+        everything appended before this call lands first."""
+        self._closed = True
+        self._queue.put(_DONE)
+        self._writer.join(timeout=5.0)
+
+    def _writer_loop(self) -> None:
+        """One cycle per wake: everything queued so far, committed in
+        batches, with the flush markers and sweep requests answered in
+        order; the stop sentinel ends the loop once its own batch
+        landed."""
+        while True:
+            item = self._queue.get()
+            try:
+                if self._cycle(item):
+                    return
+            except Exception:  # pylint: disable=broad-except
+                # the journal is a shadow: a broken cycle is logged, never
+                # the run's critical path -- the queue keeps draining
+                logger.exception("zjsearch run journal: a writer cycle failed")
+
+    def _cycle(self, item: t.Any) -> bool:
+        """Drain the queue starting at ``item`` (already taken): lines
+        gather into one batch, a flush marker commits the batch ahead of
+        it and is answered, a sweep request commits and sweeps, the stop
+        sentinel commits and reports ``True``.  A full batch is committed
+        and the cycle ends -- the next ``get()`` returns at once while
+        the queue is busy, so a fast producer slows the commits to the
+        batch size and nothing more."""
+        batch: list[tuple[str, int, str]] = []
+        stopped = False
+        while True:
+            if item is _DONE:
+                stopped = True
+            elif isinstance(item, _Flush):
+                if batch:
+                    self._write(batch)
+                    batch = []
+                item.done.set()
+            elif item is _SWEEP:
+                if batch:
+                    self._write(batch)
+                    batch = []
+                self.sweep()
+            else:
+                batch.append(item)
+            if stopped or len(batch) >= MAX_BATCH:
+                break
+            try:
+                item = self._queue.get_nowait()
+            except queue.Empty:
+                break
+        if batch:
+            self._write(batch)
+        return stopped
+
+    def _write(self, batch: list[tuple[str, int, str]]) -> None:
+        """One batch, one transaction.  A run over the row cap drops out
+        here, exactly: the wire ``seq`` IS the row ordinal (every
+        published line is journaled), so the cap is judged per line even
+        inside one batch -- no probe query, and a batch never overshoots.
+        A failing batch is dropped with a warning -- the journal is a
+        shadow, never the run's critical path -- and repeated failures
+        stop the writer (later lines are refused at the queue)."""
+        try:
+            with self._lock, self.DB as conn:
+                rows = []
+                for key, seq, line in batch:
+                    if key in self._capped:
+                        continue
+                    if seq >= MAX_LINES_PER_RUN:
+                        self._capped.add(key)
+                    rows.append((key, seq, line))
+                conn.executemany(self.SQL_APPEND, rows)
+            self._failures = 0
+        except sqlite3.Error:
+            self._failures += 1
+            logger.warning(
+                "zjsearch run journal: batch append failed (%d in a row)",
+                self._failures,
+                exc_info=True,
+            )
+            if self._failures >= _MAX_CONSECUTIVE_FAILURES:
+                logger.error("zjsearch run journal: writer stopped after repeated failures")
+                self._closed = True
+                self._queue.put(_DONE)
 
 
 _JOURNAL: RunJournal | None = None
@@ -213,6 +394,7 @@ def _open_or_rebuild() -> RunJournal:
             "zjsearch run journal: stale schema -- rebuilding at generation %s",
             _GEN + 1,
         )
+        candidate.close()
         _unlink_db(_db_path(_GEN))
         _GEN += 1
         return RunJournal()
@@ -220,9 +402,9 @@ def _open_or_rebuild() -> RunJournal:
 
 def journal() -> RunJournal:
     """The process-wide journal (lazy -- SQLiteAppl connects on first
-    use).  A caller also sweeps the stale rows when the hour since the
-    last sweep is up (the shadow stays inside the documented TTL + run
-    cap on a long-lived process)."""
+    use).  A caller also requests the stale-row sweep when the hour since
+    the last one is up (the shadow stays inside the documented TTL + run
+    cap on a long-lived process); the writer thread runs it."""
     # the process-wide singleton
     global _JOURNAL, _SWEPT_AT  # pylint: disable=global-statement
     with _JOURNAL_LOCK:
@@ -231,8 +413,5 @@ def journal() -> RunJournal:
         now = time.monotonic()
         if now - _SWEPT_AT >= _SWEEP_INTERVAL:
             _SWEPT_AT = now
-            try:
-                _JOURNAL.sweep()
-            except sqlite3.Error:
-                logger.warning("zjsearch run journal: sweep failed", exc_info=True)
+            _JOURNAL.request_sweep()
         return _JOURNAL
