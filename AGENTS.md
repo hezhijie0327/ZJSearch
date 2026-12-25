@@ -939,7 +939,22 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   the run footer).  A research run's settle also carries `timing`
   `{startup_ms, research_ms, write_ms}` — the driver's phase marks, the
   run's latency budget riding the settle itself (each entry's `close`
-  likewise carries `ms` and, when the entry spoke, `first_ms`).
+  likewise carries `ms` and, when the entry spoke, `first_ms`).  THE
+  DURABLE BOUNDARY (2026-12): every `close` also carries the entry's
+  WHOLE text — `think` / `say` on a research entry, `answer` on the write
+  entry, each channel listed in the order it first spoke — and the text
+  DELTAS are LIVE-ONLY: the store's `run_events` and the run journal log
+  the run's STRUCTURE (a speed run is 30-40 rows, a balanced run a few
+  hundred; they used to be 99 percent deltas, and the journal's
+  20,000-row cap truncated the settle), the `close` row is the text's
+  record, and a driver death mid-entry makes the projection write the
+  missing `close` with the partial text.  The client's fold builds a
+  text step (or takes the write entry's answer) from the close ONLY when
+  the deltas built none — a no-op on a live stream, and a legacy log that
+  still carries deltas reads as before; the debug stage's `replay`
+  scenario is the delta-free shape.  A tab still running a pre-boundary
+  bundle shows no text for runs stored after the upgrade until it
+  reloads: an accepted one-reload deploy window, no compat bridge.
   `decisions` batches the run's DECISION RESULTS (framework gates
   + the model's own evaluate tool) once per round — the rail's 决策结果 (decision results) card
   renders them click-through; every decision speaks the ONE
@@ -1730,7 +1745,11 @@ BCP-47 tag. Export only what other modules need.
   WRITER THREAD (2026-12): `append` only queues the line, one
   `executemany` transaction per drain, the hourly sweep runs on the same
   thread and `tail`/`drop` flush first — the driver's publish path no
-  longer pays a commit per wire line.  THE REBUILD MOVES GENERATION
+  longer pays a commit per wire line.  TEXT DELTAS never reach the
+  journal (`host.EPHEMERAL`, the durable boundary): a run's rows are its
+  structure through the settle, the row cap counts the rows committed
+  per run (the wire `seq` is no longer the row ordinal), and `drop` and
+  the sweep free a run's count with its rows.  THE REBUILD MOVES GENERATION
   (live-500 lesson, same day): a schema bump's stale file is not merely
   deleted and reopened at the same path — SQLiteAppl's connections are
   THREAD-LOCAL caches keyed by db url, so the probe that raised the
@@ -3178,7 +3197,9 @@ explicit mutations (`memory_*`, `template_*`, `rename_thread`).
 
 - **The server is the ONLY writer of run-derived data**:
   `store/pipeline/projection.py` consumes the wire events the run emits —
-  the start row, the `run_events` log, reader full-text archives, upload
+  the start row, the `run_events` log (the run's STRUCTURE: text deltas
+  are live-only, the `close` row carries the text — the durable boundary
+  in the wire protocol section), reader full-text archives, upload
   documents, memory ops, `ctx` checkpoints, the terminal settle
   (runs/items/citations/tags), open-gap memories, primer consolidation and
   the tag-normalization kick.  A detached browser costs nothing; the run
