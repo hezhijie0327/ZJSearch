@@ -6,7 +6,9 @@ settle can no longer wait for a browser to come back and POST it.  This
 module consumes the SAME wire event stream the client renders and owns
 every derived write:
 
-- the run's event log (``run_events``), written live in debounced batches;
+- the run's event log (``run_events``), written live in debounced batches
+  -- the run's STRUCTURE: text deltas are live-only, each entry's whole
+  text rides its ``close`` (the durable boundary);
 - the reader's full-text archive and the upload's extracted documents;
 - the ``memory`` mutations the model emits and the settled run's open gaps;
 - the ``ctx`` resume checkpoints (a client-less run stays continuable);
@@ -42,9 +44,13 @@ terms too: a thinking burst must not turn into one INSERT per delta)."""
 
 FLUSH_SECONDS = 1.5
 
-_SKIP_LOG = frozenset(("ctx", "attachment"))
-"""Storage-only events that never enter the replay log (the client
-intercepts them before its fold for the same reason)."""
+_SKIP_LOG = frozenset(("ctx", "attachment", "think", "say", "answer"))
+"""The events that never enter the replay log: ``ctx`` and
+``attachment`` are storage-only (the client intercepts them before its
+fold for the same reason), and the text DELTAS are live-only -- the
+DURABLE BOUNDARY is the entry's ``close``, which carries the whole text
+(a run's log is its structure, not its tokens: a balanced run used to
+log about 30,000 rows, 99 percent of them deltas)."""
 
 _WORK: "queue.Queue[tuple[str, t.Callable[[], None]]]" = queue.Queue()
 _WORKER: threading.Thread | None = None
@@ -142,6 +148,10 @@ class RunProjection:
         self._seq = 0
         self._buffer: list[dict[str, t.Any]] = []
         self._last_flush = time.monotonic()
+        # the open entries and their live text: the log carries the text on
+        # ``close``, and a driver death closes them with what they said
+        self.open_entries: dict[int, dict[str, list[str]]] = {}
+        self.write_entry: int | None = None
 
     # ------------------------------------------------------------ lifecycle
 
@@ -278,6 +288,7 @@ class RunProjection:
         try:
             self._flush()
             if not self._settled:
+                self._close_open_entries()
                 synthetic = {
                     "e": "settle",
                     "status": "error",
@@ -294,14 +305,56 @@ class RunProjection:
 
     # ---------------------------------------------------------------- fold
 
+    def _fold_entry(self, kind: str, event: dict[str, t.Any]) -> bool:
+        """The entry bookkeeping behind the durable boundary: an ``open``
+        starts the entry's live text channels, a think / say delta joins
+        them (the deltas themselves are never logged), a ``close`` ends
+        them.  Returns whether the event was consumed here."""
+        entry = int(event.get("id") or 0)
+        if kind == "open" and entry > 0:
+            self.open_entries[entry] = {"think": [], "say": [], "answer": []}
+            if event.get("kind") == "write":
+                self.write_entry = entry
+            return True
+        if kind in ("think", "say"):
+            self._live_text(entry, kind).append(str(event.get("t") or ""))
+            return True
+        if kind == "close":
+            self.open_entries.pop(entry, None)
+            return True
+        return False
+
+    def _live_text(self, entry: int, channel: str) -> list[str]:
+        """An open entry's live text channel (the close carries it)."""
+        texts = self.open_entries.get(entry)
+        return texts[channel] if texts is not None else []
+
+    def _close_open_entries(self) -> None:
+        """A driver that died mid-entry leaves its entries open: the log
+        gets a ``close`` carrying whatever text they had streamed -- the
+        deltas are live-only in the log, so without it the partial text
+        would be lost."""
+        for entry, texts in self.open_entries.items():
+            close: dict[str, t.Any] = {"e": "close", "id": entry}
+            for channel, parts in texts.items():
+                if parts:
+                    close[channel] = "".join(parts)
+            self._write_event(close, None)
+        self.open_entries.clear()
+
     def _fold(self, event: dict[str, t.Any]) -> None:
         kind = str(event.get("e") or "")
+        if self._fold_entry(kind, event):
+            return
         if kind == "phase":
             name = str(event.get("name") or "")
             if name and (not self.stages or self.stages[-1] != name):
                 self.stages.append(name)
         elif kind == "answer":
-            self.answer_parts.append(str(event.get("t") or ""))
+            delta = str(event.get("t") or "")
+            self.answer_parts.append(delta)
+            if self.write_entry is not None:
+                self._live_text(self.write_entry, "answer").append(delta)
         elif kind == "section":
             self._fold_section(event)
         elif kind == "outline":
@@ -587,11 +640,7 @@ class RunProjection:
             self._settled_at = _now_ms()
         report = None
         if self.outline:
-            raw_sections = [
-                section
-                for section in self.outline.get("sections") or []
-                if isinstance(section, dict)
-            ]
+            raw_sections = [section for section in self.outline.get("sections") or [] if isinstance(section, dict)]
             streamed = bool(self.sections)
             sections = []
             for section in raw_sections:
