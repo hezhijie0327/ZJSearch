@@ -1035,7 +1035,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
         className={`app-bar z-50 border-b border-line/80 bg-glass backdrop-blur-glass backdrop-saturate-125 ${aiMode ? "sticky top-0" : "sm:sticky sm:top-0"}`}
       >
         <h1 className="sr-only">{data.q}</h1>
-        <div className="zjs-results-header-row mx-auto flex h-14 w-full min-w-0 items-center gap-3 px-4">
+        <div className="zjs-results-header-row mx-auto flex h-14 w-full min-w-0 items-center gap-2 px-3 sm:gap-3 sm:px-4">
           {/* the wordmark stays visible at EVERY width -- no other brand
               surface exists on either page; the takeover caps it at 40vw,
               the classic page lets the flexible row truncate it so a long
@@ -1047,7 +1047,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
               href="/"
               title={globals.instance_name}
             >
-              <Wordmark className={aiMode ? "truncate text-lg sm:text-xl" : "text-xl sm:text-2xl"}>
+              <Wordmark className={aiMode ? "truncate text-lg sm:text-xl" : "text-lg sm:text-2xl"}>
                 {globals.instance_name}
               </Wordmark>
             </Link>

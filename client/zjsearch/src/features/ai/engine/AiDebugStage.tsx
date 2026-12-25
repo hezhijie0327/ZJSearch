@@ -166,7 +166,7 @@ export function AiDebugStage() {
           />
           {/* the EVENT TRANSPORT: scrub the wire timeline like a video -- any
               intermediate state is a freezable QA surface */}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
             <IconButton
               label={t("ai_debug_restart")}
               onClick={() => {

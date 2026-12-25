@@ -103,7 +103,7 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
   const onLocale = useLocaleSetter();
   const { openOverlay } = useOverlay();
   return (
-    <div className="zjs-print-hide flex items-center gap-0.5 sm:gap-1">
+    <div className="zjs-print-hide flex items-center gap-0 sm:gap-0.5">
       {/* project-specific items ride left of the shared family group
           (install -> theme -> language always anchors the right edge) */}
       <KnowledgeButton globals={globals} />
