@@ -415,6 +415,7 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
     toolset: t.AbstractSet[str],
     max_rounds: int = 0,
     clarifications: str = "",
+    deliverable_hint: str | None = None,
     steerable: bool = False,
     user_memories: list[dict[str, str]] | None = None,
     thread_ledger: dict[str, t.Any] | None = None,
@@ -476,6 +477,26 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
     research_policy = _research_policy(max_rounds)
     if research_policy:
         run_context += f"{research_policy}\n"
+    if deliverable_hint and SET_DELIVERABLE_TOOL in toolset:
+        # the reader asked for a document: the REQUEST no longer mints one
+        # (no model call before the first turn) -- the model commits the
+        # shape itself in its first round, and the hint says so
+        wanted = (
+            "a DECK (a presentation: chapters that become slides)"
+            if deliverable_hint == "deck"
+            else "a REPORT (a section-structured written document)"
+        )
+        run_context += (
+            shared.block(
+                "deliverable_hint",
+                f"""\
+The reader asked for this run's output as {wanted}: commit it in your
+FIRST round with {SET_DELIVERABLE_TOOL} (shape="{deliverable_hint}"),
+then research exactly as usual -- every source you gather is what a
+section will cite.""",
+            )
+            + "\n"
+        )
     if clarifications:
         run_context += (
             shared.block(

@@ -8,7 +8,9 @@ const TITLE = "纸飞机比赛备赛方案调研报告";
 const S = sourceBook();
 
 /** A balanced run the MODEL flips to a report mid-research through
-    set_deliverable: the settled row folds the mode forward, and the write
+    set_deliverable: the outline lands AT the flip (the table of contents
+    shows from the moment the model commits), the settled row folds the
+    mode forward, and the write
     boundary announces the outline before the single writer streams the
     whole document as answer deltas. */
 export const MODEL_FLIP_STAGE: DebugScenario = {
@@ -46,7 +48,18 @@ export const MODEL_FLIP_STAGE: DebugScenario = {
       status: "ok",
       q: "report",
       ms: 1730,
-      feed: `deliverable shape set to report: an outline of 3 sections ("${TITLE}") was minted. Keep researching exactly as planned -- every source you gather is what the sections will cite; the document itself is written at the write phase.`,
+      feed: `deliverable shape set to report: an outline of 3 sections ("${TITLE}") was minted and the reader now sees it as the document's table of contents:\n1. 折法与纸张的选择 -- 滑翔形配 80g 纸最稳\n2. 投掷角度与练习安排 -- 出手角度与每周练习量\n3. 场地与时间安排 -- 体育馆的租用与比赛日\nKeep researching exactly as planned -- every source you gather is what the sections will cite; the document itself is written at the write phase.`,
+    },
+    {
+      e: "outline",
+      entry: 1,
+      title: TITLE,
+      subtitle: "",
+      sections: [
+        { id: "s1", title: "折法与纸张的选择", status: "pending" },
+        { id: "s2", title: "投掷角度与练习安排", status: "pending" },
+        { id: "s3", title: "场地与时间安排", status: "pending" },
+      ],
     },
     { e: "close", id: 1 },
     { ...base, id: 2, round: 2 },
@@ -64,16 +77,6 @@ export const MODEL_FLIP_STAGE: DebugScenario = {
     { e: "close", id: 2 },
     { e: "open", id: 3, kind: "write", round: 0 },
     { e: "phase", name: "write" },
-    {
-      e: "outline",
-      title: TITLE,
-      subtitle: "",
-      sections: [
-        { id: "s1", title: "折法与纸张的选择", status: "pending" },
-        { id: "s2", title: "投掷角度与练习安排", status: "pending" },
-        { id: "s3", title: "场地与时间安排", status: "pending" },
-      ],
-    },
     { e: "think", id: 3, t: "每节先给依据再给可执行的做法,一次写完整篇。" },
     {
       e: "answer",

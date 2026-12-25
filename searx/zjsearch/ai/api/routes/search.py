@@ -793,7 +793,8 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                adapts the wording itself);
             3. the route-time outline -- the rail's dialect pick rebinds it;
             4. the ``set_deliverable`` tool's already-minted skeleton (the
-               model's flip; the reader's picks above outrank it);
+               model's flip, announced at the flip itself; the reader's picks
+               above outrank it);
             5. the reader's shape pick on an outline-less run -- the picked
                dialect alone (no skeleton minted; the writer structures the
                document itself).
@@ -834,11 +835,12 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                 doc = {"deck": deck, "outline": outline, "template": None}
                 write_intro_events.append(_outline_announce(outline, deck))
             elif flip is not None:
+                # the model's committed skeleton: its outline event already
+                # landed at the flip (the TOC shows from the moment the model
+                # committed), so nothing is announced here
                 flip_outline = (flip or {}).get("outline")
                 deck = shape_pick if shape_pick is not None else bool((flip or {}).get("deck"))
                 doc = {"deck": deck, "outline": flip_outline, "template": None}
-                if flip_outline:
-                    write_intro_events.append(_outline_announce(flip_outline, deck))
             elif shape_pick is not None:
                 doc = {"deck": shape_pick, "outline": None, "template": None}
             if doc is not None:
@@ -935,7 +937,9 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
             browser_on=browser_on,
             recall_on=recall_on,
             has_images=bool(image_parts),
-            has_outline=outline is not None,
+            # a document-shaped request (the report / deck hint) or a
+            # CONTINUE's restored outline earns the table builder
+            has_outline=outline is not None or bool(report_requested or deck_requested),
         )
         tool_specs = tool_surface.specs
         toolset = tool_surface.toolset
@@ -971,6 +975,7 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                 toolset=toolset,
                 max_rounds=max_rounds,
                 clarifications=clarifications if clarify_state == "answered" else "",
+                deliverable_hint="deck" if deck_requested else ("report" if report_requested else None),
                 steerable=True,
                 user_memories=memory_cap.rank_memories(user_memories, q),
                 episodes=episodes or None,

@@ -21,8 +21,8 @@ const outline = {
 
 /** A REPORT written by the SINGLE writer (the unified architecture -- the
     document is one streamed answer under the outline's skeleton): the run
-    opens with two attachments, researches one round,
-    then the write boundary announces the outline and the writer streams
+    opens with two attachments, the model commits the report in its first
+    round (the outline lands at the flip), researches, then the writer streams
     the whole document as answer deltas.  The stage's DEFAULT scenario. */
 export const REPORT_STAGE: DebugScenario = {
   id: "report",
@@ -54,9 +54,21 @@ export const REPORT_STAGE: DebugScenario = {
       [
         call(1, "search_web", "纸飞机 折法 距离 滞空 对比", { query: "纸飞机 折法 距离 滞空 对比" }),
         call(2, "search_web", "A4 纸 克重 飞行距离", { query: "A4 纸 克重 飞行距离", category: "general" }),
+        call(3, "set_deliverable", "report", { shape: "report" }),
       ],
       1,
     ),
+    // the committed outline lands AT the flip, before the entry closes
+    { ...outline, entry: 1 },
+    {
+      e: "call",
+      id: 1,
+      call: 3,
+      status: "ok",
+      q: "report",
+      ms: 1730,
+      feed: `deliverable shape set to report: an outline of 3 sections was minted and the reader now sees it as the document's table of contents…`,
+    },
     S.join({ round: 1, id: 1 }, "folds", "weight", "venue"),
     {
       e: "call",
@@ -93,7 +105,6 @@ export const REPORT_STAGE: DebugScenario = {
     { e: "close", id: 1 },
     { e: "open", id: 2, kind: "write", round: 0 },
     { e: "phase", name: "write" },
-    outline,
     { e: "think", id: 2, t: "折法一节先给对比表,再落到推荐;其余小节按大纲逐个展开,一次写完整篇。" },
     {
       e: "answer",

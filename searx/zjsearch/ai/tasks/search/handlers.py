@@ -382,12 +382,12 @@ and the referee advises when a subtask's evidence runs thin."""
                 continue
             if tool_name == SET_DELIVERABLE_TOOL:
                 # the deliverable flip: a CONTROL call in the paid-bang
-                # family -- it flips the run's output shape and answers
-                # with an acknowledgement; the document itself is written
-                # at the write boundary (the route's synthesizer consumes
-                # the minted skeleton).  No outline event here on purpose:
-                # every report run's TOC lands at the write boundary, so
-                # the flip run's timeline reads exactly like a native one.
+                # family -- it commits the run's output shape, mints the
+                # skeleton and announces it AT ONCE (the reader sees the
+                # committed table of contents the moment the model commits,
+                # and the section titles ride back to the model so its
+                # remaining rounds aim at them); the document itself is
+                # written at the write boundary off the minted skeleton.
                 shape = parse_set_deliverable_call(call)
                 if shape is None:
                     feed_text = (
@@ -468,12 +468,29 @@ and the referee advises when a subtask's evidence runs thin."""
                     )
                     continue
                 self.flip_deliverable = {"outline": outline, "deck": shape == "deck"}
+                # THE OUTLINE LANDS AT ONCE (not at the write boundary): the
+                # client's table of contents and structure card follow this
+                # snapshot wherever they are in the run
+                yield (
+                    "outline",
+                    {
+                        "title": outline["title"],
+                        "subtitle": outline["subtitle"],
+                        "sections": [{**section, "status": "pending"} for section in outline["sections"]],
+                        **({"shape": "deck"} if shape == "deck" else {}),
+                    },
+                )
+                section_lines = "".join(
+                    f'\n{index}. {section["title"]} -- {section["brief"]}'
+                    for index, section in enumerate(outline["sections"], 1)
+                )
                 feed_text = (
                     f"deliverable shape set to {shape}: an outline of"
-                    f' {len(outline["sections"])} sections ("{outline["title"]}") was'
-                    " minted. Keep researching exactly as planned -- every source you"
-                    " gather is what the sections will cite; the document itself is"
-                    " written at the write phase."
+                    f' {len(outline["sections"])} sections ("{outline["title"]}") was minted'
+                    " and the reader now sees it as the document's table of contents:"
+                    f"{section_lines}\nKeep researching exactly as planned and aim the remaining"
+                    " rounds at these sections -- every source you gather is what they will"
+                    " cite; the document itself is written at the write phase."
                 )
                 feeds[wire_id - 1] = feed_text
                 yield (
