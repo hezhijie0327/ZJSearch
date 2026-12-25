@@ -29,8 +29,10 @@ const CallRow = memo(function CallRow({
   stepRound: number;
   agent: string | undefined;
 }) {
-  // a re-search whose hits were all already-numbered emits no new
-  // sources -- the call's dupes ARE its results (their existing [n]s)
+  // KNOWN [n]s a call names resolve into the row's results: a re-search
+  // whose hits were all already-numbered emits no new sources (its dupes
+  // ARE its results), and an evaluate call points at gathered sources by
+  // number (the by-reference lane: the row shows what was judged)
   const results = useMemo(
     () =>
       sources.filter((source) =>
@@ -56,12 +58,12 @@ const CallRow = memo(function CallRow({
     [sources, stepEntry, stepRound, agent, call.id],
   );
   const merged = useMemo(() => {
-    const dupes = (call.dupes ?? [])
+    const named = [...(call.dupes ?? []), ...(call.refs ?? [])]
       .map((n) => sources.find((source) => source.n === n))
       .filter((source): source is AiSearchSource => Boolean(source))
       .filter((dup) => !results.some((result) => result.n === dup.n));
-    return [...results, ...dupes];
-  }, [call.dupes, sources, results]);
+    return [...results, ...named];
+  }, [call.dupes, call.refs, sources, results]);
   return <ToolRow call={call} results={merged} />;
 });
 

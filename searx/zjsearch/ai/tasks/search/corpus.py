@@ -89,6 +89,12 @@ class Corpus:
     def __len__(self) -> int:
         return len(self._chunks)
 
+    def texts_for(self, ref_n: int) -> list[dict[str, t.Any]]:
+        """The chunks ingested under one global [n], in ingestion order --
+        the by-reference lane's view of a gathered source (a result's
+        snippet, a read page's archived text, a lane's answer)."""
+        return [chunk for chunk in self._chunks if chunk["n"] == ref_n]
+
     def absorb_new(self, other: "Corpus", seen: "set[int]") -> None:
         """The DELTA absorb (a resumed subagent's follow-up chunks): only
         chunks whose object identity is not in ``seen`` fold over, and

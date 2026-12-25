@@ -54,6 +54,8 @@ export const TOOLS_STAGE: DebugScenario = {
         call(4, "calendar", "宴会", { find_suited: "宴会" }),
         call(5, "calendar", "", { list_terms: true }),
         call(6, "evaluate", "哪种折法最适合比赛", {
+          // the by-reference lane: two gathered sources named by number
+          sources: [S.number("folds"), S.number("weight")],
           questions: [{ name: "best", instructions: "哪种折法最适合比赛?", type: "choice" }],
         }),
         call(7, "build_table", TABLE.title, {
@@ -139,6 +141,7 @@ export const TOOLS_STAGE: DebugScenario = {
       status: "ok",
       ms: 940,
       result: "choice: 滑翔形 (p=0.81)",
+      refs: [S.number("folds"), S.number("weight")],
       answers: VERDICT,
       preview: "best: 滑翔形 (p=0.81)",
     },

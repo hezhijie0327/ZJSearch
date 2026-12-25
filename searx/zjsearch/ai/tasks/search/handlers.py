@@ -58,6 +58,7 @@ from searx.zjsearch.ai.tools import (
     parse_call,
     parse_record_findings_call,
     parse_query,
+    attach_sources,
     parse_evaluate_call,
     parse_build_table_call,
     parse_plan_call,
@@ -644,7 +645,10 @@ section, do not re-type the numbers."""
                         },
                     )
                     continue
-                state, questions, images = parsed
+                state, questions, images, refs = parsed
+                # THE BY-REFERENCE LANE: the named sources' archived text
+                # joins the judged state -- the model pasted no evidence
+                state, attached = attach_sources(state, refs, self.corpus.texts_for)
                 started = time.monotonic()
                 out = decision.evaluate(state, questions, timeout=20.0, images=images, account=self.account)
                 if out is None and not decision.available():
@@ -717,6 +721,9 @@ section, do not re-type the numbers."""
                         verdict + "\nTreat this as ONE signal -- it judged only the state you"
                         " handed it; facts still come from your cited sources."
                     )
+                    if attached:
+                        shown = " ".join(f"[{n}]" for n in attached)
+                        feed_text += f"\n(sources attached by number and judged: {shown})"
                 feeds[wire_id - 1] = feed_text
                 yield (
                     "call",
@@ -725,6 +732,9 @@ section, do not re-type the numbers."""
                         "status": "ok" if out else "error",
                         "result": (self._judge_result(out, self.lang) if out is not None else ""),
                         "n": len(questions),
+                        # the by-reference lane: the gathered sources the
+                        # judgment was pointed at (the row shows them)
+                        **({"refs": attached} if attached else {}),
                         "ms": ms,
                         "feed": feed_text[:800],
                         "raw": feed_text[:50_000],

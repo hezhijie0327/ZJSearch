@@ -74,6 +74,7 @@ from searx.zjsearch.ai.tools.delegate_research import (
     parse_delegate_research_call,
 )
 from searx.zjsearch.ai.tools.evaluate import (
+    attach_sources,
     EVALUATE_TOOL,
     INSTRUCTIONS as EVALUATE_INSTRUCTIONS,
     decision_row,
@@ -209,6 +210,7 @@ __all__ = [
     "paid_bangs",
     "paid_engines",
     "ask_user_spec",
+    "attach_sources",
     "browse_spec",
     "build_table_spec",
     "calculate_spec",

@@ -18,15 +18,28 @@ from searx.zjsearch.ai.llm import decision
 
 EVALUATE_TOOL = "evaluate"
 
+MAX_REFS = 6
+"""Gathered sources one call may name by [n] -- the by-reference lane."""
+
+STATE_CHARS = 6000
+"""The judged state's budget: the model's own words plus the attached
+sources' text together stay under it (the forward pass reads a compact
+state)."""
+
 INSTRUCTIONS = """\
-Reach for it when YOU are torn or a call is borderline: which of two
-sources better matches the subtask, whether a snippet is really about
-X, whether the evidence supports a claim, a tie-break between
-candidates.  It judges ONLY the state you hand it -- it cannot search
-and knows no facts: never use it to find information, and cite sources
-for facts regardless of its verdict.  Hand it COMPACT state (a few
-hundred words at most): a title plus snippet, the two options side by
-side, the claim plus the passage that supports it."""
+Reach for it when YOU are torn or a call is borderline -- which of two
+sources better matches the subtask, whether a snippet is really about X,
+whether the evidence supports a claim, a tie-break between candidates --
+and to VERIFY what the answer will lean on before the research ends:
+that a load-bearing figure rests on what its source actually says, that
+a source is about the product and not its competitor.  It judges ONLY
+the state you hand it -- it cannot search and knows no facts: never use
+it to find information, and cite sources for facts regardless of its
+verdict.  Hand it COMPACT state (a few hundred words at most): a title
+plus snippet, the two options side by side, the claim plus the passage
+that supports it -- or name gathered sources BY NUMBER (sources: [3, 7])
+and their archived text is attached for you, so you paste no evidence.
+An unverified load-bearing claim is a guess you published."""
 
 
 def evaluate_spec() -> dict[str, t.Any]:
@@ -47,14 +60,15 @@ def evaluate_spec() -> dict[str, t.Any]:
 Delegate ONE structured judgment to a fast decision model (no text
 generation, one forward pass): pick between candidates (choice), grade
 something on an ordered scale (score), or answer a yes/no question
-about the material (noul) -- each with probabilities.""",
+about the material (noul) -- each with probabilities.  Name gathered
+sources by number and their archived text is attached to the judgment.""",
         "annotations": {"readOnlyHint": True},
         "inputSchema": {
             "type": "object",
             "properties": {
                 "state": {
                     "type": "string",
-                    "description": "The material to judge, COMPACT (a few hundred words at most): a source's title + snippet, the two candidate options side by side, the claim plus the passage that supports it.",
+                    "description": "The material to judge (optional when sources are named), COMPACT (a few hundred words at most): a source's title + snippet, the two candidate options side by side, the claim plus the passage that supports it.",
                 },
                 "images": {
                     "type": "array",
@@ -67,6 +81,15 @@ about the material (noul) -- each with probabilities.""",
                         " image-1..image-N in the order given; reference them"
                         " in the state or instructions by those plain names"
                         ' ("does image-1 show visible damage?").'
+                    ),
+                },
+                "sources": {
+                    "type": "array",
+                    "items": {"type": "integer"},
+                    "description": (
+                        "Gathered sources BY NUMBER (max 6): their archived text is"
+                        " attached to the state for you -- check a claim against what a"
+                        " source actually says without pasting it."
                     ),
                 },
                 "questions": {
@@ -115,28 +138,76 @@ about the material (noul) -- each with probabilities.""",
                     },
                 },
             },
-            "required": ["state", "questions"],
+            "required": ["questions"],
         },
     }
 
 
+def _as_n(value: t.Any) -> int:
+    """A source number out of the model's raw [n] token (an int, a float
+    or a digit string); 0 when unusable."""
+    try:
+        return max(0, int(float(str(value).strip())))
+    except (TypeError, ValueError):
+        return 0
+
+
+def attach_sources(
+    state: str,
+    refs: list[int],
+    texts_for: t.Callable[[int], list[dict[str, t.Any]]],
+) -> tuple[str, list[int]]:
+    """THE BY-REFERENCE LANE: the gathered sources a call names by [n]
+    join the judged state as numbered excerpts (title, url and the
+    archived text -- the run's corpus holds every gathered source), so
+    the model pastes no evidence.  Returns ``(state, attached)``: an
+    unknown number is skipped, and the whole state -- the model's own
+    words plus the excerpts -- stays within :data:`STATE_CHARS` (the
+    model's words keep at most 1500 when sources ride along)."""
+    if not refs:
+        return state[:STATE_CHARS], []
+    blocks: list[str] = []
+    attached: list[int] = []
+    head = state[:1500]
+    share = max(400, (STATE_CHARS - len(head) - 48) // len(refs))
+    for n in refs:
+        chunks = texts_for(n)
+        if not chunks:
+            continue
+        first = chunks[0]
+        text = "\n".join(str(chunk.get("text") or "") for chunk in chunks)[:share]
+        blocks.append(
+            f"[{n}] {str(first.get('title') or '').strip()}\n{str(first.get('url') or '').strip()}\n{text}".strip()
+        )
+        attached.append(n)
+    if not blocks:
+        return state[:STATE_CHARS], []
+    return (f"{head}\n\n" if head else "") + "Sources:\n\n" + "\n\n".join(blocks), attached
+
+
 def parse_evaluate_call(
     call: dict[str, t.Any],
-) -> tuple[str, dict[str, dict[str, t.Any]], list[str]] | None:
-    """``(state, wire questions, image urls)`` off the raw call arguments,
-    or ``None`` when unusable: the questions arrive as the spec's array
-    OR as the wire's named-question dict (models echo both shapes -- both
-    normalize), types are whitelisted, the state and question caps keep
-    the forward pass fast (images cap at the service's own ceiling)."""
+) -> tuple[str, dict[str, dict[str, t.Any]], list[str], list[int]] | None:
+    """``(state, wire questions, image urls, source numbers)`` off the raw
+    call arguments, or ``None`` when unusable: the questions arrive as
+    the spec's array OR as the wire's named-question dict (models echo
+    both shapes -- both normalize), types are whitelisted, the state and
+    question caps keep the forward pass fast (images cap at the service's
+    own ceiling).  ``sources`` names gathered sources by [n] -- the
+    by-reference lane (:py:func:`attach_sources`); a state is optional
+    when sources are named."""
     try:
         args = raw_args(call)
     except Exception:  # pylint: disable=broad-except
         return None
     state = str(args.get("state") or "").strip()
+    raw_refs = args.get("sources")
+    refs = [_as_n(item) for item in raw_refs][:MAX_REFS] if isinstance(raw_refs, (list, tuple)) else []
+    refs = [n for n in refs if n > 0]
     raw_questions = args.get("questions")
     if isinstance(raw_questions, dict):
         raw_questions = [{**(q if isinstance(q, dict) else {}), "name": name} for name, q in raw_questions.items()]
-    if not state or not isinstance(raw_questions, list):
+    if (not state and not refs) or not isinstance(raw_questions, list):
         return None
     raw_images = args.get("images")
     images = (
@@ -177,7 +248,7 @@ def parse_evaluate_call(
         questions[name] = question
     if not questions:
         return None
-    return state[:6000], questions, images
+    return state[:STATE_CHARS], questions, images, refs
 
 
 def decision_row(idx: int, call: dict[str, t.Any]) -> dict[str, t.Any]:

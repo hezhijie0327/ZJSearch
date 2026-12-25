@@ -524,6 +524,11 @@ export function applyEvent(
               ...(event.feed !== undefined ? { feed: String(event.feed ?? "") || undefined } : {}),
               ...(event.raw !== undefined ? { raw: String(event.raw ?? "") || undefined } : {}),
               ...(event.chars !== undefined ? { chars: Number(event.chars) || 0 } : {}),
+              // the evaluate row's by-reference lane: the gathered sources
+              // the judgment was pointed at, by [n]
+              ...(Array.isArray(event.refs)
+                ? { refs: (event.refs as unknown[]).map(Number).filter((n) => n > 0) }
+                : {}),
               ...(event.result !== undefined ? { result: String(event.result ?? "") } : {}),
               // search_web's authoritative lanes: the plugins' instant
               // answers and the engines' entity infoboxes (the row's
