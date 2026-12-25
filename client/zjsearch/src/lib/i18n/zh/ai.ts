@@ -16,6 +16,8 @@ export const zhAi = {
   ai_output_structure_direct: "直接回答",
   ai_output_structure_direct_sub: "本次按普通回答输出——可随时切换为报告或演示",
   ai_deliverable_row: "输出形态",
+  ai_direct_answer_pending: "作答中…",
+  ai_direct_answer_row: "直接回答",
   ai_deliverable_pending: "确认中…",
   ai_deliverable_report: "报告",
   ai_deliverable_deck: "演示",

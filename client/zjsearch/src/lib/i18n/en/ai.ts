@@ -15,6 +15,8 @@ export const enAi = {
   ai_output_structure_direct: "Direct answer",
   ai_output_structure_direct_sub: "The run answers as one piece — flip to a report or deck anytime",
   ai_deliverable_row: "Deliverable shape",
+  ai_direct_answer_pending: "answering…",
+  ai_direct_answer_row: "Direct answer",
   ai_deliverable_pending: "committing…",
   ai_deliverable_report: "report",
   ai_deliverable_deck: "deck",
