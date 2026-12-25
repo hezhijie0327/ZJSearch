@@ -414,9 +414,24 @@ class RunProjection:
         elif kind == "ctx":
             messages = event.get("messages")
             if isinstance(messages, list):
+                # THE CHECKPOINT ENVELOPE (v2): the conversation plus the
+                # resume-by-reference material -- the dead attempt's id
+                # spaces, the serialized subagent registry, the pending
+                # steers -- so the SERVER rebuilds the continue payload
+                # from the store alone (the client sends a reference, not
+                # a two-megabyte transcript; the boot-time auto-resume has
+                # no client at all).  v1 rows stored the bare array.
+                envelope: dict[str, t.Any] = {
+                    "v": 2,
+                    "messages": messages,
+                    "entry_base": event.get("entry_base") if isinstance(event.get("entry_base"), int) else 0,
+                    "round_base": event.get("round_base") if isinstance(event.get("round_base"), int) else 0,
+                    "subagents": event.get("subagents") if isinstance(event.get("subagents"), dict) else {},
+                    "steers": event.get("steers") if isinstance(event.get("steers"), list) else [],
+                }
                 try:
-                    write_service.save_resume(self.run_id, self.thread_id, context=messages)
-                except Exception:  # pylint: disable=broad-exception-caught
+                    write_service.save_resume(self.run_id, self.thread_id, context=envelope)
+                except Exception:  # pylint: disable=broad-except
                     logger.warning("zjsearch store: the ctx checkpoint failed", exc_info=True)
         elif kind == "attachment":
             items = event.get("items")

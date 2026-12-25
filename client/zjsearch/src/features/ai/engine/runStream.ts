@@ -71,21 +71,28 @@ export const WAIT_WINDOW_CAP_MS = 600_000;
     stream's timeline ids continue the stored ones), and -- report mode --
     the stored outline (the server restores the document skeleton instead
     of re-minting a different TOC mid-thread). */
-export interface ResumePayload {
-  messages: unknown[];
-  sources: Array<{ n: number; url: string; title: string }>;
-  entry_base: number;
-  round_base: number;
-  /** the dead attempt was INSIDE the writer: the server swaps in the
-      write-direct resume note (no new gathering -- straight to the write) */
-  write_direct?: boolean;
-  outline?: {
-    title: string;
-    subtitle?: string;
-    template?: string;
-    sections: Array<{ title: string; brief?: string }>;
-  };
-}
+export type ResumePayload =
+  | {
+      /** RESUME BY REFERENCE: the dead attempt's `thread:runNo` address --
+          the server rebuilds the payload from the store (the checkpoint
+          envelope, the thread's sources, the outline, the write mark) */
+      resume_from: string;
+    }
+  | {
+      messages: unknown[];
+      sources: Array<{ n: number; url: string; title: string }>;
+      entry_base: number;
+      round_base: number;
+      /** the dead attempt was INSIDE the writer: the server swaps in the
+          write-direct resume note (no new gathering -- straight to the write) */
+      write_direct?: boolean;
+      outline?: {
+        title: string;
+        subtitle?: string;
+        template?: string;
+        sections: Array<{ title: string; brief?: string }>;
+      };
+    };
 
 export interface StreamOutcome {
   settled: boolean;

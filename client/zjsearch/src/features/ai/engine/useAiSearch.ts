@@ -408,9 +408,12 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
         report: mode === "report" ? true : undefined,
         deck: mode === "deck" ? true : undefined,
         template: (mode === "report" || mode === "deck") && template ? template : undefined,
-        // the CONTINUE replay: the dead attempt's conversation rides the
-        // request body -- the server rebuilds its loop state from it
-        resume,
+        // the CONTINUE replay: resume-by-reference carries the dead
+        // attempt's ADDRESS -- the server rebuilds the payload from the
+        // store (the checkpoint envelope, the thread's sources, the
+        // outline, the write mark); a legacy full payload still wins when
+        // one is present (an old server)
+        ...(resume ? ("resume_from" in resume ? { resume_from: resume.resume_from } : { resume }) : {}),
         attachments: wireAttachments.length ? wireAttachments : undefined,
         history,
         sources_base: sourcesBase,
@@ -783,31 +786,23 @@ export function useAiSearch(capability: AiCapability | undefined): AiSearchState
       // restart at 1 and every resumed event silently collides with the
       // stored rows (ON CONFLICT DO NOTHING) -- the resume streamed and
       // replayed as nothing
-      const resume: ResumePayload = {
-        messages: stored,
-        sources: core.sources
-          .filter((source) => source.url && source.n > 0)
-          .map((source) => ({ n: source.n, url: source.url, title: source.title })),
-        entry_base: entryBase,
-        round_base: roundBase,
-        // died inside the writer (or an explicit writer-regen): the resumed
-        // run skips re-research and steers straight back into the write
-        // (the server's note swap + the corpus/feed rehydration from the
-        // replayed tool results)
-        write_direct: forceWrite || last.stage === "write",
-      };
-      if ((mode === "report" || mode === "deck") && last.outline?.sections.length) {
-        // the interrupted report/deck's TOC travels back: the server
-        // restores it instead of re-minting a different skeleton mid-thread
-        // (the template name rides along -- the output-structure card keeps
-        // its identity face across the resume)
-        resume.outline = {
-          title: last.outline.title,
-          subtitle: last.outline.subtitle,
-          template: last.outline.template,
-          sections: last.outline.sections.map((section) => ({ title: section.title, brief: section.brief })),
-        };
-      }
+      const resume: ResumePayload = forceWrite
+        ? // an explicit writer-regen keeps the local full-payload lane (the
+          // server's write-direct note needs it when the store row predates
+          // the reference lane)
+          {
+            messages: stored,
+            sources: core.sources
+              .filter((source) => source.url && source.n > 0)
+              .map((source) => ({ n: source.n, url: source.url, title: source.title })),
+            entry_base: entryBase,
+            round_base: roundBase,
+            write_direct: true,
+          }
+        : // RESUME BY REFERENCE: the dead attempt's address only -- the
+          // server loads the checkpoint envelope, the thread's sources, the
+          // interrupted outline and the write-phase mark from the store
+          { resume_from: runId };
       beginRun(
         last.q,
         lang,

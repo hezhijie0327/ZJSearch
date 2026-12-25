@@ -579,11 +579,68 @@ def load_attachments(thread_id: str) -> dict[str, list[dict[str, t.Any]]]:
 # --------------------------------------------------------------- run resume
 
 
-def load_resume(run_id: str) -> dict[str, t.Any] | None:
+def load_resume_bundle(run_id: str) -> dict[str, t.Any] | None:
+    """Resume-by-reference (D5): everything the SERVER needs to rebuild a
+    continue payload from the store alone -- the checkpoint envelope (v2:
+    messages, the id-space seeds, the subagent registry, the pending
+    steers; v1 rows carry the bare message array), the thread's gathered
+    sources with their stored [n]s, the interrupted outline and the
+    write-phase mark, both off the event log (they survive a run that
+    never settled).  ``None`` when the store holds nothing."""
     row = db.read_one("SELECT * FROM run_resume WHERE account_id = ? AND run_id = ?", (db.current_account(), run_id))
     if row is None:
         return None
-    return {"resumeKey": row["resume_key"], "context": _parse_json(row["context_json"], None)}
+    context = _parse_json(row["context_json"], None)
+    envelope: dict[str, t.Any] = (
+        context if isinstance(context, dict) else {"v": 1, "messages": context if isinstance(context, list) else []}
+    )
+    events = db.read(
+        "SELECT seq, payload_json FROM run_events WHERE account_id = ? AND run_id = ? ORDER BY seq DESC LIMIT 200",
+        (db.current_account(), run_id),
+    )
+    entry_base = envelope.get("entry_base") or 0
+    round_base = envelope.get("round_base") or 0
+    write_direct = False
+    outline: dict[str, t.Any] | None = None
+    for row_event in events:
+        event = _parse_json(row_event["payload_json"], None)
+        if not isinstance(event, dict):
+            continue
+        if isinstance(event.get("entry"), int):
+            entry_base = max(entry_base, event["entry"])
+        if isinstance(event.get("round"), int):
+            round_base = max(round_base, event["round"])
+        if not write_direct and event.get("e") == "phase" and event.get("name") == "write":
+            write_direct = True
+        if outline is None and event.get("e") == "outline" and isinstance(event.get("sections"), list):
+            outline = {
+                "title": str(event.get("title") or ""),
+                "subtitle": str(event.get("subtitle") or ""),
+                "template": str(event.get("template") or "").strip()[:80] or None,
+                "sections": [
+                    {"title": str(section.get("title") or ""), "brief": str(section.get("brief") or "")}
+                    for section in event["sections"]
+                    if isinstance(section, dict)
+                ],
+            }
+    sources = [
+        {"n": int(item["n"] or 0), "url": str(item["url"] or ""), "title": str(item["title"] or "")}
+        for item in db.read(
+            "SELECT n, url, title FROM items WHERE account_id = ? AND thread_id = ? AND kind = 'source'"
+            " AND url IS NOT NULL ORDER BY created",
+            (db.current_account(), row["thread_id"]),
+        )
+    ]
+    return {
+        "messages": envelope.get("messages") or [],
+        "entry_base": entry_base,
+        "round_base": round_base,
+        "subagents": envelope.get("subagents") or {},
+        "steers": envelope.get("steers") or [],
+        "sources": sources,
+        "outline": outline,
+        "write_direct": write_direct,
+    }
 
 
 def export_snapshot() -> dict[str, t.Any]:

@@ -122,6 +122,7 @@ def _ctx_snapshot(
     messages: list[dict[str, t.Any]],
     rounds: int,
     extra: t.Callable[[], dict[str, t.Any]] | None = None,
+    entry_top: int = 0,
 ) -> dict[str, t.Any]:
     """The resume checkpoint's payload (the ``ctx`` wire event): the
     researcher's EXACT message list at the round boundary.  The copy is
@@ -132,9 +133,14 @@ def _ctx_snapshot(
     owns the checkpoint).  ``extra``
     (evaluated lazily at snapshot time) rides optional storage-only
     sections beside the messages -- the subagent registry's serialized
-    handles (``snapshot_extra``)."""
+    handles (``snapshot_extra``).  ``entry_top`` / ``rounds`` ride as
+    the resume seeds (the checkpoint envelope's ``entry_base`` /
+    ``round_base``): a resume-by-reference rebuilds the dead attempt's
+    id spaces from the checkpoint alone, no client arithmetic."""
     payload: dict[str, t.Any] = {
         "e": "ctx",
+        "entry_base": entry_top,
+        "round_base": rounds,
         "round": rounds,
         "messages": json.loads(json.dumps(messages, ensure_ascii=False, default=str)),
     }
@@ -507,7 +513,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
         # the FIRST resume checkpoint: the seeded conversation is the only
         # copy of itself -- a process death before the first round
         # completes must still be continuable
-        yield _ctx_snapshot(messages, rounds, extra=snapshot_extra)
+        yield _ctx_snapshot(messages, rounds, extra=snapshot_extra, entry_top=run_state.entries)
         extended = False
         while halt_message is None:
             if rounds >= max_rounds:
@@ -719,7 +725,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
             # the round-boundary resume checkpoint: the conversation is
             # COMPLETE through this round's tool results -- exactly the
             # state a continued run replays
-            yield _ctx_snapshot(messages, rounds, extra=snapshot_extra)
+            yield _ctx_snapshot(messages, rounds, extra=snapshot_extra, entry_top=run_state.entries)
             yield run_state.close_event(entry)
             if round_progress is not None:
                 # the progress verdict lands AFTER the round's results are in

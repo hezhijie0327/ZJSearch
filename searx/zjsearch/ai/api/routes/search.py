@@ -464,6 +464,37 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
     # THE conversation instead of restarting the research.  ``None`` (an
     # old client, a corrupt store) silently falls back to the fresh path.
     resume = parse_resume(payload.get("resume"), sources_base)
+    # RESUME BY REFERENCE (D5): the client sends only the dead run's
+    # address and the SERVER rebuilds the payload from the store (the
+    # checkpoint envelope, the thread's gathered sources, the interrupted
+    # outline, the write-phase mark) -- no two-megabyte upload, and the
+    # boot-time auto-resume (which has no client at all) rides the exact
+    # same loader
+    resume_from = str(payload.get("resume_from") or "").strip()[:100]
+    if resume_from:
+        try:
+            from searx.zjsearch.store.services import (
+                reads as store_reads,
+            )  # pylint: disable=import-outside-toplevel
+
+            bundle = store_reads.load_resume_bundle(resume_from)
+        except Exception:  # pylint: disable=broad-exception-caught
+            logger.warning("zjsearch ai search: the store resume load failed", exc_info=True)
+            bundle = None
+        if bundle is not None:
+            resume = parse_resume(
+                {
+                    "messages": bundle["messages"],
+                    "sources": bundle["sources"],
+                    "subagents": bundle["subagents"],
+                    "steers": bundle["steers"],
+                    "entry_base": bundle["entry_base"],
+                    "round_base": bundle["round_base"],
+                    "outline": bundle["outline"],
+                    "write_direct": bundle["write_direct"],
+                },
+                sources_base=max(sources_base, len(bundle["sources"])),
+            )
     if resume is not None:
         logger.info(
             "zjsearch_ask_search: resuming a dead run's conversation (%d messages, entry_base=%d, round_base=%d)",
@@ -574,6 +605,14 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
     # subagents -- today the delegation batch blocked the stop until every
     # child burnt its own budget
     state.run_control = handle.control
+
+    if resume is not None:
+        # the restored PENDING steers: the first boundary drains them
+        # visibly (the wire steer events) and the model reads them as
+        # <user_steering> -- the user's course corrections outlive the
+        # restart that killed their first run
+        for text in resume.get("steers") or []:
+            handle.control.steer(text)
     if resume is not None:
         # the restored PENDING steers: the first boundary drains them
         # visibly (the wire steer events) and the model reads them as

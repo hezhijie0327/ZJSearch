@@ -29,6 +29,7 @@ class RunProjectionLogTest(unittest.TestCase):
             mock.patch.object(settle_service, "settle_run", self.settle_run),
             mock.patch.object(tag_service, "kick_tag_normalize"),
             mock.patch.object(primer_service, "consolidate_primer"),
+            mock.patch.object(write_service, "save_resume"),
         ]
         for patcher in patchers:
             patcher.start()
@@ -38,6 +39,34 @@ class RunProjectionLogTest(unittest.TestCase):
     def logged_kinds(self) -> list[str]:
         self.projection._flush()
         return [str(row["data"].get("e")) for batch in self.batches for row in batch]
+
+    def test_ctx_checkpoint_persists_the_envelope(self):
+        """The checkpoint is the resume-by-reference record: the messages
+        PLUS the id-space seeds, the subagent registry and the pending
+        steers ride one v2 envelope (v1 rows stored the bare array)."""
+        self.projection.feed(
+            {
+                "e": "ctx",
+                "round": 3,
+                "entry_base": 12,
+                "round_base": 3,
+                "messages": [{"role": "user", "content": "q"}],
+                "subagents": {"S1": {"seq": 1}},
+                "steers": ["先看中文来源"],
+            },
+            9,
+        )
+        self.projection._flush()
+        write_service.save_resume.assert_called_once()
+        args, kwargs = write_service.save_resume.call_args
+        self.assertEqual(args[0], "thread:1")
+        self.assertEqual(args[1], "thread")
+        envelope = kwargs["context"]
+        self.assertEqual(envelope["v"], 2)
+        self.assertEqual(envelope["entry_base"], 12)
+        self.assertEqual(envelope["round_base"], 3)
+        self.assertEqual(envelope["steers"], ["先看中文来源"])
+        self.assertEqual(envelope["messages"], [{"role": "user", "content": "q"}])
 
     def test_deltas_fold_but_never_log(self):
         for seq, event in enumerate(
