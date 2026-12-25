@@ -388,6 +388,7 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
         # uploaded files (the no-research writer path's only reader) and
         # the model's own query drives the search
         self.live_recall = live_recall
+
         # THE DISCLOSED LONG TAIL: the run's niche tool specs (they left
         # the inline surface for the search_tools discovery index) -- the
         # executor's discovery branch searches them beside the MCP
@@ -580,6 +581,23 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
         except (ImportError, RuntimeError):
             self._search_ctx = None
             self._flask_app = None
+
+    def apply_recall(  # pylint: disable=too-many-arguments
+        self,
+        user_memories: list[dict[str, str]],
+        site_notes: list[dict[str, str]],
+        recall_entries: list[dict[str, str]],
+        live_recall: bool,
+        prior_topics: list[str],
+    ) -> None:
+        """The run's KNOWLEDGE CONTEXT, filled in on the DRIVER thread: the
+        route admits a run before the store recall runs (the first turn
+        waits for it, the 202 does not)."""
+        self.user_memories = user_memories
+        self.site_notes = site_notes
+        self.recall_entries = recall_entries
+        self.live_recall = live_recall
+        self.prior_topics = prior_topics
 
     def drain_late(self) -> tuple[list[dict[str, t.Any]], list[dict[str, t.Any]]]:
         """The loop's round-boundary flush: the late lane's queued wire

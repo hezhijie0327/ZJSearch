@@ -313,8 +313,12 @@ class RunHandle:
     the control box and the detach accounting.  One lock guards the lot
     -- every critical section is O(subscribers)."""
 
-    def __init__(self, key: str, grace_seconds: float = GRACE_DEFAULT, linger: bool = True) -> None:
+    def __init__(
+        self, key: str, grace_seconds: float = GRACE_DEFAULT, linger: bool = True, terminal_ttl: float = TERMINAL_TTL
+    ) -> None:
         self.key = key
+        # how long the finished handle stays fetchable (a late attach)
+        self.terminal_ttl = terminal_ttl
         self.control = ControlBox()
         self.grace_seconds = grace_seconds
         # THE RUN-TO-COMPLETION DEFAULT: a linger run ignores the detach
@@ -572,7 +576,7 @@ class RunHandle:
 
     def terminal_expired(self, now: float) -> bool:
         with self._lock:
-            return self._finished and self._settled and now - self._settled_at >= TERMINAL_TTL
+            return self._finished and self._settled and now - self._settled_at >= self.terminal_ttl
 
     def control_state(self) -> dict[str, t.Any]:
         """The pending control plane + run lifecycle flags (the reload
@@ -589,11 +593,15 @@ _HOSTS: dict[str, RunHandle] = {}
 _HOSTS_LOCK = threading.Lock()
 
 
-def register(grace_seconds: float = GRACE_DEFAULT, linger: bool = True) -> RunHandle:
+def register(
+    grace_seconds: float = GRACE_DEFAULT, linger: bool = True, terminal_ttl: float = TERMINAL_TTL
+) -> RunHandle:
     """Mint a run key and admit the handle (the sweep piggybacks here --
-    registration is the one moment every run passes through)."""
+    registration is the one moment every run passes through).  A short,
+    frequent run (the AI Overview) passes a shorter ``terminal_ttl``: its
+    handle leaves as soon as a late attach could no longer matter."""
     sweep()
-    handle = RunHandle(secrets.token_urlsafe(16), grace_seconds, linger=linger)
+    handle = RunHandle(secrets.token_urlsafe(16), grace_seconds, linger=linger, terminal_ttl=terminal_ttl)
     with _HOSTS_LOCK:
         _HOSTS[handle.key] = handle
     return handle

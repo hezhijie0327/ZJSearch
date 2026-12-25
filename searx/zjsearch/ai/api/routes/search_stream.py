@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-"""The search route's streaming settlement machinery: the NDJSON
-writer (``Ndjson``), the settle-tail replay gate (``SettleTail``) and the
-hosted-run response -- everything the ``/api/v1/runs`` view delegates to
-after it has assembled the payload.  The view itself stays in search.py."""
+"""The search route's run machinery: the run host's DRIVER thread
+(:py:func:`drive`), the settle-tail work (``SettleTail``) and the
+first-subscription response with its 502 contract.  The
+``/api/v1/runs`` view only admits a run (search.py); every stream --
+research, direct answer and the overview alike -- is the attach
+endpoint reading the run handle."""
 
+import itertools
 import json
 import logging
 import time
@@ -12,7 +15,6 @@ import typing as t
 
 import flask
 
-from searx.zjsearch.ai.core.ndjson import UpstreamDead as _UpstreamDead
 from searx.zjsearch.ai.agent import wire
 from searx.zjsearch.auth import service as auth_service
 from searx.zjsearch.ai.api import http
@@ -37,34 +39,26 @@ _CONTENT_EVENTS = (
     "artifact",
     "section",
 )
-"""The wire events that prove the upstream is alive: a ``settle`` before
-any of these is the 502 path (the stream died before its first token)."""
+"""The wire events that carry content (the attach endpoint's first
+subscription and the journal-free replay treat them alike)."""
+
+_SPOKE: t.Final = tuple(kind for kind in _CONTENT_EVENTS if kind not in ("open", "close"))
+"""The events that prove the LOOP spoke: a text delta, a calls batch, a
+plan or ledger snapshot -- everything content-bearing except the entry
+bookends themselves (an ``open`` precedes the model call, so it proves
+nothing)."""
 
 logger = logging.getLogger(__name__)
-
-
-def respond(stream: "Ndjson") -> flask.Response:
-    """Prime the stream (proving the upstream alive) and answer: a dead
-    upstream gets the plain-text 502 with its truncated reason (the
-    server-side projection still settles the failed run)."""
-    try:
-        stream.prime()
-    except _UpstreamDead as dead:
-        stream.finalize()
-        return http.upstream_error_response("error", str(dead))
-    return http.streaming_response(iter(stream), "application/x-ndjson")
 
 
 class SettleTail:
     """The settle's usage merge (the gates/rerank/decision buckets plus
     the judgments) and the LATE post-settle work (the related fallback
     completion and the memory extraction, both suppressed on an
-    ``awaiting`` run).  One definition, two consumers: the request-thread
-    ``Ndjson`` (the overview's single write) and the run host's DRIVER
-    thread (research runs -- the merge must happen at the settle's
-    GENERATION point there, because the executor's usage dicts are only
-    final once the loop is done, and a detached client must not cost the
-    late work)."""
+    ``awaiting`` run).  It runs on the run host's DRIVER thread for every
+    run (the merge must happen at the settle's GENERATION point, because
+    the executor's usage dicts are only final once the loop is done, and
+    a detached client must not cost the late work)."""
 
     def __init__(  # pylint: disable=too-many-arguments
         self,
@@ -237,154 +231,6 @@ class SettleTail:
             yield {"e": "usage", "gates": gates}
 
 
-class Ndjson:  # pylint: disable=too-few-public-methods
-    """The loop's timeline ops as NDJSON lines, with the LATE work after
-    the settle -- the request-thread shape for the SHORT stream (the
-    overview's single write).  Research runs go through the run host's
-    driver instead (see :py:func:`drive`)."""
-
-    def __init__(  # pylint: disable=too-many-arguments
-        self,
-        events: t.Iterator[dict[str, t.Any]],
-        cfg: dict[str, t.Any],
-        question: str,
-        lang: str,
-        account: t.Any = None,
-        judgments: list[dict[str, t.Any]] | None = None,
-        preamble: list[dict[str, t.Any]] | None = None,
-        known_memories_fn: t.Callable[[], list[tuple[str | None, str, str]]] | None = None,
-        clarifications: str = "",
-        projection: t.Any = None,
-    ):
-        self.events = events
-        self.tail = SettleTail(
-            cfg,
-            question,
-            lang,
-            account=account,
-            judgments=judgments,
-            known_memories_fn=known_memories_fn,
-            clarifications=clarifications,
-        )
-        # the server-side store projection: every event this stream yields
-        # is persisted + folded here, whether or not a client is watching
-        self.projection = projection
-        for event in preamble or []:
-            self._project(event)
-        # events that precede the loop's own stream -- flushed first when
-        # iterating
-        self.preamble = [wire.encode(e) for e in (preamble or [])]
-        self.buffer: list[str] = []
-        self.rest: t.Iterator[str] | None = None
-        self.primed = False
-
-    def _project(self, event: dict[str, t.Any]) -> None:
-        if self.projection is not None:
-            try:
-                self.projection.feed(event)
-            except Exception:  # pylint: disable=broad-exception-caught
-                logger.warning("zjsearch_ask_search: the store projection failed", exc_info=True)
-
-    def finalize(self) -> None:
-        if self.projection is not None:
-            try:
-                self.projection.finalize()
-            except Exception:  # pylint: disable=broad-exception-caught
-                logger.warning("zjsearch_ask_search: the projection finalize failed", exc_info=True)
-
-    def _merged_settle(self, event: dict[str, t.Any]) -> dict[str, t.Any]:
-        return self.tail.merged_settle(event)
-
-    def prime(self) -> None:
-        """Pull events until the upstream proves alive (or dies): the
-        buffered lines replay first when the stream iterates."""
-        answer_parts: list[str] = []
-        awaiting = False
-        related_seen = False
-        for event in self.events:
-            kind = event.get("e")
-            if kind == "settle":
-                if str(event.get("status") or "") == "error":
-                    # the projector still needs the TRUE terminal event
-                    # (halt/model/usage) before the 502 is answered; its
-                    # synthetic fallback would lose them
-                    self.buffer.append(wire.encode(event))
-                    self._project(event)
-                    raise _UpstreamDead(str(event.get("halt") or "upstream returned an empty stream"))
-                merged = self._merged_settle(event)
-                self.buffer.append(wire.encode(merged))
-                self._project(merged)
-                self.rest = self._late("".join(answer_parts).strip(), awaiting, related_seen)
-                self.primed = True
-                return
-            if kind == "answer":
-                answer_parts.append(str(event.get("t") or ""))
-            elif kind == "section" and not event.get("think"):
-                # a think-marked section delta is the writer's reasoning,
-                # never body text -- the post-settle related/memory
-                # extraction must not digest it
-                answer_parts.append(str(event.get("t") or ""))
-            elif kind == "related":
-                related_seen = True
-            elif kind == "ask":
-                awaiting = True
-            # EVERY pre-content event buffers (the phase spine's "plan"
-            # precedes the first entry -- dropping it here would blind the
-            # strip to the run's opening stage); the content check only
-            # decides when the lazy tail takes over
-            self.buffer.append(wire.encode(event))
-            self._project(event)
-            if kind in _CONTENT_EVENTS:
-                self.rest = self._to_settle(answer_parts, awaiting, related_seen)
-                self.primed = True
-                return
-
-    def _to_settle(self, answer_parts: list[str], awaiting: bool, related_seen: bool) -> t.Iterator[str]:
-        """The events after the first content one, up to and including the
-        settle -- then the late work."""
-        settle_event: dict[str, t.Any] | None = None
-        for event in self.events:
-            kind = event.get("e")
-            if kind == "settle":
-                settle_event = event
-                break
-            if kind == "answer":
-                answer_parts.append(str(event.get("t") or ""))
-            if kind == "section" and not event.get("think"):
-                answer_parts.append(str(event.get("t") or ""))
-            if kind == "ask":
-                awaiting = True
-            if kind == "related":
-                related_seen = True
-            self._project(event)
-            yield wire.encode(event)
-        if settle_event is None:
-            # the loop guarantees exactly one settle; a missing one is a
-            # protocol bug -- fail loudly rather than hang the client
-            raise _UpstreamDead("the run ended without a settle event")
-        merged = self._merged_settle(settle_event)
-        self._project(merged)
-        yield wire.encode(merged)
-        yield from self._late("".join(answer_parts).strip(), awaiting, related_seen)
-
-    def _late(self, answer: str, awaiting: bool, related_seen: bool) -> t.Iterator[str]:
-        """The LATE events after the settle."""
-        for event in self.tail.late_events(answer, awaiting, related_seen):
-            self._project(event)
-            yield wire.encode(event)
-
-    def __iter__(self) -> t.Iterator[str]:
-        try:
-            yield from self.preamble
-            if not self.primed:
-                self.prime()
-            yield from self.buffer
-            if self.rest is not None:
-                yield from self.rest
-        finally:
-            self.finalize()
-
-
 class _PhaseMarks:  # pylint: disable=too-few-public-methods
     """The driver's phase marks, cut into the settle's ``timing``:
     ``startup_ms`` (the request's arrival to the first entry -- the
@@ -426,32 +272,102 @@ class _PhaseMarks:  # pylint: disable=too-few-public-methods
         }
 
 
-def drive(  # pylint: disable=too-many-branches
+RunSource: t.TypeAlias = tuple[
+    t.Callable[[bool], tuple[t.Iterator[dict[str, t.Any]], "SettleTail", list[dict[str, t.Any]] | None, t.Any]],
+    t.Callable[[], bool],
+]
+"""What the route hands the driver: ``(open_run, has_images)``.
+``open_run(degraded)`` builds the run ON THE DRIVER THREAD -- the store
+recall, the attachment parsing, the tool surface, the loop and its
+settle tail -- and returns ``(events, tail, preamble, projection)``; a
+``degraded`` build carries no images.  ``has_images()`` says whether the
+run carried pictures."""
+
+
+def _hold_until_alive(events: t.Iterator[dict[str, t.Any]], held: list[dict[str, t.Any]]) -> str:
+    """Pull events into ``held`` until the loop proves alive and return the
+    failure text when it did not ("" while alive).
+
+    Alive means the loop relayed something of its own: a text delta, a
+    calls batch, a snapshot -- or settled without error.  Two deaths are
+    told apart BEFORE anything is published, so a rebuild leaves no seam:
+    the run settled as an error before any content (the attach endpoint's
+    502 once it is published), or the FIRST research entry closed without
+    ever speaking -- the transport rejected the turn before its first
+    token (a vision-less gateway on a multimodal request).  A later entry
+    dying is ordinary: the writer answers from the gathered material.
+    The caller decides whether a text-only rebuild is due (only a run that
+    carried images rebuilds); otherwise ``held`` is published as it is."""
+    opened = ""
+    while True:
+        try:
+            event = next(events)
+        except StopIteration:
+            return "the run ended without a settle event"
+        held.append(event)
+        kind = str(event.get("e") or "")
+        if kind == "open":
+            opened = str(event.get("kind") or "")
+            continue
+        if kind == "close":
+            if opened == "research" and "first_ms" not in event:
+                return "the first turn ended without any output"
+            opened = ""
+            continue
+        if kind == "settle":
+            if str(event.get("status") or "") == "error":
+                return str(event.get("halt") or "upstream returned an empty stream")
+            return ""
+        if kind in _SPOKE:
+            return ""
+
+
+def drive(  # pylint: disable=too-many-branches,too-many-locals
     handle: run_host.RunHandle,
-    events: t.Iterator[dict[str, t.Any]],
-    tail: SettleTail,
-    preamble: list[dict[str, t.Any]] | None,
-    projection: t.Any = None,
+    source: RunSource,
     account: str = "",
     started_at: float | None = None,
 ) -> None:
-    """The run host's DRIVER thread: pull the loop's wire events into the
-    run handle.  The settle's usage merges AT GENERATION (the executor's
-    live usage dicts are final by then) and the LATE work runs right
-    after -- a detached client costs neither.  The driver owns the
-    handle's lifecycle: its finally marks the handle finished so every
-    subscriber drains and exits, and a driver that dies without a settle
-    publishes a synthetic one (no subscriber hangs).  ``projection`` is
-    the server-side store writer: it consumes the same events, so the
-    run settles with or without a returning client.  ``account`` is the
-    submitter's identity captured at request time -- the contextvar
-    lives per thread, so the driver re-binds it before anything feeds
-    the store.  ``started_at`` is the request's arrival (epoch ms): with
-    the phase marks the driver keeps while relaying, it cuts the
-    settle's ``timing``."""
+    """The run host's DRIVER thread: build the run (on THIS thread -- the
+    202 already went out), then pull its wire events into the run handle.
+    The settle's usage merges AT GENERATION (the executor's live usage
+    dicts are final by then) and the LATE work runs right after -- a
+    detached client costs neither.  Nothing is published before the loop
+    has spoken (:py:func:`_hold_until_alive`): a run that dies before that
+    is rebuilt text-only once when it carried images (the transport
+    rejected the multimodal turn), under the SAME run key and without a
+    seam; without images the held events are published as they are -- an
+    early error settle is what a first subscriber sees.  The driver owns
+    the handle's lifecycle: its finally
+    marks the handle finished so every subscriber drains and exits, and a
+    driver that dies without a settle publishes a synthetic one (no
+    subscriber hangs).  ``projection`` is the server-side store writer: it
+    consumes the same events, so the run settles with or without a
+    returning client.  ``account`` is the submitter's identity captured at
+    request time -- the contextvar lives per thread, so the driver
+    re-binds it before anything feeds the store.  ``started_at`` is the
+    request's arrival (epoch ms): with the phase marks the driver keeps
+    while relaying, it cuts the settle's ``timing``."""
 
     if account:
         auth_service.set_account(account)
+
+    open_run, has_images = source
+    events, tail, preamble, projection = open_run(False)
+    held: list[dict[str, t.Any]] = []
+    if _hold_until_alive(events, held) and has_images():
+        # THE MULTIMODAL RETRY: the transport rejected the run before the
+        # loop spoke (a text-only model, a vision-less gateway) -- the
+        # WHOLE run is rebuilt without the pictures; the question itself
+        # never needed them to be answerable.  Nothing of the dead attempt
+        # was published.
+        if projection is not None:
+            projection.abandon()
+        logger.warning(
+            "zjsearch_ask_search: the run was rejected before the loop spoke -- retrying text-only without the images"
+        )
+        events, tail, preamble, projection = open_run(True)
+        held = []
 
     def project(event: dict[str, t.Any]) -> None:
         if projection is None:
@@ -471,7 +387,7 @@ def drive(  # pylint: disable=too-many-branches
         for event in preamble or []:
             handle.publish(event)
             project(event)
-        for event in events:
+        for event in itertools.chain(held, events):
             kind = event.get("e")
             marks.note(event)
             if kind == "answer" or (kind == "section" and not event.get("think")):
@@ -495,7 +411,7 @@ def drive(  # pylint: disable=too-many-branches
         synthetic = wire.settle("error", halt="the run ended without a settle event")
         handle.publish(synthetic)
         project(synthetic)
-    except Exception as exc:  # pylint: disable=broad-except
+    except Exception as exc:  # pylint: disable=broad-exception-caught
         logger.warning(
             "zjsearch_ask_search: the run driver failed: %s: %s",
             type(exc).__name__,
@@ -507,7 +423,7 @@ def drive(  # pylint: disable=too-many-branches
             synthetic = wire.settle("error", halt=f"the run driver failed: {exc}")
             handle.publish(synthetic)
             project(synthetic)
-        except Exception:  # pylint: disable=broad-except
+        except Exception:  # pylint: disable=broad-exception-caught
             pass
     finally:
         if projection is not None:
@@ -572,11 +488,12 @@ def _prime(handle: run_host.RunHandle, sub: run_host.Subscription) -> tuple[list
 
 
 def hosted_response(handle: run_host.RunHandle) -> flask.Response:
-    """The research run's response FROM the run handle: prime from the
-    subscription (a dead upstream still answers the plain-text 502),
-    then stream the same subscription to the end.  The run key rides the
-    ``X-Zjs-Run-Id`` response header -- the client's reattach handle for
-    a dropped connection (the SAME run, never a restart)."""
+    """A run's FIRST subscription, from the run handle: prime from the
+    subscription (a run that died before its first content event still
+    answers the plain-text 502), then stream the same subscription to the
+    end.  The attach endpoint serves it for ``after_seq == 0``; every
+    later attach (a dropped connection, a background tab's kick) reads
+    ``handle.stream(after_seq)`` -- the SAME run, never a restart."""
     sub = handle.subscribe(0)
     primed, pending, verdict = _prime(handle, sub)
     if verdict != "alive":

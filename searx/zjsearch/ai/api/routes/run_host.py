@@ -34,6 +34,7 @@ from searx.zjsearch.ai.api import http
 from searx.zjsearch.ai.llm import config as llm_config
 from searx.zjsearch.ai.runtime import host as run_host
 from searx.zjsearch.ai.runtime import journal as run_journal
+from searx.zjsearch.ai.api.routes.search_stream import hosted_response
 from searx.zjsearch.ai.runtime.profile import enabled
 
 logger = logging.getLogger(__name__)
@@ -75,6 +76,13 @@ def _attach_view(run_key: str) -> t.Any:
         after_seq = min(abs(int(payload.get("after_seq"))), 1_000_000)
     except (TypeError, ValueError):
         after_seq = 0
+    if after_seq <= 0:
+        # THE FIRST SUBSCRIPTION (the client's own stream after the 202):
+        # primed, so a run that died before its first content event is the
+        # plain-text 502 JSON here -- the admission itself never waits
+        return hosted_response(handle)
+    # every later attach (a dropped connection, a background tab's kick)
+    # replays from the cursor and runs to the end
     return http.streaming_response(handle.stream(after_seq), "application/x-ndjson")
 
 

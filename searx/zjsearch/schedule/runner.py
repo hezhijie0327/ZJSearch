@@ -79,9 +79,26 @@ def _thread_summary(account: str, thread_id: str, fallback: str) -> str:
     return fallback[:500]
 
 
-def _invoke(app: t.Any, account: str, payload: dict[str, t.Any]) -> tuple[str, str]:
-    """POST the payload to the app's own ``/api/v1/runs`` and consume the
-    NDJSON stream: ``(settle_status, error_detail)``."""
+def _admit(client: t.Any, payload: dict[str, t.Any], headers: dict[str, str]) -> tuple[str, str]:
+    """POST the payload to the app's own ``/api/v1/runs``: the run key of
+    the admitted run, or the error detail (``(run_key, problem)``)."""
+    response = client.post(apikit.rule("/runs"), json=payload, headers=headers)
+    body = response.get_data(as_text=True).strip()[:300]
+    if response.status_code != 202:
+        return "", body or f"the admission answered HTTP {response.status_code}"
+    try:
+        run_key = str((json.loads(body) or {}).get("run_key") or "")
+    except ValueError:
+        run_key = ""
+    return (run_key, "") if run_key else ("", "the admission carried no run key")
+
+
+def _invoke(
+    app: t.Any, account: str, payload: dict[str, t.Any]
+) -> tuple[str, str]:  # pylint: disable=too-many-branches
+    """POST the payload to the app's own ``/api/v1/runs`` (the admission:
+    ``202`` + the run key), then read the run's NDJSON stream off the
+    attach endpoint: ``(settle_status, error_detail)``."""
     client = app.test_client()
     if auth_service.mode() == "oidc":
         client.set_cookie(key=auth_service.SESSION_COOKIE, value=auth_service.issue_session(account))
@@ -90,8 +107,15 @@ def _invoke(app: t.Any, account: str, payload: dict[str, t.Any]) -> tuple[str, s
         "Accept": _INTERNAL_ACCEPT,
         "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
     }
-    response = client.post(apikit.rule("/runs"), json=payload, headers=headers)
+    run_key, problem = _admit(client, payload, headers)
     try:
+        if not run_key:
+            return "error", problem
+        response = client.post(
+            apikit.rule(f"/runs/{run_key}/stream"),
+            json={"tk": payload.get("tk"), "run_key": run_key, "after_seq": 0},
+            headers=headers,
+        )
         if response.status_code != 200:
             body = response.get_data(as_text=True).strip()[:300]
             return "error", body or f"internal request answered HTTP {response.status_code}"

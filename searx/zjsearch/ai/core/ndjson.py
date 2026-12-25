@@ -3,10 +3,11 @@
 streaming (a run that dies before its first content event answers the
 plain-text 502, never a 200 with an empty body), then buffer + iterate.
 
-The search route's _Ndjson owns the mechanics (its own settle-merge
-and post-settle late events); the overview tier rides the same route
-now, so there is no second stream shape.  ``UpstreamDead`` is the one shared failure
-type -- the routes map it to :py:func:`api.http.upstream_error_response`."""
+The run host's driver owns the mechanics (its own settle-merge and
+post-settle late events); every run -- research, direct answer and the
+overview alike -- rides it, so there is no second stream shape.
+``UpstreamDead`` is the one shared failure type -- a route maps it to
+:py:func:`api.http.upstream_error_response`."""
 
 import typing as t
 
