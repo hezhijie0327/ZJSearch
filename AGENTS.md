@@ -3293,9 +3293,16 @@ same fact still settles a duplicate instead of a second row.
 - **The knowledge store**: `RunSnapshot.outline` settles into `run.meta.report`
   (title/subtitle/section statuses) -- the knowledge base knows the
   document's shape without replaying the event log.
-- **OVERVIEW → DEEP REPORT**: the AI Overview card's done-state cluster
-  carries a 生成深度报告 (generate deep report) action (SPA navigate to `ai=1&mode=report` with
-  the page query).  DocumentView's TOC scroll-spies (IntersectionObserver,
+- **OVERVIEW HAS NO REPORT ACTION**: the AI Overview card's done-state cluster
+  carries NO 生成深度报告 (deep report) button -- it and its `host.search`
+  upgrade jump were removed by owner decision (2026-12-25); `OverviewCard`'s
+  `host` prop is `Pick<AiHost, "followupThread">` only.  An overview run
+  (`mode: "overview"`, the zero-tool single-write branch of `/runs`) emits
+  its full seeded source list (results + infobox + direct answers + recalled
+  pages, with snippets/favicons) as a `sources` wire event via the `Ndjson`
+  `preamble`, so both `run_events` replay (thread page, share lane) and the
+  store's `items`/`citations` persist the exact `[n]` sources the model
+  cites.  DocumentView's TOC scroll-spies (IntersectionObserver,
   upper-third band).
 - **CROSS-SECTION DEDUP**: `corpus.pack(avoid=...)` demotes chunks whose
   vectors clear the shared 0.92 repeat floor against already-written

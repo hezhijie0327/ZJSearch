@@ -1273,7 +1273,6 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                   {overview.open ? (
                     <OverviewCard
                       host={{
-                        search,
                         followupThread: (threadId, payload) => {
                           writeOverviewHandoff(threadId, payload);
                           navigate(threadUrl(threadId));

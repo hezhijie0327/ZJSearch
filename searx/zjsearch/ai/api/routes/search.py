@@ -305,19 +305,40 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
             apikit.api_error(422, "overview context is required")
         raw_seeds = payload.get("sources")
         if isinstance(raw_seeds, list):
-            for item in raw_seeds[:20]:
-                if isinstance(item, dict) and item.get("url"):
-                    try:
-                        seed_n = int(item.get("n"))
-                    except (TypeError, ValueError):
-                        seed_n = 0
-                    overview_sources.append(
-                        {
-                            "url": str(item["url"])[:500],
-                            "title": str(item.get("title") or "")[:200],
-                            "n": seed_n,
-                        }
-                    )
+            # every numbered lane of the context feed (results, the infobox,
+            # direct answers, recalled pages -- up to 26 entries), with the
+            # card fields and the snippet body the store indexes; URL-less
+            # lanes carry kind ("answer" / "infobox") like researched runs
+            for item in raw_seeds[:32]:
+                if not isinstance(item, dict):
+                    continue
+                kind = item.get("kind") if item.get("kind") in ("answer", "infobox") else None
+                url = str(item.get("url") or "")[:500]
+                if not url and kind is None:
+                    continue
+                try:
+                    seed_n = int(item.get("n"))
+                except (TypeError, ValueError):
+                    seed_n = 0
+                if seed_n <= 0:
+                    continue
+                seed: dict[str, t.Any] = {
+                    "n": seed_n,
+                    "url": url,
+                    "title": str(item.get("title") or "")[:200],
+                    "netloc": str(item.get("netloc") or "")[:200],
+                    "favicon": str(item.get("favicon") or "")[:500],
+                    "content": str(item.get("content") or "")[:2000],
+                }
+                if kind is not None:
+                    seed["kind"] = kind
+                if isinstance(item.get("slot"), int) and not isinstance(item.get("slot"), bool):
+                    seed["slot"] = int(item["slot"])
+                if isinstance(item.get("engines"), list):
+                    seed["engines"] = [str(engine) for engine in item["engines"][:4] if str(engine).strip()]
+                if item.get("history") is True:
+                    seed["history"] = True
+                overview_sources.append(seed)
     # follow-up thread: prior Q&A turns + the global [n] numbering base
     raw_history = payload.get("history")
     history: list[dict[str, str]] = []
@@ -672,13 +693,25 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
                 user_name=user_name,
             ),
         )
+        # THE OVERVIEW'S SOURCES WIRE EVENT: the zero-tool write loop emits
+        # no `sources` of its own, and every stored-run surface (thread page,
+        # share replay, inspector) rebuilds run.sources from run_events --
+        # without this event a stored overview replayed with [n] citations
+        # and ZERO sources.  Preamble runs through projection.feed (writes
+        # run_events AND folds into self.sources) and yields to the client;
+        # prime() still pulls self.events directly so 502 stays honest.
+        preamble: list[dict[str, t.Any]] = (
+            [{"e": "sources", "items": overview_sources}] if mode == "overview" and overview_sources else []
+        )
+        if attachment_event:
+            preamble.append(attachment_event)
         stream = Ndjson(
             events,
             cfg,
             q,
             lang,
             account=account,
-            preamble=[attachment_event] if attachment_event else None,
+            preamble=preamble or None,
             clarifications=clarifications,
             projection=projection,
         )
