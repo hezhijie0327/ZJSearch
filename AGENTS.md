@@ -936,7 +936,11 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   halt + halt_reason -- the CLOSED machine key naming WHY a guard ended
   the research early: `stalled | time_budget | round_budget |
   loop_detected`; the client's halts.ts renders it through i18n beside
-  the run footer).  `decisions` batches the run's DECISION RESULTS (framework gates
+  the run footer).  A research run's settle also carries `timing`
+  `{startup_ms, research_ms, write_ms}` — the driver's phase marks, the
+  run's latency budget riding the settle itself (each entry's `close`
+  likewise carries `ms` and, when the entry spoke, `first_ms`).
+  `decisions` batches the run's DECISION RESULTS (framework gates
   + the model's own evaluate tool) once per round — the rail's 决策结果 (decision results) card
   renders them click-through; every decision speaks the ONE
   NAMED-VERDICT-MAP protocol (`answers: {name: choice|score|noul}` +
@@ -1722,7 +1726,11 @@ BCP-47 tag. Export only what other modules need.
   `%TEMP%/sxng_zjs_run_journal.db`, 72h TTL + a newest-512-runs rank
   sweep) — the durable answer to "the run settled while nobody was
   attached", serving windows the in-memory buffers cannot (past the 1h
-  terminal TTL, across process restarts).  THE REBUILD MOVES GENERATION
+  terminal TTL, across process restarts).  The journal writes through a
+  WRITER THREAD (2026-12): `append` only queues the line, one
+  `executemany` transaction per drain, the hourly sweep runs on the same
+  thread and `tail`/`drop` flush first — the driver's publish path no
+  longer pays a commit per wire line.  THE REBUILD MOVES GENERATION
   (live-500 lesson, same day): a schema bump's stale file is not merely
   deleted and reopened at the same path — SQLiteAppl's connections are
   THREAD-LOCAL caches keyed by db url, so the probe that raised the
@@ -2572,7 +2580,12 @@ transport/timeouts, provider "overloaded" text), jittered exponential
 2s×2 capped at 30s, 3 attempts; once the stream was alive the failure
 propagates to the loop's own recovery paths (research blip → writer,
 reactive compact).  A 400-tier rejection is never retried — a context
-overflow is the reactive compact's job.
+overflow is the reactive compact's job.  One-shot structured
+completions (the gates) carry a NARROWER retry of their own
+(`jsongate._await_tier`): 2 extra attempts only when the provider
+clearly did not run the tier (429 / 5xx / transport, the wait capped at
+5s), never a timeout or a 4xx — and a timed-out attempt is cancelled
+towards the loop.
 
 SUBAGENTS ARE ADDRESSABLE, not one-shot (the compression stays — the
 lead still receives digests only): every delegation mints a
@@ -2920,7 +2933,12 @@ THE RUN HOST (`runtime/host.py`, v2.1 R1): a research run's life is
 DECOUPLED from its client connection — the loop executes on a driver
 thread and every wire event publishes into a per-run handle (seq-stamped
 buffer + subscribers); the HTTP response is just the FIRST SUBSCRIBER.
-A dropped connection is a DETACH, not a death: the run finishes its
+Each drain leaves the response as ONE chunk (one socket write per batch,
+not per line), every subscriber queue is BOUNDED (4096 queued lines /
+8 MB — a stalled reader is dropped and its client's reattach ladder
+resubscribes from its last seen `seq`), and `finish()` puts a sentinel
+into every live queue so a parked reader wakes at once.  A dropped
+connection is a DETACH, not a death: the run finishes its
 current round, holds at the round boundary, and `POST
 /api/v1/runs/<run_key>/stream` (body: tk from the page-data; run_key from the `X-Zjs-Run-Id` response
 header + after_seq) replays the SAME run — the client's `useAiSearch`
@@ -3190,7 +3208,10 @@ explicit mutations (`memory_*`, `template_*`, `rename_thread`).
   actions (rename/delete/reset, memory edits, templates).
 - **Single-writer deployment**: granian runs ONE worker by default and
   zvec takes a process-wide lock; never set `GRANIAN_WORKERS > 1`
-  against a local store directory.
+  against a local store directory.  The WSGI blocking-thread pool
+  defaults to 128 (`webapp.py`): every attached AI stream parks a thread
+  for minutes and a parked thread does not hold the GIL — the old
+  cores-derived cap of 16 let a dozen viewers starve every request.
 - **Memory**: the projection executes the wire ops; exact-body dedupe
   plus a cosine near-dup gate (> .92 reinforces the stored row instead of
   duplicating it), fail-open when embeddings are absent.
