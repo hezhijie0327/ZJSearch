@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
+
+import type { StringKey } from "@/lib/i18n/en.ts";
+
+// Domain wordbook module: aiCalendar. Composed in zh-CN.ts; mirrors en/aiCalendar.ts.
+export const zhAiCalendar = {
+  ai_calendar_row_now: "当前时间",
+  ai_calendar_row_date: "查询日期 {target}",
+  ai_calendar_row_date_bare: "查询日期",
+  ai_calendar_row_find: "挑吉日 · {activity}",
+  ai_calendar_running: "读取时钟…",
+  ai_calendar_running_date: "查询日期…",
+  ai_calendar_running_find: "扫描吉日…",
+  ai_calendar_running_terms: "读取词表…",
+  ai_calendar_utc: "UTC",
+  ai_calendar_unix: "unix",
+  ai_calendar_server_local: "服务器本地时钟",
+  ai_calendar_rel_today: "就是今天",
+  ai_calendar_rel_future: "还没到",
+  ai_calendar_rel_past: "已过去",
+  ai_calendar_today_label: "今天 {date}",
+  ai_calendar_card_now: "当前时间",
+  ai_calendar_card_date: "目标日期",
+  ai_calendar_lunar_date: "{year}年({zodiac}) {month}{day}",
+  ai_calendar_workday_off: "休息日",
+  ai_calendar_workday_work: "工作日",
+  ai_calendar_workday_makeup: "调休补班",
+  ai_calendar_yi: "宜",
+  ai_calendar_ji: "忌",
+  ai_calendar_officer: "建除",
+  ai_calendar_gods: "吉神",
+  ai_calendar_avoid_gods: "凶神",
+  ai_calendar_directions: "方位",
+  ai_calendar_pengzu: "彭祖",
+  ai_calendar_find_title: "宜 {activity} · 未来 {n} 天:",
+  ai_calendar_find_metric: "{n} 个吉日",
+  ai_calendar_find_empty: "未来 {n} 天没有宜 {activity} 的日子",
+  ai_calendar_terms_row: "黄历词表",
+  ai_calendar_terms_title: "黄历活动词表（{n} 项）",
+  ai_calendar_terms_metric: "{n} 项活动",
+} satisfies Partial<Record<StringKey, string>>;

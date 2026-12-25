@@ -1102,14 +1102,16 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   is hardcoded to the simple theme; ZJSearch resolves its own assets from the
   theme root and does not use that field.
 - i18n is theme-owned: `client/zjsearch/src/lib/i18n/instance.ts` is the runtime (context,
-  `useT()`, locale fallback) and `src/lib/i18n/` holds one catalog file per
-  locale — `en.ts` is the source and defines the `StringKey` union, `zh-CN.ts`
+  `useT()`, locale fallback) and `src/lib/i18n/` composes domain wordbooks from
+  `en/<domain>.ts` (`en<Domain>`) and `zh/<domain>.ts` (`zh<Domain>`) via `en.ts`
+  and `zh-CN.ts` — `en.ts` is the source and defines the `StringKey` union, `zh-CN.ts`
   must implement it fully; every other locale falls back to English.  The
   AI reply language follows the SAME two-language rule server-side
   (`language_directive` in `searx/zjsearch/ai/prompts/spine.py` mirrors
   `themeLocaleTag`): zh* → Simplified Chinese, everything else (incl.
   zh-Hant) → English.  Add new
-  keys to `en.ts` first (then the other catalogs), render via `useT()` /
+  keys to the matching `en/<domain>.ts` module first (then `zh/<domain>.ts`; create a new
+  domain pair + barrel spread entry if none fits — not in the barrels), render via `useT()` /
   `t("key")` — unknown keys are compile errors. `t(key, params)` interpolates
   `{name}` placeholders (the DESIGN.md §10 family API). Adding a language = one new
   catalog file + one entry in `CATALOGS` / `themeLocaleTag()`.

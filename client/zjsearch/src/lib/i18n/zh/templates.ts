@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
+
+import type { StringKey } from "@/lib/i18n/en.ts";
+
+// Domain wordbook module: templates. Composed in zh-CN.ts; mirrors en/templates.ts.
+export const zhTemplates = {
+  report_template_free: "智能报告",
+  format_report: "报告",
+  format_deck: "演示文稿",
+  deck_slide: "幻灯片",
+  deck_slide_n: "第 {n} / {m} 页",
+  deck_prev: "上一页",
+  deck_next: "下一页",
+  deck_notes: "演讲者备注",
+  deck_mode_paged: "逐页",
+  deck_mode_stacked: "连续",
+  deck_print: "打印 / 存为 PDF",
+  deck_fullscreen: "放映",
+  deck_exit_fullscreen: "退出放映",
+  deck_writing: "幻灯片生成中…",
+  template_new: "新建模板",
+  template_edit: "编辑",
+  template_name: "名称",
+  template_name_ph: "模板名称",
+  template_section_title_ph: "节标题",
+  template_section_brief_ph: "这一节要确立什么（一句话概述）",
+  template_questions_ph: "关键问题（用、或，分隔）",
+  template_optional_short: "可选",
+  template_add_section: "添加节",
+  template_save: "保存",
+  template_none_line: "新建一个，报告或演示可按它的结构撰写。",
+  template_invalid: "模板无效：至少需要两个有标题的节。",
+  template_free_deck: "智能PPT",
+  template_deck_hint: "大纲定章节，每章 1-4 页内容由模型撰写",
+  template_fixed_sub: "已按此模板的固定结构撰写",
+  template_shape: "模板类型",
+  template_shape_confirm: "确认切换到{name}",
+  template_shape_pending: "已提交：引导下一轮调研，写入时生效",
+  template_filter_all: "全部",
+  template_chapter_title_ph: "章节标题",
+} satisfies Partial<Record<StringKey, string>>;
