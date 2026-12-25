@@ -81,6 +81,11 @@ SUBSCRIBER_MAX_BYTES = 8 * 1024 * 1024
 lines of ~100 KB, so a line count alone would pin megabytes on a
 stalled reader."""
 
+EPHEMERAL: t.Final = frozenset(("think", "say", "answer"))
+"""The LIVE-ONLY wire events: text deltas never reach the journal -- the
+entry's ``close`` carries the whole text (the durable boundary), so a
+run's journal is its structure, not its tokens."""
+
 _DONE = None
 """The finish sentinel ``finish()`` puts into every live subscriber
 queue: a parked getter wakes at once.  Wire lines are always ``str``,
@@ -367,7 +372,9 @@ class RunHandle:
         reattach replaying hundreds of base64 payloads was pure waste,
         and the client's evt-log persistence drops the bytes for the
         same reason).  The wired journal receives the slimmed line
-        outside the lock -- a durable shadow of the attach backlog."""
+        outside the lock -- a durable shadow of the attach backlog, minus
+        the text deltas (``EPHEMERAL``: the entry's ``close`` carries
+        them)."""
         seq: int
         replay: str
         with self._lock:
@@ -389,7 +396,7 @@ class RunHandle:
                     continue
                 sub.bytes += size
                 sub.live.put(line)
-        if self.journal is not None:
+        if self.journal is not None and event.get("e") not in EPHEMERAL:
             try:
                 self.journal(seq, replay)
             except Exception:  # pylint: disable=broad-except

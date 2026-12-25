@@ -64,6 +64,25 @@ class RunJournalTest(unittest.TestCase):
             self.assertTrue(self.journal.flush())
             self.assertEqual(self.journal.tail("run", 5), [])
 
+    def test_drop_frees_the_row_count(self):
+        self.journal.append("run", 1, self.line(1))
+        self.assertTrue(self.journal.flush())
+        self.assertEqual(self.journal._counts, {"run": 1})
+        self.journal.drop("run")
+        # the count is per-run state: it goes with the rows, or a
+        # long-lived process would carry one entry per run forever
+        self.assertEqual(self.journal._counts, {})
+
+    def test_sweep_frees_the_row_counts(self):
+        for key, top in (("gone", 1), ("kept", 3)):
+            for seq in range(1, top + 1):
+                self.journal.append(key, seq, self.line(seq))
+        self.assertTrue(self.journal.flush())
+        with mock.patch.object(run_journal, "_MAX_RUNS", 1):
+            self.journal.sweep()
+        self.assertEqual(self.journal.tail("gone", 0), [])
+        self.assertEqual(self.journal._counts, {"kept": 3})
+
     def test_sweep_rank_and_age(self):
         for key, top in (("old", 3), ("mid", 6), ("new", 9)):
             for seq in range(1, top + 1):

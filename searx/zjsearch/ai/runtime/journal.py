@@ -5,10 +5,10 @@ The host's line buffer is process memory -- a deploy, a crash or the
 one-hour terminal TTL each take the true ending with them, and a client
 that reconnects too late falls back to a findings-handoff restart.  The
 journal is the answer to "the run settled while nobody was attached":
-every published wire line lands in a local SQLite table (keyed by the
-run key, ordered by seq), so the late collector can fetch the exact
-attach backlog -- the settle, the report, the sources -- hours later,
-across restarts.
+every published wire line but a text delta lands in a local SQLite
+table (keyed by the run key, ordered by seq), so the late collector can
+fetch the attach backlog -- the settle, the report, the sources, every
+entry's whole text on its ``close`` -- hours later, across restarts.
 
 Write path: :py:meth:`searx.zjsearch.ai.runtime.host.RunHandle.publish`
 calls ``append`` outside its lock, and since 2026-12 that call NEVER
@@ -55,9 +55,10 @@ JOURNAL_TTL = 60 * 60 * 72
 late collector's window beyond the host's one-hour terminal TTL."""
 
 MAX_LINES_PER_RUN = 20_000
-"""Per-run row cap: a pathological run must not turn the journal into an
-unbounded log.  Beyond the cap the appends no-op (the host's in-memory
-buffer still serves live reattach)."""
+"""Per-run ROW cap: a pathological run must not turn the journal into an
+unbounded log.  Text deltas never reach the journal, so a run's rows are
+its structure (a balanced run logs a few hundred); past the cap the rows
+no-op (the host's in-memory buffer still serves the live reattach)."""
 
 _MAX_RUNS = 512
 """Companion sweep bound: runs older than the newest ``_MAX_RUNS`` are
@@ -171,7 +172,10 @@ DELETE FROM run_journal WHERE key IN (
         # the flush markers and the sweep requests -- the C-implemented
         # SimpleQueue, so appending never touches a Python lock
         self._queue: "queue.SimpleQueue[t.Any]" = queue.SimpleQueue()
-        self._capped: set[str] = set()
+        # the rows this process committed per run key (the row cap): freed
+        # by ``drop`` and ``sweep`` with the rows, or the dict would carry
+        # one entry per run for the process's whole life
+        self._counts: dict[str, int] = {}
         self._closed = False
         self._failures = 0
         self._writer = threading.Thread(target=self._writer_loop, daemon=True, name="zjsearch-run-journal")
@@ -236,9 +240,11 @@ DELETE FROM run_journal WHERE key IN (
         return [str(row[0]) for row in rows]
 
     def drop(self, key: str) -> None:
+        """A run's rows go, and its row-cap count with them."""
         self.flush()
         with self._lock, self.DB as conn:
             conn.execute(self.SQL_DROP, (key,))
+            self._counts.pop(key, None)
 
     def sweep(self) -> None:
         """The TTL + rank sweep: rows past ``JOURNAL_TTL`` go, and beyond
@@ -250,6 +256,9 @@ DELETE FROM run_journal WHERE key IN (
                 conn.execute(self.SQL_SWEEP_AGE, (int(time.time()) - JOURNAL_TTL,))
                 conn.execute(self.SQL_SWEEP_RANK, (_MAX_RUNS,))
             leftover = conn.execute("SELECT count(*) FROM run_journal").fetchone()
+            # the row-cap counts follow the rows: a swept run frees its entry
+            live = {str(row[0]) for row in conn.execute("SELECT DISTINCT key FROM run_journal")}
+            self._counts = {key: count for key, count in self._counts.items() if key in live}
         logger.debug(
             "zjsearch run journal: swept, %s rows remain",
             leftover[0] if leftover else "?",
@@ -321,23 +330,29 @@ DELETE FROM run_journal WHERE key IN (
         return stopped
 
     def _write(self, batch: list[tuple[str, int, str]]) -> None:
-        """One batch, one transaction.  A run over the row cap drops out
-        here, exactly: the wire ``seq`` IS the row ordinal (every
-        published line is journaled), so the cap is judged per line even
-        inside one batch -- no probe query, and a batch never overshoots.
-        A failing batch is dropped with a warning -- the journal is a
-        shadow, never the run's critical path -- and repeated failures
-        stop the writer (later lines are refused at the queue)."""
+        """One batch, one transaction.  The row cap is judged per line
+        against the rows this process already committed for the run (the
+        wire ``seq`` is no longer the row ordinal -- text deltas are not
+        journaled), so a batch never overshoots and the counts move only
+        once the batch is committed.  A failing batch is dropped with a
+        warning -- the journal is a shadow, never the run's critical path
+        -- and repeated failures stop the writer (later lines are refused
+        at the queue)."""
         try:
-            with self._lock, self.DB as conn:
-                rows = []
-                for key, seq, line in batch:
-                    if key in self._capped:
-                        continue
-                    if seq >= MAX_LINES_PER_RUN:
-                        self._capped.add(key)
-                    rows.append((key, seq, line))
-                conn.executemany(self.SQL_APPEND, rows)
+            with self._lock:
+                with self.DB as conn:
+                    rows = []
+                    accepted: dict[str, int] = {}
+                    for key, seq, line in batch:
+                        if self._counts.get(key, 0) + accepted.get(key, 0) >= MAX_LINES_PER_RUN:
+                            continue
+                        accepted[key] = accepted.get(key, 0) + 1
+                        rows.append((key, seq, line))
+                    conn.executemany(self.SQL_APPEND, rows)
+                # committed: the counts move now, under the same lock a
+                # drop or a sweep takes, so a freed count cannot come back
+                for key, number in accepted.items():
+                    self._counts[key] = self._counts.get(key, 0) + number
             self._failures = 0
         except sqlite3.Error:
             self._failures += 1
