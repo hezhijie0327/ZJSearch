@@ -25,11 +25,17 @@ bug and :py:func:`encode` refuses it):
                         ``read`` action is ``text``/``chars`` as
                         usual).
 ``close``               entry ``id`` is final: ``{id, ms, first_ms?,
-                        think?, say?, answer?}`` -- ``ms`` is the entry's
-                        whole wall time (a research entry's includes its
-                        tool round), ``first_ms`` the time to its first
-                        relayed output (absent when the entry never
-                        spoke), and the text channels carry the entry's
+                        gen_ms?, tok?, think?, say?, answer?}`` -- ``ms``
+                        is the entry's whole wall time (a research
+                        entry's includes its tool round), ``first_ms``
+                        the time to its first relayed output (absent
+                        when the entry never spoke), ``gen_ms`` the
+                        SUMMED generation windows (first delta to turn
+                        end, per turn -- tool rounds excluded) and
+                        ``tok`` the turns' canonical usage sum
+                        ``{in, out, cached?, thoughts?}`` -- the tok/s
+                        pair the client renders (out / gen_ms), and the
+                        text channels carry the entry's
                         WHOLE text: the durable boundary (think / say /
                         answer deltas are live-only in the store and the
                         journal -- a replay reads the text off the close).

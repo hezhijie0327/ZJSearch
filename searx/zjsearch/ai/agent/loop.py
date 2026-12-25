@@ -204,6 +204,14 @@ class _Run:
         # latency record and the DURABLE BOUNDARY (the entry's whole text)
         self._opened_at = 0.0
         self._first_at: float | None = None
+        # the entry's token clock: ``tok`` is the turns' canonical usage sum
+        # and ``gen_ms`` the summed GENERATION windows (first delta to turn
+        # end, per turn -- tool rounds and retries excluded from neither the
+        # tokens nor the window, the latter being the honest denominator of
+        # tok/s).  ``close`` carries both.
+        self._tok = {"in": 0, "out": 0, "cached": 0, "thoughts": 0}
+        self._gen_ms = 0.0
+        self._turn_first: float | None = None
         self._text: dict[str, list[str]] = {"think": [], "say": [], "answer": []}
         self._spoken: list[str] = []
         """The channels in the order they first spoke: the close lists its
@@ -220,14 +228,42 @@ class _Run:
         first relayed output and the entry's whole text."""
         self._opened_at = time.monotonic()
         self._first_at = None
+        self._tok = {"in": 0, "out": 0, "cached": 0, "thoughts": 0}
+        self._gen_ms = 0.0
+        self._turn_first = None
         self._text = {"think": [], "say": [], "answer": []}
         self._spoken = []
         return {"e": "open", "id": entry, "kind": kind, **fields}
 
     def mark_output(self) -> None:
-        """The open entry's first relayed output: its time-to-first-token mark."""
+        """The open entry's first relayed output: its time-to-first-token
+        mark, and the CURRENT turn's generation-window start."""
         if self._first_at is None:
             self._first_at = time.monotonic()
+        if self._turn_first is None:
+            self._turn_first = time.monotonic()
+
+    def turn_begin(self) -> None:
+        """One model turn starts: its generation window is measured fresh
+        (the entry's tok/gen totals accumulate across the turns)."""
+        self._turn_first = None
+
+    def turn_end(self) -> None:
+        """One model turn's stream is over: its generation window (first
+        delta to here) joins the entry's sum.  The tool round runs AFTER
+        this point, outside every window."""
+        if self._turn_first is not None:
+            self._gen_ms += (time.monotonic() - self._turn_first) * 1000
+        self._turn_first = None
+
+    def fold_turn_usage(self, meta: dict[str, t.Any]) -> None:
+        """One turn's finish meta joins the entry's token sum."""
+        usage = meta.get("usage")
+        if isinstance(usage, dict):
+            self._tok["in"] += int(usage.get("input") or 0)
+            self._tok["out"] += int(usage.get("output") or 0)
+            self._tok["cached"] += int(usage.get("cached") or 0)
+            self._tok["thoughts"] += int(usage.get("thoughts") or 0)
 
     def add_text(self, channel: str, text: str) -> None:
         """One relayed text piece joins the entry's channel: ``close``
@@ -252,6 +288,16 @@ class _Run:
         event: dict[str, t.Any] = {"e": "close", "id": entry, "ms": int((now - self._opened_at) * 1000)}
         if self._first_at is not None:
             event["first_ms"] = int((self._first_at - self._opened_at) * 1000)
+        if self._tok["out"] or self._tok["in"]:
+            tok = {"in": self._tok["in"], "out": self._tok["out"]}
+            if self._tok["cached"]:
+                tok["cached"] = self._tok["cached"]
+            if self._tok["thoughts"]:
+                tok["thoughts"] = self._tok["thoughts"]
+            event["tok"] = tok
+        gen_ms = int(self._gen_ms)
+        if gen_ms > 0:
+            event["gen_ms"] = gen_ms
         for channel in self._spoken:
             event[channel] = "".join(self._text[channel])
         return event
@@ -274,6 +320,7 @@ class _Run:
         kind, payload = "end", None
         outcome = "ok"
         first = True
+        self.turn_begin()
         try:
             while True:
                 budget = self.first_event_timeout if first else self.idle_timeout
@@ -318,6 +365,11 @@ class _Run:
             # an abandoned consumer (client disconnect) closes this
             # generator right here -- cancel the pump towards the loop
             stream.cancel()
+        # the turn's generation window closes at the stream's end (the
+        # tool round runs AFTER this point, outside every window); the
+        # finish's usage joins the entry's token sum
+        self.turn_end()
+        self.fold_turn_usage(meta)
         # the turn closes on "finish" (clean) / "end" (clean, no meta) /
         # "error" (transport failure or idle timeout -- the outcome maps it)
         if kind == "error":
@@ -984,6 +1036,7 @@ def _write_attempt(  # pylint: disable=too-many-branches
     first = True
     spoke_answer = False
     spoke_think = False
+    run_state.turn_begin()
     try:
         while True:
             wait = _event_wait(first, run_state.first_event_timeout, run_state.idle_timeout)
@@ -1012,6 +1065,7 @@ def _write_attempt(  # pylint: disable=too-many-branches
                 break  # "end" closes the writer
     finally:
         stream.cancel()
+        run_state.turn_end()
     # the honest outcome: a stream that closed WITHOUT an answer delta is
     # not content -- the caller's retry/abort contract depends on telling
     # a reasoning-only misroute apart from a fully empty stream
