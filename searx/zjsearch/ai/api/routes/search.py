@@ -1038,13 +1038,34 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                 {"role": "user", "content": resume_note},
             ]
         else:
-            thread_ledger_raw = payload.get("thread_ledger") if isinstance(payload.get("thread_ledger"), dict) else None
+            # THE THREAD LEDGER IS THE SERVER'S: the prior runs' ledgers live
+            # in the store's run_events -- the route assembles them where the
+            # researcher prompt needs them (a fresh tab and a scheduled run
+            # see the same context the submitting tab had; the client's
+            # uploaded field stays only as the legacy fallback).
             thread_ledger: dict[str, t.Any] | None = None
-            if thread_ledger_raw:
-                facts = [str(x).strip()[:300] for x in (thread_ledger_raw.get("facts") or []) if str(x).strip()][:40]
-                gaps = [str(x).strip()[:200] for x in (thread_ledger_raw.get("gaps") or []) if str(x).strip()][:12]
-                if facts or gaps:
-                    thread_ledger = {"facts": facts, "gaps": gaps}
+            if thread:
+                try:
+                    from searx.zjsearch.store import config as store_config  # pylint: disable=import-outside-toplevel
+                    from searx.zjsearch.store.services import (
+                        reads as store_reads,
+                    )  # pylint: disable=import-outside-toplevel
+
+                    if store_config.configured():
+                        thread_ledger = store_reads.thread_ledger(thread)
+                except Exception:  # pylint: disable=broad-except
+                    logger.warning("zjsearch_ask_search: the thread ledger read failed", exc_info=True)
+            if thread_ledger is None:
+                thread_ledger_raw = (
+                    payload.get("thread_ledger") if isinstance(payload.get("thread_ledger"), dict) else None
+                )
+                if thread_ledger_raw:
+                    facts = [str(x).strip()[:300] for x in (thread_ledger_raw.get("facts") or []) if str(x).strip()][
+                        :40
+                    ]
+                    gaps = [str(x).strip()[:200] for x in (thread_ledger_raw.get("gaps") or []) if str(x).strip()][:12]
+                    if facts or gaps:
+                        thread_ledger = {"facts": facts, "gaps": gaps}
             research_messages = initial_messages(
                 q,
                 lang,
@@ -1065,7 +1086,6 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                 tool_notes=tool_notes or None,
                 user_tz=user_tz,
                 user_name=user_name,
-                overview_context=(overview_ctx if mode == "overview" else None),
             )
 
         events = engine.run(

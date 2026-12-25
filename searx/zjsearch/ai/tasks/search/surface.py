@@ -28,6 +28,7 @@ import typing as t
 from searx.zjsearch.ai.tools import (
     TOOL_INSTRUCTIONS,
     ask_user_spec,
+    search_more_spec,
     build_table_spec,
     calculate_spec,
     calendar_spec,
@@ -81,30 +82,17 @@ def build_tool_surface(
     process state consulted through :py:func:`search_tools.tools_surface`."""
     delegating = mode in ("balanced", "deep")
     research_tier = mode in ("balanced", "deep")
-    if mode == "overview":
-        # THE OVERVIEW BRANCH: the classic page's AI Overview -- the page's
-        # own results ride in as the seeded source registry and the run
-        # goes straight to the write turn, so the research machinery is
-        # dead weight here: calculate for the arithmetic and the browse
-        # read for a source the answer must see in full.  NO search_web,
-        # no ledger, no ask/deliverable/plan tools.
-        specs: list[dict[str, t.Any]] = [calculate_spec(), clock_spec(), calendar_spec()]
-        if browser_on:
-            specs.append(browse_tool.browse_spec())
-        specs += search_tools.tools_surface()
-        return ToolSurface(
-            specs=specs,
-            toolset=frozenset(str(spec["name"]) for spec in specs),
-            tool_notes=[
-                (str(spec["name"]), TOOL_INSTRUCTIONS[str(spec["name"])])
-                for spec in specs
-                if str(spec["name"]) in TOOL_INSTRUCTIONS
-            ],
-        )
+    # NOTE: mode "overview" never reaches this function -- the route's
+    # overview tier returns at its own zero-tool writer path (the seeded
+    # source registry needs no tool surface; wiring one would change the
+    # AI Overview's latency contract).
     specs: list[dict[str, t.Any]] = [
         # with_info: the desc's list_engines pointer is accurate when the
         # inventory exists (inline) -- Search has neither
         search_web_spec(browser_on, with_info=research_tier),
+        # the archived search's rest: beside its parent instrument on
+        # every tier (a promising SERP deepens instead of re-searching)
+        search_more_spec(),
         calculate_spec(),
         # the clock (the instant) + the calendar (date lookup, lunar/
         # almanac, relative offset): <today> grounds the DATE only -- the

@@ -120,8 +120,7 @@ FROM threads h WHERE h.account_id = ? ORDER BY h.updated DESC LIMIT ? OFFSET ?""
             }
         )
     return [
-        _thread_json(row, sorted(set(modes.get(str(row["id"]), []))), topics=topics.get(str(row["id"])))
-        for row in rows
+        _thread_json(row, sorted(set(modes.get(str(row["id"]), []))), topics=topics.get(str(row["id"]))) for row in rows
     ]
 
 
@@ -850,6 +849,52 @@ def stored_run(run_id: str) -> dict[str, t.Any] | None:
         "sources": sources,
         "plan": plan if isinstance(plan, list) else [],
     }
+
+
+def thread_ledger(thread_id: str) -> dict[str, list[str]] | None:
+    """The thread's accumulated findings ledger AS THE SERVER SEES IT --
+    the mirror of the client fold's own gather over the persisted
+    `findings` wire events (each event is a full ledger snapshot; the
+    LAST one per run carries the run's final state).  Active facts
+    first, then open gaps, ONE dedup across both, the 40/12 caps.  The
+    store owns the events, so a fresh tab and a scheduled run see the
+    same context the browser tab had.  ``None`` when the thread carries
+    no ledger (the caller falls back to the body's legacy field)."""
+    rows = db.read(
+        """SELECT e.run_id, e.payload_json FROM run_events e
+           JOIN runs r ON r.account_id = e.account_id AND r.id = e.run_id
+           WHERE e.account_id = ? AND r.thread_id = ? AND e.payload_json LIKE '%"findings"%'
+           ORDER BY e.at, e.run_id, e.seq""",
+        (db.current_account(), thread_id),
+    )
+    last_by_run: dict[str, dict[str, t.Any]] = {}
+    for row in rows:
+        data = _parse_json(str(row["payload_json"]), {})
+        if data.get("e") == "findings":
+            last_by_run[str(row["run_id"])] = data
+    if not last_by_run:
+        return None
+    seen: set[str] = set()
+    facts: list[str] = []
+    gaps: list[str] = []
+    for data in last_by_run.values():  # insertion order = run order
+        for item in data.get("items") or []:
+            if item.get("status") != "active":
+                continue
+            statement = str(item.get("text") or "").strip()
+            if statement and statement not in seen:
+                seen.add(statement)
+                facts.append(statement)
+        for gap in data.get("gaps") or []:
+            if gap.get("status") != "open":
+                continue
+            question = str(gap.get("q") or "").strip()
+            if question and question not in seen:
+                seen.add(question)
+                gaps.append(question)
+    facts = [fact[:300] for fact in facts[:40]]
+    gaps = [gap[:200] for gap in gaps[:12]]
+    return {"facts": facts, "gaps": gaps} if facts or gaps else None
 
 
 def past_context(query: str, source_limit: int = 6, file_limit: int = 4) -> dict[str, t.Any]:
