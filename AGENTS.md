@@ -648,11 +648,11 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     prompts/gates/tools/executor/route;
     THREE tiers, three products on ONE loop -- Search (speed: the
     AI-Overview feel, one round, the minimal toolset: search/calculate/
-    calendar/ask_user/memory/record_findings, inspect_image only when the request
-    carries images), Deep Search (balanced: the probe
-    ladder 12-60 rounds, the plan + ledger machinery), Deep Research
-    (deep: the ladder 15-120, decomposition, the ONLY tier with the
-    delegation tools) -- the findings LEDGER is on EVERY tier since the
+    calendar/ask_user/direct_answer/memory/record_findings/evaluate/
+    set_deliverable, inspect_image only when the request
+    carries images), Deep Search (balanced: the plan + ledger
+    machinery, the research tools, delegation), Deep Research
+    (deep: the widest round budget, decomposition, delegation) -- the findings LEDGER is on EVERY tier since the
     tags became findings-only (see the tag source below) -- the tiers differ in budget/decomposition/
     toolset/output-shape; the OUTPUT GRAMMAR is one (`spine.shape_ladder`:
     bold-lead opening, sections when facets warrant, lists/tables/
@@ -662,23 +662,34 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     (tools/set_deliverable, EVERY tier's surface): the model commits the
     run's output shape (report/deck) mid-research and the write boundary
     resolves the winner in priority order -- reader template pick →
-    reader direct pick (no later template pending) → route outline → the
-    tool's minted skeleton → defer to the single write (`loop.run`'s
+    reader direct pick (no later template pending) → the tool's minted
+    skeleton → defer to the single write (`loop.run`'s
     synthesizer may return None, the one defer verdict; a raised
-    exception still settles error); THE DIRECT-ANSWER PICK runs the lane
+    exception still settles error); THE FLIP ANNOUNCES ITS OUTLINE AT
+    ONCE (2026-12): the handler mints the skeleton (fail-open: no
+    skeleton, no flip, an honest feed), emits the `outline` event right
+    there -- the reader sees the table of contents while the research
+    still runs, and the write boundary never announces it again -- and
+    the tool result lists the minted sections back to the model so its
+    remaining rounds aim at them.  A request's `report` / `deck` flags
+    are a HINT to the model, never a route-minted outline (no model call
+    before the first turn): a `<deliverable_hint>` block in the
+    researcher's run context asks for the commit in the first round, and
+    a flagged request still earns the table builder.  THE
+    DIRECT-ANSWER PICK runs the lane
     backwards: the rail picker's pinned 直接回答 (direct answer) row rides the same
     `action=shape` channel with `shape: "direct"` -- the endpoint
     withdraws the pending template and shape and the boundary's direct
-    intent OUTRANKS the model's minted flip AND the route outline alike
+    intent OUTRANKS the model's minted flip
     (skeleton consumed and discarded, the run defers to the single
     write, a canonical steer notice tells the researcher; the pick is
-    temporal on EVERY run -- a template picked after it re-mints, a flip
-    after it loses to the pending direct), and the drained steer's meta
-    reaches back state-side through `handle.on_steer` (the search
-    route's round-boundary hook) so the remaining rounds see the
-    withdrawal too: `state.route_outline` and
-    `state.deliverable_entities` clear, and the model's set_deliverable
-    lane drops its route-skeleton dialect-only branch (guarded by
+    temporal on EVERY run -- a template picked after it announces its
+    own skeleton, a flip after it loses to the pending direct), and the
+    drained steer's meta reaches back state-side through
+    `handle.on_steer` (the search route's round-boundary hook) so the
+    remaining rounds see the withdrawal too: a CONTINUE's restored
+    outline clears (`state.route_outline`) and the model's
+    set_deliverable lane drops its dialect-only branch (guarded by
     `ControlBox.peek_shape` for the pre-drain window) and mints like any
     outline-less run.  The pick's steer
     carries the STRUCTURED half (`meta={"shape": "direct"}` through the
@@ -689,12 +700,8 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     set_deliverable row folds the mode forward, the reader's withdrawal
     folds it back, both replay-stable off journaled events, so a
     flip-then-revert run's settled record drops the structure card like
-    any never-shaped run's.  The
-    handler mints the flip outline immediately (fail-open: no skeleton,
-    no flip, an honest feed) and answers with an acknowledgement -- the
-    outline EVENT still lands at the write boundary, so a flip run's
-    timeline reads exactly like a native report run; on a run that
-    already carries a route outline the tool only moves the DIALECT
+    any never-shaped run's.  On a run that
+    already carries a restored outline the tool only moves the DIALECT
     (the rail's own `set_shape` channel).  The client folds the settled
     tool row into `run.mode`, which is the rail structure card's gate --
     one fold lights the picker, the TOC and the DocumentView; the
@@ -930,8 +937,10 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   and `agent` ("lead" or the delegation's S-key) + `round`/`id` back
   the fallback triple for replays predating the stamp, where absent
   reads as "lead"); `answer` deltas are the writer's
-  OWN buffer (narration never mixes in); `ask` is the clarify gate AND
-  the mid-research ask_user (same schema); `settle` declares the
+  OWN buffer (narration never mixes in); `ask` is the ask_user tool's
+  question round-trip (the run parks awaiting; one schema on every
+  tier); `outline` lands at the set_deliverable flip (it carries the
+  `entry` that minted it) or at a boundary-claimed pick; `settle` declares the
   terminal state (`status: done|awaiting|error` + finish/usage/model/
   halt + halt_reason -- the CLOSED machine key naming WHY a guard ended
   the research early: `stalled | time_budget | round_budget |
@@ -1165,12 +1174,34 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
 Every `/api/v1` failure answers the ONE JSON shape `{"error": "<code_name>",
 "message": "<caller-facing detail>"}` (`apikit.api_error` / the HTTPException
 handler; the `/api/` 404 handler preserves an abort's `description` in
-`message`).  AI stream routes share it too: a run that dies before its first
-content event answers 502 JSON
+`message`).  AI stream routes share it too: a run that dies before the loop
+has spoken answers 502 JSON
 `{"error": "upstream_error", "message": "AI upstream error: <reason>"}`
 (`ai/api/http.py::upstream_error_response`, `jsongate.reason_of` caps at 500);
 missing `q`/`context`, unknown runs and unknown journals abort with explicit
 descriptions.
+
+- TWO-PHASE ADMISSION (2026-12): `POST /api/v1/runs` only admits the run --
+  the request thread parses and authorizes the body, mints the run key and
+  answers `202 {"run_key": ...}` (the key rides the `X-Zjs-Run-Id` header
+  too); nothing slow or model-bound sits behind it (measured 3-5 ms).  The
+  driver thread builds the run (the store recall, the attachment
+  conversion, the projection, the tool surface, the loop) and publishes
+  into the handle; the client's stream is the ATTACH ENDPOINT's first
+  subscription (`POST /api/v1/runs/<run_key>/stream {tk, run_key,
+  after_seq: 0}`), primed there -- the 502 contract lives on that
+  endpoint.  Every run goes through the run host, the AI Overview
+  included (its handle is short-lived: `linger=False`, the grace as its
+  terminal TTL); there is no request-thread stream any more.  The driver
+  publishes nothing before the loop has spoken and rebuilds a run that
+  carried images ONCE without them under the same run key when the
+  transport rejected it (the first research entry closing without
+  `first_ms` is the signal).  `request_id` in the body is the
+  idempotency key: a resend of an admission the server already accepted
+  (the 202 never arrived) returns the SAME live run; the admission map
+  is process-local.  `Searches` is built on the request thread (its
+  search workers clone that request context) and the driver fills the
+  knowledge context through `state.apply_recall`.
 
 - A failure AFTER the NDJSON stream opens cannot change the HTTP status: it
   rides the `settle` wire event.  The agent loop preserves the provider /
@@ -1226,8 +1257,8 @@ runs with its own browse/read tools (no separate watch job, no snapshots/diffs).
   `clarify_state: "skipped"`, `live_recall: true`, task timezone; the prompt is
   passed verbatim (no `{date}` placeholder — the researcher prompt carries the
   date).  It invokes the route in-process via a Flask test client with the
-  account's session cookie (OIDC) + `security.issue_token()` and consumes the
-  NDJSON stream to settle; `RunProjection` writes threads/runs/run_events, so
+  account's session cookie (OIDC) + `security.issue_token()`; it admits the run (the route's 202),
+  then reads the NDJSON off the attach endpoint to settle; `RunProjection` writes threads/runs/run_events, so
   `/thread/<id>` (live during execution), Me→研究 and the knowledge base work
   unchanged; `awaiting` (ask_user / paid-engine gate) is recorded and linked
   for manual continuation.
@@ -1710,10 +1741,12 @@ BCP-47 tag. Export only what other modules need.
   stream WATCHDOG aborts a silent stream and reattaches — the ceiling
   (170s) sits ABOVE every server-side quiet bound (loop 135s/125s,
   synthesizer 150s) so a healthy run never trips it, the idle clock ARMS
-  AT RESPONSE-HEADER TIME (2026-11: the pre-stream gate phase — clarify/
-  outline gates + the depth probe — can legally sit ~280s silent; the
-  server's own prime deadline is 300s; aborting pre-header killed a
-  healthy run BEFORE its run key reached the client, leaving no reattach
+  AT THE ATTACH'S RESPONSE-HEADER TIME (2026-12: the admission answers
+  202 at once and hands over the run key, but the attach's headers wait
+  for the run's first proof -- the store recall, the attachment
+  conversion and the model's first token can legally sit minutes silent;
+  the server's own prime deadline is 300s; aborting before the headers
+  would kill a healthy run, leaving no reattach
   path at all), a FRESH keepalive
   beat is the half-open verdict (the beat opens a NEW connection: it
   succeeding while the stream sits silent proves only the stream's TCP
@@ -2577,11 +2610,11 @@ client renders it as the TASK CARD above the timeline: three-state rows
 source titles matched — a subtask that never gathered a source is NOT
 flipped to done).
 
-SUBAGENTS (`delegate_research`): the delegation gate is the DEPTH PROBE's
-rung — deep from rung 2, balanced from rung 4 (the four-field brief +
-batch cap + the shared registry make delegation safe; the old deep-only
-rung-3 gate made it nearly unreachable), and `<research_policy>` tells
-the model its grade.  THE CHILD IS A WHOLE RESEARCHER: its toolset
+SUBAGENTS (`delegate_research`): delegation is open on the balanced and
+deep tiers and closed on speed (2026-12: the tier the user picked is the
+ceiling and no probe grades the question -- the four-field brief + batch
+cap + the shared registry make delegation safe), and `<research_policy>`
+states the round budget.  THE CHILD IS A WHOLE RESEARCHER: its toolset
 carries `record_findings_spec()` (THE LEDGER IS ITS DIGEST — the delegation
 contract promises facts + gaps, and `_sub_digest` builds exactly those
 from `child.facts`/`child.gaps`; a child without the tool returned a
@@ -2640,11 +2673,11 @@ output-shape differences on ONE loop, and goal's contract is "researches
 until the goal is met" — the loop ends on the task ledger closing (the
 model stops calling tools) or a stalled run (3 unproductive rounds),
 never on a small count.  `max_rounds: 32` is the runaway guard, not the
-plan (the ceiling is INTERNAL: mode budgets 6/60/120, the depth probe's ladder personalizes it per question — deliberately not a deployment knob; a code-side default ladder keeps the sizing alive when the deployment carries none); the prompt
+plan (the ceiling is INTERNAL: mode budgets 6/60/120 -- deliberately not a deployment knob); the prompt
 tells the researcher to keep working open ledger items and to switch
-tools freely (searches, page reads, the calculate).  THE BUDGET IS
-BIDIRECTIONAL (2026-10-15): the depth probe clamps the run at START (a
-trivial question on deep lands on a low rung), and the loop's
+tools freely (searches, page reads, the calculate).  THE BUDGET TAIL
+(2026-12; the probe that once clamped the run at START is gone -- the
+tier the user picked is the ceiling): the loop's
 budget-tail gate (`gates.extend_budget_gate`, ONE structured
 completion over the ledger's live state — open gaps, fact count,
 rounds spent) judges the OTHER end: genuinely mid-flight research with
@@ -2926,13 +2959,14 @@ stored `run_event` PK and `ON CONFLICT DO NOTHING` silently drops the
 whole resumed wire.  Continue locks the run's OWN mode (the dropdown's
 pick must not convert an interrupted report), sends
 `clarify: answered-EMPTY` (a parse_resume failure then degrades to a
-fresh run WITHOUT re-opening the clarify gate), guards the double-click
+fresh run, with no confirmed direction seeded), guards the double-click
 (`continuingRef`), stops a still-alive hosted run only when its attach
 probe failed on the network (a 404 handle is already gone; a successful
 probe is the run itself), and bails the attach backoff on HTTP 404 (a
 swept handle never revives).  A REPORT
 continue sends the stored outline back as `resume.outline` — the server
-re-validates it through `restored_outline()` and skips the outline gate
+re-validates it through `restored_outline()` and uses it as the writer's
+skeleton
 (the TOC the user already saw stays; key_questions regenerate empty,
 accepted).  The ENTRY POINTS: the failed box's 继续 (scoped to the LAST
 run — continue/regenerate act on `core.runs[end]`), and for a
@@ -3065,28 +3099,37 @@ chains each queued message as a full resume.  The write boundary waits
 the lanes bounded (120s) — their digests are already in the writer's
 feed via promotion.
 
-## The human-in-the-loop doctrine (ask_user / clarify)
+## The human-in-the-loop doctrine (the first turn / ask_user / direct_answer)
 
-The agent must NOT plow ahead on a guess: the `<ambiguity_escape>`
-researcher block and the `ask_user` tool spec license asking the moment
-the run could miss what the user wants — a genuinely ambiguous subject,
-a scope/success criterion only the user can state, and ALWAYS on
-high-stakes deliverables (forecasts, investment/purchase/health/legal)
-whose assumptions change the answer.  The clarify gate carries the same
-high-stakes posture in BOTH gated modes (quality keeps its narrower
-"only when direction depends on intent" rule on top).  The DECISION
-PRE-GATE guards the expensive clarify completion with TWO nouls in one
-forward pass — `ambiguous` and `high_stakes`
-(floors `features.clarify_gate.ambiguous_min` 0.65 / `high_stakes_min`
-0.60, either opens) — two questions ON PURPOSE: a clear-but-risky
-"which index fund should I buy" must not read as unambiguous; the
-pre-screen's verdict + spend join the 决策结果 card (named-verdict-map)
-so the ask/no-ask is explainable.  Guardrails stay:
-one ask per turn, max 3 questions, never for what a quick search
-settles.  SHAPE EQUALITY is a contract: the tool spec advertises exactly
-what `gates.sanitize_questions` passes (single/multi + 2-4 options; the
-client's free-text line covers yes/no and open answers — a type the
-sanitizer would downgrade must not be offered to the model).
+The agent must NOT plow ahead on a guess: the first-turn teaching block
+in the researcher's `<examples>` and the `ask_user` tool spec license
+asking the moment the run could miss what the user wants — a genuinely
+ambiguous subject, a scope/success criterion only the user can state,
+and ALWAYS on high-stakes deliverables (forecasts,
+investment/purchase/health/legal) whose assumptions change the answer.
+
+NO FRAMEWORK GATE ASKS OR CLASSIFIES BEFORE THE FIRST TURN (2026-12):
+the route's clarify pre-screen, clarify gate, research gate, standalone
+follow-up rewrite, depth probe and tier auto-sizing are gone, and the
+framework never calls a chat or decision model before the researcher's
+first turn (measured: 1 ms from the admission to the first entry's
+start).  The model makes three decisions itself in its first turn,
+taught by one toolset-gated block: a question that needs no gathering
+is answered outright with `direct_answer` (the control tool that
+replaced the research gate: a SOLO, usable call ends the research and
+one write entry streams the submitted text — no writer call; a mixed or
+empty call reaches the executor and settles as an error row), a
+question whose subject or success criterion it would have to guess is
+settled FIRST with `ask_user`, a request that names a deliverable is
+committed with `set_deliverable`; everything else it researches.  Torn
+between asking and searching: one quick search that would settle the
+doubt beats a question, but a question beats a whole run on a guess.
+Guardrails stay: one ask per turn, max 3 questions, never for what a
+quick search settles.  SHAPE EQUALITY is a contract: the tool spec
+advertises exactly what `gates.sanitize_questions` passes (single/multi
++ 2-4 options; the client's free-text line covers yes/no and open
+answers — a type the sanitizer would downgrade must not be offered to
+the model).
 
 ## The DECK output shape (the report machinery on a slide contract)
 
@@ -3096,13 +3139,13 @@ its own: the dropdown shows THREE tiers and the deep tier carries a
 wire stays `mode: "deep"` + `deck: true` — `report` and `deck` are
 mutually exclusive, the report flag wins the ambiguity; legacy
 `?mode=deck` URLs still parse).  Everything
-outline-driven is SHARED with the report shape: the outline gate
-(deck wording — chapters that become 1-4 slides; gate names
-`deck_outline`/`deck_outline_template`), the per-section synthesizer
+outline-driven is SHARED with the report shape: the outline completion
+(the `set_deliverable` flip's deck wording — chapters that become 1-4
+slides), the per-section synthesizer
 (`synth.py` takes `deck=True`), the section citation gate (the claim
 regex drops to 12 chars — slides speak in bullets, not sentences), the
 `extract` tool, CONTINUE's `resume.outline` restore, and the rail's
-输出结构 (output structure) template re-mint (`take_template`).  THE SECTION RESET
+输出结构 (output structure) template pick (no model call).  THE SECTION RESET
 CONTRACT: every section stream's FIRST delta carries `reset: true` —
 the wire promise that this stream REPLACES what the client already
 buffers for the section id.  Three consumers, one rule: the citation
@@ -3257,21 +3300,14 @@ live server-side (body hash + cosine), so a small model rephrasing the
 same fact still settles a duplicate instead of a second row.
 ## vNext batch 1 (2026-10-09): deliverable entities, living plan, markdown v2
 
-- **THE DELIVERABLE-ENTITY HEURISTIC** (the Cytiva fix): a request like
-  "recommend opportunities for Cytiva on RCX's pipelines" decomposes into
-  RCX facets and never researches Cytiva itself -- the answer recommends
-  for an actor it never studied.  The report OUTLINE gate now sees the
-  ATTACHMENT HEADS (they may bind the deliverable) and returns
-  `entities: [{name, why}]` (entities the final deliverable depends on
-  but no section researches); `uncovered_entities()` screens them against
-  the sections with the task card's own term matcher (zero model cost).
-  Uncovered entities become the researcher's `<deliverable_entities>`
-  run_context block AND plan_review's `plan_complete` noul (state
-  `deliverable_entities` / `entity_gap`); single-write runs get the same
-  via `tasks/search/entity_gate.py` (ONE jsongate extraction + term
-  screen on the FIRST update_plan, judgment purpose `entity_coverage`).
-  The harness shows the blind spot; the MODEL closes it (add subtasks or
-  delegate delegate_research) -- never auto-dispatch.
+- **THE DELIVERABLE-ENTITY HEURISTIC IS RETIRED** (2026-12): the Cytiva
+  case (a "recommend opportunities for Cytiva on RCX's pipelines" request
+  that never researched Cytiva itself) was answered by a route-time
+  entity screen, an `<deliverable_entities>` prompt block and an entity
+  gate on the first `update_plan`; with the framework gates gone the
+  MODEL owns the blind spot itself (its plan and the `evaluate` tool) --
+  `entity_gate.py`, `uncovered_entities()` and the outline's entity
+  paragraph are deleted.
 - **THE LIVING PLAN**: update_plan is a full-snapshot replace (2-8 items
   after the harmonization), and the researcher prompt teaches the plan
   as a LIVING HYPOTHESIS -- revise (add/split/merge/reword/drop) by
@@ -3336,11 +3372,7 @@ same fact still settles a duplicate instead of a second row.
   loss).  The outline shapes surface it at the document's top once
   SETTLED only -- while a report/deck writes, the document itself is
   the progress surface and an expanded think pane above it would fight
-  it for the column.  PRE-FLIGHT
-  TRANSPARENCY: clarify pre-screen + depth probe +
-  outline gate ride `_drive`'s preamble as one `decisions` event -- the
-  决策结果 card opens before the loop's first event (purposes
-  `outline`/`clarify_gate` labeled client-side).
+  it for the column.
 - **REPORT/DECK TEMPLATES**: presets live CLIENT-side
   (`aiSearch/reportTemplates.ts` -- REPORT shape: 商业情报 (business intelligence)/尽调 (due diligence)/竞品对比 (competitive comparison)/
   行业综述 (industry overview); DECK shape (sections = presentation chapters, each chapter's
@@ -3348,10 +3380,11 @@ same fact still settles a duplicate instead of a second row.
   carries `shape` (aicontracts `TemplateShape`), the locked
   FileText|Presentation icon split lives in
   `TEMPLATE_SHAPE_ICONS`; the server stays STATELESS (`parse_template`
-  validates (and ignores the `shape` key),
-  `build_outline_from_template` adapts: the structure is binding, titles
-  re-written with the question's real entities in the report language,
-  `optional` sections droppable).  THE PICK IS RUN-TIME ONLY: the start
+  validates (and ignores the `shape` key); the
+  write boundary builds the template's skeleton from its own sections --
+  the structure is binding, an `optional` section with no title drops,
+  the writer adapts the wording to the question).  THE PICK IS RUN-TIME
+  ONLY: the start
   request carries no template and the hero carries NO picker (the old
   `?template=` URL param is gone) -- the choice lives in the run rail's
   输出结构 card after the research starts (see the vNext finishers
@@ -3425,11 +3458,12 @@ same fact still settles a duplicate instead of a second row.
   template's own name or the free shape's label + description -- over
   the numbered section rows with live per-section status marks,
   persisting into the settled record); the writer runs WITHOUT a
-  skeleton (the outline gate's single-write fallback), the run was
+  skeleton (the model never committed one), the run was
   interrupted pre-outline, or a replay → `StructureIdentityCard` (the
   shape identity alone -- before this card the structure simply
   vanished after the output and the user could not tell what had been
-  used).  The identity is HONEST data: the template outline gates stamp
+  used).  The identity is HONEST data: the flip's outline completion and
+  the synthesizer's template skeleton stamp
   the template's name into the skeleton, the `outline` wire event
   carries it (`template`), the client stores it on `run.outline` and the
   CONTINUE's `resume.outline` round-trips it (`restored_outline`
@@ -3439,9 +3473,9 @@ same fact still settles a duplicate instead of a second row.
   the section count in the header; free outline = one muted state line
   `ai_output_structure_free` / the deck's `template_deck_hint`).  Picking POSTs `run/control
   {action:"template"}`; ControlBox holds ONE pending template and the
-  SYNTHESIZER consumes it at the write boundary -- `make_synthesizer`'s
-  `take_template` re-mints the outline via `build_outline_from_template`
-  before the first outline snapshot streams (the client TOC follows).
+  SYNTHESIZER consumes it at the write boundary: the template skeleton is
+  built from the pick's own sections WITHOUT a model call and announced
+  there (the client TOC follows).
   Research keeps its own ledger either way; only the document's shape
   changes.  The lane is naturally writer-safe: the consume is one-shot,
   and once the write phase owns the loop nothing reads it (the picker's
@@ -3452,12 +3486,13 @@ same fact still settles a duplicate instead of a second row.
   directory's 报告 (report) ×N badge, a 报告 filter chip, and the run inspector's
   reading TOC (the settled outline above the glued answer).
 - **METADATA RECALL** (batch 3.3): the client's pre-run recall distills
-  to `history_topics` (titles only, ≤8) and BOTH outline gates receive a
+  to `history_topics` (titles only, ≤8) and the flip's outline completion
+  receives a
   `<prior_research_topics>` block -- build on, refresh, or differentiate
   from adjacent past work; metadata only, the researcher-feed red line
   untouched.
 
-## Thread titles (2026-10-09): writer-generated, decision-gated, manually final
+## Thread titles (2026-10-09): writer-generated, manually final
 
 - **THE WRITER TITLES THE RESEARCH**: the related fence's contract is now
   `{"title": ..., "questions": [...]}` -- one short subject noun phrase
@@ -3465,14 +3500,12 @@ same fact still settles a duplicate instead of a second row.
   the answer; report runs' title candidate is the outline editor's own
   title.  The fence parse splits `parse_related_title`; `_fence` emits a
   new wire event `title` (closed set + LATE set).
-- **THE DECISION GATE** (`_SettleTail._title_pass`): ONE noul judges the
-  candidate (short, specific, subject noun phrase, question's language)
-  -- GOOD keeps it (no extra call), BAD/MISSING falls to one small
+- **THE TITLE STANDS AS WRITTEN** (`SettleTail._title_pass`, 2026-12: the
+  decision noul that judged it is gone): the candidate is the writer's
+  fence title or the report's outline title; MISSING falls to one small
   generation completion (`gates.generate_title`, outline-title hint,
-  fail-open).  Decision off = the candidate stands ungated; transport
-  dead = the client's mechanical derive (first question clause, 24 chars)
-  stands.  The judgment's spend lands in the run's model-spend ledger
-  (deliberately NOT the decisions ledger -- card noise).
+  fail-open -- two attempts); a dead transport leaves the client's
+  mechanical derive (first question clause, 24 chars) standing.
 - **PRIORITY CHAIN** at the thread_head projection, behind the NEW
   `title_manual` lock (idempotent ALTER): manual rename > writer fence
   title > outline title > mechanical derive.  `renameThread()` sets both;
@@ -3543,10 +3576,12 @@ book inside the function.  The calendar payloads (`debug/calendar.ts`)
 are FUNCTIONAL data computed by the real tools against the demo clock --
 regenerate them, never hand-edit.
 
-Scenario inventory (20, ONE surface each -- there is no kitchen-sink;
+Scenario inventory (22, ONE surface each -- there is no kitchen-sink;
 the table in `debug/scenarios.ts` is the source of truth):
-`report` (the DEFAULT: attachments · depth probe · outline/section
-streaming with reasoning · unwritten sections at the settle), `search`
+`report` (the DEFAULT: attachments · the model-committed outline landing
+at the flip · section streaming with reasoning · unwritten sections at
+the settle), `direct` (the `direct_answer` control tool: a no-research
+question answered in the first turn), `search`
 (search_web ok/error/duplicate · list_engines inventory · search_tools
 · recall_history · update_plan · findings superseded/conflict · a gap ·
 plan sources · a task left pending at the settle), `tools` (calculate ·
@@ -3568,7 +3603,9 @@ memory/tags + gates usage), steer, subagents (`sub`, and `sub-pending`
 for the interrupted sweep), the paid-engine hold → ask_user → approved
 re-run (`paid`), awaiting/clarify (`awaiting`; `clarifyTail` replays the
 continuation), the pasted brief (`longtext`), balanced single-write
-(`done`), stopped (title lock), failed (receipt + continue).
+(`done`), the durable-boundary replay (`replay`: no text deltas, every
+entry's whole text on its close), stopped (title lock), failed (receipt +
+continue).
 Writer-think coverage: the
 write turns of the report/balanced/deck scenarios carry `think` deltas,
 QA-ing the 思考过程 toggle (expanded live pre-outline, folded at the
@@ -3708,7 +3745,7 @@ never blocks the flip.  Picking a FREE option posts action=template
 WITHOUT a payload → `ControlBox.clear_template()` withdraws a previous
 pick (the free outline stands) plus the shape flip when needed.  The
 outline itself is NOT re-minted (its section titles work as either
-shape's chapters; the pre-flight deliverable entities stand); the pick
+shape's chapters; the model's committed skeleton stands); the pick
 window closes when the outline lands (the card swaps to the active-
 structure view).  Fixture: the 形状切换 (shape switch) scenario (steer row + the
 flipped outline rendering DeckView on a report-mode run).
