@@ -11,6 +11,7 @@ wire protocol.  The browse tool is the serialized session lane
 import concurrent.futures
 import json
 import logging
+import threading
 import time
 import typing as t
 from urllib.parse import urlsplit
@@ -61,6 +62,15 @@ _FACT_SKIP_KEYS = frozenset({"kind", "ranges", "range_bounds", "symbol"})
 """Payload keys that never ride the flattened facts: the lane kind (the
 line already carries it), the chart series and the weather symbol (a
 data-URL icon, not a value)."""
+
+SEARCH_ADMISSION_SLOTS = 8
+"""How many searches fan out to the engines at once, PROCESS-WIDE: the
+lead's pool and every subagent's pool draw on the same admission, so a
+delegation burst never turns into dozens of simultaneous searches (each
+one is itself ~90 engine requests).  A search over the cap queues and
+runs in its turn -- its wait is part of the row's wall time."""
+
+_SEARCH_ADMISSION = threading.BoundedSemaphore(SEARCH_ADMISSION_SLOTS)
 
 
 def _answer_facts(data: t.Any) -> str:
@@ -209,7 +219,8 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
             form["language"] = self.search_language
         search_query, _raw, _unknown, _notoken, _locale = get_search_query_from_webapp(self.prefs, form)
         search_obj = SearchWithPlugins(search_query, sxng_request, self.user_plugins)
-        return search_obj.search()
+        with _SEARCH_ADMISSION:
+            return search_obj.search()
 
     def _known_dupes(self, items: list[t.Any], entries: list[dict[str, t.Any]]) -> list[int]:
         """A RE-search whose hits are all already-numbered produces no new
