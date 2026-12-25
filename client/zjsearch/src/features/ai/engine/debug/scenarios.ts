@@ -32,6 +32,7 @@
  * | source cards of EVERY type: image · video (in-place player) · audio · file · torrent · paper · package · code · map · dictionary | `all-types` |
  * | stopped by the user | `stopped` |
  * | failed settle (receipt + continue) | `failed` |
+ * | the durable-boundary replay: no text deltas, every entry's whole text on its `close`, among them a research turn that ends without a tool call (the shape the store and the journal keep) | `replay` |
  */
 
 import { ALL_TYPES_STAGE } from "@/features/ai/engine/debug/allTypes.ts";
@@ -46,6 +47,7 @@ import { LONGTEXT_STAGE } from "@/features/ai/engine/debug/longtext.ts";
 import { MODEL_FLIP_STAGE } from "@/features/ai/engine/debug/modelFlip.ts";
 import { PAID_STAGE } from "@/features/ai/engine/debug/paid.ts";
 import { PANORAMA_STAGE } from "@/features/ai/engine/debug/panorama.ts";
+import { REPLAY_STAGE } from "@/features/ai/engine/debug/replay.ts";
 import { REPORT_STAGE } from "@/features/ai/engine/debug/report.ts";
 import { SEARCH_STAGE } from "@/features/ai/engine/debug/search.ts";
 import { SHAPE_FLIP_STAGE } from "@/features/ai/engine/debug/shapeFlip.ts";
@@ -74,6 +76,7 @@ export const DEBUG_SCENARIOS: DebugScenario[] = [
   AWAITING_STAGE,
   LONGTEXT_STAGE,
   DONE_STAGE,
+  REPLAY_STAGE,
   ALL_TYPES_STAGE,
   STOPPED_STAGE,
   FAILED_STAGE,

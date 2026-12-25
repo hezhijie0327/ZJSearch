@@ -741,13 +741,61 @@ export function applyEvent(
       };
       return { ...core, runs };
     }
-    case "close":
+    case "close": {
+      // the entry is final.  The close carries the entry's whole text (the
+      // durable boundary: think / say / answer deltas are live-only in the
+      // store and the journal), so a REPLAY builds its text steps here.
+      // A step the deltas already built is left alone -- a no-op on a live
+      // stream and on a legacy log that still carries the deltas.
+      // The close lists its channels in the order they first spoke: walk
+      // its keys in that order, so a replay builds the entry's steps in the
+      // order the live fold did (a say before a think stays before)
+      const channels: Array<["think" | "intent", string]> = [];
+      for (const [key, value] of Object.entries(event)) {
+        if (typeof value !== "string") continue;
+        if (key === "think") channels.push(["think", value]);
+        else if (key === "say") channels.push(["intent", value]);
+      }
+      const answer = typeof event.answer === "string" ? event.answer : "";
       if (inSub) {
         // the subagent settled: its row flips to done (the digest arrived
         // as the delegation call's tool result)
-        return patchSub((sub) => ({ ...sub, status: "done" }));
+        return patchSub((sub) => {
+          const inner = [...sub.inner];
+          // a step the deltas already built is left alone (a sub row may
+          // hold several think segments for one entry); only a delta-free
+          // replay creates one from the close
+          for (const [kind, text] of channels) {
+            if (text && !inner.some((item) => item.kind === kind && item.entry === entryId)) {
+              inner.push({ kind, text, entry: entryId });
+            }
+          }
+          return { ...sub, inner, status: "done" };
+        });
       }
-      return core;
+      const steps = [...run.steps];
+      // the entry's calls step is the anchor: a delta-free replay puts the
+      // text steps in front of it (the order the live fold produces); an
+      // entry without calls appends them
+      let anchor = steps.findIndex((step) => step.kind === "calls" && (step as { entry?: number }).entry === entryId);
+      const settleText = (kind: "think" | "intent", text: string) => {
+        if (!text || stepIndexFor(kind) >= 0) return;
+        const settled: AiSearchStep =
+          kind === "think" ? { kind: "think", text, entry: entryId } : { kind: "intent", text, entry: entryId };
+        if (anchor < 0) {
+          steps.push(settled);
+          return;
+        }
+        steps.splice(anchor, 0, settled);
+        anchor += 1;
+      };
+      for (const [kind, text] of channels) settleText(kind, text);
+      // the write entry's whole answer: only an EMPTY buffer takes it (a
+      // live fold, or a legacy log that still carries the deltas, already
+      // built the same text)
+      runs[lastIdx] = answer && !run.answer ? { ...run, steps, answer } : { ...run, steps };
+      return { ...core, runs };
+    }
     case "plan": {
       const items = (event.items as Array<Record<string, unknown>>) ?? [];
       runs[lastIdx] = { ...run, plan: mergeTaskSnapshot(run.plan, items) };
