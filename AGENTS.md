@@ -895,7 +895,7 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   the shared `DirectAnswerCard` (`accent-soft` shell + engine chip +
   `compact` `AnswerSurface` over ivory `ANSWER_CELL` cells), also used
   by the rail's `kind:"answer"` source card).
-  SUBAGENT rows address by `turn` (`calls`/`call` carry it): the
+  SUBAGENT rows address by `turn` (`calls`/`call` carry it -- and since 2026-12 the child's `think` / `say` / `close` too: the fold keys a sub row's text items by the turn, and a delta-free replay rebuilds EACH turn's text off its own close; before the stamp a second turn's close read as a repeat of the first): the
   delegation pump (`_interleave`) overwrites the child events' ids with
   the sub row's permanent gid — which only ROUTES them into the row —
   and keeps the child's per-turn entry id as `turn`, offset by the
@@ -964,8 +964,8 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   scenario is the delta-free shape.  A tab still running a pre-boundary
   bundle shows no text for runs stored after the upgrade until it
   reloads: an accepted one-reload deploy window, no compat bridge.
-  `decisions` batches the run's DECISION RESULTS (framework gates
-  + the model's own evaluate tool) once per round — the rail's 决策结果 (decision results) card
+  `decisions` batches the run's DECISION RESULTS (the model's own
+  evaluate tool -- no framework pass judges any more) once per round — the rail's 决策结果 (decision results) card
   renders them click-through; every decision speaks the ONE
   NAMED-VERDICT-MAP protocol (`answers: {name: choice|score|noul}` +
   `record_questions: [{name, instructions}]` — the evaluate tool's entry
@@ -973,10 +973,11 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   renderer covers every present and future purpose with zero
   per-purpose branches, and the in-card question line only appears when
   a row's label fell back to its raw key; `phase` moves the
-  规划→检索→撰写 (plan→search→write) spine (the closed stage set has no `audit` — the
-  post-write citation audit was REMOVED: the pre-write evidence check
-  already gates what the writer leans on, and a verdict that arrives
-  after the answer can only badge, never fix).  After the settle only
+  规划→检索→撰写 (plan→search→write) spine (the closed stage set has no `audit` -- the
+  post-write citation audit and the pre-write evidence check were both
+  REMOVED: a framework verdict that arrives after the research can only
+  badge, never fix, and the researcher verifies what it leans on through
+  the evaluate tool before it stops).  After the settle only
   `related`/`memory`/`tags`/`usage` may follow (the late set — the
   follow-up box unlocks on settle, not on them).  A stream that dies
   before its first content event answers 502 (the route PRIMES the
@@ -3131,6 +3132,36 @@ advertises exactly what `gates.sanitize_questions` passes (single/multi
 answers — a type the sanitizer would downgrade must not be offered to
 the model).
 
+## The evaluate tool and the retired referee passes (2026-12)
+
+The `evaluate` tool is the decision model's ONE in-run caller (the
+browser proxy `POST /api/v1/decision` is the other, outside runs): no
+framework pass asks a chat or decision model any more.  Retired with the
+pre-flight gates: `plan_review`, the coverage referee, the pre-write
+evidence and claim checks (`RefereeMixin`, `referee.py` and the loop's
+`pre_write` hook are gone), and the ledger's conflict scan
+(`conflict.finding_conflict` -- a fact's `conflict_with` is a
+STORED-THREAD shape now; `near_duplicate` stays as the ledger's dedup
+gate).  `FEATURE_DEFAULTS` keeps `diversity` and `memory_dedup` only.
+What remains is mechanical: dedup, the stall detector, the loop guard,
+the budget-tail extension (`gates.extend_budget_gate`), the paid-engine
+hold.  The researcher's INSTRUCTIONS teach the verification instead --
+every load-bearing claim is checked before the research stops -- and
+there is NO continuation nudge (a nudge is a framework gate in
+disguise; add one only on evidence that the model skips it).
+
+THE BY-REFERENCE LANE: an evaluate call's `sources: [n, ...]` (max 6)
+names gathered sources and the executor attaches their archived text
+(`Corpus.texts_for` -- the run's corpus holds every result snippet, read
+page and lane answer) to the judged state as numbered excerpts, so the
+model pastes no evidence; `state` is optional then, an unknown number is
+skipped, and the whole state stays within 6000 chars (the model's own
+words keep at most 1500 when sources ride along).  The settlement
+carries `refs` (the numbers actually attached) and the feed tells the
+model which; the fold keeps `call.refs` and the row resolves them into
+its result strip exactly like a re-search's `dupes` -- the ZJDesign
+evaluate view renders the judged sources under the verdict cards.
+
 ## The DECK output shape (the report machinery on a slide contract)
 
 The deck IS deep research's slide-shaped OUTPUT FORMAT, never a depth of
@@ -3315,8 +3346,8 @@ same fact still settles a duplicate instead of a second row.
   assumption wrong, and a SURPRISE (an unexpected player, a
   contradicting number, an unconsidered facet) is a plan edit, not a
   footnote; the old "system marks done automatically" coverage
-  lie is gone from every prompt (statuses are the model's; the referee
-  only advises).  A rewrite CARRIES PROVENANCE (`Coverage.carry_provenance`
+  lie is gone from every prompt (statuses are the model's; no referee
+  reads them).  A rewrite CARRIES PROVENANCE (`Coverage.carry_provenance`
   moves the outgoing items' gathered-sources counts onto the
   containment-matching rewrites) -- without it every re-plan flickered
   the task card's evidence back to zero.
@@ -3408,8 +3439,7 @@ same fact still settles a duplicate instead of a second row.
 - **CROSS-SECTION DEDUP**: `corpus.pack(avoid=...)` demotes chunks whose
   vectors clear the shared 0.92 repeat floor against already-written
   section heads (one batch embed per section, fail-open).  The citation
-  gate samples 3..6 claims by section length; the pre-write evidence
-  check's face scales `max(8, min(24, sources // 5))`.  THE CROSS-SECTION
+  gate samples 3..6 claims by section length.  THE CROSS-SECTION
   WORKSPACE (the IterResearch refinement): beyond `<previous_section_tail>`
   (the previous section's last 600 chars), every EARLIER written section
   contributes its title + first ~200 chars as an
@@ -3583,11 +3613,11 @@ at the flip · section streaming with reasoning · unwritten sections at
 the settle), `direct` (the `direct_answer` control tool: a no-research
 question answered in the first turn), `search`
 (search_web ok/error/duplicate · list_engines inventory · search_tools
-· recall_history · update_plan · findings superseded/conflict · a gap ·
+· recall_history · update_plan · findings superseded · a gap ·
 plan sources · a task left pending at the settle), `tools` (calculate ·
 clock · calendar ×4 · evaluate · build_table ok + error + artifact ·
 inspect_image · ask_user recorded · memory ×4 · mcp · the decision
-card), `batch-read` (background tabs × multi-index read with a FAILED
+card, evaluate alone), `batch-read` (background tabs × multi-index read with a FAILED
 tab × viewport × an open that dies), `browser-ops` (annotated frame ×
 tab strip × scroll-to-text × fetch × multi click-through ×
 browser-minted sources), `browser` (the login collaboration: mirror
