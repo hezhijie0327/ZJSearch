@@ -34,6 +34,7 @@ from searx.zjsearch.ai.tools import (
     clock_spec,
     decode_code_spec,
     delegate_research_spec,
+    direct_answer_spec,
     evaluate_spec,
     inspect_image_spec,
     list_engines_spec,
@@ -141,6 +142,10 @@ def build_tool_surface(
         specs.append(decode_code_spec())
     if browser_on:
         specs.append(browse_tool.browse_spec())
+    # the no-research exit: whether a question needs research is the
+    # model's own judgment -- a solo call submits the answer itself and
+    # the run settles with it (EVERY research tier)
+    specs.append(direct_answer_spec())
     specs.append(ask_user_spec())
     # the deliverable flip: EVERY tier carries it -- the shape is the
     # model's judgment (a deliverable-naming request must not depend on

@@ -4,11 +4,13 @@ transport.
 
 Phases: RESEARCH (tool turns; the model decides how many calls one turn
 carries, the executor runs them in parallel) -- with the ``ask_user``
-escape hatch as a first-class turn outcome -- then WRITE (a fresh
-completion writes the reader-facing answer from the gathered material;
-Vane's researcher/writer split: the researcher's prose is structurally
-unable to leak into the answer).  Zero-tool callers (AI Overview) get a
-single WRITE phase whose stream IS the answer.
+escape hatch as a first-class turn outcome and ``direct_answer`` as the
+no-research exit (a solo call submits the answer itself: the WRITE phase
+then streams that text and no writer call is made) -- then WRITE (a
+fresh completion writes the reader-facing answer from the gathered
+material; Vane's researcher/writer split: the researcher's prose is
+structurally unable to leak into the answer).  Zero-tool callers (AI
+Overview) get a single WRITE phase whose stream IS the answer.
 
 The loop YIELDS WIRE EVENTS (see :mod:`agent.wire` -- the closed
 timeline-op set).  Every delta carries its entry id and channel
@@ -355,6 +357,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
     pre_write: t.Callable[[], list[dict[str, t.Any]]] | None = None,
     ask_tool: str | None = None,
     ask_shape: t.Callable[[str], dict[str, t.Any] | None] | None = None,
+    direct_answer_of: t.Callable[[dict[str, t.Any]], str | None] | None = None,
     display: t.Callable[[list[dict[str, t.Any]]], list[dict[str, t.Any]]] | None = None,
     writer: t.Callable[[str | None], list[dict[str, t.Any]] | t.Any] | None = None,
     post_round_injections: t.Callable[[], list[dict[str, t.Any]]] | None = None,
@@ -393,6 +396,10 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
     - ``ask_tool`` + ``ask_shape(arguments) -> {intro, questions} | None``:
       the human-in-the-loop escape hatch; an unusable ask degrades to an
       error settle.
+    - ``direct_answer_of(call) -> str | None``: the DIRECT answer control
+      -- a USABLE, SOLO call ends the research at once and the write
+      phase streams the submitted answer itself (no writer call).
+      Anything else (no answer, a mixed batch) is left to the executor.
     - ``display(calls) -> rows``: the timeline rows of one turn's calls.
     - ``writer(halt) -> messages`` (an awaitable return is bridged onto
       the shared loop), ``writer_sources() -> entries``: the WRITE phase.
@@ -451,6 +458,7 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
     length_continues = 0
     last_call_sig: tuple[tuple[str, str], ...] | None = None
     loop_warned = False
+    direct_answer: str | None = None
     compactor = compact.Compactor(cfg, compact_state=compact_state, tally=run_state.tally) if researching else None
 
     def poll_control() -> tuple[str, dict] | None:
@@ -622,6 +630,18 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
                 else:
                     yield wire.settle("error", halt="the model asked an unusable question")
                 return
+            submitted = direct_answer_of(calls[0]) if direct_answer_of is not None and len(calls) == 1 else None
+            if submitted is not None:
+                # the model answered in its research turn: the row settles
+                # like any call (the answer's length is its metric), then
+                # the run takes the WRITE BOUNDARY with the submitted text
+                # -- the ordinary steer discards and settle, minus the
+                # writer call
+                yield {"e": "calls", "id": entry, "round": rounds + 1, "items": (display or _noop_display)(calls)}
+                yield {"e": "call", "id": entry, "call": 1, "status": "ok", "chars": len(submitted)}
+                yield run_state.close_event(entry)
+                direct_answer = submitted
+                break
             if not calls:
                 steered = poll_control()
                 if stop_requested:
@@ -799,6 +819,9 @@ def run(  # pylint: disable=too-many-branches, too-many-locals, too-many-stateme
             if lane_messages:
                 messages.extend(lane_messages)
 
+        if direct_answer is not None:
+            yield from _direct_turn(run_state, direct_answer)
+            return
         if synthesizer is not None or writer is not None:
             # the PRE-WRITE verification pass (the verification stage):
             # runs under its own phase BEFORE the write opens -- the
@@ -938,6 +961,29 @@ def _write_turn(  # pylint: disable=too-many-branches, too-many-statements, too-
         yield wire.settle("error", halt=halt, **run_state.tally.settle_kwargs())
         return
     yield wire.settle("done", halt=carried_error or None, halt_reason=halt_reason, **run_state.tally.settle_kwargs())
+
+
+def _direct_turn(run_state: _Run, answer: str) -> t.Iterator[dict[str, t.Any]]:
+    """The write entry of a DIRECT answer: the researcher submitted the
+    answer itself (the ``direct_answer`` control tool), so the write
+    phase is one entry streaming that text -- no writer call.  The text
+    rides the same fence splitter as a write turn (a stray fence is
+    handled, never shown raw) and the settle is the ordinary done."""
+    run_state.tally.phase = "write"
+    entry = run_state.next_entry()
+    yield {"e": "phase", "name": "write"}
+    yield run_state.open_event(entry, _WRITE)
+    splitter = fences.FenceSplitter()
+    run_state.mark_output()
+    for piece in (answer, None):
+        prose, closed = splitter.feed(piece) if piece is not None else splitter.finish()
+        if prose:
+            run_state.add_text("answer", prose)
+            yield {"e": "answer", "t": prose}
+        for fence_kind, body in closed:
+            yield from _fence(fence_kind, body, None, run_state)
+    yield run_state.close_event(entry)
+    yield wire.settle("done", **run_state.tally.settle_kwargs())
 
 
 def _write_attempt(  # pylint: disable=too-many-branches

@@ -67,6 +67,7 @@ from searx.zjsearch.ai.tools import (
     parse_decode_code_call,
     parse_set_deliverable_call,
     BUILD_TABLE_TOOL,
+    DIRECT_ANSWER_TOOL,
     RECALL_HISTORY_TOOL,
     LIST_ENGINES_TOOL,
     SET_DELIVERABLE_TOOL,
@@ -211,6 +212,27 @@ class DispatchMixin(BrowserDispatchMixin, SubagentsMixin):  # pylint: disable=no
                 # through to the search_web branch's empty-query error
                 feed_text = (
                     "error: the ask_user tool must be the ONLY call of its turn -- ask again alone in the next turn."
+                )
+                feeds[wire_id - 1] = feed_text
+                yield (
+                    "call",
+                    {
+                        "call": wire_id,
+                        "status": "error",
+                        "ms": int((time.monotonic() - started) * 1000),
+                        "feed": feed_text[:800],
+                        "raw": feed_text[:50_000],
+                    },
+                )
+                continue
+            if tool_name == DIRECT_ANSWER_TOOL:
+                # the loop intercepts a USABLE, SOLO direct_answer call; one
+                # that lands here was mixed into a parallel batch or carried
+                # no answer -- settle the row honestly instead of letting it
+                # fall through to the search_web branch's empty-query error
+                feed_text = (
+                    "error: the direct_answer tool must be the ONLY call of its turn and carry "
+                    "the answer text -- submit it alone in the next turn."
                 )
                 feeds[wire_id - 1] = feed_text
                 yield (

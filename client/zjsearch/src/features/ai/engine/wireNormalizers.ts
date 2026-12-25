@@ -27,6 +27,7 @@ const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   "delegate_research",
   "message_subtask",
   "set_deliverable",
+  "direct_answer",
 ]);
 
 /** One lunar block, sanitized: the strings survive as strings, the

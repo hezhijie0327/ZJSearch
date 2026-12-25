@@ -144,6 +144,12 @@ from searx.zjsearch.ai.tools.browse import (
     browse_spec,
     parse_browse_call,
 )
+from searx.zjsearch.ai.tools.direct_answer import (
+    DIRECT_ANSWER_TOOL,
+    INSTRUCTIONS as DIRECT_ANSWER_INSTRUCTIONS,
+    direct_answer_spec,
+    parse_direct_answer_call,
+)
 
 TOOL_INSTRUCTIONS: dict[str, str] = {
     SEARCH_WEB_TOOL: SEARCH_WEB_INSTRUCTIONS,
@@ -156,6 +162,7 @@ TOOL_INSTRUCTIONS: dict[str, str] = {
     DELEGATE_RESEARCH_TOOL: DELEGATE_INSTRUCTIONS,
     MEMORY_TOOL: MEMORY_INSTRUCTIONS,
     ASK_USER_TOOL: ASK_USER_INSTRUCTIONS,
+    DIRECT_ANSWER_TOOL: DIRECT_ANSWER_INSTRUCTIONS,
     EVALUATE_TOOL: EVALUATE_INSTRUCTIONS,
     LIST_ENGINES_TOOL: LIST_ENGINES_INSTRUCTIONS,
     RECALL_HISTORY_TOOL: RECALL_HISTORY_INSTRUCTIONS,
@@ -186,6 +193,7 @@ __all__ = [
     "clock_spec",
     "DECODE_CODE_TOOL",
     "DELEGATE_RESEARCH_TOOL",
+    "DIRECT_ANSWER_TOOL",
     "EVALUATE_TOOL",
     "INSPECT_IMAGE_TOOL",
     "LIST_ENGINES_TOOL",
@@ -207,6 +215,7 @@ __all__ = [
     "calendar_spec",
     "decision_row",
     "delegate_research_spec",
+    "direct_answer_spec",
     "display_item",
     "evaluate_spec",
     "decode_code_spec",
@@ -220,6 +229,7 @@ __all__ = [
     "parse_calculate_call",
     "parse_call",
     "parse_decode_code_call",
+    "parse_direct_answer_call",
     "parse_delegate_research_call",
     "parse_evaluate_call",
     "parse_inspect_image_call",

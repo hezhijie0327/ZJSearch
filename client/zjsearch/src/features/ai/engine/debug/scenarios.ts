@@ -32,6 +32,7 @@
  * | source cards of EVERY type: image · video (in-place player) · audio · file · torrent · paper · package · code · map · dictionary | `all-types` |
  * | stopped by the user | `stopped` |
  * | failed settle (receipt + continue) | `failed` |
+ * | the `direct_answer` control tool: a no-research question answered in the first turn, one tool row, no writer turn | `direct` |
  * | the durable-boundary replay: no text deltas, every entry's whole text on its `close`, among them a research turn that ends without a tool call (the shape the store and the journal keep) | `replay` |
  */
 
@@ -41,6 +42,7 @@ import { BATCH_READ_STAGE } from "@/features/ai/engine/debug/batchRead.ts";
 import { BROWSER_STAGE } from "@/features/ai/engine/debug/browser.ts";
 import { BROWSER_OPS_STAGE } from "@/features/ai/engine/debug/browserOps.ts";
 import { DECK_STAGE } from "@/features/ai/engine/debug/deck.ts";
+import { DIRECT_STAGE } from "@/features/ai/engine/debug/direct.ts";
 import { DONE_STAGE } from "@/features/ai/engine/debug/done.ts";
 import { FAILED_STAGE } from "@/features/ai/engine/debug/failed.ts";
 import { LONGTEXT_STAGE } from "@/features/ai/engine/debug/longtext.ts";
@@ -76,6 +78,7 @@ export const DEBUG_SCENARIOS: DebugScenario[] = [
   AWAITING_STAGE,
   LONGTEXT_STAGE,
   DONE_STAGE,
+  DIRECT_STAGE,
   REPLAY_STAGE,
   ALL_TYPES_STAGE,
   STOPPED_STAGE,

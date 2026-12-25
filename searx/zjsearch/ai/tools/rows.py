@@ -30,6 +30,7 @@ from searx.zjsearch.ai.tools.set_deliverable import SET_DELIVERABLE_TOOL, parse_
 from searx.zjsearch.ai.tools.update_plan import UPDATE_PLAN_TOOL, parse_plan_call
 from searx.zjsearch.ai.tools.browse import BROWSE_TOOL
 from searx.zjsearch.ai.tools.delegate_research import DELEGATE_RESEARCH_TOOL
+from searx.zjsearch.ai.tools.direct_answer import DIRECT_ANSWER_TOOL
 from searx.zjsearch.ai.tools.search_web import SEARCH_WEB_TOOL, parse_call
 
 
@@ -53,6 +54,11 @@ def display_item(  # pylint: disable=too-many-return-statements, too-many-branch
         # the findings ledger write: a fixed row label (the settlement's
         # label carries the count); the raw facts ride the debug pane
         return {"id": idx, "tool": RECORD_FINDINGS_TOOL, "q": "", "args": raw_args(call)}
+    if call_name == DIRECT_ANSWER_TOOL:
+        # the direct answer: a fixed row label (the client's view names it
+        # and shows the answer's length); the submitted text rides the
+        # debug pane -- the answer itself is the run's answer
+        return {"id": idx, "tool": DIRECT_ANSWER_TOOL, "q": "", "args": raw_args(call)}
     if call_name == SET_DELIVERABLE_TOOL:
         # the deliverable flip: the committed shape is the row's label
         # (the client renders it through the shape's own icon)

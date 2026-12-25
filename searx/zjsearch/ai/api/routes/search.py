@@ -72,7 +72,9 @@ from searx.zjsearch.ai.tasks.search.gates import (
 )
 from searx.zjsearch.ai.tools import (
     ASK_USER_TOOL,
+    DIRECT_ANSWER_TOOL,
     display_item,
+    parse_direct_answer_call,
 )
 from searx.zjsearch.ai.tools import memory as memory_cap
 
@@ -111,6 +113,15 @@ def _budget_extension_tail(
         return min(max(extra, 0), max(2, base_rounds // 6)), reason
 
     return tail
+
+
+def _direct_shape(call: dict[str, t.Any]) -> str | None:
+    """The loop's DIRECT-answer hook: the submitted answer when the call
+    is ``direct_answer`` carrying one, ``None`` for any other call (the
+    loop then runs the turn as an ordinary one)."""
+    if str(call.get("name") or "") != DIRECT_ANSWER_TOOL:
+        return None
+    return parse_direct_answer_call(call)
 
 
 _LANE_FINAL_WAIT_SECONDS = 120.0
@@ -1259,6 +1270,7 @@ def _search(  # pylint: disable=too-many-branches, too-many-statements, too-many
         pre_write=state.evidence_check,
         ask_tool=ASK_USER_TOOL,
         ask_shape=_ask_shape,
+        direct_answer_of=_direct_shape,
         display=lambda calls: [display_item(idx, call) for idx, call in enumerate(calls, 1)],
         # THE SHAPE RESOLVER rides every run (all three tiers): a run whose
         # boundary claims no outline defers to the single write below --
