@@ -77,11 +77,15 @@ def language_directive(catalog_tag: str) -> str:
     client resolves its raw locale through ``themeLocaleTag`` before
     sending (locale -> catalog is the client's job: it owns the fallback
     rule, zh-Hant -> en included); this side only maps the catalog to a
-    language name, so new catalogs are one table row."""
+    language name, so new catalogs are one table row.  The REASONING
+    channel is named too: the UI surfaces it (the visible
+    thinking/toggle rows), so an English reasoning stream inside a
+    Chinese answer reads as untranslated chrome."""
     name = _CATALOG_LANGUAGE_NAMES.get((catalog_tag or _FALLBACK_CATALOG).strip().lower())
     return block(
         "answer_language",
-        f"Write the answer in {name or 'English'}.",
+        f"Write the answer in {name or 'English'}. Your visible reasoning"
+        f" (the thinking the reader can expand) speaks the same language.",
     )
 
 
@@ -446,7 +450,7 @@ def opening_rule() -> str:
     """Answer hygiene shared by every answer surface."""
     return block(
         "opening",
-        'Get to the point in the first sentence.  No preamble, no greeting or name opener, no closing remark, and never end on a question.',
+        "Get to the point in the first sentence.  No preamble, no greeting or name opener, no closing remark, and never end on a question.",
     )
 
 
@@ -578,7 +582,10 @@ def user_message(text: str, image_parts: list[dict[str, t.Any]] | None = None) -
     (OpenAI-shaped ``image_url`` entries; every dialect pump converts
     them to its own block shape)."""
     if image_parts:
-        return {"role": "user", "content": [{"type": "text", "text": text}, *image_parts]}
+        return {
+            "role": "user",
+            "content": [{"type": "text", "text": text}, *image_parts],
+        }
     return {"role": "user", "content": text}
 
 
