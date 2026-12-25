@@ -21,6 +21,7 @@ import typing as t
 import uuid
 
 from searx.zjsearch.auth import service as auth_service
+from searx.zjsearch.store.core import db
 from searx.zjsearch.schedule import config as schedule_config
 from searx.zjsearch.schedule import repo, runner
 
@@ -155,6 +156,19 @@ def ensure_started(app: t.Any) -> bool:
         _THREAD = threading.Thread(target=_loop, daemon=True, name="zjsearch-scheduler")
         _THREAD.start()
         return True
+
+
+def mark_thread_settled(account: str, thread_id: str, status: str) -> None:
+    """The boot-time auto-resume's write-back: a scheduled task's run died
+    with the process and the resume re-drove it -- its ``running``
+    schedule_runs row must follow the settle, or the every-tick guard
+    would keep skipping the task as still running."""
+    with db.write_tx() as tx:
+        tx.execute(
+            "UPDATE schedule_runs SET status = ?, finished_at = ?"
+            " WHERE account_id = ? AND thread_id = ? AND status = 'running'",
+            (str(status or "error"), repo.now_ms(), account, thread_id),
+        )
 
 
 def trigger_now(account: str, schedule: dict[str, t.Any]) -> dict[str, t.Any]:

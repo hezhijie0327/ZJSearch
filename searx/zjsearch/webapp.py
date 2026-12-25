@@ -133,6 +133,9 @@ from searx.zjsearch import engine_stats  # pylint: disable=wrong-import-position
 from searx.zjsearch import favicon as favicon_routes  # pylint: disable=wrong-import-position,import-outside-toplevel
 from searx.zjsearch import prefs as prefs_routes  # pylint: disable=wrong-import-position,import-outside-toplevel
 from searx.zjsearch.ai import install as ai_install  # pylint: disable=wrong-import-position,import-outside-toplevel
+from searx.zjsearch.ai.runtime.auto_resume import (
+    install as auto_resume_install,
+)  # pylint: disable=wrong-import-position,import-outside-toplevel
 from searx.zjsearch.store import (
     install as store_install,
 )  # pylint: disable=wrong-import-position,import-outside-toplevel
@@ -156,6 +159,7 @@ zjs_banner()
 engine_stats.install()
 ai_install(app)
 store_install(app)
+auto_resume_install(app)
 pwa_install(app)
 static_cache_install(app)
 suggestions_install(app)

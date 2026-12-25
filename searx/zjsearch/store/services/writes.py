@@ -96,7 +96,13 @@ def _index_memory(row, vector: list[float] | None = None) -> None:
 
 
 def _upsert_thread(
-    conn, thread_id: str, *, title: str | None, preview: str | None, manual: bool, at: float,
+    conn,
+    thread_id: str,
+    *,
+    title: str | None,
+    preview: str | None,
+    manual: bool,
+    at: float,
     title_if_new: str | None = None,
 ) -> None:
     """``title`` rides every update (the late title pass); ``title_if_new``
@@ -111,7 +117,15 @@ def _upsert_thread(
     if row is None:
         conn.execute(
             "INSERT INTO threads (account_id, id, title, title_manual, preview, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (db.current_account(), thread_id, (title or title_if_new or "")[:160], 1 if manual else 0, (preview or "")[:400], at, at),
+            (
+                db.current_account(),
+                thread_id,
+                (title or title_if_new or "")[:160],
+                1 if manual else 0,
+                (preview or "")[:400],
+                at,
+                at,
+            ),
         )
         return
     locked = int(row["title_manual"] or 0)
@@ -528,6 +542,18 @@ def save_resume(run_id: str, thread_id: str, resume_key: str | None = None, cont
                 json.dumps(context, ensure_ascii=False) if context is not None else None,
                 at,
             ),
+        )
+
+
+def bump_resume_attempts(run_id: str) -> None:
+    """The boot-time auto-resume's crash guard: one bump per admitted
+    attempt -- a run that keeps dying on boot crosses the attempt cap
+    and stops being a candidate."""
+    with db.write_tx() as tx:
+        tx.execute(
+            """UPDATE run_resume SET resume_attempts = resume_attempts + 1
+               WHERE account_id = ? AND run_id = ?""",
+            (db.current_account(), run_id),
         )
 
 
