@@ -478,6 +478,11 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
         # the numbered entries' identity (n -> title + snippet) -- the
         # tools' lookup by [n]
         self.entries: dict[int, dict[str, str]] = {}
+        # THE SEARCH ARCHIVE (search_more's backing store): the recent
+        # searches' FULL ranked result lists keyed by their exact query
+        # text -- the tool mints fresh [n]s for hits past the feed window
+        # instead of forcing a re-search with mutated keywords
+        self.search_archive: dict[str, dict[str, t.Any]] = {}
         # the RUN CORPUS (tasks.search.corpus): the report synthesizer's
         # retrievable memory -- every result/page/fact lands here while
         # the research runs; a plain answer run never reads it (zero cost)

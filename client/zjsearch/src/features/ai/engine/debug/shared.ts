@@ -51,6 +51,13 @@ export const PAGES = {
     engines: ["bing"],
     content: "去年冠军用滑翔形飞出 18.6 米,平均滞空 6.2 秒。",
   },
+  deep: {
+    title: "纸飞机滑翔形进阶调平技巧(附 30 次实测表)",
+    url: "https://example.com/folds-deep",
+    netloc: "example.com",
+    engines: ["google"],
+    content: "重心后移 2mm 与翼台角度 4° 的 30 次对照实测,滞空提升约 0.6 秒。",
+  },
 };
 
 export type Page = keyof typeof PAGES;

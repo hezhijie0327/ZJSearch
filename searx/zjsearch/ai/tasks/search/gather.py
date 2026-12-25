@@ -30,6 +30,8 @@ from searx.zjsearch.ai.tasks.search.feed import (
     display_only_results,
     serialize_results,
 )
+from searx.zjsearch.ai.tools import search_more
+from searx.zjsearch.store.services import reads as store_reads
 from searx.zjsearch.ai.llm.decision import features as decision_features
 from searx.zjsearch.ranking import result_field
 from searx.zjsearch.ai.tasks.search.rank import (
@@ -112,10 +114,8 @@ def _answer_facts(data: t.Any) -> str:
     return ", ".join(parts)[:_ANSWER_FACTS_CHARS]
 
 
-_WEATHER_ITEM_TEMPLATE = (
-    '{%- from "zjsearch/data/macros.html" import weather_item with context -%}'
-    "{{ weather_item(item, answer) }}"
-)
+_WEATHER_ITEM_JINJA_IMPORT = '{%- from "zjsearch/data/macros.html" import weather_item with context -%}'
+_WEATHER_ITEM_TEMPLATE = _WEATHER_ITEM_JINJA_IMPORT + "{{ weather_item(item, answer) }}"
 """One weather item through the classic page's OWN serialization
 (macros.html's ``_weather_item``): the client's WeatherAnswer reads
 temp_c/location_name/..., so the AI wire must not use raw
@@ -242,9 +242,7 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
                 break
         return dupes
 
-    def _ranked(
-        self, query: str, raw: list[t.Any]
-    ) -> tuple[list[t.Any], dict[int, list[float]], dict[str, t.Any]]:
+    def _ranked(self, query: str, raw: list[t.Any]) -> tuple[list[t.Any], dict[int, list[float]], dict[str, t.Any]]:
         """One search's results through the MODEL stages, on the
         container's own order: the engines already ranked their hits and
         SearXNG merged them by consensus, so the AI feed does NOT re-rank
@@ -470,6 +468,17 @@ class GatherMixin:  # pylint: disable=no-member, too-few-public-methods
             # the hits past the feed window: DISPLAY-ONLY for the client's
             # result strip -- no [n], never fed, never citable
             more_results = display_only_results(self.reg, items)
+            # THE SEARCH ARCHIVE: the full ranked list rides search_more --
+            # the key is the model's own query text (whitespace-normalized),
+            # FIFO past the cap
+            archive_key = " ".join(str(query).split())
+            self.search_archive[archive_key] = {
+                "category": category,
+                "items": list(items),
+            }
+            if len(self.search_archive) > search_more.ARCHIVE_CAP:
+                for stale in list(self.search_archive)[: len(self.search_archive) - search_more.ARCHIVE_CAP]:
+                    del self.search_archive[stale]
             # the SOURCE NOTES lane: the host-bound facts (source
             # credibility / usage judgments) for the hosts this search
             # actually touched -- once per run per note, the conversation
@@ -679,7 +688,6 @@ approach from another angle or change language)"""
             # yet, so the count is genuinely historical)
             if entries:
                 try:
-                    from searx.zjsearch.store.services import reads as store_reads  # pylint: disable=import-outside-toplevel
 
                     counts = store_reads.past_ref_counts([str(entry.get("url") or "") for entry in entries])
                     for entry in entries:
@@ -732,9 +740,11 @@ approach from another angle or change language)"""
         failure here raises like the engine round itself would (the
         settlement's error path)."""
         ordered = container.get_ordered_results()
-        raw = sorted(ordered, key=lambda result: float(result_field(result, "score", 0) or 0), reverse=True)[
-            :RESULTS_CAP
-        ]
+        raw = sorted(
+            ordered,
+            key=lambda result: float(result_field(result, "score", 0) or 0),
+            reverse=True,
+        )[:RESULTS_CAP]
         ranked, head_vectors, quality = self._ranked(query, raw)
         return container, ranked, head_vectors, quality
 

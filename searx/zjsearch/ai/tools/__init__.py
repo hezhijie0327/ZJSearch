@@ -145,6 +145,12 @@ from searx.zjsearch.ai.tools.browse import (
     browse_spec,
     parse_browse_call,
 )
+from searx.zjsearch.ai.tools.search_more import (
+    SEARCH_MORE_TOOL,
+    INSTRUCTIONS as SEARCH_MORE_INSTRUCTIONS,
+    search_more_spec,
+    parse_call as parse_search_more_call,
+)
 from searx.zjsearch.ai.tools.direct_answer import (
     DIRECT_ANSWER_TOOL,
     INSTRUCTIONS as DIRECT_ANSWER_INSTRUCTIONS,
@@ -154,6 +160,7 @@ from searx.zjsearch.ai.tools.direct_answer import (
 
 TOOL_INSTRUCTIONS: dict[str, str] = {
     SEARCH_WEB_TOOL: SEARCH_WEB_INSTRUCTIONS,
+    SEARCH_MORE_TOOL: SEARCH_MORE_INSTRUCTIONS,
     BROWSE_TOOL: BROWSE_INSTRUCTIONS,
     CALCULATE_TOOL: CALCULATE_INSTRUCTIONS,
     CLOCK_TOOL: CLOCK_INSTRUCTIONS,
@@ -204,6 +211,10 @@ __all__ = [
     "RECORD_FINDINGS_TOOL",
     "SEARCH_CATEGORIES",
     "SEARCH_WEB_TOOL",
+    "SEARCH_MORE_TOOL",
+    "SEARCH_MORE_INSTRUCTIONS",
+    "SEARCH_MORE_TOOL",
+    "SEARCH_MORE_INSTRUCTIONS",
     "SET_DELIVERABLE_TOOL",
     "TOOL_INSTRUCTIONS",
     "UPDATE_PLAN_TOOL",
@@ -244,6 +255,8 @@ __all__ = [
     "recall_history_spec",
     "record_findings_spec",
     "search_web_spec",
+    "search_more_spec",
+    "parse_search_more_call",
     "set_deliverable_spec",
     "update_plan_spec",
 ]

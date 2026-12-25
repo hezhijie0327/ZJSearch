@@ -40,6 +40,75 @@ _DISPLAY_ONLY_CHARS = 500
 entries carry (the client cell's two-line slot)."""
 
 
+def more_feed(
+    reg: SourcesRegistry,
+    query: str,
+    items: list[dict[str, t.Any]],
+    count: int,
+) -> tuple[str, list[dict[str, t.Any]]]:
+    """The UNFED hits of an archived search, as ``search_more``'s answer:
+    ``(feed block, entries)`` -- the mint path of
+    :func:`build_search_feed` over the hits past everything the registry
+    already numbers (no semantic dup gate here: the archive IS the
+    ranked order, the exact-url dedup is the only filter).  Every entry
+    joins the registry/corpus/coverage lanes exactly like a search's
+    own results."""
+    entries: list[dict[str, t.Any]] = []
+    lines = [f'Search "{query}" (more results):']
+    minted = 0
+    for item in items:
+        if minted >= count:
+            break
+        url = str(item.get("url") or "")
+        norm = reader.normalize_url(url) if url else ""
+        if norm and reg.known(norm) is not None:
+            continue
+        title = str(item.get("title_text") or "")
+        if not title and not url:
+            continue
+        netloc = str(item.get("netloc") or "")
+        img = str(item.get("img_src") or item.get("thumbnail") or item.get("thumbnail_src") or "")
+        n = reg.mint()
+        reg.note_url(norm, n)
+        reg.note_meta(norm, title, str(item.get("content_text") or ""))
+        if img:
+            reg.note_gallery(img, n)
+        entries.append(
+            {
+                "n": n,
+                "round": 0,
+                "id": 0,
+                "idx": minted,
+                "title": title[:200],
+                "url": url,
+                "netloc": netloc,
+                "favicon": str(item.get("favicon") or ""),
+                "img": img,
+                "category": str(item.get("category") or ""),
+                "content": str(item.get("content_text") or "")[:500],
+                "pretty_url": str(item.get("pretty_url") or ""),
+                "published_date": str(item.get("published_date") or ""),
+                "meta": str(item.get("length_display") or item.get("filesize_display") or ""),
+                **{
+                    key: item[key]
+                    for key in _TYPE_FIELDS
+                    if isinstance(item.get(key), (str, int, float, list)) and item.get(key)
+                },
+                "engines": [str(e) for e in (item.get("engines") or [])][:4],
+                "score": item.get("score"),
+            }
+        )
+        head = str(item.get("content_text") or "")[:FEED_SNIPPET_CHARS]
+        img_part = f" img={img}" if img else ""
+        date = str(item.get("published_date") or "")[:10]
+        stamped = f"({date}) " if date else ""
+        lines.append(f"[{n}] {stamped}{url or netloc}: {title} - {head}{img_part}")
+        minted += 1
+    if entries:
+        lines.append("(these hits join your sources with fresh [n] numbers)")
+    return "\n".join(lines), entries
+
+
 def display_only_results(reg: SourcesRegistry, items: list[dict[str, t.Any]]) -> list[dict[str, t.Any]]:
     """The hits PAST the feed window, as display data for the client's
     result strip and its view-all grid.  The model never reads them, so

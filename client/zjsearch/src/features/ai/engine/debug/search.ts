@@ -208,6 +208,24 @@ export const SEARCH_STAGE: DebugScenario = {
         },
       ],
     },
+    // THE ARCHIVED SEARCH'S REST (search_more): the first search's SERP
+    // looked promising -- round 2 pulls the hits past the feed window and
+    // a fresh [n] joins the registry, citable like any search hit.
+    { e: "think", id: 1, t: "折法那一条只吃了窗口头部,把同一次检索的后续命中拉出来看调平数据。" },
+    calls(
+      [call(1, "search_more", "纸飞机 折法 距离 滞空 对比", { query: "纸飞机 折法 距离 滞空 对比", count: 10 })],
+      1,
+    ),
+    S.join({ round: 2, id: 1 }, "deep"),
+    {
+      e: "call",
+      id: 1,
+      call: 1,
+      status: "ok",
+      n: 6,
+      ms: 3,
+      feed: `search_more: 6 hits past the feed window, fresh [n] ${S.cite("deep")}…`,
+    },
     { e: "close", id: 1 },
     { e: "open", id: 2, kind: "write", round: 0 },
     { e: "phase", name: "write" },

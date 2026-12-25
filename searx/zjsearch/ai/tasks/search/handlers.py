@@ -36,6 +36,7 @@ from searx.zjsearch.ai.tasks.search.progress import (
     FEED_CONVERGE_NOTE,
     round_progress,
 )
+from searx.zjsearch.ai.tasks.search import feed as search_feed
 from searx.zjsearch.ai.tasks.search.state import (
     ChildControl,
     SubagentHandle,
@@ -57,6 +58,7 @@ from searx.zjsearch.ai.tools import (
     CLOCK_TOOL,
     parse_call,
     parse_record_findings_call,
+    search_more,
     parse_query,
     attach_sources,
     parse_evaluate_call,
@@ -307,6 +309,88 @@ class DispatchMixin(BrowserDispatchMixin, SubagentsMixin):  # pylint: disable=no
                         "raw": feed_text[:50_000],
                     },
                 )
+                continue
+            if tool_name == search_more.SEARCH_MORE_TOOL:
+                # THE ARCHIVED SEARCH'S REST: the full ranked list of a
+                # recent search_web rides the archive -- the tool mints
+                # fresh [n]s for the next unfed hits (registry, corpus,
+                # coverage, the writer feed -- the exact lanes a search's
+                # own results join).  No pool slot: the list is in hand.
+                query, count = search_more.parse_call(call)
+                archive = self.search_archive.get(" ".join(query.split()))
+                if archive is None:
+                    feed_text = (
+                        "no archived results for that query -- the archive holds"
+                        " the recent search_web calls; run search_web first (the"
+                        " query must be that call's EXACT text)."
+                    )
+                    feeds[wire_id - 1] = feed_text
+                    yield (
+                        "call",
+                        {
+                            "call": wire_id,
+                            "status": "error",
+                            "ms": int((time.monotonic() - started) * 1000),
+                            "feed": feed_text[:800],
+                            "raw": feed_text[:50_000],
+                        },
+                    )
+                    continue
+                feed_block, entries = search_feed.more_feed(self.reg, query, archive["items"], count)
+                if not entries:
+                    feed_text = (
+                        "every hit of that search is already in hand -- the"
+                        " archive has nothing past your numbered sources."
+                        " Approach the topic from another angle instead."
+                    )
+                    feeds[wire_id - 1] = feed_text
+                    yield (
+                        "call",
+                        {
+                            "call": wire_id,
+                            "status": "ok",
+                            "ms": int((time.monotonic() - started) * 1000),
+                            "feed": feed_text[:800],
+                            "raw": feed_text[:50_000],
+                        },
+                    )
+                    continue
+                feeds[wire_id - 1] = feed_block
+                self.feed.append(feed_block)
+                self.feed_chars += len(feed_block)
+                for entry in entries:
+                    entry["agent"] = getattr(self, "agent_key", "lead")
+                    self.corpus.add(
+                        f"{entry.get('title', '')}\n{entry.get('content', '')}",
+                        ref_n=int(entry.get("n") or 0),
+                        title=str(entry.get("title") or "")[:160],
+                        url=str(entry.get("url") or ""),
+                        kind="result",
+                    )
+                    n = int(entry.get("n") or 0)
+                    if n:
+                        self.entries[n] = {
+                            "title": str(entry.get("title") or ""),
+                            "snippet": str(entry.get("content") or "")[:500],
+                        }
+                if self.coverage.task_list:
+                    self.coverage.track(
+                        query,
+                        [str(entry.get("title") or "") for entry in entries],
+                        [int(entry.get("n") or 0) for entry in entries],
+                    )
+                yield (
+                    "call",
+                    {
+                        "call": wire_id,
+                        "status": "ok",
+                        "n": len(entries),
+                        "ms": int((time.monotonic() - started) * 1000),
+                        "feed": feed_block[:800],
+                        "raw": feed_block[:50_000],
+                    },
+                )
+                yield ("sources", {"items": entries})
                 continue
             if tool_name == LIST_ENGINES_TOOL:
                 # the deployment inventory: instant read-only work (the
