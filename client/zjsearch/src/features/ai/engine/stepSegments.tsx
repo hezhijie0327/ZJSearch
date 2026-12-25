@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Collapse } from "@hezhijie0327/zjdesign";
-import { ThinkScroll } from "@hezhijie0327/zjdesign/ai";
+import { ThinkPane } from "@hezhijie0327/zjdesign/ai";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { META_TOGGLE } from "@hezhijie0327/zjdesign/styles";
 import { Brain, Check, ChevronDown, Compass, FoldVertical, Lightbulb, LoaderCircle } from "lucide-react";
@@ -101,7 +101,7 @@ function ThinkSegment({
         <ChevronDown aria-hidden="true" className={`size-3 transition-transform ${expanded ? "rotate-180" : ""}`} />
       </button>
       <Collapse className={expanded ? "mt-1" : ""} open={expanded}>
-        <ThinkScroll active={live && expanded} text={step.text} />
+        <ThinkPane active={live && expanded} text={step.text} />
       </Collapse>
     </div>
   );
@@ -233,7 +233,7 @@ function CompactSegment({ index, step }: { index: number; step: Extract<AiSearch
         />
       </button>
       <Collapse className={open ? "mt-1" : ""} open={open}>
-        <ThinkScroll active={false} text={summary} />
+        <ThinkPane active={false} text={summary} />
       </Collapse>
     </div>
   );

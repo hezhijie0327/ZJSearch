@@ -34,12 +34,14 @@ import {
   haltText,
   MarkdownAnswer,
   PhaseStrip,
+  phaseSegmentsOf,
   TaskCard,
-  ThinkScroll,
+  ThinkPane,
   useCopyToast,
 } from "@hezhijie0327/zjdesign/ai";
 import { type ChatAttachment, ChatAttachments } from "@hezhijie0327/zjdesign/chat";
 import { animateScroll, scrollIntoViewAnimated, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { useZjT } from "@hezhijie0327/zjdesign/i18n";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
@@ -208,6 +210,7 @@ function AiSearchRunSectionImpl({
   onShare?: () => void;
 }) {
   const t = useT();
+  const zjT = useZjT();
   const copyToast = useCopyToast();
   const [researchForced, setResearchForced] = useState<boolean | null>(null);
   const [wrapDoneToken, setWrapDoneToken] = useState<string | null>(null);
@@ -600,7 +603,8 @@ function AiSearchRunSectionImpl({
           it covers write/verify which live outside the research box, so it
           must not read as part of the collapsible */}
           <PhaseStrip
-            stage={run.stage ?? run.stages?.[run.stages.length - 1]}
+            current={run.stage ?? run.stages?.[run.stages.length - 1]}
+            segments={phaseSegmentsOf(run.stage ?? run.stages?.[run.stages.length - 1], zjT)}
             state={
               run.status === "streaming"
                 ? "streaming"
@@ -758,7 +762,7 @@ function AiSearchRunSectionImpl({
                 />
               </button>
               <Collapse className={writeThinkOpen ? "mt-1" : ""} open={writeThinkOpen}>
-                <ThinkScroll active={streaming && !run.answer} text={writeThinkText} />
+                <ThinkPane active={streaming && !run.answer} text={writeThinkText} />
               </Collapse>
             </div>
           ) : null}
