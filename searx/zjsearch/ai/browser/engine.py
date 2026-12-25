@@ -113,8 +113,9 @@ shape.  A params key for one warns once and is dropped."""
 _PARAMS_OVERRIDE_WARNED = False
 
 _state: dict[str, t.Any] = {}
-"""Loop-side engine state: ``{"contexts": {account: BrowserContext}}``
-and ``{"last_used": {account: monotonic}}`` after launches.  Every
+"""Loop-side engine state: ``{"contexts": {account: BrowserContext}}``,
+``{"last_used": {account: monotonic}}`` after launches and ``{"pw":
+Playwright}`` -- the ONE driver every launch shares.  Every
 access happens inside a task on the shared loop -- there is nothing for
 the worker threads to lock.  The context is PER ACCOUNT (the cookie
 store is an identity -- see the module docstring); the account is
@@ -128,6 +129,60 @@ is closed (memory: one Firefox per account that ever browsed cannot all
 stay warm).  The PROFILE survives -- the close flushes the cookie store
 to disk, the next action relaunches the same account's store.  Live
 pages block the sweep (an active browsing session never idles out)."""
+
+
+def _raise_fdlimit() -> None:
+    """Raise OUR process's soft file-descriptor limit toward 8192
+    (bounded by the hard limit): one camoucat instance plus the engine
+    fan-out's sockets sit far past the 256-1024 defaults some hosts
+    ship, and the browser child INHERITS this process's soft limit --
+    two accounts browsing together died with ``too many open files``.
+    Best effort: a platform without
+    ``resource`` (Windows) or a stingy hard limit keeps the old
+    numbers."""
+    try:
+        import resource  # pylint: disable=import-outside-toplevel
+
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        target = 8192 if hard == resource.RLIM_INFINITY else max(soft, min(8192, hard))
+        if soft < target:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+            logger.info(
+                "zjsearch browser: soft fd limit raised %d -> %d (hard %d)",
+                soft,
+                target,
+                hard,
+            )
+    except Exception:  # pylint: disable=broad-except
+        pass
+
+
+async def _playwright() -> t.Any:
+    """The ONE playwright driver per process: ``async_playwright().start()``
+    spawns a Node driver subprocess (pipes + ~100 MB RSS) that lives until
+    ``stop()`` -- a per-launch start LEAKED one driver per relaunch and
+    every idle sweep + relaunch cycle grew the memory and the fd table.
+    Cached in
+    ``_state["pw"]`` and reused for every account's launch."""
+    pw = _state.get("pw")
+    if pw is None:
+        from playwright.async_api import async_playwright  # pylint: disable=import-outside-toplevel
+
+        pw = await async_playwright().start()
+        _state["pw"] = pw
+    return pw
+
+
+async def _drop_playwright() -> None:
+    """Stop the cached driver (a launch failed -- the driver may be the
+    poisoned party, or plain dead).  The next launch starts a fresh one."""
+    pw = _state.pop("pw", None)
+    if pw is None:
+        return
+    try:
+        await asyncio.wait_for(pw.stop(), timeout=10)
+    except Exception:  # pylint: disable=broad-except
+        logger.warning("zjsearch browser: the playwright driver stop failed", exc_info=True)
 
 
 def _merge_params(launch_kwargs: dict[str, t.Any]) -> None:
@@ -201,9 +256,9 @@ async def _adopt_popup(page: t.Any, account: str) -> None:
 async def _launch(account: str) -> "BrowserContext":
     from camoucat.addons import DefaultAddons  # pylint: disable=import-outside-toplevel
     from camoucat.async_api import AsyncNewBrowser  # pylint: disable=import-outside-toplevel
-    from playwright.async_api import async_playwright  # pylint: disable=import-outside-toplevel
 
-    pw = await async_playwright().start()
+    _raise_fdlimit()
+    pw = await _playwright()
     profile = browser_config.profile_dir(account)
     try:
         os.makedirs(profile, exist_ok=True)
@@ -214,9 +269,11 @@ async def _launch(account: str) -> "BrowserContext":
     launch_kwargs: dict[str, t.Any] = {
         "persistent_context": True,
         "user_data_dir": profile,
-        "headless": {"headed": False, "virtual": "virtual", "virtual-gpu": "virtual-gpu"}.get(
-            browser_config.mode(), True
-        ),
+        "headless": {
+            "headed": False,
+            "virtual": "virtual",
+            "virtual-gpu": "virtual-gpu",
+        }.get(browser_config.mode(), True),
         "window": WINDOW,
         "block_webrtc": True,
         # humanized cursor trajectories for every playwright click/scroll --
@@ -263,6 +320,11 @@ async def _launch(account: str) -> "BrowserContext":
         # headroom, not a guess.
         context = await asyncio.wait_for(AsyncNewBrowser(pw, **launch_kwargs), timeout=180.0)
     except Exception as exc:  # pylint: disable=broad-except
+        # the driver may be the poisoned party (a dead transport fails
+        # every launch the same way): stop it -- the retry below starts a
+        # FRESH one
+        await _drop_playwright()
+        pw = await _playwright()
         retried = False
         if "failed to launch" in str(exc).lower():
             # the classic cause after an unclean restart: the previous
@@ -366,20 +428,28 @@ def _register_shutdown() -> None:
                 logger.warning("zjsearch browser: the shutdown close failed -- the process may linger")
         if contexts:
             logger.info("zjsearch browser: closed %d context(s) at shutdown", len(contexts))
+        # the ONE driver dies last: its node subprocess outlives nothing
+        pw = _state.get("pw")
+        if pw is not None:
+            try:
+                asyncio.run_coroutine_threadsafe(pw.stop(), get_loop()).result(timeout=10)
+            except Exception:  # pylint: disable=broad-except
+                logger.warning("zjsearch browser: the driver stop failed -- the node process may linger")
 
     atexit.register(_shutdown)
 
 
-async def _close_account(account: str, context: "BrowserContext") -> None:
+async def _close_account(account: str, context: "BrowserContext") -> bool:
     """Close one account's context, guarding against a concurrent
     relaunch: the dict slot must still hold THIS context and no page may
     have opened since the sweep scanned (both re-checked at close time --
-    the self-heal path covers anything that slips past)."""
+    the self-heal path covers anything that slips past).  ``False`` when
+    the close was refused (the context is no longer idle-clean)."""
     contexts = _state.setdefault("contexts", {})
     if contexts.get(account) is not context:
-        return
+        return False
     if context.pages:
-        return
+        return False
     contexts.pop(account, None)
     _state.setdefault("last_used", {}).pop(account, None)
     try:
@@ -387,6 +457,32 @@ async def _close_account(account: str, context: "BrowserContext") -> None:
         logger.info("zjsearch browser: closed the idle context %s", browser_config.profile_dir(account))
     except Exception:  # pylint: disable=broad-except
         logger.warning("zjsearch browser: closing an idle context failed -- forgotten anyway", exc_info=True)
+    return True
+
+
+async def _evict_for_launch(account: str) -> None:
+    """The context CAP (``zjsearch.browser.max_contexts``, default 2): one
+    live Firefox per account that ever browsed cannot all stay warm --
+    before a launch past the cap the least-recently-used context WITHOUT
+    live pages is closed (the profile survives on disk).  Contexts
+    carrying live pages are NEVER evicted: the cap bounds sequential
+    readers' memory, it does not kill an active browse session.  The
+    30-minute idle sweep stays the fallback for the no-launch case."""
+    cap = browser_config.max_contexts()
+    contexts = _state.get("contexts") or {}
+    last_used = _state.get("last_used") or {}
+    while sum(1 for other in contexts if other != account) >= cap:
+        candidates = [(acct, ctx) for acct, ctx in contexts.items() if acct != account and not ctx.pages]
+        if not candidates:
+            logger.info(
+                "zjsearch browser: all %d live context(s) carry pages -- launching over the cap",
+                len(contexts),
+            )
+            return
+        victim_account, victim_context = min(candidates, key=lambda item: last_used.get(item[0], 0.0))
+        logger.info("zjsearch browser: evicting the idle context %s (the context cap)", victim_account)
+        if not await _close_account(victim_account, victim_context):
+            return  # the victim grew pages between the scan and the close -- stop here
 
 
 async def _sweep_idle() -> None:
@@ -409,6 +505,7 @@ async def _context(account: str) -> "BrowserContext":
     _state.setdefault("last_used", {})[account] = time.monotonic()
     context = contexts.get(account)
     if context is None:
+        await _evict_for_launch(account)
         context = await _launch(account)
         contexts[account] = context
     # the idle sweep rides every touch: only a candidate past its TTL

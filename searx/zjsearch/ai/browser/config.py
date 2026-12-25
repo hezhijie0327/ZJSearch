@@ -153,6 +153,26 @@ def max_pages() -> int:
         return 2
 
 
+def max_contexts() -> int:
+    """``zjsearch.browser.max_contexts`` (1-6, default 2): the live
+    persistent-context cap.  Every account that ever browsed keeps ONE
+    warm camoucat instance for up to 30 idle minutes -- two users'
+    Firefoxes at once is the normal deployment, ten is a memory outage
+    -- so before a launch past the cap the least-recently-used context
+    WITHOUT live pages is closed (the profile survives; the cookie
+    store flushes to disk and the next action of the evicted account
+    relaunches the same store).  Contexts carrying live pages are never
+    evicted: the cap bounds memory, it does not kill an active browse
+    session."""
+    value = cfg().get("max_contexts")
+    if value is None:
+        return 2
+    try:
+        return max(1, min(int(value), 6))
+    except (TypeError, ValueError):
+        return 2
+
+
 def goto_timeout_ms() -> int:
     """``zjsearch.browser.goto_timeout_ms`` -- one navigation's budget,
     clamped to sane bounds."""
