@@ -7,6 +7,7 @@
     through the API, never through rendered markdown documents.
  */
 
+import { Tooltip } from "@hezhijie0327/zjdesign";
 import { cn, ICON_TILE_SOFT } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import { BookOpen, Bug, Code, ExternalLink, Heart, Link, Mail, Network, Server, Shield } from "lucide-react";
@@ -92,9 +93,36 @@ export function LicenseContent() {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-surface px-4 py-3.5 text-center">
-      <div className="text-xl font-semibold tabular-nums text-ink">{value}</div>
-      <div className="mt-0.5 text-xs text-ink-3">{label}</div>
+    <div className="flex flex-col bg-surface px-4 py-3.5 text-center">
+      <div className="flex flex-1 items-center justify-center">
+        <div className="text-xl font-semibold leading-7 tabular-nums text-ink">{value}</div>
+      </div>
+      <div className="mt-1 text-xs text-ink-3">{label}</div>
+    </div>
+  );
+}
+
+function StatPair({ label, enabled, disabled }: { label: string; enabled: number; disabled: number }) {
+  const t = useT();
+  return (
+    <div className="flex flex-col bg-surface px-4 py-3.5 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center">
+        <Tooltip content={t("instance_enabled")}>
+          <span className="cursor-help text-xl font-semibold leading-7 tabular-nums text-ok">{enabled}</span>
+        </Tooltip>
+        <div aria-hidden="true" className="my-1 h-px w-8 bg-line" />
+        <Tooltip content={t("instance_disabled")}>
+          <span
+            className={cn(
+              "cursor-help text-base font-semibold leading-5 tabular-nums",
+              disabled > 0 ? "text-warning" : "text-ink-3",
+            )}
+          >
+            {disabled}
+          </span>
+        </Tooltip>
+      </div>
+      <div className="mt-1 text-xs text-ink-3">{label}</div>
     </div>
   );
 }
@@ -103,9 +131,24 @@ function Stat({ label, value }: { label: string; value: number }) {
     text-xs = h-4) so the loaded card swaps in without any height change. */
 function StatSkeleton() {
   return (
-    <div className="bg-surface px-4 py-3.5 text-center">
-      <div className="zjs-skeleton mx-auto h-7 w-10" />
-      <div className="zjs-skeleton mx-auto mt-0.5 h-4 w-14" />
+    <div className="flex flex-col bg-surface px-4 py-3.5 text-center">
+      <div className="flex flex-1 items-center justify-center">
+        <div className="zjs-skeleton h-7 w-10" />
+      </div>
+      <div className="zjs-skeleton mx-auto mt-1 h-4 w-14" />
+    </div>
+  );
+}
+
+function StatPairSkeleton() {
+  return (
+    <div className="flex flex-col bg-surface px-4 py-3.5 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center">
+        <div className="zjs-skeleton h-7 w-10" />
+        <div className="my-1 h-px w-8 bg-line" />
+        <div className="zjs-skeleton h-5 w-8" />
+      </div>
+      <div className="zjs-skeleton mx-auto mt-1 h-4 w-10" />
     </div>
   );
 }
@@ -152,17 +195,25 @@ export function InstancePage({ globals }: { globals: GlobalData }) {
       </p>
       {config ? (
         <div className="my-5 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-line bg-line">
-          <Stat label={t("engines")} value={config.engines.filter((engine) => engine.enabled).length} />
+          <StatPair
+            disabled={config.engines.filter((engine) => !engine.enabled).length}
+            enabled={config.engines.filter((engine) => engine.enabled).length}
+            label={t("engines")}
+          />
+          <StatPair
+            disabled={config.plugins.filter((plugin) => !plugin.enabled).length}
+            enabled={config.plugins.filter((plugin) => plugin.enabled).length}
+            label={t("plugins")}
+          />
           <Stat label={t("categories")} value={config.categories.length} />
-          <Stat label={t("plugins")} value={config.plugins.filter((plugin) => plugin.enabled).length} />
         </div>
       ) : configFailed ? null : (
         <div
           aria-hidden="true"
           className="my-5 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-line bg-line"
         >
-          <StatSkeleton />
-          <StatSkeleton />
+          <StatPairSkeleton />
+          <StatPairSkeleton />
           <StatSkeleton />
         </div>
       )}

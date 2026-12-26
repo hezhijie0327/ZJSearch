@@ -5,6 +5,8 @@ export const enPreferences = {
   show_engine_info: "Show engine details",
   engine_stats: "Engine stats",
   engines: "Engines",
+  instance_enabled: "Enabled",
+  instance_disabled: "Disabled",
   no_cookies: "There is currently no data available. ",
   hotkeys_vim: "Vim-like",
   general: "General",

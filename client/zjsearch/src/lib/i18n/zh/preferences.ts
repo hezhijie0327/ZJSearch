@@ -7,6 +7,8 @@ export const zhPreferences = {
   show_engine_info: "查看引擎详情",
   engine_stats: "引擎统计",
   engines: "引擎",
+  instance_enabled: "已启用",
+  instance_disabled: "已禁用",
   no_cookies: "当前没有可用数据。",
   hotkeys_vim: "Vim 风格",
   general: "常规",
