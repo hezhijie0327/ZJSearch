@@ -74,10 +74,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.75rem;
     box-sizing: border-box;
     height: calc(3.5rem + 1px);
-    padding-inline: max(1rem, calc((100% - var(--frame-measure)) / 2 + 1rem));
+    /* mirrors the family NavBar's MEASURE row (mx-auto max-w-7xl px-4):
+       the bar's hairline spans the viewport, the content sits in 80rem */
+    padding-inline: max(1rem, calc((100% - 80rem) / 2 + 1rem));
     border-bottom: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
   }
 
@@ -88,13 +90,18 @@
   .zjs-boot-top {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 0.75rem;
     box-sizing: border-box;
-    height: 3.5rem;
+    height: calc(3.5rem + 1px);
     border-bottom: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
-    max-width: var(--frame-measure);
-    margin-inline: auto;
-    padding-inline: 1rem;
+    /* mirrors the results header's inner row (max-w --frame-measure, px-3
+       sm:px-4): full-bleed hairline, content on the same frame measure */
+    padding-inline: max(0.75rem, calc((100% - var(--frame-measure)) / 2 + 0.75rem));
+  }
+  @media (min-width: 40rem) {
+    .zjs-boot-top {
+      padding-inline: max(1rem, calc((100% - var(--frame-measure)) / 2 + 1rem));
+    }
   }
   /* the brand text — every shape shows it; each sets its own size tier
      (the real pages' wordmark tiers: TopNav / classic bar text-xl
@@ -213,7 +220,7 @@
      the actions off the line (12.5rem = the actions cluster + the gap at
      its widest). */
   .is-classic .zjs-boot-brand {
-    font-size: 1.25rem;
+    font-size: 1.125rem;
     max-width: calc(100% - 12.5rem);
     overflow: hidden;
     text-overflow: ellipsis;
