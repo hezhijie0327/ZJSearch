@@ -191,8 +191,8 @@ importers:
   .:
     dependencies:
       '@hezhijie0327/zjdesign':
-        specifier: 0.12.0-d7dc2ac
-        version: 0.12.0-d7dc2ac(@floating-ui/dom@1.8.1)(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(mdast-util-to-markdown@2.2.6)(mermaid@13.0.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.12.0-256c389
+        version: 0.12.0-256c389(@floating-ui/dom@1.8.1)(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(mdast-util-to-markdown@2.2.6)(mermaid@13.0.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@icons-pack/react-simple-icons':
         specifier: ^13.16.0
         version: 13.16.0(react@19.3.1)
@@ -365,8 +365,8 @@ packages:
   '@formatjs/icu-skeleton-parser@2.1.13':
     resolution: {integrity: sha512-IdAJ9NrHn7AF0zqncD9UpxQozTYyJtbwwrZnJMEKVxTcOOXtVkUb2XYTpNOGTAv58NCsk0rjRB9G+i2SvBmGAQ==}
 
-  '@hezhijie0327/zjdesign@0.12.0-d7dc2ac':
-    resolution: {integrity: sha512-h8HzdhR/rKi1VJ7IgvGfD1n20JvZt74qTn4bhr/rXYPlBLH/f1AbITnKJQWd73aLNeB1lwAjEw4TlqLYfMDj0Q==}
+  '@hezhijie0327/zjdesign@0.12.0-256c389':
+    resolution: {integrity: sha512-SsibSA4wsuU9ZyZgdwT0/IwjhEQ8rmpudxxMdmx0/T1NtRrK/cfZO7wP9VRZpdtlcyAsIA616rRp0gbFoJhxGQ==}
     peerDependencies:
       '@giscus/react': '>=3'
       lucide-react: ^1.60.0
@@ -2765,7 +2765,7 @@ snapshots:
 
   '@formatjs/icu-skeleton-parser@2.1.13': {}
 
-  '@hezhijie0327/zjdesign@0.12.0-d7dc2ac(@floating-ui/dom@1.8.1)(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(mdast-util-to-markdown@2.2.6)(mermaid@13.0.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@hezhijie0327/zjdesign@0.12.0-256c389(@floating-ui/dom@1.8.1)(@tiptap/extension-list@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@tiptap/extensions@3.35.3(@tiptap/core@3.35.3(@tiptap/pm@3.35.3))(@tiptap/pm@3.35.3))(@types/mdast@4.0.4)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1))(mdast-util-to-markdown@2.2.6)(mermaid@13.0.0)(micromark-util-types@2.0.3)(micromark@4.0.3)(ol@10.11.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@icons-pack/react-simple-icons': 13.16.0(react@19.3.1)
       '@marp-team/marp-core': 4.4.0
