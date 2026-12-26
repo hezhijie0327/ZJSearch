@@ -272,5 +272,57 @@ class FetchTextDocumentTest(unittest.TestCase):
         self.assertNotIn("read(url) is", msg)
 
 
+class EvaluatePerQuestionJudgmentsTest(unittest.TestCase):
+    """One evaluate pass with N answered questions lands as N separate
+    judgment records (rail count = verdict count, unique ids, single-question
+    titles), and the compact meta never mislabels yes probability as no."""
+
+    def call(self, **arguments):
+        return {"name": "evaluate", "arguments": json.dumps(arguments)}
+
+    def test_three_noul_questions_produce_three_judgment_records(self):
+        state = Searches(None, [])
+        verdict = {
+            "answers": {
+                "shape": {"type": "noul", "noul": 0.99},
+                "regional": {"type": "noul", "noul": 0.01},
+                "origin": {"type": "noul", "noul": 1.0},
+            },
+            "surface": "decision",
+        }
+        q_list = [
+            {"name": "shape", "type": "noul", "instructions": "Do sources [1] and [3] agree on shape?"},
+            {"name": "regional", "type": "noul", "instructions": "Does [16] support the regional divide?"},
+            {"name": "origin", "type": "noul", "instructions": "Do [16] and [1] agree on common origin?"},
+        ]
+        with mock.patch.object(decision, "evaluate", return_value=verdict):
+            events = list(state.execute([self.call(state="passage", questions=q_list)]))
+        self.assertEqual(len(state.judgments), 3)
+        ids = {j["id"] for j in state.judgments}
+        self.assertEqual(len(ids), 3, f"judgment ids must be distinct: {ids}")
+        titles = {j["question"] for j in state.judgments}
+        self.assertEqual(len(titles), 3)
+        for j in state.judgments:
+            self.assertEqual(len(j["answers"]), 1)
+            self.assertNotIn(" / Does ", j["question"])
+
+        dec_events = [payload for kind, payload in events if kind == "decisions"]
+        self.assertEqual(len(dec_events), 1)
+        self.assertEqual(len(dec_events[0]["items"]), 3)
+
+    def test_judge_result_uses_winning_side_probability(self):
+        out = {"answers": {"a": {"type": "noul", "noul": 0.99}, "b": {"type": "noul", "noul": 0.01}}, "surface": "decision"}
+        text = state_method_judge_result(out, "zh-CN")
+        self.assertIn("yes 99%", text)
+        self.assertIn("no 99%", text)
+        self.assertNotIn("no 1%", text)
+
+
+def state_method_judge_result(out, lang):
+    from searx.zjsearch.ai.tasks.search.handlers import DispatchMixin
+
+    return DispatchMixin._judge_result(out, lang)
+
+
 if __name__ == "__main__":
     unittest.main()

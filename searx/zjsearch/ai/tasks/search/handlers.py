@@ -1330,47 +1330,13 @@ score, a just-published release -- re-run it with refresh: true.)"""
         answers_map = out.get("answers") if isinstance(out, dict) and isinstance(out.get("answers"), dict) else {}
         has_verdict = bool(answers_map)
         if out is not None and has_verdict:
-            # The ONE named-verdict-map protocol: answers + record_questions
-            # (name→label), so the client's one generic renderer covers it.
-            record_questions = [
-                {
-                    "name": name,
-                    "instructions": str(q.get("instructions") or "")[:200],
-                }
-                for name, q in questions.items()
-            ]
-            combined_images = (
-                [url for url in payload["images"] if url]
-                + [url for q in questions.values() for url in (q.get("images") or []) if url]
-            )[:8]
-            self.judgments.append(
-                {
-                    "id": decision_view.stable_decision_id(
-                        "evaluate",
-                        {
-                            "state": str(payload["state"])[:2000],
-                            "questions": list(questions),
-                            "answers": answers_map,
-                        },
-                    ),
-                    "purpose": "evaluate",
-                    "question": (
-                        " / ".join(str(q.get("instructions") or "").strip() or name for name, q in questions.items())
-                    )[:200],
-                    "answers": answers_map,
-                    "record_questions": record_questions,
-                    "view": decision_view.build_decision_view(
-                        decision_view.evaluate_view_items(
-                            answers_map,
-                            record_questions,
-                            questions,
-                            include_confidence=out.get("surface") != "chat",
-                        )
-                    ),
-                    "images": combined_images,
-                    "ms": ms,
-                }
-            )
+            # One judgment record PER ANSWERED QUESTION (not one bundled
+            # record per tool call): the rail's Decisions card counts real
+            # verdicts (3 questions -> "Decision results 3"), titles each
+            # card with its OWN full question instead of a 200-char " / "
+            # splice, and shows a per-card verdict badge.  The tool row's
+            # settlement still carries the whole batch's answers map.
+            self.judgments.extend(self._evaluation_judgments(payload, answers_map, out, ms))
         verdict = self._judge_answers(out) if has_verdict else None
         if not has_verdict or verdict is None:
             feed_text = (
@@ -1411,6 +1377,56 @@ score, a just-published release -- re-run it with refresh: true.)"""
                 **({"preview": verdict} if verdict else {}),
             },
         )
+
+    @staticmethod
+    def _evaluation_judgments(
+        payload: dict[str, t.Any],
+        answers_map: dict[str, t.Any],
+        out: dict[str, t.Any],
+        ms: int,
+    ) -> list[dict[str, t.Any]]:
+        """Build one named-verdict-map judgment entry per answered question
+        of an ``evaluate`` pass (the Decisions card renders one card per
+        entry and counts ``decisions.length`` as the verdict count)."""
+        questions = payload["questions"]
+        shared_images = (
+            [url for url in payload["images"] if url]
+            + [url for q in questions.values() for url in (q.get("images") or []) if url]
+        )[:8]
+        include_conf = out.get("surface") != "chat"
+        state_head = str(payload["state"])[:2000]
+        entries: list[dict[str, t.Any]] = []
+        for name, answer in answers_map.items():
+            if not isinstance(answer, dict):
+                continue
+            q_info = questions.get(name) if isinstance(questions.get(name), dict) else {}
+            label = str(q_info.get("instructions") or "").strip() or name
+            record_questions = [{"name": name, "instructions": label[:200]}]
+            single_answers = {name: answer}
+            own_images = [url for url in (q_info.get("images") or []) if url][:8]
+            entries.append(
+                {
+                    "id": decision_view.stable_decision_id(
+                        "evaluate",
+                        {"state": state_head, "name": name, "answer": answer},
+                    ),
+                    "purpose": "evaluate",
+                    "question": label[:400],
+                    "answers": single_answers,
+                    "record_questions": record_questions,
+                    "view": decision_view.build_decision_view(
+                        decision_view.evaluate_view_items(
+                            single_answers,
+                            record_questions,
+                            {name: q_info},
+                            include_confidence=include_conf,
+                        )
+                    ),
+                    "images": own_images or shared_images,
+                    "ms": ms,
+                }
+            )
+        return entries
 
     def _writer_judgment_block(
         self, payload: dict[str, t.Any], answers_map: dict[str, t.Any], out: dict[str, t.Any]
@@ -1493,9 +1509,11 @@ score, a just-published release -- re-run it with refresh: true.)"""
                 try:
                     p = float(answer.get("noul"))
                 except (TypeError, ValueError):
-                    p = 0.0
-                if lang.startswith("zh"):
-                    values.append(f"{'yes' if p >= 0.5 else 'no'} {round(p * 100)}%")
-                else:
+                    continue
+                # report the WINNING side with ITS probability (p for yes,
+                # 1-p for no -- never label p as "no 1%" when yes is 1%)
+                if p >= 0.5:
                     values.append(f"yes {round(p * 100)}%")
-        return " · ".join(v for v in values if v)[:80]
+                else:
+                    values.append(f"no {round((1 - p) * 100)}%")
+        return " · ".join(v for v in values if v)[:120]
