@@ -89,11 +89,7 @@ def more_feed(
                 "pretty_url": str(item.get("pretty_url") or ""),
                 "published_date": str(item.get("published_date") or ""),
                 "meta": str(item.get("length_display") or item.get("filesize_display") or ""),
-                **{
-                    key: item[key]
-                    for key in _TYPE_FIELDS
-                    if isinstance(item.get(key), (str, int, float, list)) and item.get(key)
-                },
+                **_source_fields(item),
                 "engines": [str(e) for e in (item.get("engines") or [])][:4],
                 "score": item.get("score"),
             }
@@ -198,13 +194,25 @@ def _dup_match(reg: SourcesRegistry, dup_gate: dict[str, t.Any] | None, pos: int
 
 
 _TYPE_FIELDS = (
+    "template",
+    "metadata",
+    "tags",
+    "views",
+    "author",
     "resolution",
     "img_format",
+    "source",
+    "formats",
     "filesize",
+    "size",
+    "time",
     "length_display",
     "length_seconds",
     "filename",
     "mimetype",
+    "mtype",
+    "subtype",
+    "embedded",
     # the playable/watchable pieces: the rail's video embeds and audio
     # players are the classic cards' own
     "iframe_src",
@@ -213,10 +221,15 @@ _TYPE_FIELDS = (
     "torrentfile",
     # the paper card (science)
     "authors",
+    "editor",
+    "publisher",
     "journal",
     "volume",
+    "number",
     "pages",
     "doi",
+    "issn",
+    "isbn",
     "pdf_url",
     "html_url",
     "comments",
@@ -224,8 +237,12 @@ _TYPE_FIELDS = (
     "package_name",
     "version",
     "license_name",
+    "license_url",
     "maintainer",
     "popularity",
+    "homepage",
+    "source_code_url",
+    "project_links",
     # the product card
     "price",
     "shipping",
@@ -233,18 +250,40 @@ _TYPE_FIELDS = (
     # the code card
     "repository",
     "code_html",
-    # the torrent card
+    # the torrent / file cards
     "seed",
     "leech",
     "files",
-    # the map card's address
-    "latitude",
+    "abstract_html",
+    # the map card
+    "address",
+    "map_links",
+    "data",
+    "boundingbox",
     "longitude",
+    "latitude",
+    "geojson",
+    # the key/value card
+    "caption",
+    "key_title",
+    "value_title",
+    "kvmap",
 )
 """The per-type presentation fields a source card may carry (images: the
 resolution, videos: the runtime, files: the name/size/type) -- the rail
 renders each type with its own card, so these ride the sources event
-alongside the shared fields."""
+alongside the shared fields.  Mirrors every key the page-data
+``_result_data`` macro emits."""
+
+
+def _source_fields(item: dict[str, t.Any]) -> dict[str, t.Any]:
+    """The result's type-specific fields, copied verbatim when present and
+    JSON-safe (str/int/float/list/dict -- the macro's shapes)."""
+    return {
+        key: item[key]
+        for key in _TYPE_FIELDS
+        if isinstance(item.get(key), (str, int, float, list, dict)) and item.get(key)
+    }
 
 
 def build_search_feed(  # pylint: disable=too-many-locals
@@ -301,10 +340,12 @@ def build_search_feed(  # pylint: disable=too-many-locals
                         "netloc": netloc,
                         "favicon": str(item.get("favicon") or ""),
                         "img": img,
+                        "category": str(item.get("category") or ""),
                         "content": str(item.get("content_text") or "")[:500],
                         "pretty_url": str(item.get("pretty_url") or ""),
                         "published_date": str(item.get("published_date") or ""),
                         "meta": meta,
+                        **_source_fields(item),
                         "engines": [str(e) for e in (item.get("engines") or [])][:4],
                         "score": item.get("score"),
                     }
@@ -351,11 +392,7 @@ def build_search_feed(  # pylint: disable=too-many-locals
                 # image tile's resolution, the video's runtime, the file's
                 # name/size/type) -- the same fields the classic cards read,
                 # carried only when the result has them
-                **{
-                    key: item[key]
-                    for key in _TYPE_FIELDS
-                    if isinstance(item.get(key), (str, int, float, list)) and item.get(key)
-                },
+                **_source_fields(item),
                 "engines": [str(e) for e in (item.get("engines") or [])][:4],
                 "score": item.get("score"),
             }
