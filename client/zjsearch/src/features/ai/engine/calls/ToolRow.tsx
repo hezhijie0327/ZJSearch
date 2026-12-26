@@ -15,7 +15,15 @@ function asAiT(t: Translate): AiTranslate {
  *  resolution, expandable-from-body predicate, CallDebugPanes) — the host keeps
  *  only the mutually exclusive expansion policy (result fold XOR debug fold)
  *  and memoization across per-token run updates. */
-export const ToolRow = memo(function ToolRow({ call, results }: { call: AiSearchCall; results: AiSearchSource[] }) {
+export const ToolRow = memo(function ToolRow({
+  call,
+  results,
+  onCite,
+}: {
+  call: AiSearchCall;
+  results: AiSearchSource[];
+  onCite?: (n: number) => void;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [debug, setDebug] = useState(false);
@@ -23,6 +31,7 @@ export const ToolRow = memo(function ToolRow({ call, results }: { call: AiSearch
     <ToolCallRow
       call={call}
       debugOpen={debug}
+      onCite={onCite}
       onOpenChange={(next) => {
         setOpen(next);
         if (next) setDebug(false);

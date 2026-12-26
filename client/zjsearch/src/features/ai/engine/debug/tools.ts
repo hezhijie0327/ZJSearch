@@ -10,13 +10,23 @@ const S = sourceBook();
 // them before the events are built
 S.reserve("folds", "weight", "venue");
 
+// Three noul verdicts (multi-question evaluate): the rail's decisions card
+// receives ONE judgment record per question (three cards, count 3), and the
+// tool row folds to "模型判定 (3)" with verdict details inside its fold.
+const EVAL_Q = [
+  { name: "distance_support", instructions: `滑翔形实测平均距离 15.8 米是否得到 ${S.cite("folds")} 的支持?` },
+  { name: "wind_assumption", instructions: `社团备赛方案依赖的“无风场地”假设是否与 ${S.cite("weight")} 冲突?` },
+  { name: "fold_repeatable", instructions: `两种纸张克重下的滑翔形滞空结论是否与 ${S.cite("folds")} 一致?` },
+];
+const EVAL_ANSWERS = [
+  { type: "noul", noul: 0.99 },
+  { type: "noul", noul: 0.01 },
+  { type: "noul", noul: 1 },
+] as const;
 const VERDICT = {
-  best: {
-    type: "choice",
-    choice: "滑翔形",
-    probabilities: { 滑翔形: 0.81, 镖形: 0.14, 特技形: 0.05 },
-    confidence: 0.81,
-  },
+  distance_support: EVAL_ANSWERS[0],
+  wind_assumption: EVAL_ANSWERS[1],
+  fold_repeatable: EVAL_ANSWERS[2],
 };
 
 const TABLE = {
@@ -53,10 +63,10 @@ export const TOOLS_STAGE: DebugScenario = {
         call(3, "calendar", "12-05", { date: "12-05" }),
         call(4, "calendar", "宴会", { find_suited: "宴会" }),
         call(5, "calendar", "", { list_terms: true }),
-        call(6, "evaluate", "哪种折法最适合比赛", {
-          // the by-reference lane: two gathered sources named by number
+        call(6, "evaluate", EVAL_Q.map((q) => q.instructions).join(" / "), {
+          // the by-reference lane: gathered sources named by number
           sources: [S.number("folds"), S.number("weight")],
-          questions: [{ name: "best", instructions: "哪种折法最适合比赛?", type: "choice" }],
+          questions: EVAL_Q.map((q) => ({ ...q, type: "noul" })),
         }),
         call(7, "build_table", TABLE.title, {
           title: TABLE.title,
@@ -139,11 +149,12 @@ export const TOOLS_STAGE: DebugScenario = {
       id: 1,
       call: 6,
       status: "ok",
+      n: EVAL_Q.length,
       ms: 940,
-      result: "choice: 滑翔形 (p=0.81)",
+      result: "是 99% · 否 99% · 是 100%",
       refs: [S.number("folds"), S.number("weight")],
       answers: VERDICT,
-      preview: "best: 滑翔形 (p=0.81)",
+      preview: "decision model: 3 noul verdicts",
     },
     { e: "call", id: 1, call: 7, status: "ok", n: TABLE.rows.length, ms: 6, feed: "table 1 recorded" },
     {
@@ -211,16 +222,14 @@ export const TOOLS_STAGE: DebugScenario = {
     { e: "artifact", id: 1, item: TABLE },
     {
       e: "decisions",
-      items: [
-        {
-          purpose: "evaluate",
-          question: "哪种折法最适合比赛?",
-          target: "折法对比:距离与滞空",
-          answers: VERDICT,
-          record_questions: [{ name: "best", instructions: "哪种折法最适合比赛?" }],
-          ms: 940,
-        },
-      ],
+      items: EVAL_Q.map((q, i) => ({
+        id: `dec-eval-${i + 1}`,
+        purpose: "evaluate",
+        question: q.instructions,
+        answers: { [q.name]: EVAL_ANSWERS[i] },
+        record_questions: [{ name: q.name, instructions: q.instructions }],
+        ms: 940,
+      })),
     },
     { e: "close", id: 1 },
     { e: "open", id: 2, kind: "write", round: 0 },

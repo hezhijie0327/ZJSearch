@@ -4,7 +4,7 @@ import { IconButton } from "@hezhijie0327/zjdesign";
 import { SendButton, type SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
 import { TipTapEditor } from "@hezhijie0327/zjdesign/editor";
 import { cn } from "@hezhijie0327/zjdesign/styles";
-import { ChevronDown, FastForward } from "lucide-react";
+import { FastForward } from "lucide-react";
 import type { ComponentProps, RefObject } from "react";
 import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
 import { DepthControls } from "@/features/ai/engine/depth.tsx";
@@ -36,8 +36,6 @@ export interface FollowUpComposerProps {
       preempt=true -> immediate mid-turn steer (steering only) */
   onSend: (preempt?: boolean) => void;
   followupFormRef: RefObject<HTMLFormElement | null>;
-  /** optional jump-to-latest chip above the composer */
-  onJumpLatest?: () => void;
 }
 
 /** The ONE follow-up / steer composer shared by the AI takeover on
@@ -67,7 +65,6 @@ export function FollowUpComposer({
   steering,
   onSend,
   followupFormRef,
-  onJumpLatest,
 }: FollowUpComposerProps) {
   const t = useT();
   const editorLabel = steering
@@ -77,13 +74,6 @@ export function FollowUpComposer({
     : t("ai_search_followup");
   return (
     <>
-      {onJumpLatest ? (
-        <div className="relative z-10 mb-2 flex justify-center">
-          <IconButton label={t("ai_scroll_latest")} onClick={onJumpLatest}>
-            <ChevronDown aria-hidden="true" className="size-4.5" />
-          </IconButton>
-        </div>
-      ) : null}
       <form
         aria-label={editorLabel}
         className={cn(

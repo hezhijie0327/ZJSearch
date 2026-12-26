@@ -14,7 +14,7 @@ import {
   useCopyToast,
 } from "@hezhijie0327/zjdesign/ai";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
-import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
+import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { BackToTop } from "@hezhijie0327/zjdesign/layout";
 import {
   Answers,
@@ -715,40 +715,14 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     scrollRunHeadIntoView(runsCount, listRef.current);
   });
   // "jump to latest" on long threads (morphic's scroll-to-bottom): the
-  // scrolled-up reader gets a one-hop way back to the live run + composer
-  const [jumpLatest, setJumpLatest] = useState(false);
-  // the AI page's floating BOTTOM chrome that shares the back-to-top
-  // chip's corner below lg: the follow-up composer (mounted from the
-  // run's start through the settled page) and the browser takeover's
-  // wait bar (a live wait_user window; its view derivation mirrors
-  // AiSearchRunSection's).  Either one stands the chip down on mobile.
+  // AI pages share their bottom corner with the follow-up composer and the
+  // browser wait bar: the mobile jump pair docks above them via composer-h.
   const composerLive = aiSearch.phase !== "idle" && aiSearch.phase !== "error";
   const lastRun = aiSearch.runs[aiSearch.runs.length - 1];
   const waitBarLive =
     (lastRun?.browser ?? Object.values(lastRun?.browserSessions ?? {}).find((item) => item.img))?.waitLeft !==
     undefined;
-  useEffect(() => {
-    if (!aiMode) {
-      return;
-    }
-    const onScroll = () => {
-      const col = listRef.current;
-      if (col && window.matchMedia("(min-width: 1024px)").matches) {
-        setJumpLatest(col.scrollHeight - col.clientHeight - col.scrollTop > 480);
-      } else {
-        const fromBottom = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-        setJumpLatest(fromBottom > 480);
-      }
-    };
-    onScroll();
-    const col = listRef.current;
-    window.addEventListener("scroll", onScroll, { passive: true });
-    col?.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      col?.removeEventListener("scroll", onScroll);
-    };
-  }, [aiMode]);
+
   const aiImages = useMemo(() => collectAiImages(allResults), [allResults]);
   // the knowledge base's recall for the AI Overview: computed once per
   // search (a click-time recall would stall the card's first paint on an
@@ -1173,17 +1147,6 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                         canFollowup={aiSearch.phase === "done"}
                         followupFormRef={followupFormRef}
                         onAttachmentsChange={setFollowupAttachments}
-                        onJumpLatest={
-                          jumpLatest
-                            ? () => {
-                                if (listRef.current && window.matchMedia("(min-width: 1024px)").matches) {
-                                  animateScroll(listRef.current, { top: listRef.current.scrollHeight });
-                                } else {
-                                  animateScroll(window, { top: document.documentElement.scrollHeight });
-                                }
-                              }
-                            : undefined
-                        }
                         onQueryChange={setFollowupQuery}
                         onResearchModeChange={setResearchMode}
                         onSend={sendFollowup}

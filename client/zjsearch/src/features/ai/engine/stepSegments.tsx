@@ -22,12 +22,14 @@ const CallRow = memo(function CallRow({
   stepEntry,
   stepRound,
   agent,
+  onCite,
 }: {
   call: AiSearchCall;
   sources: AiSearchSource[];
   stepEntry: number | undefined;
   stepRound: number;
   agent: string | undefined;
+  onCite?: (n: number) => void;
 }) {
   // KNOWN [n]s a call names resolve into the row's results: a re-search
   // whose hits were all already-numbered emits no new sources (its dupes
@@ -64,7 +66,7 @@ const CallRow = memo(function CallRow({
       .filter((dup) => !results.some((result) => result.n === dup.n));
     return [...results, ...named];
   }, [call.dupes, call.refs, sources, results]);
-  return <ToolRow call={call} results={merged} />;
+  return <ToolRow call={call} onCite={onCite} results={merged} />;
 });
 
 /** The living task list (the update_plan tool maintains it): a STATUS-ONLY
@@ -117,11 +119,13 @@ function SubSegment({
   run,
   step,
   streaming,
+  onCite,
 }: {
   index: number;
   run: AiSearchRun;
   step: Extract<AiSearchStep, { kind: "sub" }>;
   streaming: boolean;
+  onCite?: (n: number) => void;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -171,6 +175,7 @@ function SubSegment({
               index={innerIdx}
               isLast={innerIdx === step.inner.length - 1}
               key={`${inner.kind}-${innerIdx}`}
+              onCite={onCite}
               run={run}
               step={inner}
               streaming={live}
@@ -246,11 +251,13 @@ export function StepSegment({
   streaming,
   isLast,
   agent,
+  onCite,
 }: {
   index: number;
   run: AiSearchRun;
   step: AiSearchStep;
   streaming: boolean;
+  onCite?: (n: number) => void;
   /** the LAST segment of the enclosing list -- the live think pane's
       auto-open.  Top-level callers compare against run.steps; a sub
       row's callers MUST compare against the CHILD's inner list (the
@@ -330,7 +337,7 @@ export function StepSegment({
     return <CompactSegment index={index} step={step} />;
   }
   if (step.kind === "sub") {
-    return <SubSegment index={index} run={run} step={step} streaming={streaming} />;
+    return <SubSegment index={index} onCite={onCite} run={run} step={step} streaming={streaming} />;
   }
   if (step.kind === "intent") {
     return (
@@ -351,6 +358,7 @@ export function StepSegment({
           agent={agent}
           call={call}
           key={`${step.round}-${call.id}`}
+          onCite={onCite}
           sources={run.sources}
           stepEntry={step.entry}
           stepRound={step.round}
