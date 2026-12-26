@@ -1727,16 +1727,15 @@ BCP-47 tag. Export only what other modules need.
   silently disabled centered alignment). Conditional HTML fragments in
   templates must use `{% if %}` blocks, never inline-`if` string literals.
 - Plain-str python functions interpolated inside the data macros are AUTOESCAPED (macros.html is a .html template) — `image_proxify(url)` emitted `&amp;h=` into the JSON page-data, nothing decodes that back, and EVERY proxied image 400'd (`amp;h` is not the signature param). Macro calls themselves are immune (their output is Markup) and `X|tojson` filters the raw value before any escaping — the dangerous shape is a bare `{{ plain_str_fn() }}` inside a macro. Anything URL-shaped or structured that enters the JSON payload from a plain-str function needs `|safe` (tojson handles the script-tag escaping; `noscript.html` / `opensearch_response_rss.xml` are genuine HTML/XML contexts where autoescaping stays correct).
-- Text result cards are STRICTLY equal height — every slot is fixed, empty
-  or not (the owner's call, 2026-12, replacing "grow for real content"):
-  pretty URL 1 line, title `line-clamp-1`, the META row's `min-h-5` slot
-  (`MetaLine` renders it even when the result carries no date/author),
+- Text result cards hold fixed content slots: pretty URL 1 line, title
+  `line-clamp-1`, the META row (`min-h-5` when present, `mt-1` its own
+  rhythm — `MetaLine` returns null when the result carries no
+  date/author/metadata, so no dead gap opens between title and snippet),
   snippet in a FIXED 2-line slot (`min-h-[3.25em]` on the collapsed
   clamp), the snippet toggle's `min-h-6` row, engines row capped at 1
   lead pill + "+N".  `ResultSkeleton` and the server boot skeleton
-  (`.zjs-boot-meta` / `.zjs-boot-toggle` in boot.css, `skeleton.html`)
-  carry the same two reserved rows so the skeleton→card swap never
-  shifts.  A card grows ONLY for real media (thumbnail, embedded
+  (`.zjs-boot-toggle` in boot.css, `skeleton.html`) carry the same
+  reserved toggle row so the skeleton→card swap never shifts.  A card grows ONLY for real media (thumbnail, embedded
   player): those are content, not slots.  `Snippet` (ClampReveal) renders
   the 2-line clamp with the ellipsis, gates the expand toggle on ACTUAL
   overflow (measured, re-checked on reflow), and animates the height

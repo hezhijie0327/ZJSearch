@@ -364,13 +364,8 @@
     width: 83%;
     margin-top: 6px;
   }
-  /* the fixed card contract's empty rows (the card's meta slot and the
-     snippet toggle slot) -- geometry only, nothing to paint.  Card-scoped
-     names: .zjs-boot-meta is the results meta row's ghost above. */
-  .zjs-boot-card-meta {
-    height: 20px;
-    margin-top: 4px;
-  }
+  /* the snippet toggle slot -- geometry only, nothing to paint.
+     Card-scoped names: .zjs-boot-meta is the results meta row's ghost above. */
   .zjs-boot-card-toggle {
     height: 24px;
     margin-top: 2px;
