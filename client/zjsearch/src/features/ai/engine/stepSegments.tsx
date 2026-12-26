@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import { Collapse } from "@hezhijie0327/zjdesign";
-import { ThinkPane } from "@hezhijie0327/zjdesign/ai";
+import { type AiSourceMeta, type CitationMap, ThinkPane } from "@hezhijie0327/zjdesign/ai";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { META_TOGGLE } from "@hezhijie0327/zjdesign/styles";
 import { Brain, Check, ChevronDown, Compass, FoldVertical, Lightbulb, LoaderCircle } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { ToolRow } from "@/features/ai/engine/calls/ToolRow.tsx";
+import { useThinkMarkdownProps } from "@/features/ai/engine/thinkMarkdown.ts";
 import type { AiSearchCall, AiSearchRun, AiSearchSource, AiSearchStep } from "@/features/ai/engine/useAiSearch.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 
@@ -79,15 +80,22 @@ function ThinkSegment({
   step,
   open,
   live,
+  sourceMeta,
+  citationMap,
+  onCite,
 }: {
   step: Extract<AiSearchStep, { kind: "think" }>;
   open: boolean;
   /** true while this segment's think stream is still growing */
   live: boolean;
+  sourceMeta: AiSourceMeta[];
+  citationMap: CitationMap;
+  onCite?: (n: number) => void;
 }) {
   const t = useT();
   const [forced, setForced] = useState<boolean | null>(null);
   const expanded = forced ?? open;
+  const markdownProps = useThinkMarkdownProps(sourceMeta, citationMap, onCite);
   return (
     <div className="animate-fade-in">
       <button
@@ -103,7 +111,7 @@ function ThinkSegment({
         <ChevronDown aria-hidden="true" className={`size-3 transition-transform ${expanded ? "rotate-180" : ""}`} />
       </button>
       <Collapse className={expanded ? "mt-1" : ""} open={expanded}>
-        <ThinkPane active={live && expanded} text={step.text} />
+        <ThinkPane active={live && expanded} {...markdownProps} text={step.text} />
       </Collapse>
     </div>
   );
@@ -119,12 +127,16 @@ function SubSegment({
   run,
   step,
   streaming,
+  sourceMeta,
+  citationMap,
   onCite,
 }: {
   index: number;
   run: AiSearchRun;
   step: Extract<AiSearchStep, { kind: "sub" }>;
   streaming: boolean;
+  sourceMeta: AiSourceMeta[];
+  citationMap: CitationMap;
   onCite?: (n: number) => void;
 }) {
   const t = useT();
@@ -172,11 +184,13 @@ function SubSegment({
           {step.inner.map((inner, innerIdx) => (
             <StepSegment
               agent={step.agent}
+              citationMap={citationMap}
               index={innerIdx}
               isLast={innerIdx === step.inner.length - 1}
               key={`${inner.kind}-${innerIdx}`}
               onCite={onCite}
               run={run}
+              sourceMeta={sourceMeta}
               step={inner}
               streaming={live}
             />
@@ -193,8 +207,21 @@ function SubSegment({
     state re-injected).  A summary-generating compaction carries the
     generated digest, so the line turns into a toggle that opens the
     summary text under it (a micro pass has no summary -- plain line). */
-function CompactSegment({ index, step }: { index: number; step: Extract<AiSearchStep, { kind: "compact" }> }) {
+function CompactSegment({
+  index,
+  step,
+  sourceMeta,
+  citationMap,
+  onCite,
+}: {
+  index: number;
+  step: Extract<AiSearchStep, { kind: "compact" }>;
+  sourceMeta: AiSourceMeta[];
+  citationMap: CitationMap;
+  onCite?: (n: number) => void;
+}) {
   const t = useT();
+  const markdownProps = useThinkMarkdownProps(sourceMeta, citationMap, onCite);
   const [open, setOpen] = useState(false);
   const label =
     step.trigger === "micro"
@@ -238,7 +265,7 @@ function CompactSegment({ index, step }: { index: number; step: Extract<AiSearch
         />
       </button>
       <Collapse className={open ? "mt-1" : ""} open={open}>
-        <ThinkPane active={false} text={summary} />
+        <ThinkPane active={false} {...markdownProps} text={summary} />
       </Collapse>
     </div>
   );
@@ -251,12 +278,16 @@ export function StepSegment({
   streaming,
   isLast,
   agent,
+  sourceMeta,
+  citationMap,
   onCite,
 }: {
   index: number;
   run: AiSearchRun;
   step: AiSearchStep;
   streaming: boolean;
+  sourceMeta: AiSourceMeta[];
+  citationMap: CitationMap;
   onCite?: (n: number) => void;
   /** the LAST segment of the enclosing list -- the live think pane's
       auto-open.  Top-level callers compare against run.steps; a sub
@@ -273,12 +304,15 @@ export function StepSegment({
     return (
       <div className={index > 0 ? "mt-2" : ""}>
         <ThinkSegment
+          citationMap={citationMap}
           live={liveThink}
           // ONLY the LIVE segment opens by default (the reasoning you are
           // watching); every other segment -- earlier rounds AND the whole
           // run once settled -- stays folded behind its one-click toggle
           // (a dozen open think panes read as a wall of machine voice)
+          onCite={onCite}
           open={liveThink}
+          sourceMeta={sourceMeta}
           step={step}
         />
       </div>
@@ -334,10 +368,22 @@ export function StepSegment({
     );
   }
   if (step.kind === "compact") {
-    return <CompactSegment index={index} step={step} />;
+    return (
+      <CompactSegment citationMap={citationMap} index={index} onCite={onCite} sourceMeta={sourceMeta} step={step} />
+    );
   }
   if (step.kind === "sub") {
-    return <SubSegment index={index} onCite={onCite} run={run} step={step} streaming={streaming} />;
+    return (
+      <SubSegment
+        citationMap={citationMap}
+        index={index}
+        onCite={onCite}
+        run={run}
+        sourceMeta={sourceMeta}
+        step={step}
+        streaming={streaming}
+      />
+    );
   }
   if (step.kind === "intent") {
     return (

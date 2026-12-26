@@ -126,6 +126,7 @@ export function AiDebugStage() {
         favicon: source.favicon,
         domain: source.kind === "answer" ? (source.engines?.[0] ?? "") : source.netloc,
         kind: source.kind === "answer" ? ("answer" as const) : undefined,
+        n: source.n,
         t: source.title,
         u: source.url,
       })),
@@ -232,6 +233,7 @@ export function AiDebugStage() {
           isFirst
           isLast
           live={core.phase === "streaming"}
+          onCite={() => undefined}
           onClearTemplate={() => Promise.resolve(true)}
           onContinue={() => {
             pick(scenario.id);

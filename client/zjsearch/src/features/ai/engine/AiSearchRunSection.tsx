@@ -86,6 +86,7 @@ import {
   RunDeleteButton,
   StructureIdentityCard,
 } from "@/features/ai/engine/structureCards.tsx";
+import { useThinkMarkdownProps } from "@/features/ai/engine/thinkMarkdown.ts";
 import type { AiControlState, AiSearchCall, AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 
@@ -286,6 +287,7 @@ function AiSearchRunSectionImpl({
     // a glitch); their own chips stay the only way to open them
     setSourcesExpanded(true);
   };
+  const writeThinkMarkdown = useThinkMarkdownProps(sourceMeta, citationMap, handleCite);
   // the cross-run citation locate: the host forwards a chip whose n lives
   // in THIS run's rail (a later run's answer citing an earlier source);
   // the same cap expansion + locate flow as an in-run chip click
@@ -752,11 +754,13 @@ function AiSearchRunSectionImpl({
                 <div className="w-full break-words rounded-field bg-surface-2/40 p-1.5">
                   {researchSteps.map((step, index) => (
                     <StepSegment
+                      citationMap={citationMap}
                       index={index}
                       isLast={index === researchSteps.length - 1}
                       key={`${step.kind}-${index}`}
                       onCite={handleCite}
                       run={run}
+                      sourceMeta={sourceMeta}
                       step={step}
                       streaming={streaming}
                     />
@@ -794,7 +798,7 @@ function AiSearchRunSectionImpl({
                 />
               </button>
               <Collapse className={writeThinkOpen ? "mt-1" : ""} open={writeThinkOpen}>
-                <ThinkPane active={streaming && !run.answer} text={writeThinkText} />
+                <ThinkPane active={streaming && !run.answer} {...writeThinkMarkdown} text={writeThinkText} />
               </Collapse>
             </div>
           ) : null}

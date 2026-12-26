@@ -117,7 +117,17 @@ export const DONE_STAGE: DebugScenario = {
     { e: "close", id: 1 },
     { e: "open", id: 2, kind: "write", round: 0 },
     { e: "phase", name: "write" },
-    { e: "think", id: 2, t: "只有一条实测来源,直接给数字并标明条件。" },
+    {
+      e: "think",
+      id: 2,
+      t: [
+        "**写作要点**",
+        "",
+        "- 只有一条实测来源,直接给数字",
+        "- 标明口径:`80g` 对 `70g`、滑翔形、20 次平均",
+        `- 引用放在可核实的数字后,例如 ${S.cite("weight")}`,
+      ].join("\n"),
+    },
     {
       e: "answer",
       t: `在社团的实测里,**80g 的 A4 纸**飞得最远:同样折成滑翔形,比 70g 纸平均多飞 **1.8 米**(15.8 米对 14.0 米),滞空也多 0.8 秒${S.cite("weight")}。测试时钟见[3],纸飞机的定义见[2]。`,

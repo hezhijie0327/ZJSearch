@@ -24,7 +24,11 @@ export const SEARCH_STAGE: DebugScenario = {
     { ...base },
     { e: "phase", name: "plan" },
     { e: "say", id: 1, t: "拆成折法、纸张两条线,先把实测数据找齐;顺手看一眼引擎清单。" },
-    { e: "think", id: 1, t: "距离和滞空要来自同一批实测,口径才可比。" },
+    {
+      e: "think",
+      id: 1,
+      t: "**检索口径**:距离与滞空要来自`同一批实测`,口径才可比。\n\n1. 先找三种折法的实测\n2. 再补纸张克重的对照",
+    },
     calls(
       [
         call(1, "search_web", "纸飞机 折法 距离 滞空 对比", { query: "纸飞机 折法 距离 滞空 对比" }),
