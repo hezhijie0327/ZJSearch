@@ -798,6 +798,7 @@ approach from another angle or change language)"""
         browse_jobs: list[tuple[int, dict[str, t.Any]]],
         feeds: list[str | None],
         mcp_jobs: list[tuple[int, str]] | None = None,
+        eval_jobs: list[tuple[int, dict[str, t.Any]]] | None = None,
     ) -> t.Iterator[tuple[str, t.Any]]:
         # the settlements' serialization touches the flask request/app
         # context (favicons, pretty urls, proxified images) -- the driver
@@ -812,9 +813,9 @@ approach from another angle or change language)"""
 
             app, environ, request_obj = self._search_ctx
             with RequestContext(app, environ, request=request_obj):
-                yield from self._dispatch_ctx(pool, rnd, search_jobs, browse_jobs, feeds, mcp_jobs)
+                yield from self._dispatch_ctx(pool, rnd, search_jobs, browse_jobs, feeds, mcp_jobs, eval_jobs)
             return
-        yield from self._dispatch_ctx(pool, rnd, search_jobs, browse_jobs, feeds, mcp_jobs)
+        yield from self._dispatch_ctx(pool, rnd, search_jobs, browse_jobs, feeds, mcp_jobs, eval_jobs)
 
     def _dispatch_ctx(  # pylint: disable=too-many-locals
         self,
@@ -824,6 +825,7 @@ approach from another angle or change language)"""
         browse_jobs: list[tuple[int, dict[str, t.Any]]],
         feeds: list[str | None],
         mcp_jobs: list[tuple[int, str]] | None = None,
+        eval_jobs: list[tuple[int, dict[str, t.Any]]] | None = None,
     ) -> t.Iterator[tuple[str, t.Any]]:
         futures: dict[concurrent.futures.Future, tuple[str, int, tuple[t.Any, ...]]] = {}
         for (
@@ -860,6 +862,12 @@ approach from another angle or change language)"""
                 wire_id,
                 (tool_name, time.monotonic()),
             )
+        for wire_id, payload in eval_jobs or []:
+            futures[pool.submit(self._run_eval_job, payload)] = (
+                "eval",
+                wire_id,
+                (payload, time.monotonic()),
+            )
         pending = dict(futures)
         # no batch wall clock: every queued call gets to run and every
         # engine request carries its own per-request timeout, which is
@@ -877,6 +885,10 @@ approach from another angle or change language)"""
                 if kind == "mcp":
                     tool_name, started = args
                     yield from self._finish_mcp(tool_name, wire_id, fut, started, feeds)
+                    continue
+                if kind == "eval":
+                    payload, started = args
+                    yield from self._finish_evaluate(wire_id, payload, fut, started, feeds)
                     continue
                 query, category, dedup_key, started = args
                 yield from self._finish(rnd, wire_id, query, category, dedup_key, fut, started, feeds)

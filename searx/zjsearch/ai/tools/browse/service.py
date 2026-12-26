@@ -413,9 +413,11 @@ def _act_viewport(args: dict[str, t.Any], session_id: str) -> ActionResult:
 
 
 _FETCH_RECIPE = (
-    "read extracts SESSION pages (the active page or background tabs by"
-    " index) -- a DOCUMENT url (pdf / office / data) is fetch(url), and"
-    " a captured download is fetch download=<filename>"
+    "read takes NO url -- it extracts the page the browser session ALREADY has"
+    " open.  To read a PAGE url, run open(url) then read, or ONE call:"
+    ' browse(action="multi", steps=[{"action":"open","url":"<url>"},{"action":"read"}]).'
+    " For a DOCUMENT or text/data url (pdf / office / txt / md / csv / json / xml) or a captured download, use fetch"
+    ' instead: fetch(url="<doc url>") or fetch(download="<filename>") -- never read.'
 )
 """The one-verb teaching: a page url (or a download name) on read
 points the model at the fetch action instead of guessing."""
@@ -441,9 +443,8 @@ def _act_fetch(args: dict[str, t.Any], session_id: str) -> ActionResult:
     url = str(args.get("url") or "").strip()
     if not url:
         raise SessionError(
-            "fetch takes a DOCUMENT url (pdf / office / data) or"
-            " download=<the captured file's name> -- a PAGE url is"
-            " open -> read"
+            "fetch takes a DOCUMENT or text/data url (pdf / office / txt / md / csv / json / xml)"
+            " or download=<the captured file's name> -- for a web PAGE url, open(url) then read"
         )
     try:
         title, text = read_document(url)
@@ -577,7 +578,7 @@ def _act_tab(args: dict[str, t.Any], session_id: str) -> ActionResult:
             return ActionResult(
                 feed=(
                     f"opened in BACKGROUND as tab [{idx}]: {state['url']} -- {state['title']}"
-                    " (not active; read it with read + index)"
+                    f" (not active; read it with read index={idx} or read indexes=[{idx}])"
                 ),
                 frames=[{**session.frame(session_id), "agent": session_id}],
                 # the landing page rides like any open: the multi summary

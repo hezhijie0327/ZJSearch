@@ -192,12 +192,15 @@ def _examples(toolset: t.AbstractSet[str], mode: str) -> str:
         ""
         if EVALUATE_TOOL not in toolset
         else f"""
-        - A call genuinely TORN between candidates (which of two sources is
-          more authoritative, does this snippet actually cover the subtask,
-          is this claim supported): {EVALUATE_TOOL} with the COMPACT state
-          and 1-4 named questions (choice / score / noul) returns a
-          probability distribution per question -- treat it as ONE signal
-          (citations still come from the sources, not the verdict).
+        - Two sources give conflicting numbers, a key claim rests on one
+          source, or a recommendation pits candidates A against B:
+          {EVALUATE_TOOL} ONCE with sources: [3, 7] (their archived text is
+          attached -- no pasting needed) and 2-4 questions packed together
+          (type "noul" for yes/no probability, type "choice" with criteria
+          {{"A": ..., "B": ...}} for a pick) -- and fire it IN PARALLEL with
+          the next round's search_web / browse calls so it costs no extra
+          round.  Its verdict summary reaches the writer; facts still cite
+          their [n] sources.
 """
     )
     return shared.block(
@@ -240,10 +243,9 @@ def _instruments(toolset: t.AbstractSet[str]) -> str:
         lines.append(line)
     if EVALUATE_TOOL in toolset:
         lines.append(
-            "judgment, tie-breaks, verification of what the answer leans"
-            " on -> evaluate (the decision model: one forward pass, no"
-            " text generation -- NEVER fact-finding, verdicts carry no"
-            " citations)"
+            "source conflicts, A-vs-B picks, checking a claim against"
+            " sources -> evaluate (1-4 questions in ONE fast decision pass;"
+            " pass sources: [n] to attach their text -- a lens, not fact-finding)"
         )
     if DECODE_CODE_TOOL in toolset:
         lines.append(
@@ -307,15 +309,24 @@ def _how_to_search(mode: str, toolset: t.AbstractSet[str]) -> str:
     judged = (
         ""
         if EVALUATE_TOOL not in toolset
-        else f"""\
-        - The decision model is your JUDGMENT instrument, not a source: a
-          load-bearing claim still torn after the disconfirming search goes
-          through {EVALUATE_TOOL} -- name the gathered sources BY NUMBER
-          (it reads their archived text) and ask the question outright
-          ("is this figure about the 2025 restatement?").  Treat the
-          verdict as one signal; the citations stay with the sources
-          either way.
-        """
+        else (
+            f"""\
+        - The decision model is your fast cross-examination instrument, not
+          a source: when sources disagree on a figure/date, when a load-bearing
+          claim rests on a single source, or before recommending one option
+          over another, call {EVALUATE_TOOL} with sources: [n1, n2] (it reads
+          their archived text) and up to 4 concrete questions packed together
+          (noul = yes/no, choice = pick among criteria options).  Run it ALONGSIDE
+          the round's other search/browse calls (it judges past rounds' sources,
+          so same-round parallel is natural); its verdict summary goes to the
+          writer, while citations stay with the numbered sources.\n"""
+            if mode != "speed"
+            else f"""\
+        - Material already in hand that pits two candidates against each other
+          (or two attached options that conflict) -> {EVALUATE_TOOL} with
+          sources: [n] and compact noul / choice questions; on a pure quick-fact
+          search you rarely need it.\n"""
+        )
     )
     return shared.block(
         "how_to_search",
@@ -458,8 +469,10 @@ def _research_policy(max_rounds: int) -> str:
         f"""\
         There is NO time limit and no cap on how many searches you may run
         -- only a safety ceiling of {max_rounds} rounds (a round = one
-        parallel batch).  The REAL rule is progress: every round
-        must add NEW information.  Repeating a query or finding nothing new
+        parallel batch).  The REAL rule is progress: every gathering
+        round must add NEW information (pure calculation, judgment or
+        bookkeeping rounds are normal work, never wasted rounds).
+        Repeating a query or finding nothing new
         wastes the run -- if your latest round produced no new leads, first
         CHANGE THE INSTRUMENT or angle (different keywords, another
         category, the other language, the browser session when the engines

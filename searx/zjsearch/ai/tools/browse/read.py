@@ -136,11 +136,14 @@ def _document_network() -> Network:
 
 _DOC_FETCH_TIMEOUT = 30.0
 _DOC_MAX_BYTES = 30 * 1024 * 1024
+_FETCH_TEXT_EXTENSIONS = frozenset({"txt", "md", "csv", "json", "xml"})
+"""Text / data document extensions ``fetch`` converts directly beside the
+binary office kinds -- plain-text and data urls never need a browser."""
 """One document fetch's wall clock and body ceiling -- a paper arrives
 in seconds; a 30MB file is not a reading task."""
 
 
-def _fetch_document(url: str) -> bytes:
+def _fetch_document(url: str, extension: str) -> bytes:
     """The document's bytes -- the browser sits OUT for this path (it
     renders PDFs as viewer chrome and Office files as download prompts,
     never content): a direct fetch over the shared loop instead, behind
@@ -173,9 +176,13 @@ def _fetch_document(url: str) -> bytes:
     if len(content) > _DOC_MAX_BYTES:
         raise PageReadError(f"the document is too large to read ({len(content)} bytes)")
     mime = str(resp.headers.get("content-type") or "").split(";", maxsplit=1)[0].strip().lower()
-    if mime and ("text/html" in mime or "text/plain" in mime) and not content.startswith(b"%PDF"):
-        # a .pdf/.docx url that 404s serves an error page -- say so, let
-        # markitdown's own parse errors handle the rest
+    if mime and "text/html" in mime:
+        raise PageReadError(
+            "the url serves an HTML web page, not a document -- read it with"
+            " open(url) then read (or one multi [open, read])"
+        )
+    if extension not in _FETCH_TEXT_EXTENSIONS and mime and "text/plain" in mime and not content.startswith(b"%PDF"):
+        # a .pdf/.docx url that 404s serves a plain-text error page -- say so
         raise PageReadError(f"the url does not serve a document (content-type {mime})")
     return content
 
@@ -186,23 +193,23 @@ def _document_title(url: str) -> str:
 
 
 def read_document(url: str) -> tuple[str, str]:
-    """(title, markdown text) of one DOCUMENT url (pdf / office / data)
-    -- the one path ``read`` still takes a url for.  A PAGE url here is
-    a :class:`PageReadError` that teaches the open -> read rhythm (the
-    browser only renders documents as viewer chrome, never content).
-    Raises :class:`PageReadError` with a message meant for the model
-    (the tool result)."""
+    """(title, markdown text) of one DOCUMENT or text/data url for ``fetch``
+    (pdf / office / txt / md / csv / json / xml) -- pulled and converted
+    directly, never rendered by the browser.  An HTML web page url is a
+    :class:`PageReadError` that teaches the open -> read rhythm (the browser
+    renders live DOM better than a raw byte fetch).  Raises
+    :class:`PageReadError` with a message meant for the model."""
     if not configured():
         raise PageReadError("the page reader is not configured on this instance")
     guarded = guard_url(url)
     extension = urlsplit(guarded).path.lower().rsplit(".", 1)[-1]
-    if not convert_service.is_document_extension(extension):
+    if not convert_service.is_document_extension(extension) and extension not in _FETCH_TEXT_EXTENSIONS:
         raise PageReadError(
-            "read(url) is for DOCUMENT urls only (pdf / office / data)"
-            " -- for a page, open(url) it (or tab op=new) and then read the active page"
+            "fetch(url) takes a DOCUMENT or text/data url (pdf / office / txt / md / csv / json / xml)"
+            " -- for a web page url, open(url) then read (or one multi [open, read])"
         )
     try:
-        text = convert_service.to_markdown(_fetch_document(guarded), extension)
+        text = convert_service.to_markdown(_fetch_document(guarded, extension), extension)
     except convert_service.ConvertError as exc:
         raise PageReadError(f"the document could not be read ({exc})") from exc
     return _document_title(guarded), _cap(text, max_chars())

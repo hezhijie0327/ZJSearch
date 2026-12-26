@@ -61,7 +61,7 @@ from searx.zjsearch.ai.tools import (
     search_more,
     parse_query,
     attach_sources,
-    parse_evaluate_call,
+    parse_evaluate_detailed,
     parse_build_table_call,
     parse_plan_call,
     parse_inspect_image_call,
@@ -199,6 +199,7 @@ class DispatchMixin(BrowserDispatchMixin, SubagentsMixin):  # pylint: disable=no
         search_jobs: list[tuple[int, str, str, str, list[str], list[str], str]] = []
         browse_jobs: list[tuple[int, dict[str, t.Any]]] = []
         mcp_jobs: list[tuple[int, str, dict[str, t.Any]]] = []
+        eval_jobs: list[tuple[int, dict[str, t.Any]]] = []
         sub_jobs: list[tuple[int, dict[str, str]]] = []
         followup_jobs: list[tuple[int, dict[str, str]]] = []
         gathered = False
@@ -249,6 +250,12 @@ class DispatchMixin(BrowserDispatchMixin, SubagentsMixin):  # pylint: disable=no
             if tool_name == CALCULATE_TOOL:
                 feed, event = calculate.run_call(call, rnd, wire_id)
                 feeds[wire_id - 1] = feed
+                # THE WRITER FEEDS TOO (the clock/calendar precedent): the
+                # writer's context is state.feed, not the researcher's tool
+                # results -- without this line a figure the researcher
+                # computed never reaches the writer unless it re-types it.
+                if event.get("status") == "ok":
+                    self.feed.append(f"Calculation: {event.get('expression')} = {event.get('result')}")
                 yield (
                     "call",
                     {
@@ -710,13 +717,19 @@ section, do not re-type the numbers."""
                 yield ("artifact", {"id": artifact["id"], "item": artifact})
                 continue
             if tool_name == EVALUATE_TOOL:
-                parsed = parse_evaluate_call(call)
+                parsed, problems = parse_evaluate_detailed(call)
                 if parsed is None:
                     logger.debug(
                         "zjsearch_decision: unusable call arguments: %.200s",
                         str(call.get("arguments") or ""),
                     )
-                    feed_text = 'error: evaluate needs a compact state string and 1-4 named questions (type choice / score / noul).  Do NOT invent a verdict and do not attribute one to evaluate -- if you must conclude, present the conclusion as your own judgment.'
+                    detail = "; ".join(problems) or "no usable questions"
+                    feed_text = (
+                        f"error: invalid evaluate call -- {detail}.\n"
+                        'Fix the named field(s) and call again, e.g. {"sources": [3, 7], "questions":'
+                        ' [{"name": "supported", "type": "noul", "instructions": "Do [3] and [7] support claim X?"}]}'
+                        ' or a choice question with criteria {"a": ..., "b": ...}.'
+                    )
                     feeds[wire_id - 1] = feed_text
                     yield (
                         "call",
@@ -730,108 +743,24 @@ section, do not re-type the numbers."""
                     )
                     continue
                 state, questions, images, refs = parsed
-                # THE BY-REFERENCE LANE: the named sources' archived text
-                # joins the judged state -- the model pasted no evidence
+                # THE BY-REFERENCE LANE: attach the named sources' archived
+                # text on the driver thread (pure in-memory read, zero pool
+                # race with concurrent searches) -- the network pass itself
+                # is a POOL JOB so an evaluate never blocks this round's
+                # search_web / browse jobs from entering the pool.
                 state, attached = attach_sources(state, refs, self.corpus.texts_for)
-                started = time.monotonic()
-                out = decision.evaluate(state, questions, timeout=20.0, images=images, account=self.account)
-                if out is None and not decision.available():
-                    # the decision model's config-level absence rides the
-                    # chat fallback (the same named-verdict shapes) -- a
-                    # TRANSIENT decision failure does NOT (the feed below
-                    # already says the model is unavailable; silently
-                    # re-spending on the main model would surprise)
-                    out = decision.judge_via_chat(state, questions, account=self.account)
-                # ONE timing for the branch: the judgment ledger's latency IS
-                # the row settlement's ``ms`` (never double-timed)
-                ms = int((time.monotonic() - started) * 1000)
-                if out is not None:
-                    # The ONE named-verdict-map protocol: answers +
-                    # record_questions (name→label),
-                    # so the client's one generic renderer covers the evaluate tool too
-                    answers_map = out.get("answers") if isinstance(out.get("answers"), dict) else {}
-                    record_questions = [
+                eval_jobs.append(
+                    (
+                        wire_id,
                         {
-                            "name": name,
-                            "instructions": str(q.get("instructions") or "")[:200],
-                        }
-                        for name, q in questions.items()
-                    ]
-                    combined_images = (
-                        [url for url in images if url]
-                        + [url for q in questions.values() for url in (q.get("images") or []) if url]
-                    )[:8]
-                    self.judgments.append(
-                        {
-                            "id": decision_view.stable_decision_id(
-                                "evaluate",
-                                {
-                                    "state": str(state)[:2000],
-                                    "questions": list(questions),
-                                    "answers": answers_map,
-                                },
-                            ),
-                            "purpose": "evaluate",
-                            "question": (
-                                " / ".join(
-                                    str(q.get("instructions") or "").strip() or name for name, q in questions.items()
-                                )
-                            )[:200],
-                            "answers": answers_map,
-                            "record_questions": record_questions,
-                            "view": decision_view.build_decision_view(
-                                decision_view.evaluate_view_items(
-                                    answers_map,
-                                    record_questions,
-                                    questions,
-                                    include_confidence=out.get("surface") != "chat",
-                                )
-                            ),
-                            # the judgment's visual evidence (the raw URLs the
-                            # call named -- shared + per-question, one list):
-                            # the decisions card renders the thumbnails so a
-                            # visual verdict shows what was judged
-                            "images": combined_images,
-                            "ms": ms,
-                        }
+                            "state": state,
+                            "focus": str(raw_args(call).get("state") or "").strip()[:1000],
+                            "questions": questions,
+                            "images": images,
+                            "attached": attached,
+                            "problems": problems,
+                        },
                     )
-                verdict = self._judge_answers(out) if out is not None else None
-                if out is None:
-                    feed_text = (
-                        "the decision model is unavailable -- make the judgment from the gathered evidence yourself."
-                    )
-                else:
-                    feed_text = (
-                        verdict + "\nTreat this as ONE signal -- it judged only the state you"
-                        " handed it; facts still come from your cited sources."
-                    )
-                    if attached:
-                        shown = " ".join(f"[{n}]" for n in attached)
-                        feed_text += f"\n(sources attached by number and judged: {shown})"
-                feeds[wire_id - 1] = feed_text
-                yield (
-                    "call",
-                    {
-                        "call": wire_id,
-                        "status": "ok" if out else "error",
-                        "result": (self._judge_result(out, self.lang) if out is not None else ""),
-                        "n": len(questions),
-                        # the by-reference lane: the gathered sources the
-                        # judgment was pointed at (the row shows them)
-                        **({"refs": attached} if attached else {}),
-                        "ms": ms,
-                        "feed": feed_text[:800],
-                        "raw": feed_text[:50_000],
-                        # the STRUCTURED verdict rides the settlement too: the
-                        # timeline row renders the same probability bars as the
-                        # rail's decision card -- one judgment, one rendering
-                        **(
-                            {"answers": out.get("answers")}
-                            if out is not None and isinstance(out.get("answers"), dict)
-                            else {}
-                        ),
-                        **({"preview": verdict} if verdict else {}),
-                    },
                 )
                 continue
             if tool_name == RECORD_FINDINGS_TOOL:
@@ -1183,10 +1112,10 @@ section, do not re-type the numbers."""
         # disappears (client disconnect / stop) the generator closes right
         # here -- a with-exit would wait for the still-running work and
         # stall the shutdown
-        total = len(search_jobs) + len(browse_jobs) + len(mcp_jobs)
+        total = len(search_jobs) + len(browse_jobs) + len(mcp_jobs) + len(eval_jobs)
         pool = concurrent.futures.ThreadPoolExecutor(max_workers=min(max(1, total), MAX_PARALLEL))
         try:
-            yield from self._dispatch(pool, rnd, search_jobs, browse_jobs, feeds, mcp_jobs)
+            yield from self._dispatch(pool, rnd, search_jobs, browse_jobs, feeds, mcp_jobs, eval_jobs)
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
         # the record-as-you-go discipline: material arrived but the ledger
@@ -1360,28 +1289,189 @@ score, a just-published release -- re-run it with refresh: true.)"""
             (wire_id, query, category, time_range, include, exclude, dedup_key),
         )
 
+    def _run_eval_job(self, payload: dict[str, t.Any]) -> tuple[dict[str, t.Any] | None, int]:
+        """One ``evaluate`` forward pass on a pool worker: network-only work
+        (plus the chat fallback when no decision model is configured), so it
+        runs BESIDE this round's search and browse jobs instead of blocking
+        the scan loop.  Returns ``(out, ms)``; all state writes happen in
+        ``_finish_evaluate`` on the driver thread."""
+        started = time.monotonic()
+        state = str(payload["state"])
+        questions = payload["questions"]
+        images = payload["images"]
+        out = decision.evaluate(state, questions, timeout=20.0, images=images, account=self.account)
+        if out is None and not decision.available():
+            # the decision model's config-level absence rides the chat
+            # fallback; a TRANSIENT decision failure does NOT (silently
+            # re-spending on the main model would surprise)
+            out = decision.judge_via_chat(state, questions, account=self.account)
+        return out, int((time.monotonic() - started) * 1000)
+
+    def _finish_evaluate(
+        self,
+        wire_id: int,
+        payload: dict[str, t.Any],
+        fut: "concurrent.futures.Future[t.Any]",
+        started: float,
+        feeds: list[str | None],
+    ) -> t.Iterator[tuple[str, t.Any]]:
+        """Settle one pooled ``evaluate`` on the driver thread: ledger entry,
+        researcher feed, WRITER feed block (so the verdict actually reaches
+        the answer writer, whose context is ``state.feed``), and the wire
+        ``call`` settlement."""
+        questions = payload["questions"]
+        attached = payload["attached"]
+        try:
+            out, ms = fut.result()
+        except Exception as exc:  # pylint: disable=broad-except
+            logger.warning("zjsearch_decision: pooled evaluate %d failed: %r", wire_id, exc)
+            out = None
+            ms = int((time.monotonic() - started) * 1000)
+        answers_map = out.get("answers") if isinstance(out, dict) and isinstance(out.get("answers"), dict) else {}
+        has_verdict = bool(answers_map)
+        if out is not None and has_verdict:
+            # The ONE named-verdict-map protocol: answers + record_questions
+            # (name→label), so the client's one generic renderer covers it.
+            record_questions = [
+                {
+                    "name": name,
+                    "instructions": str(q.get("instructions") or "")[:200],
+                }
+                for name, q in questions.items()
+            ]
+            combined_images = (
+                [url for url in payload["images"] if url]
+                + [url for q in questions.values() for url in (q.get("images") or []) if url]
+            )[:8]
+            self.judgments.append(
+                {
+                    "id": decision_view.stable_decision_id(
+                        "evaluate",
+                        {
+                            "state": str(payload["state"])[:2000],
+                            "questions": list(questions),
+                            "answers": answers_map,
+                        },
+                    ),
+                    "purpose": "evaluate",
+                    "question": (
+                        " / ".join(str(q.get("instructions") or "").strip() or name for name, q in questions.items())
+                    )[:200],
+                    "answers": answers_map,
+                    "record_questions": record_questions,
+                    "view": decision_view.build_decision_view(
+                        decision_view.evaluate_view_items(
+                            answers_map,
+                            record_questions,
+                            questions,
+                            include_confidence=out.get("surface") != "chat",
+                        )
+                    ),
+                    "images": combined_images,
+                    "ms": ms,
+                }
+            )
+        verdict = self._judge_answers(out) if has_verdict else None
+        if not has_verdict or verdict is None:
+            feed_text = (
+                "the decision model returned no verdict (the service failed or refused) --"
+                " make the judgment from the gathered evidence yourself."
+            )
+        else:
+            feed_text = verdict + (
+                "\nTreat this as ONE signal -- it judged only the state you handed it;"
+                " facts still come from your cited sources."
+            )
+            if attached:
+                shown = " ".join(f"[{n}]" for n in attached)
+                feed_text += f"\n(sources attached by number and judged: {shown})"
+        if payload["problems"]:
+            feed_text += "\n(notes on your call: " + "; ".join(payload["problems"]) + ")"
+        if has_verdict:
+            missing = [name for name in questions if name not in answers_map]
+            if missing:
+                feed_text += "\n(no verdict returned for question(s): " + ", ".join(missing) + ")"
+
+            # THE WRITER FEEDS TOO (see _writer_judgment_block).
+            self.feed.append(self._writer_judgment_block(payload, answers_map, out))
+
+        feeds[wire_id - 1] = feed_text
+        yield (
+            "call",
+            {
+                "call": wire_id,
+                "status": "ok" if has_verdict else "error",
+                "result": (self._judge_result(out, self.lang) if has_verdict else ""),
+                "n": len(questions),
+                **({"refs": attached} if attached else {}),
+                "ms": ms,
+                "feed": feed_text[:800],
+                "raw": feed_text[:50_000],
+                **({"answers": answers_map} if has_verdict else {}),
+                **({"preview": verdict} if verdict else {}),
+            },
+        )
+
+    def _writer_judgment_block(
+        self, payload: dict[str, t.Any], answers_map: dict[str, t.Any], out: dict[str, t.Any]
+    ) -> str:
+        """The compact judgment summary appended to ``state.feed`` for the
+        writer: ``writer_messages`` rebuilds a fresh conversation from
+        ``state.feed`` + findings and never sees the researcher's tool
+        results -- without this block a paid-for verdict dies in the
+        researcher's transcript.  Carries the focus/sources context and one
+        line per answered question."""
+        questions = payload["questions"]
+        block_lines = [
+            "Decision check (advisory verdict from the evaluate tool -- facts still cite their [n] sources):"
+        ]
+        focus = str(payload.get("focus") or "").strip()
+        if focus:
+            block_lines.append(f"Context: {focus}")
+        attached = payload["attached"]
+        if attached:
+            block_lines.append("Sources judged: " + " ".join(f"[{n}]" for n in attached))
+        include_conf = out.get("surface") != "chat"
+        for name, answer in answers_map.items():
+            if isinstance(answer, dict):
+                label = str(questions.get(name, {}).get("instructions") or name).strip()
+                block_lines.append(f"- {label}: {self._judge_answer_line(answer, include_conf)}")
+        return "\n".join(block_lines)
+
+    @staticmethod
+    def _judge_answer_line(answer: dict[str, t.Any], include_confidence: bool = True) -> str:
+        """One answer's value string shared by the researcher feed and the
+        writer feed -- a ``refusal`` (or unknown kind) NEVER masquerades as
+        ``noul = 0`` ("no 100%").  ``include_confidence=False`` (the chat
+        fallback's uncalibrated 0.5) omits the choice confidence."""
+        kind = answer.get("type")
+        if kind == "choice":
+            if include_confidence:
+                return f"{answer.get('choice')} (confidence {answer.get('confidence')})"
+            return str(answer.get("choice") or "")
+        if kind == "score":
+            level = _score_level(answer)
+            return f"{answer.get('score')} ({level})" if level else str(answer.get("score"))
+        if kind == "noul" or "noul" in answer:
+            try:
+                p = float(answer.get("noul"))
+            except (TypeError, ValueError):
+                return "(no verdict)"
+            return f"yes {round(p * 100)}% / no {round((1 - p) * 100)}%"
+        return f"(no verdict{f' -- {kind}' if kind else ''})"
+
     @staticmethod
     def _judge_answers(out: dict[str, t.Any]) -> str:
-        """One decision-model judgment as per-question verdict lines (choice
-        label + confidence, the score with its nearest legend level, the
-        yes probability) -- the tool feed's payload AND the timeline row's
-        debug preview."""
+        """One decision-model judgment as per-question verdict lines -- the
+        tool feed's payload AND the timeline row's debug preview.  The chat
+        fallback's hardcoded 0.5 confidence is omitted (same rule as the UI's
+        ``include_confidence=False``)."""
+        include_conf = out.get("surface") != "chat"
         lines: list[str] = ["decision model:"]
         for name, answer in (out.get("answers") or {}).items():
             if not isinstance(answer, dict):
                 continue
-            kind = answer.get("type")
-            if kind == "choice":
-                lines.append(f"{name}: {answer.get('choice')} (confidence {answer.get('confidence')})")
-            elif kind == "score":
-                level = _score_level(answer)
-                lines.append(f"{name}: {answer.get('score')} ({level})" if level else f"{name}: {answer.get('score')}")
-            else:
-                try:
-                    p = float(answer.get("noul"))
-                except (TypeError, ValueError):
-                    p = 0.0
-                lines.append(f"{name}: yes {round(p * 100)}% / no {round((1 - p) * 100)}%")
+            lines.append(f"{name}: {DispatchMixin._judge_answer_line(answer, include_conf)}")
         return "\n".join(lines)
 
     @staticmethod

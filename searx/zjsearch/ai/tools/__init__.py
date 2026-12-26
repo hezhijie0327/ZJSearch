@@ -80,6 +80,7 @@ from searx.zjsearch.ai.tools.evaluate import (
     decision_row,
     evaluate_spec,
     parse_evaluate_call,
+    parse_evaluate_detailed,
 )
 from searx.zjsearch.ai.tools.list_engines import (
     INSTRUCTIONS as LIST_ENGINES_INSTRUCTIONS,
@@ -249,6 +250,7 @@ __all__ = [
     "parse_direct_answer_call",
     "parse_delegate_research_call",
     "parse_evaluate_call",
+    "parse_evaluate_detailed",
     "parse_inspect_image_call",
     "parse_message_subtask_call",
     "parse_plan_call",

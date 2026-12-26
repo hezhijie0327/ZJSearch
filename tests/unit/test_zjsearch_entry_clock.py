@@ -106,5 +106,42 @@ class TokClockTest(unittest.TestCase):
         self.assertNotIn("tok", close)
 
 
+
+class WriterTokClockTest(unittest.TestCase):
+    def test_writer_close_carries_tok_matching_the_tally(self):
+        class WriteStream:
+            def __init__(self):
+                self._events = [
+                    ("think", "considering"),
+                    ("delta", "the answer"),
+                    ("finish", {"finish": "stop", "model": "m", "usage": {"input": 800, "output": 75}}),
+                ]
+
+            def next_event(self, _timeout):
+                if self._events:
+                    return self._events.pop(0)
+                return ("end", None)
+
+            def cancel(self):
+                pass
+
+        run = _Run({}, 5.0, 30.0)
+        clock = [100.0]
+
+        def tick():
+            clock[0] += 0.01
+            return clock[0]
+
+        with (
+            mock.patch.object(loop.time, "monotonic", side_effect=tick),
+            mock.patch.object(loop, "LlmStream", return_value=WriteStream()),
+        ):
+            events = list(loop._write_turn(run, [], None, None))  # pylint: disable=protected-access
+        close = next(e for e in events if e.get("e") == "close")
+        self.assertEqual(close["tok"], {"in": 800, "out": 75})
+        self.assertEqual(run.tally.usage["output"], close["tok"]["out"])
+        self.assertIn("gen_ms", close)
+
+
 if __name__ == "__main__":
     unittest.main()

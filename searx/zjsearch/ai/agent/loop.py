@@ -1058,6 +1058,11 @@ def _write_attempt(  # pylint: disable=too-many-branches
                 yield {"e": "think", "id": entry, "t": delta}
             elif kind == "finish":
                 run_state.tally.absorb(payload)
+                # the write entry's close must carry its OWN tok beside
+                # gen_ms (the research turns fold in stream_turn; without
+                # this the footer's generation speed has a window with no
+                # writer tokens)
+                run_state.fold_turn_usage(payload)
             elif kind == "error":
                 logger.warning("zjsearch loop: writer stream failed: %s", payload)
                 return "failed", _clean_error(payload)

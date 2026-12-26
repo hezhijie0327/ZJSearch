@@ -4,6 +4,7 @@
 settlement carries the numbers it judged."""
 
 import json
+import threading
 import unittest
 from unittest import mock
 
@@ -103,6 +104,172 @@ class EvaluateHandlerTest(unittest.TestCase):
         self.assertEqual(judge.call_args.args[0], "a b")
         settle = next(payload for kind, payload in events if kind == "call")
         self.assertNotIn("refs", settle)
+
+
+
+class ParseDetailedTest(unittest.TestCase):
+    """Precise parse errors and type aliases (never a fake model-unavailable)."""
+
+    def call(self, **arguments):
+        return {"name": "evaluate", "arguments": json.dumps(arguments)}
+
+    def test_type_aliases_normalize(self):
+        from searx.zjsearch.ai.tools import parse_evaluate_detailed
+
+        parsed, problems = parse_evaluate_detailed(
+            self.call(state="claim x", questions=[{"name": "ok", "type": "boolean"}, {"name": "yes", "type": "yes/no"}])
+        )
+        self.assertIsNotNone(parsed)
+        self.assertEqual(problems, [])
+        self.assertEqual(parsed[1]["ok"]["type"], "noul")
+        self.assertEqual(parsed[1]["yes"]["type"], "noul")
+
+    def test_choice_without_criteria_names_the_field(self):
+        from searx.zjsearch.ai.tools import parse_evaluate_detailed
+
+        parsed, problems = parse_evaluate_detailed(
+            self.call(state="a vs b", questions=[{"name": "best", "type": "choice", "instructions": "pick"}])
+        )
+        self.assertIsNone(parsed)
+        self.assertTrue(any("criteria" in msg and "best" in msg for msg in problems))
+
+    def test_partial_invalid_keeps_valid_questions(self):
+        from searx.zjsearch.ai.tools import parse_evaluate_detailed
+
+        parsed, problems = parse_evaluate_detailed(
+            self.call(
+                sources=[1],
+                questions=[
+                    {"name": "bad", "type": "score", "instructions": "grade"},
+                    {"name": "ok", "type": "noul", "instructions": "supported?"},
+                ],
+            )
+        )
+        self.assertIsNotNone(parsed)
+        self.assertEqual(list(parsed[1]), ["ok"])
+        self.assertTrue(any('"bad"' in msg and "legend array" in msg for msg in problems))
+
+
+class PooledEvaluateAndWriterFeedTest(unittest.TestCase):
+    """The pooled execution, the writer feed handoff, and honest verdict text."""
+
+    def call(self, **arguments):
+        return {"name": "evaluate", "arguments": json.dumps(arguments)}
+
+    def test_evaluate_runs_off_the_driver_thread_and_feeds_writer(self):
+        state = Searches(None, [])
+        state.corpus = corpus_with_sources()
+        seen = {}
+
+        def fake_eval(*_args, **_kwargs):
+            seen["thread"] = threading.get_ident()
+            return {"answers": {"supported": {"type": "noul", "noul": 0.92}}, "surface": "decision"}
+
+        driver_thread = threading.get_ident()
+        with mock.patch.object(decision, "evaluate", side_effect=fake_eval):
+            events = list(
+                state.execute(
+                    [
+                        self.call(
+                            sources=[1],
+                            questions=[
+                                {
+                                    "name": "supported",
+                                    "type": "noul",
+                                    "instructions": "Does [1] say fold one holds six seconds?",
+                                }
+                            ],
+                        )
+                    ]
+                )
+            )
+        self.assertIn("thread", seen)
+        self.assertNotEqual(seen["thread"], driver_thread)
+        settle = next(payload for kind, payload in events if kind == "call")
+        self.assertEqual(settle["status"], "ok")
+        # the WRITER feed carries the verdict summary and its source refs
+        writer_block = next((block for block in state.feed if "Decision check" in block), "")
+        self.assertTrue(writer_block, f"no Decision check block in writer feed: {state.feed}")
+        self.assertIn("Does [1] say fold one holds six seconds?", writer_block)
+        self.assertIn("yes 92%", writer_block)
+        self.assertIn("[1]", writer_block)
+
+    def test_choice_missing_criteria_error_never_blames_the_model(self):
+        state = Searches(None, [])
+        with mock.patch.object(decision, "evaluate") as judge:
+            events = list(
+                state.execute(
+                    [self.call(state="a vs b", questions=[{"name": "best", "type": "choice", "instructions": "pick"}])]
+                )
+            )
+        judge.assert_not_called()
+        settle = next(payload for kind, payload in events if kind == "call")
+        self.assertEqual(settle["status"], "error")
+        self.assertIn("criteria", settle["feed"])
+        self.assertNotIn("unavailable", settle["feed"])
+
+    def test_refusal_never_becomes_hundred_percent_no(self):
+        state = Searches(None, [])
+        verdict = {"answers": {"ok": {"type": "refusal"}}, "surface": "decision"}
+        with mock.patch.object(decision, "evaluate", return_value=verdict):
+            events = list(state.execute([self.call(state="x", questions={"ok": {"type": "noul"}})]))
+        settle = next(payload for kind, payload in events if kind == "call")
+        self.assertNotIn("no 100%", settle["feed"])
+        self.assertIn("refusal", settle["feed"])
+        for block in state.feed:
+            self.assertNotIn("no 100%", block)
+
+    def test_chat_fallback_hides_the_hardcoded_half_confidence(self):
+        state = Searches(None, [])
+        verdict = {"answers": {"pick": {"type": "choice", "choice": "A", "confidence": 0.5}}, "surface": "chat"}
+        with mock.patch.object(decision, "evaluate", return_value=verdict):
+            events = list(
+                state.execute(
+                    [self.call(state="A or B", questions={"pick": {"type": "choice", "criteria": {"A": "1", "B": "2"}}})]
+                )
+            )
+        settle = next(payload for kind, payload in events if kind == "call")
+        self.assertIn("A", settle["feed"])
+        self.assertNotIn("0.5", settle["feed"])
+        writer_block = next((block for block in state.feed if "Decision check" in block), "")
+        self.assertIn("A", writer_block)
+        self.assertNotIn("0.5", writer_block)
+
+    def test_calculate_lands_in_writer_feed(self):
+        state = Searches(None, [])
+        list(state.execute([{"name": "calculate", "arguments": json.dumps({"expression": "35 * 1.08"})}]))
+        self.assertTrue(any("Calculation:" in block and "= 37.8" in block for block in state.feed), state.feed)
+
+
+class FetchTextDocumentTest(unittest.TestCase):
+    """fetch accepts txt/md text documents and teaches open+read for web pages."""
+
+    def test_text_document_urls_convert(self):
+        from searx.zjsearch.ai.tools.browse import read as reader
+
+        with (
+            mock.patch.object(reader, "configured", return_value=True),
+            mock.patch.object(reader, "guard_url", side_effect=lambda u: u),
+            mock.patch.object(reader, "_fetch_document", return_value=b"plain body") as fetcher,
+        ):
+            title, text = reader.read_document("https://example.com/llms.txt")
+        self.assertEqual(text, "plain body")
+        self.assertIn("llms.txt", title)
+        self.assertEqual(fetcher.call_args.args[1], "txt")
+
+    def test_fetch_non_document_error_names_fetch_not_read(self):
+        from searx.zjsearch.ai.tools.browse import read as reader
+
+        with (
+            mock.patch.object(reader, "configured", return_value=True),
+            mock.patch.object(reader, "guard_url", side_effect=lambda u: u),
+        ):
+            with self.assertRaises(reader.PageReadError) as ctx:
+                reader.read_document("https://example.com/page")
+        msg = str(ctx.exception)
+        self.assertIn("fetch(url)", msg)
+        self.assertIn("open(url)", msg)
+        self.assertNotIn("read(url) is", msg)
 
 
 if __name__ == "__main__":

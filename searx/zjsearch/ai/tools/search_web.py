@@ -178,9 +178,10 @@ def _description(with_info: bool, with_browser: bool) -> str:
         )
     if with_browser:
         out += (
-            f"\nSnippets are heads: when a result promises the exact missing"
-            f" detail, the {BROWSE_TOOL} tool's read fetches that page in"
-            " full."
+            "\nSnippets are heads: when a result promises the exact missing"
+            f" detail, read it in full with {BROWSE_TOOL} open(url) then read"
+            f" (or one {BROWSE_TOOL} multi [open, read]); use {BROWSE_TOOL}"
+            " fetch(url) for PDF/office document urls."
         )
     return out
 

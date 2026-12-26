@@ -27,19 +27,31 @@ sources' text together stay under it (the forward pass reads a compact
 state)."""
 
 INSTRUCTIONS = """\
-Reach for it when YOU are torn or a call is borderline -- which of two
-sources better matches the subtask, whether a snippet is really about X,
-whether the evidence supports a claim, a tie-break between candidates --
-and to VERIFY what the answer will lean on before the research ends:
-that a load-bearing figure rests on what its source actually says, that
-a source is about the product and not its competitor.  It judges ONLY
-the state you hand it -- it cannot search and knows no facts: never use
-it to find information, and cite sources for facts regardless of its
-verdict.  Hand it COMPACT state (a few hundred words at most): a title
-plus snippet, the two options side by side, the claim plus the passage
-that supports it -- or name gathered sources BY NUMBER (sources: [3, 7])
-and their archived text is attached for you, so you paste no evidence.
-An unverified load-bearing claim is a guess you published."""
+One fast forward pass on a separate decision model: NO text generation,
+up to 4 questions answered TOGETHER in ONE call, each with probabilities.
+Call it on OBSERVABLE situations (never wait until you feel unsure):
+- Two sources disagree on a number, date or conclusion -> ask which
+  source's passage actually supports which claim (noul, or choice with
+  the source numbers as options).
+- The question asks to pick, recommend or rank candidates ("A or B?",
+  "which tool fits X best") -> ONE choice question comparing the named
+  candidates on the stated criteria, plus noul questions on deal-breakers.
+- A load-bearing figure or claim rests on ONE source, or a snippet looks
+  off-topic for its title -> noul: "does [n]'s text state <exact claim>?".
+- Before wrapping up a multi-facet run, batch-check up to 4 load-bearing
+  claims/sources in ONE final call alongside your last gathering round.
+Keep it CHEAP and EASY: name gathered sources BY NUMBER (sources: [3, 7])
+and their archived text is attached automatically -- state can then be a
+one-line focus (or omitted).  Types: "noul" = yes/no question (omit
+criteria); "choice" = pick one option (criteria REQUIRED: object mapping
+option name -> short description, include an "other" fallback); "score"
+= grade on a scale (criteria REQUIRED: ordered array of 3-7 labels from
+low to high).  It knows ONLY the state/sources you hand it (it cannot
+search): never use it to discover facts, and cite [n] sources for facts
+regardless of its verdict.  Its verdict summary is forwarded to the
+writer for you, and it produces NO new sources -- so run it IN PARALLEL
+with the round's search_web / browse calls instead of spending a round
+on it alone."""
 
 
 def evaluate_spec() -> dict[str, t.Any]:
@@ -57,18 +69,24 @@ def evaluate_spec() -> dict[str, t.Any]:
     return {
         "name": EVALUATE_TOOL,
         "description": """\
-Delegate ONE structured judgment to a fast decision model (no text
-generation, one forward pass): pick between candidates (choice), grade
-something on an ordered scale (score), or answer a yes/no question
-about the material (noul) -- each with probabilities.  Name gathered
-sources by number and their archived text is attached to the judgment.""",
+Get 1-4 structured judgments from a fast decision model in ONE forward
+pass (no text generation): noul = yes/no probability, choice = pick one
+of the criteria's named options, score = grade on an ordered scale --
+each with probabilities.  Name gathered sources by number (sources: [3,
+7]) and their text is attached for you.  Call it alongside search/browse
+in the same round when sources disagree, when comparing candidates, or
+to verify load-bearing claims.""",
         "annotations": {"readOnlyHint": True},
         "inputSchema": {
             "type": "object",
             "properties": {
                 "state": {
                     "type": "string",
-                    "description": "The material to judge (optional when sources are named), COMPACT (a few hundred words at most): a source's title + snippet, the two candidate options side by side, the claim plus the passage that supports it.",
+                    "description": (
+                        "Optional focus note or COMPACT material to judge (a few hundred words"
+                        " at most; not needed when sources covers it): the two options"
+                        " side by side, or the claim to check."
+                    ),
                 },
                 "images": {
                     "type": "array",
@@ -87,36 +105,45 @@ sources by number and their archived text is attached to the judgment.""",
                     "type": "array",
                     "items": {"type": "integer"},
                     "description": (
-                        "Gathered sources BY NUMBER (max 6): their archived text is"
-                        " attached to the state for you -- check a claim against what a"
+                        "Gathered sources BY NUMBER (max 6, e.g. [3, 7]): their archived"
+                        " text is attached automatically -- check claims against what a"
                         " source actually says without pasting it."
                     ),
                 },
                 "questions": {
                     "type": "array",
-                    "description": "1-4 named judgment questions.",
+                    "description": "1-4 named judgment questions, answered together in one pass.",
                     "items": {
                         "type": "object",
                         "properties": {
                             "name": {
                                 "type": "string",
-                                "description": 'Short id for the answer, e.g. "more_authoritative".',
+                                "description": 'Short id for the answer, e.g. "a_beats_b" or "figure_supported".',
                             },
                             "type": {
                                 "type": "string",
                                 "enum": ["choice", "score", "noul"],
-                                "description": "choice = pick among the criteria's named options; score = a 0-N grade against the criteria's ordered legend; noul = a yes/no (1 or 0) judgment.",
+                                "description": (
+                                    "noul = yes/no question returning yes-probability"
+                                    " (criteria optional); choice = pick one option from"
+                                    " criteria's keys (criteria REQUIRED); score = grade"
+                                    " against criteria's ordered legend (criteria REQUIRED)."
+                                ),
                             },
                             "instructions": {
                                 "type": "string",
-                                "description": "What to judge and by what standard.",
+                                "description": (
+                                    'The concrete question to judge, e.g. "Do sources 3 and 7'
+                                    ' agree on the 2025 revenue figure?"'
+                                ),
                             },
                             "criteria": {
                                 "description": (
-                                    "choice: option name -> short description"
-                                    ' (include an "other" fallback); score:'
-                                    " ordered legend array, 3-7 levels from"
-                                    " low to high; noul: optional"
+                                    "REQUIRED for choice and score, optional for noul.  "
+                                    "choice: object mapping option name -> short description"
+                                    ' (>=2 options, include an "other" fallback); score:'
+                                    " ordered legend ARRAY of 3-7 strings from low to high"
+                                    ' (e.g. ["low", "medium", "high"]); noul: omit, or'
                                     ' {"true": ..., "false": ...}.'
                                 )
                             },
@@ -134,7 +161,7 @@ sources by number and their archived text is attached to the judgment.""",
                                 ),
                             },
                         },
-                        "required": ["name", "type"],
+                        "required": ["name", "type", "instructions"],
                     },
                 },
             },
@@ -185,70 +212,118 @@ def attach_sources(
     return (f"{head}\n\n" if head else "") + "Sources:\n\n" + "\n\n".join(blocks), attached
 
 
+_TYPE_ALIASES = {
+    "noul": "noul",
+    "bool": "noul",
+    "boolean": "noul",
+    "yes_no": "noul",
+    "yes/no": "noul",
+    "yesno": "noul",
+    "choice": "choice",
+    "select": "choice",
+    "pick": "choice",
+    "score": "score",
+    "rating": "score",
+    "scale": "score",
+}
+
+
 def parse_evaluate_call(
     call: dict[str, t.Any],
 ) -> tuple[str, dict[str, dict[str, t.Any]], list[str], list[int]] | None:
-    """``(state, wire questions, image urls, source numbers)`` off the raw
-    call arguments, or ``None`` when unusable: the questions arrive as
-    the spec's array OR as the wire's named-question dict (models echo
-    both shapes -- both normalize), types are whitelisted, the state and
-    question caps keep the forward pass fast (images cap at the service's
-    own ceiling).  ``sources`` names gathered sources by [n] -- the
-    by-reference lane (:py:func:`attach_sources`); a state is optional
-    when sources are named."""
+    """The ``(state, wire questions, image urls, source numbers)`` tuple,
+    or ``None`` when unusable -- the backwards-compatible thin wrapper
+    over :py:func:`parse_evaluate_detailed` (the handler uses the detailed
+    form so its error feed names the REAL broken field)."""
+    parsed, _problems = parse_evaluate_detailed(call)
+    return parsed
+
+
+def _parse_one_question(raw: t.Any, index: int) -> tuple[str, dict[str, t.Any] | None, str | None]:
+    """One raw question -> ``(name, wire question | None, problem | None)``:
+    aliases normalize, choice/score criteria are validated HERE so a bad
+    shape is reported by name instead of silently dropped downstream."""
+    if not isinstance(raw, dict):
+        return "", None, f"question #{index + 1} is not an object -- skipped"
+    name = str(raw.get("name") or "").strip()[:64] or f"q{index + 1}"
+    qtype = _TYPE_ALIASES.get(str(raw.get("type") or "").strip().lower(), "")
+    if not qtype:
+        return name, None, (
+            f'question "{name}": unsupported type "{raw.get("type")}" -- use "noul"'
+            ' (yes/no probability), "choice" (pick an option) or "score" (ordered scale)'
+        )
+    criteria = raw.get("criteria")
+    if qtype == "choice" and (not isinstance(criteria, dict) or len(criteria) < 2):
+        return name, None, (
+            f'question "{name}" (choice): criteria must be an object mapping at least 2'
+            ' option names to short descriptions (e.g. {"a": "first option", "b": "second option"})'
+        )
+    if qtype == "score" and (not isinstance(criteria, list) or len(criteria) < 2):
+        return name, None, (
+            f'question "{name}" (score): criteria must be an ordered legend array of'
+            ' 3-7 strings from low to high (e.g. ["low", "medium", "high"])'
+        )
+    question: dict[str, t.Any] = {"type": qtype}
+    instructions = str(raw.get("instructions") or "").strip()[:400]
+    if instructions:
+        question["instructions"] = instructions
+    raw_q_images = raw.get("images")
+    if isinstance(raw_q_images, (list, tuple)) and raw_q_images:
+        question["images"] = [
+            str(url or "").strip() for url in raw_q_images if str(url or "").strip()
+        ][: decision.MAX_IMAGES]
+    if isinstance(criteria, (dict, list)) and criteria:
+        question["criteria"] = criteria
+    return name, question, None
+
+
+def parse_evaluate_detailed(
+    call: dict[str, t.Any],
+) -> tuple[tuple[str, dict[str, dict[str, t.Any]], list[str], list[int]] | None, list[str]]:
+    """``(parsed, problems)``: ``parsed`` is ``None`` only when NOTHING
+    can run (no material, or zero usable questions); ``problems`` lists
+    every missing piece or skipped question BY NAME and reason, so a
+    malformed question never masquerades downstream as "the decision
+    model is unavailable".  Common ``type`` synonyms (``boolean``,
+    ``bool``, ``yes_no``...) normalize to the wire's ``noul``."""
     try:
         args = raw_args(call)
     except Exception:  # pylint: disable=broad-except
-        return None
+        return None, ["arguments were not a valid JSON object"]
     state = str(args.get("state") or "").strip()
     raw_refs = args.get("sources")
     refs = [_as_n(item) for item in raw_refs][:MAX_REFS] if isinstance(raw_refs, (list, tuple)) else []
     refs = [n for n in refs if n > 0]
-    raw_questions = args.get("questions")
-    if isinstance(raw_questions, dict):
-        raw_questions = [{**(q if isinstance(q, dict) else {}), "name": name} for name, q in raw_questions.items()]
-    if (not state and not refs) or not isinstance(raw_questions, list):
-        return None
     raw_images = args.get("images")
     images = (
         [str(url).strip() for url in raw_images if str(url or "").strip()][: decision.MAX_IMAGES]
         if isinstance(raw_images, (list, tuple))
         else []
     )
+    problems: list[str] = []
+    if not state and not refs:
+        problems.append(
+            "missing material: pass state (a compact excerpt or the options"
+            " side by side) OR sources (gathered source numbers like [3, 7])"
+        )
+    raw_questions = args.get("questions")
+    if isinstance(raw_questions, dict):
+        raw_questions = [{**(q if isinstance(q, dict) else {}), "name": name} for name, q in raw_questions.items()]
     questions: dict[str, dict[str, t.Any]] = {}
-    for raw in raw_questions[:4]:
-        if not isinstance(raw, dict):
-            continue
-        name = str(raw.get("name") or "").strip()[:64]
-        qtype = str(raw.get("type") or "").strip()
-        if not name or qtype not in ("choice", "score", "noul"):
-            continue
-        question: dict[str, t.Any] = {"type": qtype}
-        instructions = str(raw.get("instructions") or "").strip()[:400]
-        if instructions:
-            question["instructions"] = instructions
-        # the per-question pictures (the raw URLs -- the service resolves
-        # them into the request's asset pool and re-stamps each question
-        # with the resolved refs)
-        raw_images = raw.get("images")
-        if isinstance(raw_images, (list, tuple)) and raw_images:
-            question["images"] = [str(url or "").strip() for url in raw_images if str(url or "").strip()][
-                : decision.MAX_IMAGES
-            ]
-        criteria = raw.get("criteria")
-        if isinstance(criteria, (dict, list)) and criteria:
-            # score criteria must be the ordered legend ARRAY (the vendor's
-            # positional scoring: a dict legend cannot carry the level
-            # values -- the gateway 400s and the model retries the same
-            # dead shape); an unusable score question drops into the parse
-            # error whose feed teaches the shapes
-            if qtype == "score" and not isinstance(criteria, list):
-                continue
-            question["criteria"] = criteria
-        questions[name] = question
-    if not questions:
-        return None
-    return state[:STATE_CHARS], questions, images, refs
+    if not isinstance(raw_questions, list) or not raw_questions:
+        problems.append("questions must be a non-empty array of 1-4 question objects")
+    else:
+        if len(raw_questions) > 4:
+            problems.append(f"only the first 4 questions run in one pass ({len(raw_questions)} given)")
+        for index, raw in enumerate(raw_questions[:4]):
+            name, question, problem = _parse_one_question(raw, index)
+            if problem:
+                problems.append(problem)
+            elif question is not None and name:
+                questions[name] = question
+    fatal = not questions or (not state and not refs)
+    parsed = None if fatal else (state[:STATE_CHARS], questions, images, refs)
+    return parsed, problems
 
 
 def decision_row(idx: int, call: dict[str, t.Any]) -> dict[str, t.Any]:
