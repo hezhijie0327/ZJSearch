@@ -25,9 +25,9 @@
     "not dead"
   ],
   "dependencies": {
-    "@hezhijie0327/zjdesign": "0.12.0-93b51a2",
+    "@hezhijie0327/zjdesign": "0.12.0-c620954",
     "@icons-pack/react-simple-icons": "^13.16.0",
-    "katex": "^0.19.1",
+    "katex": "^0.19.2",
     "lucide-react": "^1.96.0",
     "mermaid": "^13.0.0",
     "ol": "^10.11.0",
