@@ -12,7 +12,7 @@ import {
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { Footer as PackageFooter } from "@hezhijie0327/zjdesign/layout";
 import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
-import { SlidersHorizontal, UserRound } from "lucide-react";
+import { Settings, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Link } from "@/components/Link.tsx";
@@ -113,7 +113,7 @@ export function HeaderActions({ globals }: { globals: GlobalData }) {
           openOverlay("/preferences", t("preferences"));
         }}
       >
-        <SlidersHorizontal className="size-4.5" />
+        <Settings className="size-4.5" />
       </IconButton>
       <InstallAppButton
         onOutcome={(outcome) => {
