@@ -133,9 +133,17 @@ export function IndexPage({ data }: { data: IndexData }) {
             {greetHead ? (
               <>
                 <span className="relative inline-block whitespace-nowrap px-1 align-baseline">
+                  {/* Marker highlight: torn-edge strip kissing the glyph foot (em-box bottom
+                      anchor, independent of line-height — the family marker-strip geometry,
+                      DESIGN.md §7) */}
                   <span
                     aria-hidden="true"
-                    className="marker-strip pointer-events-none absolute -inset-x-1.5 bottom-[0.1em] top-[0.45em] bg-accent-soft"
+                    className="marker-strip pointer-events-none absolute bg-accent-soft"
+                    style={{
+                      bottom: "calc((100% - 1em) / 2 - 0.02em)",
+                      height: "0.26em",
+                      insetInline: "-0.25em",
+                    }}
                   />
                   <span className="relative">{greetHead}</span>
                 </span>
