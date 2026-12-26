@@ -1727,16 +1727,22 @@ BCP-47 tag. Export only what other modules need.
   silently disabled centered alignment). Conditional HTML fragments in
   templates must use `{% if %}` blocks, never inline-`if` string literals.
 - Plain-str python functions interpolated inside the data macros are AUTOESCAPED (macros.html is a .html template) — `image_proxify(url)` emitted `&amp;h=` into the JSON page-data, nothing decodes that back, and EVERY proxied image 400'd (`amp;h` is not the signature param). Macro calls themselves are immune (their output is Markup) and `X|tojson` filters the raw value before any escaping — the dangerous shape is a bare `{{ plain_str_fn() }}` inside a macro. Anything URL-shaped or structured that enters the JSON payload from a plain-str function needs `|safe` (tojson handles the script-tag escaping; `noscript.html` / `opensearch_response_rss.xml` are genuine HTML/XML contexts where autoescaping stays correct).
-- Text result cards hold fixed content slots: pretty URL 1 line, title
-  `line-clamp-1`, the META row (`min-h-5` when present, `mt-1` its own
-  rhythm — `MetaLine` returns null when the result carries no
-  date/author/metadata, so no dead gap opens between title and snippet),
-  snippet in a FIXED 2-line slot (`min-h-[3.25em]` on the collapsed
-  clamp), the snippet toggle's `min-h-6` row, engines row capped at 1
-  lead pill + "+N".  `ResultSkeleton` and the server boot skeleton
-  (`.zjs-boot-toggle` in boot.css, `skeleton.html`) carry the same
-  reserved toggle row so the skeleton→card swap never shifts.  A card grows ONLY for real media (thumbnail, embedded
-  player): those are content, not slots.  `Snippet` (ClampReveal) renders
+- Text result cards (`TextResultCard`) share ONE minimum collapsed height
+  (`min-h-[14rem]` / 224px, `p-3`): engines row pinned at the card foot,
+  meta info (plus Product price) rides ONE single-line horizontal swipe
+  row (`META_ROW_SWIPE` with `·` separators), and the secondary chip row
+  (Paper PDF/HTML/DOI/tags, package links/tags, metadata `Tag size="xs"`,
+  media download, torrent file) renders as its OWN FoldedChips row above
+  the engines row — it folds its overflow behind `+N` (never clips or
+  scrolls sideways). The card itself never hides content behind a
+  show-more: `查看更多` belongs to `Snippet` (the 2-line clamp) only.
+  Card thumbnails/previews are vertically centered (`items-center`).
+  Result rows are separated by 12px (`space-y-3` / `gap-3`; boot skeleton
+  `.zjs-boot-cards` gap 0.75rem). `ResultSkeleton` and the server boot
+  skeleton (`.zjs-boot-card` height 14rem, `padding: 0.75rem`, engines
+  pill `margin-top:auto`, `skeleton.html`) mirror the same collapsed
+  height. A card grows ONLY for expanded snippet content or real media
+  (thumbnail, embedded player): those are content, not slots.  `Snippet` (ClampReveal) renders
   the 2-line clamp with the ellipsis, gates the expand toggle on ACTUAL
   overflow (measured, re-checked on reflow), and animates the height
   (max-height pin -> ease -> cap lifted / re-clamped at the end,
