@@ -91,7 +91,7 @@ taskkill //F //IM python.exe   # or inspect the py3-win process list first
 
 ```sh
 make themes.zjsearch                        # pnpm install + vite build -> searx/static/themes/zjsearch
-cd client/zjsearch && pnpm run lint         # biome + tsc --noEmit + audit-cjk + audit-zjdesign + audit-deps
+cd client/zjsearch && pnpm run lint         # biome + tsc --noEmit + audit-cjk + audit-deps
 pnpm run audit                              # Lighthouse gate — home + every result
                                             # presentation + the AI surfaces + no-JS + 404
 ```
@@ -106,11 +106,10 @@ pnpm run audit                              # Lighthouse gate — home + every r
   fail. The two sanctioned shared surfaces (the overlay context and the
   `@hezhijie0327/zjdesign` presentation domains) are encoded in the
   script; adding a third requires an AGENTS.md contract change first.
-- `lint:zjdesign` (`scripts/audit-zjdesign.mjs`) forces
-  `"@hezhijie0327/zjdesign": "latest"` in package.json — a stale
-  `pnpm-lock.yaml` keeps the INSTALL at the old resolved version until
-  an explicit `pnpm update @hezhijie0327/zjdesign` runs in
-  `client/zjsearch`. The gate locks the SPEC, not the install.
+- `package.json` pins an **exact** `@hezhijie0327/zjdesign` version (never
+  `"latest"`) and commits the matching `pnpm-lock.yaml` — bump deliberately
+  with `pnpm install @hezhijie0327/zjdesign@<exact> --save-exact` in
+  `client/zjsearch` so the spec and lockfile snapshot move together.
 - The Lighthouse gate's page list lives in `scripts/audit.mjs`
   (`SEARCH_PATHS`, `THREAD_PATH`, `PATHS`). It must track the ROUTE
   SURFACE: the thread page is `/thread/<id>`, the debug stage
@@ -148,7 +147,7 @@ pnpm — `pnpm outdated` lists what moved; apply in-range updates via
 cd client/zjsearch && pnpm outdated
 pnpm update                                  # in-range updates, refreshes pnpm-lock.yaml
 pnpm add -D @biomejs/biome@<new pin>         # for exactly-pinned dev deps
-pnpm update @hezhijie0327/zjdesign           # the package pin is "latest"
+pnpm install @hezhijie0327/zjdesign@<exact> --save-exact # pin exact package.json version + lockfile
 ```
 
 - HOLD major jumps for a separate decision — never ride a major through
@@ -965,10 +964,9 @@ layer rules and the shared-token inventory from AGENTS.md, covering:
   sites (primary open, kick attach, journal replay) read the package's
   `openWireStream`, with error mapping at the `HttpError`/`WireStreamError`
   boundary (`httpStatus` helper).
-- **The latest gate locks the SPEC, not the snapshot.** `client/zjsearch`
-  is its own pnpm workspace with its own lockfile; `audit-zjdesign.mjs`
-  only forces `"@hezhijie0327/zjdesign": "latest"` in package.json — a
-  stale `pnpm-lock.yaml` keeps the INSTALL at the old resolved version
-  until an explicit `pnpm update @hezhijie0327/zjdesign` runs in
-  `client/zjsearch`. After a package release that a client fix depends
-  on, refresh the client lockfile in the same round.
+- **Exact zjdesign pin, committed lockfile.** `client/zjsearch` is its own
+  pnpm workspace with its own lockfile; `package.json` carries an exact
+  `@hezhijie0327/zjdesign` version (never `"latest"`). After a package release
+  a client fix depends on, run `pnpm install @hezhijie0327/zjdesign@<exact> --save-exact`
+  in `client/zjsearch` and commit both `package.json` and `pnpm-lock.yaml`
+  in the same change.

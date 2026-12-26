@@ -13,11 +13,10 @@
     "ci": "pnpm run lint && pnpm run build",
     "clean": "rm -Rf node_modules",
     "fix": "biome check --write",
-    "lint": "pnpm run lint:biome && pnpm run lint:tsc && pnpm run lint:cjk && pnpm run lint:zjdesign && pnpm run lint:deps",
+    "lint": "pnpm run lint:biome && pnpm run lint:tsc && pnpm run lint:cjk && pnpm run lint:deps",
     "lint:biome": "biome check",
     "lint:tsc": "tsc --noEmit",
     "lint:cjk": "node scripts/audit-cjk.mjs",
-    "lint:zjdesign": "node scripts/audit-zjdesign.mjs",
     "audit:diff": "node scripts/audit-diff.mjs",
     "lint:deps": "python scripts/audit-deps.py"
   },
@@ -26,7 +25,7 @@
     "not dead"
   ],
   "dependencies": {
-    "@hezhijie0327/zjdesign": "latest",
+    "@hezhijie0327/zjdesign": "0.12.0-6e21733",
     "@icons-pack/react-simple-icons": "^13.16.0",
     "katex": "^0.19.1",
     "lucide-react": "^1.96.0",

@@ -470,6 +470,8 @@ function AiSearchRunSectionImpl({
   // record) -- left in, an expanded process box shows the SAME text
   // twice, once per surface.
   const researchSteps = run.steps.filter((step, index) => !(index >= writeThinkFrom && step.kind === "think"));
+  // Settled runs with zero research steps have no process record to fold — hide the empty section.
+  const showResearchSection = streaming || researchSteps.length > 0;
   // expanded while the think streams, folded once the answer starts
   // arriving, re-openable after the settle (the toggle never leaves).
   // The outline shapes show it only SETTLED: while a report/deck writes,
@@ -665,77 +667,84 @@ function AiSearchRunSectionImpl({
           <ClarifyGate ask={run.ask} onSubmit={onSubmitClarify} open={awaiting && run.ask !== null} />
 
           {/* research: think stream + intent + parallel tool calls */}
-          <section aria-busy={streaming} aria-label={t("ai_search_process")}>
-            <div className="flex flex-wrap items-center gap-2 px-1">
-              <button
-                aria-expanded={researchOpen}
-                className="inline-flex min-h-7 items-center gap-2 text-base font-semibold text-ink transition-colors dur-fast hover:text-ink-2"
-                onClick={() => {
-                  setResearchForced(!researchOpen);
-                }}
-                type="button"
-              >
-                <Waypoints
-                  aria-hidden="true"
-                  className={`size-4 shrink-0 ${streaming ? "text-accent" : "text-ink-3"}`}
-                />
-                {t("ai_search_process")}
-                <ChevronDown
-                  aria-hidden="true"
-                  className={cn("size-3.5 text-ink-3 transition-transform dur-base", researchOpen && "rotate-180")}
-                />
-              </button>
-              {totalCalls > 0 ? (
-                <Badge tone="neutral" variant="soft">
-                  {t("ai_search_calls_count", { n: String(totalCalls) })}
-                </Badge>
-              ) : null}
-              {streaming && roundCount > 0 ? (
-                <Badge className="tabular-nums" tone="accent" variant="soft">
-                  {t("ai_phase_round", { n: String(roundCount) })}
-                </Badge>
-              ) : null}
-              <ElapsedTimer endedAt={run.endedAt} startedAt={run.startedAt} />
-              {streaming ? (
-                <span className="flex shrink-0 items-center gap-1">
-                  {onWrap ? (
+          {showResearchSection ? (
+            <section aria-busy={streaming} aria-label={t("ai_search_process")}>
+              <div className="flex flex-wrap items-center gap-2 px-1">
+                <button
+                  aria-expanded={researchOpen}
+                  className="inline-flex min-h-7 items-center gap-2 text-base font-semibold text-ink transition-colors dur-fast hover:text-ink-2"
+                  onClick={() => {
+                    setResearchForced(!researchOpen);
+                  }}
+                  type="button"
+                >
+                  <Waypoints
+                    aria-hidden="true"
+                    className={`size-4 shrink-0 ${streaming ? "text-accent" : "text-ink-3"}`}
+                  />
+                  {t("ai_search_process")}
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={cn("size-3.5 text-ink-3 transition-transform dur-base", researchOpen && "rotate-180")}
+                  />
+                </button>
+                {totalCalls > 0 ? (
+                  <Badge tone="neutral" variant="soft">
+                    {t("ai_search_calls_count", { n: String(totalCalls) })}
+                  </Badge>
+                ) : null}
+                {streaming && roundCount > 0 ? (
+                  <Badge className="tabular-nums" tone="accent" variant="soft">
+                    {t("ai_phase_round", { n: String(roundCount) })}
+                  </Badge>
+                ) : null}
+                <ElapsedTimer endedAt={run.endedAt} startedAt={run.startedAt} />
+                {streaming ? (
+                  <span className="flex shrink-0 items-center gap-1">
+                    {onWrap ? (
+                      <IconButton
+                        active={wrapRequested}
+                        disabled={wrapRequested}
+                        label={t("ai_wrap_up")}
+                        onClick={() => {
+                          setWrapDoneToken(wrapToken);
+                          onWrap();
+                        }}
+                        size="sm"
+                      >
+                        <ListEnd aria-hidden="true" className="size-3.5" />
+                      </IconButton>
+                    ) : null}
                     <IconButton
-                      active={wrapRequested}
-                      disabled={wrapRequested}
-                      label={t("ai_wrap_up")}
-                      onClick={() => {
-                        setWrapDoneToken(wrapToken);
-                        onWrap();
-                      }}
+                      className="text-danger hover:bg-danger-soft"
+                      label={t("stop")}
+                      onClick={onStop}
                       size="sm"
                     >
-                      <ListEnd aria-hidden="true" className="size-3.5" />
+                      <CircleStop aria-hidden="true" className="size-4" />
                     </IconButton>
-                  ) : null}
-                  <IconButton className="text-danger hover:bg-danger-soft" label={t("stop")} onClick={onStop} size="sm">
-                    <CircleStop aria-hidden="true" className="size-4" />
-                  </IconButton>
-                </span>
-              ) : null}
-            </div>
-            <Collapse className={researchOpen ? "mt-3" : ""} open={researchOpen}>
-              <div className="w-full break-words rounded-field bg-surface-2/40 p-1.5">
-                {researchSteps.map((step, index) => (
-                  <StepSegment
-                    index={index}
-                    isLast={index === researchSteps.length - 1}
-                    key={`${step.kind}-${index}`}
-                    run={run}
-                    step={step}
-                    streaming={streaming}
-                  />
-                ))}
-                {streaming && !researchSteps.length ? (
-                  <p className="px-1 py-1 text-xs text-ink-3">{t("ai_search_thinking_plan")}</p>
+                  </span>
                 ) : null}
               </div>
-            </Collapse>
-          </section>
+              <Collapse className={researchOpen ? "mt-3" : ""} open={researchOpen}>
+                <div className="w-full break-words rounded-field bg-surface-2/40 p-1.5">
+                  {researchSteps.map((step, index) => (
+                    <StepSegment
+                      index={index}
+                      isLast={index === researchSteps.length - 1}
+                      key={`${step.kind}-${index}`}
+                      run={run}
+                      step={step}
+                      streaming={streaming}
+                    />
+                  ))}
+                  {streaming && !researchSteps.length ? (
+                    <p className="px-1 py-1 text-xs text-ink-3">{t("ai_search_thinking_plan")}</p>
+                  ) : null}
+                </div>
+              </Collapse>
+            </section>
+          ) : null}
           {/* the writer's reasoning: the OverviewCard toggle language --
               a header row that stays above the answer/document for the
               run's whole life (expanded live while the think streams,
