@@ -131,7 +131,7 @@ function ElapsedTimer({ startedAt, endedAt }: { startedAt: number; endedAt: numb
     };
   }, [endedAt]);
   const label = t("ai_elapsed_prefix", { time: formatDuration((endedAt ?? now) - startedAt) });
-  return <span className="ms-auto shrink-0 tabular-nums text-xs text-ink-3">{label}</span>;
+  return <span className="shrink-0 tabular-nums text-xs text-ink-3">{label}</span>;
 }
 
 /** The clarify gate's question card: the run waits for the user's
@@ -681,62 +681,71 @@ function AiSearchRunSectionImpl({
           {/* research: think stream + intent + parallel tool calls */}
           {showResearchSection ? (
             <section aria-busy={streaming} aria-label={t("ai_search_process")}>
-              <div className="flex flex-wrap items-center gap-2 px-1">
-                <button
-                  aria-expanded={researchOpen}
-                  className="inline-flex min-h-7 items-center gap-2 text-base font-semibold text-ink transition-colors dur-fast hover:text-ink-2"
-                  onClick={() => {
-                    setResearchForced(!researchOpen);
-                  }}
-                  type="button"
-                >
-                  <Waypoints
-                    aria-hidden="true"
-                    className={`size-4 shrink-0 ${streaming ? "text-accent" : "text-ink-3"}`}
-                  />
-                  {t("ai_search_process")}
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={cn("size-3.5 text-ink-3 transition-transform dur-base", researchOpen && "rotate-180")}
-                  />
-                </button>
-                {totalCalls > 0 ? (
-                  <Badge tone="neutral" variant="soft">
-                    {t("ai_search_calls_count", { n: String(totalCalls) })}
-                  </Badge>
-                ) : null}
-                {streaming && roundCount > 0 ? (
-                  <Badge className="tabular-nums" tone="accent" variant="soft">
-                    {t("ai_phase_round", { n: String(roundCount) })}
-                  </Badge>
-                ) : null}
-                <ElapsedTimer endedAt={run.endedAt} startedAt={run.startedAt} />
-                {streaming ? (
-                  <span className="flex shrink-0 items-center gap-1">
-                    {onWrap ? (
+              {/* header row: badges may wrap INSIDE the left group on narrow
+                  viewports, but the timer + wrap/stop controls are ONE
+                  unbreakable right-aligned unit -- an outer flex-wrap used
+                  to drop the action buttons onto a second line at the far
+                  left while ms-auto pinned the timer on the first line's right */}
+              <div className="flex items-start gap-2 px-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <button
+                    aria-expanded={researchOpen}
+                    className="inline-flex min-h-7 shrink-0 items-center gap-2 text-base font-semibold text-ink transition-colors dur-fast hover:text-ink-2"
+                    onClick={() => {
+                      setResearchForced(!researchOpen);
+                    }}
+                    type="button"
+                  >
+                    <Waypoints
+                      aria-hidden="true"
+                      className={`size-4 shrink-0 ${streaming ? "text-accent" : "text-ink-3"}`}
+                    />
+                    {t("ai_search_process")}
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={cn("size-3.5 text-ink-3 transition-transform dur-base", researchOpen && "rotate-180")}
+                    />
+                  </button>
+                  {totalCalls > 0 ? (
+                    <Badge tone="neutral" variant="soft">
+                      {t("ai_search_calls_count", { n: String(totalCalls) })}
+                    </Badge>
+                  ) : null}
+                  {streaming && roundCount > 0 ? (
+                    <Badge className="tabular-nums" tone="accent" variant="soft">
+                      {t("ai_phase_round", { n: String(roundCount) })}
+                    </Badge>
+                  ) : null}
+                </div>
+                <div className="ms-auto flex shrink-0 items-center gap-2">
+                  <ElapsedTimer endedAt={run.endedAt} startedAt={run.startedAt} />
+                  {streaming ? (
+                    <span className="flex shrink-0 items-center gap-1">
+                      {onWrap ? (
+                        <IconButton
+                          active={wrapRequested}
+                          disabled={wrapRequested}
+                          label={t("ai_wrap_up")}
+                          onClick={() => {
+                            setWrapDoneToken(wrapToken);
+                            onWrap();
+                          }}
+                          size="sm"
+                        >
+                          <ListEnd aria-hidden="true" className="size-3.5" />
+                        </IconButton>
+                      ) : null}
                       <IconButton
-                        active={wrapRequested}
-                        disabled={wrapRequested}
-                        label={t("ai_wrap_up")}
-                        onClick={() => {
-                          setWrapDoneToken(wrapToken);
-                          onWrap();
-                        }}
+                        className="text-danger hover:bg-danger-soft"
+                        label={t("stop")}
+                        onClick={onStop}
                         size="sm"
                       >
-                        <ListEnd aria-hidden="true" className="size-3.5" />
+                        <CircleStop aria-hidden="true" className="size-4" />
                       </IconButton>
-                    ) : null}
-                    <IconButton
-                      className="text-danger hover:bg-danger-soft"
-                      label={t("stop")}
-                      onClick={onStop}
-                      size="sm"
-                    >
-                      <CircleStop aria-hidden="true" className="size-4" />
-                    </IconButton>
-                  </span>
-                ) : null}
+                    </span>
+                  ) : null}
+                </div>
               </div>
               <Collapse className={researchOpen ? "mt-3" : ""} open={researchOpen}>
                 <div className="w-full break-words rounded-field bg-surface-2/40 p-1.5">
