@@ -978,11 +978,14 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
   TOK/S PAIR: the `close` also carries `tok` (the entry's turns'
   canonical usage sum `{in, out, cached?, thoughts?}`) and `gen_ms`
   (the summed generation windows -- first delta to stream end, per
-  turn; tool rounds sit OUTSIDE every window), so the client renders
-  per-row tokens-per-second off the SAME canonical payloads the Tally
-  absorbs (the closes reconcile with the settle's research/write
-  buckets; the compaction summary's spend rides the settle only -- it
-  has no entry, invisible generation is not a speed metric).
+  turn; tool rounds sit OUTSIDE every window; writer `close` folds usage
+  too, `_write_attempt` calls `fold_turn_usage`), so the client renders
+  the run footer's tokens-per-second (and the AI Overview footer) off
+  the SAME canonical payloads the Tally absorbs: the fold sums lead
+  entries' `tok.out` and `gen_ms` into `run.genByEntry` (keyed by entry
+  id, replay-idempotent) and `tokensPerSecond` divides their sums -- the
+  compaction summary's spend rides the settle only, it has no entry,
+  invisible generation is not a speed metric.
   DURABLE BOUNDARY (2026-12): every `close` also carries the entry's
   WHOLE text — `think` / `say` on a research entry, `answer` on the write
   entry, each channel listed in the order it first spoke — and the text

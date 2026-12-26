@@ -63,7 +63,9 @@ export function useOverview(capability: AiCapability | undefined, lang: string):
     let accumulated = "";
     let thinkOpen = false;
     let lineBuffer = "";
-    let meta: { finish: string | null; model: string | null; usage: unknown } = {
+    let genOut = 0;
+    let genMs = 0;
+    let meta: { finish: string | null; model: string | null; usage: unknown; tokensPerSecond?: number | null } = {
       finish: null,
       model: null,
       usage: null,
@@ -100,6 +102,7 @@ export function useOverview(capability: AiCapability | undefined, lang: string):
           finish: (event.finish as string | null) ?? null,
           model: (event.model as string | null) ?? null,
           usage: event.usage ?? null,
+          tokensPerSecond: genMs > 0 && genOut > 0 ? genOut / (genMs / 1000) : null,
         };
         accumulated += `\n<<<zjs-meta:${JSON.stringify(meta)}>>>`;
         settledRef.current = true;
@@ -111,6 +114,14 @@ export function useOverview(capability: AiCapability | undefined, lang: string):
         if (!controller.signal.aborted) {
           setText(accumulated);
           setPhase("done");
+        }
+      } else if (kind === "close") {
+        const tok = (event.tok ?? {}) as Record<string, unknown>;
+        const out = Number(tok.out) || 0;
+        const ms = Number(event.gen_ms) || 0;
+        if (out > 0 && ms > 0) {
+          genOut += out;
+          genMs += ms;
         }
       } else if (kind === "calls") {
         const items = (event.items as Array<Record<string, unknown>>) ?? [];

@@ -812,7 +812,19 @@ export function applyEvent(
       // the write entry's whole answer: only an EMPTY buffer takes it (a
       // live fold, or a legacy log that still carries the deltas, already
       // built the same text)
-      runs[lastIdx] = answer && !run.answer ? { ...run, steps, answer } : { ...run, steps };
+      // the TOK/S pair (lead entries only -- parallel subagent windows
+      // would overlap and skew the denominator): accumulate each closed
+      // entry's generation-window output tokens and gen_ms by entry id so
+      // the footer tok/s stays replay-idempotent.
+      const closeTok = (event.tok ?? {}) as Record<string, unknown>;
+      const closeOut = Number(closeTok.out) || 0;
+      const closeGenMs = Number(event.gen_ms) || 0;
+      const genByEntry =
+        closeOut > 0 && closeGenMs > 0
+          ? { ...(run.genByEntry ?? {}), [entryId]: { out: closeOut, ms: closeGenMs } }
+          : run.genByEntry;
+      const base = answer && !run.answer ? { ...run, steps, answer } : { ...run, steps };
+      runs[lastIdx] = genByEntry ? { ...base, genByEntry } : base;
       return { ...core, runs };
     }
     case "plan": {

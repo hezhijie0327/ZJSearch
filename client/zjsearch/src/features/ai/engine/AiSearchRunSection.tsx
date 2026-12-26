@@ -256,6 +256,18 @@ function AiSearchRunSectionImpl({
     }
     return map;
   }, [sourceMeta]);
+  // footer tok/s: summed generation-window output tokens over summed
+  // generation windows (from the closes' tok.out + gen_ms, excluding tool
+  // rounds and time-to-first-token)
+  const tokensPerSecond = useMemo(() => {
+    let out = 0;
+    let ms = 0;
+    for (const entry of Object.values(run.genByEntry ?? {})) {
+      out += entry.out;
+      ms += entry.ms;
+    }
+    return ms > 0 && out > 0 ? out / (ms / 1000) : null;
+  }, [run.genByEntry]);
   const handleCite = (n: number) => {
     // a cited [n] this run never gathered (a past-research recall, a
     // previous run's numbering) has no rail card -- the page-level
@@ -962,6 +974,7 @@ function AiSearchRunSectionImpl({
               finish={run.finish ?? null}
               haltReason={run.haltReason ?? null}
               model={run.model ?? null}
+              tokensPerSecond={tokensPerSecond}
               usage={run.usage ?? null}
             />
           ) : null}
