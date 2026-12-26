@@ -145,6 +145,9 @@ from searx.zjsearch.ai.tools.browse import (
     browse_spec,
     parse_browse_call,
 )
+from searx.zjsearch.ai.tools.decode_code import (
+    INSTRUCTIONS as DECODE_CODE_INSTRUCTIONS,
+)
 from searx.zjsearch.ai.tools.search_more import (
     SEARCH_MORE_TOOL,
     INSTRUCTIONS as SEARCH_MORE_INSTRUCTIONS,
@@ -178,6 +181,7 @@ TOOL_INSTRUCTIONS: dict[str, str] = {
     INSPECT_IMAGE_TOOL: INSPECT_IMAGE_INSTRUCTIONS,
     BUILD_TABLE_TOOL: BUILD_TABLE_INSTRUCTIONS,
     SET_DELIVERABLE_TOOL: SET_DELIVERABLE_INSTRUCTIONS,
+    DECODE_CODE_TOOL: DECODE_CODE_INSTRUCTIONS,
 }
 """Tool name -> its INSTRUCTIONS doctrine.  The MCP symmetry holds in
 full: EVERY tool carries instructions the way every MCP server does --
@@ -213,8 +217,8 @@ __all__ = [
     "SEARCH_WEB_TOOL",
     "SEARCH_MORE_TOOL",
     "SEARCH_MORE_INSTRUCTIONS",
-    "SEARCH_MORE_TOOL",
-    "SEARCH_MORE_INSTRUCTIONS",
+    "DECODE_CODE_TOOL",
+    "DECODE_CODE_INSTRUCTIONS",
     "SET_DELIVERABLE_TOOL",
     "TOOL_INSTRUCTIONS",
     "UPDATE_PLAN_TOOL",

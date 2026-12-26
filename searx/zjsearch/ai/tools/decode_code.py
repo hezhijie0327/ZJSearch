@@ -19,6 +19,16 @@ from searx.zjsearch.ai.tools import attachments as uploads_fetch
 
 DECODE_CODE_TOOL = "decode_code"
 
+INSTRUCTIONS = """\
+Vision cannot read code pixels: a QR's link, a product's EAN, a
+DataMatrix or PDF417 label reach you ONLY through this tool.  Prefer it
+over inspect_image whenever the PAYLOAD is what you need -- one call
+returns the decoded text, where a vision round shows you the picture
+but not the payload.  Feed it the img= URL from a feed source line (or
+any public image url the question carried); a decoded link is an
+actionable lead (search it, read it), an id is quotable.  An image
+without a machine-readable code answers honestly -- move on."""
+
 
 def decode_code_spec() -> dict[str, t.Any]:
     """The ``decode_code`` tool spec."""

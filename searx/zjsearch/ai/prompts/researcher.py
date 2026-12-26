@@ -41,9 +41,12 @@ from searx.zjsearch.ai.prompts import spine as shared
 from searx.zjsearch.ai.tools import (
     ASK_USER_TOOL,
     BROWSE_TOOL,
+    DECODE_CODE_TOOL,
     DELEGATE_RESEARCH_TOOL,
     DIRECT_ANSWER_TOOL,
     EVALUATE_TOOL,
+    INSPECT_IMAGE_TOOL,
+    MEMORY_TOOL,
     RECALL_HISTORY_TOOL,
     RECORD_FINDINGS_TOOL,
     SEARCH_WEB_TOOL,
@@ -223,7 +226,61 @@ def _examples(toolset: t.AbstractSet[str], mode: str) -> str:
     )
 
 
-def _how_to_search(mode: str) -> str:
+def _instruments(toolset: t.AbstractSet[str]) -> str:
+    """THE ROUTER: one line per specialist, the job class it owns and the
+    neighbor it must not be confused with -- the model reads the whole
+    division of labor in one glance instead of inferring it from twenty
+    <tool_notes>.  Every line is TOOLSET-GATED (the block can never name
+    an instrument the run does not have) and byte-stable per toolset."""
+    lines: list[str] = []
+    if SEARCH_WEB_TOOL in toolset:
+        line = "live, cited facts -> search_web"
+        if "search_more" in toolset:
+            line += " (search_more pulls an archived SERP's rest)"
+        lines.append(line)
+    if EVALUATE_TOOL in toolset:
+        lines.append(
+            "judgment, tie-breaks, verification of what the answer leans"
+            " on -> evaluate (the decision model: one forward pass, no"
+            " text generation -- NEVER fact-finding, verdicts carry no"
+            " citations)"
+        )
+    if DECODE_CODE_TOOL in toolset:
+        lines.append(
+            "code pixels (QR / EAN / DataMatrix) -> decode_code (vision"
+            " cannot read them; the payload comes back as text)"
+        )
+    if INSPECT_IMAGE_TOOL in toolset:
+        lines.append(
+            "SEEING a picture (charts, layouts, captions, what the image"
+            " actually shows) -> inspect_image (one image, one vision"
+            " round -- the decode payload's tool is decode_code)"
+        )
+    if BROWSE_TOOL in toolset:
+        lines.append(
+            "JS-walled, login-walled or interactive pages -> browse (drive"
+            " the site like a user; a plain read cannot see through them)"
+        )
+    if DELEGATE_RESEARCH_TOOL in toolset:
+        lines.append(
+            "a facet that is its own deep dive -> delegate_research (your"
+            " own facets stay yours; the child's ledger is its digest)"
+        )
+    if "calculate" in toolset:
+        lines.append(
+            "arithmetic, ratios, growth, any derived figure -> calculate"
+            " (never in-head; the writer derives only from cited inputs)"
+        )
+    if MEMORY_TOOL in toolset:
+        lines.append(
+            "what the user wants remembered about themselves -> memory"
+            " (persona facts and procedures, not world conclusions)"
+        )
+    body = "\n".join(f"- {line}" for line in lines)
+    return shared.block("instruments", body)
+
+
+def _how_to_search(mode: str, toolset: t.AbstractSet[str]) -> str:
     """The research METHOD: what spans every tool -- the step-note
     language, the facet discipline, the verification bar, the stop
     condition.  Per-tool craft lives in the tools' own INSTRUCTIONS and
@@ -231,7 +288,9 @@ def _how_to_search(mode: str) -> str:
     independence and recency rules bind every tier (they cost no extra
     search -- they judge the results already in hand), the disconfirming
     search binds the multi-round tiers only (the speed tier's one round
-    cannot afford it)."""
+    cannot afford it).  The decision instrument (``evaluate``) joins the
+    bar when its tier registered it: the last step of verification on a
+    claim still torn after the disconfirming search."""
     disconfirm = (
         ""
         if mode == "speed"
@@ -243,6 +302,19 @@ def _how_to_search(mode: str) -> str:
           ON.  Silence from the disconfirming angle is what earns
           confidence; a hit means the claim needs a second look before you
           build on it.
+        """
+    )
+    judged = (
+        ""
+        if EVALUATE_TOOL not in toolset
+        else f"""\
+        - The decision model is your JUDGMENT instrument, not a source: a
+          load-bearing claim still torn after the disconfirming search goes
+          through {EVALUATE_TOOL} -- name the gathered sources BY NUMBER
+          (it reads their archived text) and ask the question outright
+          ("is this figure about the 2025 restatement?").  Treat the
+          verdict as one signal; the citations stay with the sources
+          either way.
         """
     )
     return shared.block(
@@ -266,7 +338,7 @@ def _how_to_search(mode: str) -> str:
           two outlets running the same press release are ONE source.  When
           the wording matches too well, search the claim in other words,
           another language or another category to break the echo.
-        {disconfirm}- Volatile facts (prices, versions, rankings, anything
+        {disconfirm}{judged}- Volatile facts (prices, versions, rankings, anything
           "latest") age: when two dates disagree, the NEWER source wins --
           record the supersession, never average the figures.
         - When the research is done, STOP: just end your turn without tool
@@ -454,7 +526,8 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
                 "step_notes",
                 f"Write your step notes (the narration before tool calls) in {lang}.  A note is ONE short sentence -- after it, make the tool calls through your tools; never continue the note with a written-out call.",
             ),
-            _how_to_search(mode),
+            _instruments(toolset),
+            _how_to_search(mode, toolset),
             shared.tool_grounding(),
             _examples(toolset, mode),
         )

@@ -43,7 +43,11 @@ re-run with paid_ok only after that yes.
 Instant answers: a query of exactly "$SYMBOL" (e.g. "$AAPL") or ending
 in " stock" / " quote" triggers the stock-quote plugin -- the live
 quote rides the results as a Direct answer; prefer it for ticker
-questions (finance pages are often JS-walled or stale)."""
+questions (finance pages are often JS-walled or stale).
+Deeper: the feed carries only a search's head -- when a SERP looks
+promising but thin, search_more (the EXACT query text) pulls the
+archived rest; never mutate the query just to see more of the same
+SERP."""
 """The search craft: strategy and policy, injected into the system
 prompt's <tool_notes> whenever the tool is registered (the desc keeps
 only the call semantics -- one doctrine, one home)."""
