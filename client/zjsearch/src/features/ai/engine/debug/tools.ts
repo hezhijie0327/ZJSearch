@@ -16,7 +16,10 @@ S.reserve("folds", "weight", "venue");
 const EVAL_Q = [
   { name: "distance_support", instructions: `滑翔形实测平均距离 15.8 米是否得到 ${S.cite("folds")} 的支持?` },
   { name: "wind_assumption", instructions: `社团备赛方案依赖的“无风场地”假设是否与 ${S.cite("weight")} 冲突?` },
-  { name: "fold_repeatable", instructions: `两种纸张克重下的滑翔形滞空结论是否与 ${S.cite("folds")} 一致?` },
+  {
+    name: "fold_repeatable",
+    instructions: `任务指纹 e4365534d3c64bbf893f5329beabd698d3c65fb93964d01d2b0a2f7c1dd0e9ab 对应的滞空结论是否与 ${S.cite("folds")} 一致?`,
+  },
 ];
 const EVAL_ANSWERS = [
   { type: "noul", noul: 0.99 },
@@ -48,7 +51,7 @@ const TABLE = {
 export const TOOLS_STAGE: DebugScenario = {
   id: "tools",
   name: "确定性工具",
-  label: "calculate · clock · calendar ×4 · evaluate · table · image · memory · mcp · decisions",
+  label: "calculate · clock · calendar ×4 · evaluate (long hash wrap) · table · image · memory · mcp · decisions",
   q: QUESTION,
   mode: "balanced",
   events: [
