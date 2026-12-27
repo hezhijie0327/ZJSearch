@@ -1,95 +1,64 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Modal } from "@hezhijie0327/zjdesign";
 import { MarkdownAnswer } from "@hezhijie0327/zjdesign/ai";
-import { useDialogFocus } from "@hezhijie0327/zjdesign/hooks";
-import { CARD, CHIP_BTN, cn } from "@hezhijie0327/zjdesign/styles";
-import { X } from "lucide-react";
-import { useEffect } from "react";
-import { createPortal } from "react-dom";
+import { useRef } from "react";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 
 /**
  * The document attachment's preview: one attached .md/.txt file, its TEXT
- * rendered (markdown -> the standard answer pipeline) inside a scrollable
- * dialog.  Same contract as the image lightbox: portal, aria-modal,
- * Escape/backdrop close, focus in and out.
+ * rendered (markdown -> the standard answer pipeline) inside the canonical
+ * package Modal (shared overlay-stack Escape ownership, focus trap/return,
+ * reference-counted scroll lock, paper exit window).  The header stays
+ * pinned while the body scrolls internally.
  */
 
 export function AttachmentPreview({
   attachment,
-  closing = false,
   onClose,
 }: {
-  attachment: AiSearchAttachment;
-  /** the exit-presence phase — the overlay plays its fade-out and turns
-      inert, focus has already returned (the lightbox contract) */
-  closing?: boolean;
+  attachment: AiSearchAttachment | null;
   onClose: () => void;
 }) {
   const t = useT();
-  // focus hands back the moment closing starts, not at unmount
-  const dialogRef = useDialogFocus<HTMLDivElement>(!closing);
+  // hold the last non-null attachment through Modal's own exit window so
+  // the sheet and its content fade out together instead of blanking first
+  const lastAttachment = useRef<AiSearchAttachment | null>(null);
+  if (attachment) {
+    lastAttachment.current = attachment;
+  }
+  const shown = attachment ?? lastAttachment.current;
+  if (!shown) {
+    return null;
+  }
 
-  useEffect(() => {
-    if (closing) {
-      return;
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [onClose, closing]);
-
-  return createPortal(
-    <div
-      className={`fixed inset-0 z-100 flex items-center justify-center p-4 ${closing ? "animate-fade-out" : ""}`}
-      inert={closing || undefined}
+  return (
+    <Modal
+      className="max-w-3xl"
+      closeLabel={t("close")}
+      label={shown.name || t("attach_files")}
+      onClose={onClose}
+      open={attachment !== null}
+      showClose
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 animate-fade-in bg-scrim/60 backdrop-blur-[2px]"
-        onClick={onClose}
-      />
-      <div
-        aria-modal="true"
-        className={cn(CARD, "relative z-10 flex max-h-full w-full max-w-3xl animate-fade-up flex-col overflow-hidden")}
-        ref={dialogRef}
-        role="dialog"
-        tabIndex={-1}
-      >
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-5 py-3">
+      <div className="flex max-h-[calc(100dvh-4rem)] flex-col">
+        <div className="flex h-14 shrink-0 items-center border-b border-line ps-5 pe-14">
           <p className="min-w-0 truncate text-sm font-semibold text-ink" dir="auto">
-            {attachment.name || t("attach_files")}
+            {shown.name || t("attach_files")}
           </p>
-          <button
-            aria-label={t("close")}
-            className={cn(CHIP_BTN, "size-8 shrink-0 bg-surface-2/80")}
-            data-dialog-close
-            onClick={onClose}
-            type="button"
-          >
-            <X aria-hidden="true" className="size-4" />
-          </button>
         </div>
-        <div className="zjs-answer-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 text-sm leading-relaxed text-ink">
+        <div className="zjs-answer-body min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 py-4 text-sm leading-relaxed text-ink">
           <MarkdownAnswer
             figureLightbox
             galleries={[]}
-            markdown={attachment.data ?? ""}
+            markdown={shown.data ?? ""}
             meta={[]}
             onCite={() => {}}
             settled
           />
         </div>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }

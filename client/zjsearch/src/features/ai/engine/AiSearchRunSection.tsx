@@ -39,7 +39,7 @@ import {
   useCopyToast,
 } from "@hezhijie0327/zjdesign/ai";
 import { type ChatAttachment, ChatAttachments } from "@hezhijie0327/zjdesign/chat";
-import { animateScroll, scrollIntoViewAnimated, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { animateScroll, scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
 import { useZjT } from "@hezhijie0327/zjdesign/i18n";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
@@ -235,11 +235,9 @@ function AiSearchRunSectionImpl({
   const locateSeq = useRef(0);
   /** the attached image being viewed fullscreen (index into run.attachments) */
   const [viewAttachment, setViewAttachment] = useState<number | null>(null);
-  /** the attached DOCUMENT being previewed (index into run.attachments) */
+  /** the attached DOCUMENT being previewed (index into run.attachments);
+      Modal owns the exit-presence window once it starts closing */
   const [viewFile, setViewFile] = useState<number | null>(null);
-  // the exit-presence window: a dismissal plays the preview's fade-out
-  // instead of snapping it out of the DOM (the lightbox contract)
-  const { render: previewMounted, closing: previewClosing } = useExitPresence(viewFile !== null);
   /** the rendered answer document (the 🖨 print action's clone source) */
   const answerBodyRef = useRef<HTMLDivElement | null>(null);
   // THE RUN PAGE SPEAKS GLOBAL: the rail's #n source cards sit right
@@ -670,16 +668,10 @@ function AiSearchRunSectionImpl({
                 document.body,
               )
             : null}
-          {previewMounted && viewFile !== null && run.attachments?.[viewFile]
-            ? createPortal(
-                <AttachmentPreview
-                  attachment={run.attachments[viewFile]}
-                  closing={previewClosing}
-                  onClose={() => setViewFile(null)}
-                />,
-                document.body,
-              )
-            : null}
+          <AttachmentPreview
+            attachment={viewFile !== null ? (run.attachments?.[viewFile] ?? null) : null}
+            onClose={() => setViewFile(null)}
+          />
 
           <ClarifyGate ask={run.ask} onSubmit={onSubmitClarify} open={awaiting && run.ask !== null} />
 
