@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Dropdown, IconButton } from "@hezhijie0327/zjdesign";
+import { Dropdown, IconButton, Slider } from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { OverviewCard } from "@hezhijie0327/zjdesign/ai";
 import { ChevronLeft, ChevronRight, FlaskConical, Pause, Play, RotateCcw } from "lucide-react";
@@ -209,17 +209,7 @@ export function AiDebugStage() {
             >
               <ChevronRight aria-hidden="true" className="size-4" />
             </IconButton>
-            <input
-              aria-label={t("ai_debug_timeline")}
-              className="zj-range min-w-0 flex-1"
-              max={total}
-              min={0}
-              onChange={(event) => {
-                seek(Number(event.target.value));
-              }}
-              type="range"
-              value={at}
-            />
+            <Slider label={t("ai_debug_timeline")} max={total} min={0} onChange={seek} value={at} />
             <span className="shrink-0 font-mono text-xs tabular-nums text-ink-3">
               {at}/{total} · {lastKind}
             </span>
@@ -407,17 +397,7 @@ export function AiOverviewDebugStage() {
           >
             <ChevronRight aria-hidden="true" className="size-4" />
           </IconButton>
-          <input
-            aria-label={t("ai_debug_timeline")}
-            className="zj-range min-w-0 flex-1"
-            max={total}
-            min={0}
-            onChange={(event) => {
-              seek(Number(event.target.value));
-            }}
-            type="range"
-            value={at}
-          />
+          <Slider label={t("ai_debug_timeline")} max={total} min={0} onChange={seek} value={at} />
           <span className="shrink-0 font-mono text-xs tabular-nums text-ink-3">
             {at}/{total} · {lastChunk}
           </span>

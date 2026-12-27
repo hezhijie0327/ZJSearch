@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { SectionLabel, SettingRow, SettingsCard, TabButton } from "@hezhijie0327/zjdesign";
+import { Input, SectionLabel, SettingRow, SettingsCard, TabButton } from "@hezhijie0327/zjdesign";
 import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
 import { OUTLINE_PILL } from "@hezhijie0327/zjdesign/styles";
 import { Check, Globe, Key, LayoutGrid, X } from "lucide-react";
@@ -38,10 +38,10 @@ export function EnginesPane({
       {/* access tokens unlock private engines — kept first so they are found
           without scrolling past the tables */}
       <SettingRow description={t("access_tokens")} icon={<Key className="size-4.5" />} title={t("engine_tokens")}>
-        <input
+        <Input
           aria-label={t("engine_tokens")}
           autoComplete="off"
-          className="h-9 w-full rounded-xl border border-line bg-surface px-3 text-[13px] transition-colors hover:border-ink-3 sm:w-60"
+          className="h-9 w-full text-[13px] sm:w-60"
           onChange={(event) => {
             form.setTokens(event.target.value);
           }}
