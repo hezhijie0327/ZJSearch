@@ -55,6 +55,8 @@
   .is-hero .zjs-boot-shell {
     max-width: 42rem;
     padding-top: 0;
+    /* hero <main> rides px-4 (not the shell's default sm:px-6) */
+    padding-inline: 1rem;
   }
   .is-note .zjs-boot-shell {
     max-width: 28rem;
