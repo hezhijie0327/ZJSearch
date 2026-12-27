@@ -108,13 +108,13 @@ import { ImageOff } from "lucide-react";
 function PickerThumb({ item, label }: { item: { data?: string; name?: string }; label: string }) {
   const [failed, markFailed] = useImgFallback(item.data);
   return failed ? (
-    <span className="grid size-9 place-items-center rounded-lg border border-line bg-surface-2/50 text-ink-3">
+    <span className="grid size-9 place-items-center rounded-field border border-line bg-surface-2/50 text-ink-3">
       <ImageOff aria-hidden="true" className="size-4" />
     </span>
   ) : (
     <img
       alt={item.name ?? label}
-      className="size-9 rounded-lg border border-line object-cover"
+      className="size-9 rounded-field border border-line object-cover"
       onError={markFailed}
       src={item.data}
     />
@@ -170,7 +170,7 @@ export function AttachmentPicker({
             <PickerThumb item={item} label={t("attach_files")} />
           ) : (
             <span
-              className="grid size-9 place-items-center rounded-lg border border-line bg-surface-2/50 text-ink-2"
+              className="grid size-9 place-items-center rounded-field border border-line bg-surface-2/50 text-ink-2"
               title={item.name}
             >
               <FileText aria-hidden="true" className="size-4" />

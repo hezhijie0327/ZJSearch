@@ -64,7 +64,7 @@ function ErrorTable({ errors, title }: { errors: StatsPageData["errors"]; title:
       <h2 className="mb-2 text-lg font-semibold text-ink">{title}</h2>
       <div className="space-y-3">
         {errors.map((error, index) => (
-          <div className="overflow-x-auto rounded-2xl border border-line" key={index}>
+          <div className="overflow-x-auto rounded-card border border-line" key={index}>
             <table className="w-full text-left text-xs">
               <tbody>
                 <tr className="border-b border-line">

@@ -44,13 +44,12 @@ export function OverviewFollowup({
   };
 
   return (
-    // the takeover composer's RECESSED shape: the FORM is the box
-    // (rounded-2xl, focus warms the border into the accent), the editor
-    // loses its own chrome inside it, and the bottom row rides the same
-    // card -- one sunken surface, not an editor box floating on a row
+    // a RECESSED field nested inside OverviewCard's paper face: bounded
+    // semantic radius-field + field-optics (no raised shadow-card), accent
+    // focus ring winning over hover (matching Input / SearchBox field)
     <form
       aria-label={t("ai_search_followup")}
-      className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition-colors focus-within:border-accent"
+      className="field-optics overflow-hidden rounded-field border border-line bg-surface transition-colors dur-base focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25 focus-within:hover:border-accent"
       onSubmit={(event) => {
         event.preventDefault();
         send();

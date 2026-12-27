@@ -194,7 +194,7 @@ export function InstancePage({ globals }: { globals: GlobalData }) {
         v{config?.version || globals.version}
       </p>
       {config ? (
-        <div className="my-5 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-line bg-line">
+        <div className="my-5 grid grid-cols-3 gap-px overflow-hidden rounded-card border border-line bg-line">
           <StatPair
             disabled={config.engines.filter((engine) => !engine.enabled).length}
             enabled={config.engines.filter((engine) => engine.enabled).length}
@@ -210,7 +210,7 @@ export function InstancePage({ globals }: { globals: GlobalData }) {
       ) : configFailed ? null : (
         <div
           aria-hidden="true"
-          className="my-5 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-line bg-line"
+          className="my-5 grid grid-cols-3 gap-px overflow-hidden rounded-card border border-line bg-line"
         >
           <StatPairSkeleton />
           <StatPairSkeleton />
@@ -218,7 +218,7 @@ export function InstancePage({ globals }: { globals: GlobalData }) {
         </div>
       )}
       {links.length > 0 ? (
-        <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
+        <div className="divide-y divide-line overflow-hidden rounded-card border border-line">
           {links.map((link) => {
             const Icon = link.icon;
             return (

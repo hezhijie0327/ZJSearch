@@ -19,7 +19,7 @@ function PaneSkeleton() {
   return (
     <div aria-busy="true" className="space-y-3 py-1">
       {[0, 1, 2].map((row) => (
-        <div className="h-20 animate-pulse rounded-2xl bg-surface-2/60" key={row} />
+        <div className="h-20 animate-pulse rounded-card bg-surface-2/60" key={row} />
       ))}
     </div>
   );

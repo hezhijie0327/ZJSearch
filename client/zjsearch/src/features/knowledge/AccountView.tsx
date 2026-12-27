@@ -136,7 +136,7 @@ function CropStage({
   return (
     <div>
       <div
-        className="relative mx-auto touch-none select-none overflow-hidden rounded-2xl border border-line bg-surface-2"
+        className="relative mx-auto touch-none select-none overflow-hidden rounded-field border border-line bg-surface-2"
         onPointerCancel={() => {
           drag.current = null;
           setDragging(false);
