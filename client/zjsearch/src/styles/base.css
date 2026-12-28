@@ -72,6 +72,25 @@
     outline-offset: -2px;
   }
 
+  /* a marked surface that is itself positioned can hold an opaque positioned
+     card child (the AI rail's SourceCard wrapper wraps DefaultCard, whose
+     `relative` + bg-surface paints OVER a plain outline) -- draw the frame as
+     an overlay pseudo above the child instead.  Scoped to positioned marks so
+     static marks (grid tiles) never gain a containing block. */
+  [data-ai-cited].relative {
+    outline: none;
+  }
+
+  [data-ai-cited].relative::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 2px dashed var(--accent);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
   /* two ADJACENT cited result rows sit frame-to-frame in an unspaced list
      (the mixed blocks stack their rows with no gap): the inset outlines
      touch and read as one thick divider.  The ROW wrapper holding the
