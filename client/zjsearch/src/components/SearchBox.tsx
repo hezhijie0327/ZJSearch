@@ -501,9 +501,6 @@ export function SearchBox({
       </span>
       <span className="flex shrink-0 items-center gap-1">
         <Kbd>{ASK_AI_KEYS[0]}</Kbd>
-        <span aria-hidden="true" className="text-xs text-ink-3">
-          +
-        </span>
         <Kbd>{ASK_AI_KEYS[1]}</Kbd>
       </span>
     </button>

@@ -2,7 +2,7 @@
 
 /** Keyboard shortcuts help dialog (opened with "?"). */
 
-import { Kbd, Modal } from "@hezhijie0327/zjdesign";
+import { Hotkey, Kbd, Modal } from "@hezhijie0327/zjdesign";
 import { ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import { Lightbulb, X } from "lucide-react";
 import { type Translate, useT } from "@/lib/i18n/instance.ts";
@@ -15,7 +15,7 @@ const QUESTION = "? / \uFF1F";
 
 interface HelpColumn {
   title: string;
-  rows: Array<[string, string]>;
+  rows: Array<[string | string[], string]>;
 }
 
 function shortcutRows(layout: "default" | "vim", t: Translate): Array<[string, string]> {
@@ -50,19 +50,19 @@ function shortcutRows(layout: "default" | "vim", t: Translate): Array<[string, s
 /** The AI surfaces' column (hero ask card, AI takeover, thread page): no
     results to walk, so the result keys give way to the ask box's own
     grammar — focus, and the composer's steer interrupt. */
-function aiShortcutRows(layout: "default" | "vim", t: Translate): Array<[string, string]> {
+function aiShortcutRows(layout: "default" | "vim", t: Translate): Array<[string | string[], string]> {
   if (layout === "vim") {
     return [
       ["?", t("help_show_hide")],
       ["i", t("help_focus_ask")],
-      ["Shift+Enter", t("help_ai_steer")],
+      [["Shift", "Enter"], t("help_ai_steer")],
       ["Esc", t("help_esc")],
     ];
   }
   return [
     [QUESTION, t("help_show_hide")],
     ["i /", t("help_focus_ask")],
-    ["Shift+Enter", t("help_ai_steer")],
+    [["Shift", "Enter"], t("help_ai_steer")],
     ["Esc", t("help_esc")],
   ];
 }
@@ -148,9 +148,12 @@ export function HelpModal({
               <h3 className="mb-2 border-b border-line pb-2 text-base font-semibold text-ink">{column.title}</h3>
               <dl className="space-y-2">
                 {column.rows.map(([keys, description]) => (
-                  <div className="grid grid-cols-[6rem_1fr] items-baseline gap-3 sm:grid-cols-[7.5rem_1fr]" key={keys}>
+                  <div
+                    className="grid grid-cols-[6rem_1fr] items-baseline gap-3 sm:grid-cols-[7.5rem_1fr]"
+                    key={Array.isArray(keys) ? keys.join("+") : keys}
+                  >
                     <dt className="text-right font-mono text-xs font-semibold text-accent">
-                      <Kbd>{keys}</Kbd>
+                      {Array.isArray(keys) ? <Hotkey keys={keys} /> : <Kbd>{keys}</Kbd>}
                     </dt>
                     <dd className="text-[13px] leading-relaxed text-ink-2">{description}</dd>
                   </div>
