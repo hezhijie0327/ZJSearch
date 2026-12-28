@@ -115,6 +115,32 @@
   }
 }
 
+/* ── the search disc's pending face ──────────────────────────────────
+   useNavPending (SearchBox) sets data-pending on the wrapper from the
+   submit until the landing payload applies; the capsule's submit disc
+   swaps its magnifier for a spinning ring (same 16px footprint, the
+   AskCard's own classic disc swaps in React). */
+[data-zjs-search-input][data-pending] form[role="search"] button[type="submit"] svg {
+  display: none;
+}
+
+[data-zjs-search-input][data-pending] form[role="search"] button[type="submit"]::after {
+  content: "";
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid color-mix(in oklab, var(--accent-contrast) 30%, transparent);
+  border-top-color: var(--accent-contrast);
+  border-radius: 9999px;
+  animation: zjs-disc-spin 0.8s linear infinite;
+}
+
+@keyframes zjs-disc-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 /* ── PWA standalone adaptation ────────────────────────────────────────
    viewport-fit=cover exposes the notched-corner insets; the sticky app
    bar lifts below the status bar and page bottoms keep clear of the

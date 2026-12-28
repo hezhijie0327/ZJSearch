@@ -43,6 +43,10 @@ interface RouterContextValue {
   /** Re-fetch the current URL. */
   reload: () => void;
   href: string;
+  /** The app has performed at least one in-app navigation.  Pages read it
+   *  at mount to animate their entry: a direct visit (the server skeleton
+   *  already painted) must not fade in over itself — that would blink. */
+  spaNavigated: boolean;
   /** The drawer page a drawer-page address was opened with (knowledge /
    *  preferences / stats / info): these pages have no standalone design — the
    *  page under the drawer is the home page, and the address bar keeps the
@@ -99,6 +103,9 @@ export function RouterProvider({
   const [panel, setPanel] = useState<AnyPageData | null>(bootPanel);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // set at the first in-app navigation, never unset: the entry-fade gate
+  // (a direct visit must not fade the server-painted skeleton over itself)
+  const [spaNavigated, setSpaNavigated] = useState(false);
   const [href, setHref] = useState(() => window.location.href);
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
@@ -238,6 +245,7 @@ export function RouterProvider({
                 setHref(finalUrl);
                 setData(boot);
                 setLoading(false);
+                setSpaNavigated(true);
                 document.title = pageTitle(boot);
                 window.scrollTo(0, 0);
               }
@@ -279,6 +287,7 @@ export function RouterProvider({
         setPanel(null);
         setData(pageData);
         setLoading(false);
+        setSpaNavigated(true);
         document.title = pageTitle(pageData);
         window.scrollTo(0, 0);
       } catch (err) {
@@ -466,7 +475,9 @@ export function RouterProvider({
   }, [data]);
 
   return (
-    <RouterContext.Provider value={{ data, loading, error, navigate, search, reload, href, panel, releasePanel }}>
+    <RouterContext.Provider
+      value={{ data, loading, error, navigate, search, reload, href, spaNavigated, panel, releasePanel }}
+    >
       {children}
     </RouterContext.Provider>
   );

@@ -4,7 +4,7 @@ import { Button } from "@hezhijie0327/zjdesign";
 import type { SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
 import { cn, SEGMENT } from "@hezhijie0327/zjdesign/styles";
-import { Search, Sparkles } from "lucide-react";
+import { LoaderCircle, Search, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { SearchBox } from "@/components/SearchBox.tsx";
 import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
@@ -12,6 +12,7 @@ import { DepthControls } from "@/features/ai/engine/depth.tsx";
 import type { AiSearchAttachment } from "@/features/ai/engine/runModel.ts";
 import type { AiSearchMode } from "@/features/ai/engine/useAiSearch.ts";
 import { useT } from "@/lib/i18n/instance.ts";
+import { useNavPending } from "@/lib/useNavPending.ts";
 import { useSendKeyLabels } from "@/lib/useSendKey.ts";
 
 /**
@@ -117,6 +118,9 @@ export function AskCard({
 }) {
   const t = useT();
   const sendKeyLabels = useSendKeyLabels();
+  // the classic disc's pending face: the navigation to the results page
+  // (spinner until the landing payload applies)
+  const { pending, markSubmitted } = useNavPending();
   const submit = (q: string) => {
     const trimmed = q.trim();
     if (!trimmed) {
@@ -131,6 +135,7 @@ export function AskCard({
         JSON.stringify(attachments.map(({ kind, mime, name, bytes, data }) => ({ kind, mime, name, bytes, data }))),
       );
     }
+    markSubmitted();
     onSubmit(trimmed);
   };
   return (
@@ -192,7 +197,7 @@ export function AskCard({
               <Button
                 aria-label={t("search")}
                 className={`size-9 shrink-0 rounded-full px-0 py-0 ${SEND_PRESS}`}
-                disabled={!query.trim()}
+                disabled={pending || !query.trim()}
                 onClick={() => {
                   submit(query);
                 }}
@@ -200,7 +205,11 @@ export function AskCard({
                 type="button"
                 variant="primary"
               >
-                <Search aria-hidden="true" className="size-4" />
+                {pending ? (
+                  <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+                ) : (
+                  <Search aria-hidden="true" className="size-4" />
+                )}
               </Button>
             )}
           </div>

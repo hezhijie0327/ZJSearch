@@ -10,6 +10,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { apiPath, fetchJson, fetchStreamed } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { useSettings } from "@/lib/settings.ts";
+import { useNavPending } from "@/lib/useNavPending.ts";
 import { isMacPlatform } from "@/lib/useSendKey.ts";
 
 interface Suggestion {
@@ -176,6 +177,9 @@ export function SearchBox({
   const t = useT();
   const settings = useSettings();
   const listboxId = useId();
+  // the disc's pending face: true from a submit until the landing payload
+  // applies (CSS swaps the magnifier for a spinning ring, see base.css)
+  const { pending, markSubmitted } = useNavPending();
   const [innerQuery, setInnerQuery] = useState(initialQuery);
   const query = controlledQuery ?? innerQuery;
   /** the text the user actually typed — the autocomplete baseline and the
@@ -300,6 +304,7 @@ export function SearchBox({
     setOpen(false);
     inputRef.current?.blur();
     if (trimmed) {
+      markSubmitted();
       onSubmitQuery(trimmed);
     }
   };
@@ -507,7 +512,12 @@ export function SearchBox({
   ) : undefined;
 
   return (
-    <div className={isBare ? "w-full" : "relative w-full"} data-zjs-search-input="" ref={boxRef}>
+    <div
+      className={isBare ? "w-full" : "relative w-full"}
+      data-pending={pending || undefined}
+      data-zjs-search-input=""
+      ref={boxRef}
+    >
       <FamilySearchBox
         activeIndex={active}
         clearLabel={t("clear")}

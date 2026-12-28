@@ -153,7 +153,11 @@ function overviewAnswerText(entry: AnswerData): { text: string; data?: Record<st
 export function ResultsPage({ data }: { data: SearchPageData }) {
   const t = useT();
   const copyToast = useCopyToast();
-  const { navigate, search, loading, error, href } = useRouter();
+  const { navigate, search, loading, error, href, spaNavigated } = useRouter();
+  // captured at mount: an in-app navigation enters with a fade (the house
+  // motion contract — content appears, never pops); a direct visit mounts
+  // over the server-painted skeleton, where the same fade would blink
+  const [enteredViaNav] = useState(spaNavigated);
   const { openOverlay } = useOverlay();
   const hasPlugin = useHasPlugin();
   const infiniteScroll = hasPlugin("infiniteScroll");
@@ -996,7 +1000,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
           Sticky from sm up; below sm it scrolls away with the page (the
           Google-mobile shape -- a sticky strip eats a phone's results). */}
       <header
-        className={`app-bar z-50 border-b border-line/80 bg-glass backdrop-blur-glass backdrop-saturate-125 ${aiMode ? "sticky top-0" : "sm:sticky sm:top-0"}`}
+        className={`app-bar z-50 border-b border-line/80 bg-glass backdrop-blur-glass backdrop-saturate-125 ${aiMode ? "sticky top-0" : "sm:sticky sm:top-0"} ${enteredViaNav ? "animate-fade-in" : ""}`}
       >
         <h1 className="sr-only">{data.q}</h1>
         <div className="zjs-results-header-row mx-auto flex h-14 w-full min-w-0 items-center gap-2 px-3 sm:gap-3 sm:px-4">
@@ -1023,7 +1027,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
       </header>
 
       <main
-        className={`zjs-results-main mx-auto w-full flex-1 px-4 ${
+        className={`zjs-results-main mx-auto w-full flex-1 px-4 ${enteredViaNav ? "animate-fade-in" : ""} ${
           aiMode
             ? "lg:flex lg:flex-none lg:h-[calc(100dvh-3.5rem-1px-env(safe-area-inset-top))] lg:flex-col lg:overflow-hidden lg:pt-4"
             : ""
