@@ -80,7 +80,14 @@ export function ThreadRows({
   const shown = reportsOnly ? threads.filter((thread) => thread.reports > 0) : threads;
   const paged = usePaged(shown, `${reportsOnly}:${shown.map((thread) => thread.id).join(",")}`);
   if (loading) {
-    return <BootRowsCard rows={4} />;
+    return (
+      <section aria-label={t("knowledge_kind_run")}>
+        <div aria-hidden="true" className="zjs-boot-k-eyebrow">
+          <span className="zjs-skeleton zjs-boot-k-eyebrow-bar" />
+        </div>
+        <BootRowsCard rows={4} />
+      </section>
+    );
   }
   if (threads.length === 0) {
     return (

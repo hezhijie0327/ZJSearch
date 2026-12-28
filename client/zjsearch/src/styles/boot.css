@@ -290,7 +290,7 @@
     flex: none;
     width: 7rem;
     height: 2.25rem;
-    border-radius: 0.75rem;
+    border-radius: var(--radius-field);
   }
   /* ghost meta row (found N · elapsed · AI overview chips) + the related
      suggestions strip — the real page inserts both between the filters
@@ -349,6 +349,7 @@
   .zjs-boot-card {
     display: flex;
     flex-direction: column;
+    height: 14rem;
     border-radius: 1rem;
     padding: 0.75rem;
   }
@@ -499,7 +500,7 @@
   .zjs-boot-ai-box {
     margin-top: 0.75rem;
     border: 1px solid var(--line);
-    border-radius: 0.5rem;
+    border-radius: var(--radius-lg);
     padding: 0.75rem;
   }
   .zjs-boot-ai-note {
@@ -567,82 +568,157 @@
     }
   }
 
-  /* ── knowledge library ghost (the drawer panel's loading state): the
-     segment-tab card, the search box, then directory rows.  The tab card /
-     search box / row card reuse the loaded page's own anatomy (rounded-2xl
-     border cards, h-9 segments, h-7 input, py-5 rows). */
-  /* spacing only BETWEEN blocks: the ghosts also render standalone
-     (panel skeletons, in-page loading rows) where the first block must
-     not inherit a top margin */
-  .zjs-boot-k-tabs:not(:first-child) {
-    margin-top: 1.25rem;
-  }
+  /* ── knowledge library ghost (drawer panel + in-list loading rows):
+     mirrors MePage's Tabs variant="touch" (TABLIST shell + SEGMENT_TOUCH
+     cells), SearchBox variant="panel" (rounded-field INPUT shell), the
+     mt-3 filter chip row and KNOWLEDGE_ROW cards (rounded-xl, px-3 py-3,
+     space-y-2 gaps — never one divided slab).  Standalone blocks own no
+     outer margin-top so callers space them exactly like the real lists. */
   .zjs-boot-k-tabs {
     display: flex;
-    /* the real tablist wraps (MePage/preferences use flex-wrap) --
-       the bars carry a min-width so the ghost breaks rows at the same
-       narrow widths instead of shrinking onto one line forever */
     flex-wrap: wrap;
     gap: 0.375rem;
     border: 1px solid var(--line);
-    border-radius: 1rem;
+    border-radius: var(--radius-2xl);
     background: var(--surface);
     padding: 0.5rem;
   }
   .zjs-boot-k-tab {
     display: block;
-    flex: 1 1 0;
-    /* one real tab's floor: icon + 2-char label + px-4 */
+    flex: 1 1 auto;
+    /* one real tab's floor: icon + short label */
     min-width: 4.75rem;
     height: 2.25rem;
-    border-radius: 0.75rem;
-  }
-  .zjs-boot-k-search:not(:first-child) {
-    margin-top: 0.75rem;
+    border-radius: var(--radius-xl);
   }
   .zjs-boot-k-search {
     display: flex;
     align-items: center;
     border: 1px solid var(--line);
-    border-radius: 1rem;
+    border-radius: var(--radius-field);
     background: var(--surface);
-    padding: 0.75rem 1rem;
+    padding: 0.5rem 0.75rem;
   }
   .zjs-boot-k-q {
     display: block;
-    height: 1.75rem;
+    height: 1.125rem;
     width: 100%;
   }
-  .zjs-boot-k-rows:not(:first-child) {
-    margin-top: 1.25rem;
+  .zjs-boot-k-filters {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 0.75rem;
+  }
+  .zjs-boot-k-filter {
+    display: block;
+    height: 2rem;
+    width: 6.5rem;
+    border-radius: 9999px;
+  }
+  .zjs-boot-k-eyebrow {
+    padding: 0.25rem 0.5rem 0.5rem;
+  }
+  .zjs-boot-k-eyebrow-bar {
+    display: block;
+    height: 1rem;
+    width: 7rem;
   }
   .zjs-boot-k-rows {
-    border: 1px solid var(--line);
-    border-radius: 1rem;
-    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
   }
   .zjs-boot-k-row {
-    padding: 1.25rem;
-  }
-  .zjs-boot-k-row + .zjs-boot-k-row {
-    border-top: 1px solid var(--line);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    padding: 0.75rem;
   }
   .zjs-boot-k-row-title {
     display: block;
-    width: 40%;
-    height: 1.75rem;
+    width: 48%;
+    height: 1.375rem;
   }
   .zjs-boot-k-row-sub {
     display: block;
-    width: 60%;
-    height: 1rem;
-    margin-top: 0.5rem;
+    width: 62%;
+    height: 1.125rem;
+    margin-top: 0.125rem;
   }
   .zjs-boot-k-row-meta {
     display: block;
-    width: 10rem;
-    height: 0.75rem;
-    margin-top: 0.5rem;
+    width: 12rem;
+    max-width: 60%;
+    height: 1.5rem;
+    margin-top: 0.25rem;
+  }
+  /* knowledge's 6 labelled tabs wrap 2-per-row (3 rows = 138px) at 390 and
+     6-in-one-row (54px) at desktop drawer width; 6.25rem floor reproduces
+     both wrap points exactly with flex 1 1 auto stretch */
+  .zjs-boot-k-tabs.is-knowledge .zjs-boot-k-tab {
+    min-width: 6.25rem;
+  }
+  /* without schedules the live 5 labels wrap 3+2 (2 rows = 96px) at 390:
+     4.75rem floor lets 3 bars fit row 1 and 4 overflow (3x76+12 = 240px <=
+     299px inner < 4x76+18 = 322px), matching the real 5-tab wrap instead
+     of the 6-tab floor's 2+2+1 (138px) */
+  .zjs-boot-k-tabs.is-knowledge-5 .zjs-boot-k-tab {
+    min-width: 4.75rem;
+  }
+  /* TagGraphCard above ThreadRows on the run directory: px-2 py-1 header
+     (36px) + pt-2 body + rounded-card card (p-3 canvas h-[240px]/sm:300px
+     + mt-1.5 hint) — exact 348px at <sm and 392px at >=sm heights */
+  .zjs-boot-k-graph-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+  .zjs-boot-k-graph-title {
+    display: block;
+    height: 1rem;
+    width: 12rem;
+    max-width: 70%;
+  }
+  .zjs-boot-k-graph-btn {
+    display: block;
+    height: 1.75rem;
+    width: 1.75rem;
+    border-radius: 9999px;
+  }
+  .zjs-boot-k-graph-body {
+    padding-top: 0.5rem;
+  }
+  .zjs-boot-k-graph-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .zjs-boot-k-graph-inner {
+    padding: 0.75rem;
+  }
+  .zjs-boot-k-graph-canvas {
+    display: block;
+    height: 15rem;
+    width: 100%;
+    border-radius: var(--radius-field);
+  }
+  .zjs-boot-k-graph-hint {
+    display: block;
+    height: 2rem;
+    width: 90%;
+    margin-top: 0.375rem;
+  }
+  @media (min-width: 40rem) {
+    .zjs-boot-k-graph-canvas {
+      height: 18.75rem;
+    }
+    .zjs-boot-k-graph-hint {
+      height: 1rem;
+    }
   }
   /* compact DefaultCard source-card ghosts (natural height, p-3 on 1px hairline) */
   .zjs-boot-k-card-list {
@@ -667,13 +743,13 @@
     max-width: 100%;
     height: 2rem;
   }
-  .zjs-boot-doc-rows:not(:first-child) {
-    margin-top: 1.5rem;
-  }
   .zjs-boot-doc-rows {
     display: flex;
     flex-direction: column;
     gap: 0.875rem;
+  }
+  .zjs-boot-doc-rows:not(:first-child) {
+    margin-top: 1.5rem;
   }
   .zjs-boot-doc-line {
     display: block;
@@ -693,42 +769,92 @@
     width: 66%;
   }
 
-  /* ── preferences ghost: segment tabs + label/control rows */
-  .zjs-boot-prefs-rows:not(:first-child) {
-    margin-top: 1.5rem;
+  /* ── preferences ghost: SettingsCard + SectionLabel band + SettingRow
+     anatomy (40px icon tile + title/desc bars on the left, control on the
+     right; stacked below sm like SettingRow, side-by-side from sm) inside
+     one rounded-card divide-y card after the 5-tab touch tablist */
+  .zjs-boot-prefs-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    overflow: hidden;
   }
-  .zjs-boot-prefs-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-  .zjs-boot-prefs-row {
+  .zjs-boot-prefs-band {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+    padding: 0.625rem 1.25rem;
+  }
+  .zjs-boot-prefs-band-bar {
+    display: block;
+    height: 0.75rem;
+    width: 6rem;
+  }
+  .zjs-boot-prefs-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.25rem;
+  }
+  .zjs-boot-prefs-item + .zjs-boot-prefs-item {
+    border-top: 1px solid var(--line);
+  }
+  .zjs-boot-prefs-lead {
+    display: flex;
+    min-width: 0;
+    align-items: center;
     gap: 1rem;
   }
-  .zjs-boot-prefs-label {
+  .zjs-boot-prefs-icon {
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-xl);
+  }
+  .zjs-boot-prefs-text {
+    min-width: 0;
+    flex: 1;
+  }
+  .zjs-boot-prefs-title {
     display: block;
-    width: 33%;
+    width: 55%;
+    height: 1.25rem;
+  }
+  .zjs-boot-prefs-desc {
+    display: block;
+    width: 80%;
     height: 1rem;
+    margin-top: 0.125rem;
   }
   .zjs-boot-prefs-control {
     display: block;
     flex: none;
     width: 6rem;
     height: 2.25rem;
-    border-radius: 0.5rem;
+    border-radius: var(--radius-field);
+  }
+  @media (min-width: 40rem) {
+    .zjs-boot-prefs-band {
+      padding-inline: 1.5rem;
+    }
+    .zjs-boot-prefs-item {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+      padding-inline: 1.5rem;
+    }
   }
 
   /* ── stats ghost: the engine table (4 fixed-ish columns) */
-  .zjs-boot-stats:not(:first-child) {
-    margin-top: 1.5rem;
-  }
   .zjs-boot-stats {
     border: 1px solid var(--line);
-    border-radius: 0.75rem;
+    border-radius: var(--radius-card);
     overflow: hidden;
+  }
+  .zjs-boot-stats:not(:first-child) {
+    margin-top: 1.5rem;
   }
   .zjs-boot-stats-row {
     display: flex;
@@ -809,7 +935,7 @@
     width: 100%;
     margin-top: 3rem;
     border: 1px solid var(--line);
-    border-radius: 1rem;
+    border-radius: var(--radius-card);
     background: var(--surface);
     padding: 1.25rem;
     box-shadow: var(--shadow-card);

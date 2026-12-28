@@ -35,12 +35,14 @@ import {
   BootSearchCard,
   BootStatsTable,
   BootTabCard,
+  BootTagGraph,
 } from "@/components/BootGhosts.tsx";
 import { errorMessage, fetchJson, fetchText } from "@/lib/http.ts";
 import { type Translate, useT } from "@/lib/i18n/instance.ts";
 import { extractPageData } from "@/lib/pageData.ts";
 import { panelApiUrl } from "@/lib/panelApi.ts";
 import { useRouter } from "@/lib/router.tsx";
+import { scheduleAvailable } from "@/lib/schedules.ts";
 
 import type { AnyPageData } from "@/lib/types.ts";
 import { isMePageData, isPreferencesPageData, isStatsPageData } from "@/lib/types.ts";
@@ -361,19 +363,45 @@ function panelShapeOfData(data: AnyPageData): PanelShape {
 }
 
 const PanelSkeleton = ({ shape }: { shape: PanelShape }) => (
-  <div aria-busy="true" className="p-6">
+  // Drawer body already supplies px-5 pt-4; mirror each loaded page's own
+  // inner padding (Preferences/MePage/StatsPage px-4 sm:px-6, MePage pt-2)
+  // instead of a blanket p-6 so the ghost sits on the real coordinates
+  <div
+    aria-busy="true"
+    className={`px-4 sm:px-6 ${
+      shape === "prefs" ? "pb-20" : shape === "knowledge" ? "pb-8 pt-2" : shape === "stats" ? "pb-16" : "pb-8"
+    }`}
+  >
     {shape === "prefs" ? (
       <>
-        <BootTabCard />
+        <div className="mb-6">
+          <BootTabCard tabs={5} />
+        </div>
         <BootPrefsRows />
       </>
     ) : shape === "stats" ? (
       <BootStatsTable />
     ) : shape === "knowledge" ? (
       <>
-        <BootTabCard tabs={6} />
+        <BootTabCard
+          className={scheduleAvailable() ? "is-knowledge" : "is-knowledge-5"}
+          tabs={scheduleAvailable() ? 6 : 5}
+        />
         <BootSearchCard />
-        <BootRowsCard />
+        <div aria-hidden="true" className="zjs-boot-k-filters">
+          <span className="zjs-skeleton zjs-boot-k-filter" />
+        </div>
+        {/* MePage's run tabpanel (mt-5) -> space-y-5 stack of TagGraphCard
+            then ThreadRows (eyebrow band + KNOWLEDGE_ROW cards) */}
+        <div className="mt-5 space-y-5">
+          <BootTagGraph />
+          <div>
+            <div aria-hidden="true" className="zjs-boot-k-eyebrow">
+              <span className="zjs-skeleton zjs-boot-k-eyebrow-bar" />
+            </div>
+            <BootRowsCard />
+          </div>
+        </div>
       </>
     ) : (
       <>

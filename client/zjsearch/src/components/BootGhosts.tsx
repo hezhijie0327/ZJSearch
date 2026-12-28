@@ -23,9 +23,9 @@ export function BootActions() {
 }
 
 /** the segment-tab card (knowledge's 6-way tablist, preferences' 6 tabs) */
-export function BootTabCard({ tabs = 6 }: { tabs?: number }) {
+export function BootTabCard({ tabs = 6, className }: { tabs?: number; className?: string }) {
   return (
-    <div aria-hidden="true" className="zjs-boot-k-tabs">
+    <div aria-hidden="true" className={`zjs-boot-k-tabs${className ? ` ${className}` : ""}`}>
       {Array.from({ length: tabs }, (_, i) => (
         <span className="zjs-skeleton zjs-boot-k-tab" key={i} />
       ))}
@@ -71,6 +71,28 @@ export function BootRowsCard({ rows = 4, variant = "rows" }: { rows?: number; va
           <span className="zjs-skeleton zjs-boot-k-row-meta" />
         </div>
       ))}
+    </div>
+  );
+}
+
+/** the directory's TagGraphCard ghost above the thread rows (header row +
+    rounded-card canvas card with the graph footprint and hint line) so the
+    directory rows start at their loaded y */
+export function BootTagGraph() {
+  return (
+    <div aria-hidden="true" className="zjs-boot-k-graph">
+      <div className="zjs-boot-k-graph-head">
+        <span className="zjs-skeleton zjs-boot-k-graph-title" />
+        <span className="zjs-skeleton zjs-boot-k-graph-btn" />
+      </div>
+      <div className="zjs-boot-k-graph-body">
+        <div className="zjs-boot-k-graph-card">
+          <div className="zjs-boot-k-graph-inner">
+            <div className="zjs-skeleton zjs-boot-k-graph-canvas" />
+            <div className="zjs-skeleton zjs-boot-k-graph-hint" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
