@@ -1246,6 +1246,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                 <div className={`zjs-answer-lane mt-3 space-y-3 ${overview.open ? "pt-3" : ""}`}>
                   {overview.open ? (
                     <OverviewCard
+                      brand="ZJSearch"
                       host={{
                         followupThread: (threadId, payload) => {
                           writeOverviewHandoff(threadId, payload);
