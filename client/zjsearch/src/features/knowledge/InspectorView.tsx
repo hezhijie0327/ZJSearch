@@ -309,7 +309,6 @@ export function InspectorView({
       dropSelectors: ["[data-zjs-pane-title]"],
     });
   };
-  const answerScopeRef = useRef<HTMLDivElement | null>(null);
   const bodyColumnRef = useRef<HTMLDivElement>(null);
 
   // ── the rail: cited evidence over the stored record ──────────────────
@@ -524,7 +523,7 @@ export function InspectorView({
           {/* zjs-answer-body: the CONTENT tier -- the family editorial
               voice (DESIGN.md §5.1), the exact root the run section
               renders its answers in */}
-          <div className="zjs-answer-body zjs-prose text-ink" ref={answerScopeRef}>
+          <div className="zjs-answer-body zjs-prose text-ink">
             {item.kind === "run" && reportDoc && reportDoc.deck ? (
               // THE SAME slide view the research page used -- the stored
               // slide-markdown chapters re-render through the family compile

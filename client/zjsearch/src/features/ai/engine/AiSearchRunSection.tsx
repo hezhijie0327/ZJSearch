@@ -15,7 +15,6 @@ import {
   AiRunFooter,
   AiSearchSources,
   AiSearchSourcesSkeleton,
-  AnswerToc,
   applyLocalCiteNumbers,
   BrowserMirrorSection,
   buildAnswerMarkdown,
@@ -1060,11 +1059,9 @@ function AiSearchRunSectionImpl({
           {relatedBlock ? <div className="hidden lg:block">{relatedBlock}</div> : null}
         </div>
 
-        {/* Original right-rail layout order & slots preserved; upgraded
-            components ride inside their original positions. The desktop
-            TOC pins INSIDE the rail's own scroller: the outline stays
-            reachable while the sections below scroll under its opaque
-            ground (z-10 beats the entrance-animation stacking contexts). */}
+        {/* Right-rail furniture only (browser mirror, structure cards, sources):
+            the heading outline belongs to the shell's resident PageNavDock —
+            no second rail TOC card duplicating it. */}
         {run.sources.length > 0 || streaming ? (
           <aside
             className={`mt-5 w-full lg:sticky lg:top-0 lg:z-10 lg:mt-0 lg:flex lg:h-[calc(100dvh-5.5rem-env(safe-area-inset-top))] lg:w-80 lg:shrink-0 lg:flex-col lg:self-start lg:overflow-y-auto lg:bg-bg lg:pe-0.5 xl:w-96 ${SCROLLBAR_NONE}`}
@@ -1075,18 +1072,6 @@ function AiSearchRunSectionImpl({
                 run.browser ?? Object.values(run.browserSessions ?? {}).find((item) => item.img) ?? null;
               return mirror ? <BrowserMirrorSection sessions={run.browserSessions} view={mirror} /> : null;
             })()}
-            {!run.deck && run.answer ? (
-              <>
-                {/* The sticky classes ride AnswerToc's own root (it renders
-                    null below the row minimum) -- an empty wrapper div here
-                    would pin an invisible band over the scrolled sections. */}
-                <AnswerToc
-                  className="mb-0 hidden lg:sticky lg:top-0 lg:z-10 lg:block lg:shrink-0 lg:bg-bg lg:pb-2"
-                  markdown={run.answer}
-                  scopeRef={answerBodyRef}
-                />
-              </>
-            ) : null}
             {(() => {
               const shapeSignal = run.mode === "report" || run.mode === "deck";
               const live = streaming || run.status === "awaiting";
