@@ -71,6 +71,7 @@ export const zhSearch = {
   pager_next: "下一页",
   print_hint_webview:
     "对话框未弹出？此预览即打印内容——用浏览器菜单的「打印」（{shortcut}）输出，或在系统浏览器中打开后再打印。",
+  print_results_meta: "{count} 条结果 · {date}",
   related: "相关",
   hero_greeting_search_morning: "早上好，想搜点什么？",
   hero_greeting_search_noon: "中午好，想搜点什么？",

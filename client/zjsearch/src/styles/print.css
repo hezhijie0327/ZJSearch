@@ -51,18 +51,31 @@
     max-width: none !important;
   }
 
-  /* links show their target — a printout needs the url, the chips do
-     not repeat it */
-  .zjs-results-main a[href^="http"]:not(:empty)::after {
-    content: " (" attr(href) ")";
-    font-size: 0.75rem;
-    color: var(--ink-3);
-    word-break: break-all;
+  /* ── the results page's paper face ────────────────────────────────
+     The SERP keeps its cards, answers and thumbnails; what paper cannot
+     use is the click chrome around them.  Each card already carries the
+     pretty-url line, so the blanket link→URL reveal that used to live
+     here is gone — it printed the full query-string address twice per
+     result (after the breadcrumb AND the title) and turned the cache
+     chip into a whole archive.org url.  The package's .prose reveal
+     still covers content surfaces (infobox abstract links). */
+
+  /* the query pill prints as the query box alone: its clear/submit
+     discs are screen affordances */
+  .zjs-results-main form[role="search"] button {
+    display: none !important;
   }
 
-  /* citations keep their number styling but lose the click affordance */
-  a[href^="#ref-"]::after {
-    content: none !important;
+  /* the title's external-link arrow promises a click the paper cannot
+     honor — the underline-styled link text is the affordance */
+  .zjs-results-main h2 a > svg:last-child {
+    display: none !important;
+  }
+
+  /* image tiles: the hover-revealed caption and its scrim print
+     revealed — a printed gallery of unlabeled pictures is noise */
+  .zjs-results-main span.opacity-0 {
+    opacity: 1 !important;
   }
 
   /* avoid a card splitting across pages */

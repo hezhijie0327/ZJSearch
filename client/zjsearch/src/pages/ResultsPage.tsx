@@ -1060,6 +1060,22 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                 Option/Alt+Enter) hops the query into the AI mode. */}
             {!aiMode ? (
               <>
+                {/* the paper header: the app bar is chrome and never prints
+                    (the package pipeline hides it), so the paper opens with
+                    its own quiet byline — brand, result count, date */}
+                <div className="hidden items-center justify-between gap-2 border-b border-line pb-3 print:flex">
+                  <Wordmark className="text-xl">{globals.instance_name}</Wordmark>
+                  <span className="text-xs text-ink-3" dir="ltr">
+                    {t("print_results_meta", {
+                      count: String(allResults.length),
+                      date: new Intl.DateTimeFormat(uiLocale, {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      }).format(new Date()),
+                    })}
+                  </span>
+                </div>
                 <SearchBox
                   initialQuery={data.q}
                   onAskAi={aiSearchCap ? askInAi : undefined}
@@ -1067,8 +1083,9 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                 />
                 {/* Kagi layout: the tabs and filters live in the results column
                     so the infobox sidebar rises to the top of the page.  The AI
-                    takeover hides both — the agent picks its own categories. */}
-                <div className="mt-2">
+                    takeover hides both — the agent picks its own categories.
+                    Both are screen chrome — the paper carries neither. */}
+                <div className="zjs-print-hide mt-2">
                   <CategoryTabs
                     globals={globals}
                     onSearch={onSearchCategories}
@@ -1076,7 +1093,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                     selected={selectedCategories}
                   />
                 </div>
-                <div className="mt-1">
+                <div className="zjs-print-hide mt-1">
                   <SearchFilters
                     dirty={filtersDirty}
                     globals={globals}
@@ -1168,7 +1185,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                       />
                     </div>
                   ) : null}
-                  <div className="mt-2 ps-4">
+                  <div className="zjs-print-hide mt-2 ps-4">
                     <DebugPanels
                       actions={
                         globals.ai_overview && allResults.length > 0 ? (
@@ -1194,7 +1211,7 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                       searchUrl={shareableSearchUrl(data)}
                     />
                   </div>
-                  <div className="mt-3.5 ps-4">
+                  <div className="zjs-print-hide mt-3.5 ps-4">
                     <SuggestionsBox data={data} onSearch={submitQuery} />
                   </div>
                 </>
@@ -1276,19 +1293,21 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
                 )}
 
                 {infiniteScroll && allResults.length > 0 ? (
-                  <InfiniteScrollSentinel
-                    error={appendState === "error"}
-                    hasMore={appendState !== "done" && Boolean(data.paging || appended.length > 0)}
-                    loading={appendState === "loading"}
-                    onNext={handleInfiniteNext}
-                  />
+                  <div className="zjs-print-hide">
+                    <InfiniteScrollSentinel
+                      error={appendState === "error"}
+                      hasMore={appendState !== "done" && Boolean(data.paging || appended.length > 0)}
+                      loading={appendState === "loading"}
+                      onNext={handleInfiniteNext}
+                    />
+                  </div>
                 ) : !infiniteScroll && allResults.length > 0 ? (
                   // Numbered pager only in non-infinite-scroll mode (after
                   // appended pages, page={data.pageno} would contradict the
                   // stacked pages above it); GET mode renders real <a href>
                   // page links so Ctrl/middle-click opens pages in new tabs.
                   <Pagination
-                    className="mt-8 pb-6"
+                    className="zjs-print-hide mt-8 pb-6"
                     hasNext={data.paging}
                     hrefFor={
                       globals.method === "GET"

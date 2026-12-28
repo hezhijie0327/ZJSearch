@@ -69,6 +69,7 @@ export const enSearch = {
   pager_next: "Next page",
   print_hint_webview:
     "No print dialog? This preview is the print content — output it from your browser's Print menu ({shortcut}).",
+  print_results_meta: "{count} results · {date}",
   related: "Related",
   hero_greeting_search_morning: "Good morning — what would you like to search for?",
   hero_greeting_search_noon: "Good afternoon — what would you like to search for?",
