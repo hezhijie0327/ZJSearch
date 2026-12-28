@@ -46,8 +46,6 @@ export interface ThreadAnswer {
   /** whether the thread has any settled answer */
   answered?: boolean;
   report?: { title: string; subtitle?: string; deck?: boolean; sections: Array<{ id: string; title: string }> } | null;
-  sections?: Record<string, string> | null;
-  sectionThink?: Record<string, string> | null;
 }
 
 export async function loadThreadAnswer(threadId: string): Promise<ThreadAnswer> {

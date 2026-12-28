@@ -87,6 +87,7 @@ import {
 } from "@/features/ai/engine/structureCards.tsx";
 import { useThinkMarkdownProps } from "@/features/ai/engine/thinkMarkdown.ts";
 import type { AiControlState, AiSearchCall, AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
+import { resolveDeckDocumentView, resolveReportDocumentView } from "@/lib/documentSections.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { useRouter } from "@/lib/router.tsx";
 
@@ -268,6 +269,23 @@ function AiSearchRunSectionImpl({
     }
     return ms > 0 && out > 0 ? out / (ms / 1000) : null;
   }, [run.genByEntry]);
+  // Report/deck runs stream ONE `answer` document: project it onto the
+  // outline so DocumentView / DeckView render the deliverable directly.
+  const isLiveStreaming = run.status === "streaming" && live;
+  const reportView = useMemo(
+    () =>
+      run.outline && !run.deck
+        ? resolveReportDocumentView({ outline: run.outline, answer: run.answer, settled: !isLiveStreaming })
+        : null,
+    [run.outline, run.deck, run.answer, isLiveStreaming],
+  );
+  const deckView = useMemo(
+    () =>
+      run.outline && run.deck
+        ? resolveDeckDocumentView({ outline: run.outline, answer: run.answer, settled: !isLiveStreaming })
+        : null,
+    [run.outline, run.deck, run.answer, isLiveStreaming],
+  );
   const { data: routeData, panel: routePanel } = useRouter();
   const sourceCacheUrl = (routeData ?? routePanel)?.globals.cache_url || undefined;
   const handleCite = (n: number) => {
@@ -756,7 +774,7 @@ function AiSearchRunSectionImpl({
                       run={run}
                       sourceMeta={sourceMeta}
                       step={step}
-                      streaming={streaming}
+                      streaming={streaming && !run.wrappingUp && run.stage !== "write"}
                     />
                   ))}
                   {streaming && !researchSteps.length ? (
@@ -823,24 +841,23 @@ function AiSearchRunSectionImpl({
             // -- serif at the long-form scale (§4, the fluid .prose root:
             // 16px @320 → 17px desktop cap), the blog prose rhythm
             <div className="zjs-answer-body zjs-prose text-ink" ref={answerBodyRef}>
-              {run.outline && run.deck && run.sections && Object.keys(run.sections).length > 0 ? (
+              {deckView ? (
                 <DeckView
                   meta={sourceMeta}
                   onCite={handleCite}
-                  outline={run.outline}
-                  sections={run.sections ?? {}}
+                  outline={deckView.outline}
+                  sections={deckView.sections}
                   settled={!streaming}
                 />
-              ) : run.outline && run.sections && Object.keys(run.sections).length > 0 ? (
+              ) : reportView ? (
                 <DocumentView
                   meta={sourceMeta}
                   onCite={handleCite}
                   run={{
                     galleries: run.galleries,
-                    outline: run.outline,
+                    outline: reportView.outline,
                     runNo: run.runNo,
-                    sections: run.sections,
-                    sectionThink: run.sectionThink,
+                    sections: reportView.sections,
                   }}
                   settled={!streaming}
                   stamp={run.endedAt}
@@ -885,22 +902,20 @@ function AiSearchRunSectionImpl({
                   const exportSources = run.sources
                     .filter((source) => Number.isInteger(source.n))
                     .map((source) => ({ n: source.n as number, title: source.title || source.url, url: source.url }));
-                  // the unified write's fallback (the print texts' twin): a
-                  // report whose per-section buffers stayed empty is a
-                  // single-write document -- the answer carries the whole
-                  // markdown (H1 + sections), the plain answer builder fits
-                  const sectionTexts =
-                    run.outline?.sections.map((section) => run.sections?.[section.id] ?? "").filter(Boolean) ?? [];
+                  // Copy matches what DocumentView renders (its ReportPaper
+                  // carries the H1; mapped sections carry no duplicate H2).
+                  const reportSections = reportView
+                    ? reportView.outline.sections
+                        .map((section) => ({ title: section.title, text: reportView.sections[section.id] ?? "" }))
+                        .filter((section) => section.text.trim())
+                    : [];
                   const md =
-                    run.outline && sectionTexts.length > 0
+                    reportView && reportSections.length > 0
                       ? buildReportMarkdown(
                           {
-                            title: run.outline.title,
-                            subtitle: run.outline.subtitle,
-                            sections: run.outline.sections.map((section) => ({
-                              title: section.title,
-                              text: run.sections?.[section.id] ?? "",
-                            })),
+                            title: reportView.outline.title,
+                            subtitle: reportView.outline.subtitle,
+                            sections: reportSections,
                             sources: exportSources,
                           },
                           { sources: t("knowledge_inspector_sources") },
@@ -927,18 +942,9 @@ function AiSearchRunSectionImpl({
                   // follows the SAME document-local map -- [1] up top is
                   // exactly the tail's first row.  The rewrite runs on the
                   // CLONE (the live screen keeps its global chips).
-                  // THE UNIFIED WRITE: a post-single-writer report/deck run
-                  // streams the WHOLE document as answer deltas -- the
-                  // outline is the TOC's structure record and the
-                  // per-section buffers stay empty (the render gate above
-                  // already falls back to MarkdownAnswer).  The texts take
-                  // the same ladder: per-section bodies while they exist
-                  // (stored records' replays), the answer document
-                  // otherwise.
-                  const sectionTexts = run.outline
-                    ? run.outline.sections.map((section) => run.sections?.[section.id] ?? "").filter(Boolean)
-                    : [];
-                  const texts = sectionTexts.length > 0 ? sectionTexts : [run.answer];
+                  // DocumentView / DeckView already carry their own H1/cover;
+                  // run.answer holds every section's citations for the map.
+                  const texts = [run.answer];
                   const knownNs = new Set(
                     sourceMeta.map((source) => source.n).filter((n): n is number => Number.isInteger(n)),
                   );

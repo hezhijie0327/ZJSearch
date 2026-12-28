@@ -41,7 +41,7 @@ import { normalizeCalendar, normalizeCall } from "@/features/ai/engine/wireNorma
  * no-op persistence -- a stored run and a live run hit one renderer.
  */
 
-export const LATE_KINDS = new Set(["related", "title", "memory", "tags", "usage", "outline", "section"]);
+export const LATE_KINDS = new Set(["related", "title", "memory", "tags", "usage", "outline"]);
 
 /** Settle every still-pending call row (abort / stream cut / error settle):
     no timeline row spins forever.  SUB ROWS join the sweep: a child
@@ -126,11 +126,60 @@ export function settle(core: Core, failed: { error: string } | null, stopped: bo
   };
 }
 
+/** Upsert one research entry's text step in the canonical anatomy order
+    (think segment -> intent line -> calls rows) WITHIN its own entry, so
+    a say-before-think turn and a delta-free close replay fold to the
+    exact same steps order.  ``append`` is true for live deltas (append
+    text to the entry's existing step) and false for close's whole-text
+    fallback (only fill a channel the deltas never built). */
+function upsertEntryTextStep(
+  steps: AiSearchStep[],
+  kind: "think" | "intent",
+  entryId: number,
+  text: string,
+  append: boolean,
+): AiSearchStep[] {
+  if (!text) {
+    return steps;
+  }
+  const next = [...steps];
+  const existingIdx = next.findIndex((step) => step.kind === kind && (step as { entry?: number }).entry === entryId);
+  if (existingIdx >= 0) {
+    if (!append) {
+      return steps;
+    }
+    const prev = next[existingIdx] as Extract<AiSearchStep, { kind: "think" | "intent" }>;
+    next[existingIdx] = { ...prev, text: prev.text + text } as AiSearchStep;
+    return next;
+  }
+  const fresh = { kind, text, entry: entryId } as AiSearchStep;
+  const ownIndices: number[] = [];
+  next.forEach((step, i) => {
+    if (step.kind !== "sub" && (step as { entry?: number }).entry === entryId) {
+      ownIndices.push(i);
+    }
+  });
+  if (ownIndices.length === 0) {
+    next.push(fresh);
+    return next;
+  }
+  if (kind === "think") {
+    const firstIdx = ownIndices[0] ?? next.length;
+    next.splice(firstIdx, 0, fresh);
+    return next;
+  }
+  // intent sits after this entry's think and before its calls (or last)
+  const firstCalls = ownIndices.find((idx) => next[idx]?.kind === "calls");
+  const insertAt = firstCalls !== undefined ? firstCalls : (ownIndices[ownIndices.length - 1] ?? 0) + 1;
+  next.splice(insertAt, 0, fresh);
+  return next;
+}
+
 /** The wire-event fold: one timeline operation in, the next state out.
     Exported for the knowledge page's replay (see the module doc).
     ``now`` stamps the local terminal fold (a replay passes the stored
     event time, the live path the wall clock); ``targetRunNo`` retargets the
-    fold at THAT run instead of the thread's last -- outline/section events
+    fold at THAT run instead of the thread's last -- outline events
     for a run that is no longer the last fold into their own run;
     everything else (the live stream, replays) omits it and keeps the
     last-run contract. */
@@ -175,8 +224,7 @@ export function applyEvent(
     return core;
   }
   const entryId = Number(event.id) || 0;
-  const stepIndexFor = (kind2: "think" | "intent" | "calls"): number =>
-    run.steps.findIndex((step) => step.kind === kind2 && (step as { entry?: number }).entry === entryId);
+
   // a SUBAGENT's entry (base 10000): its think/say/call events route into
   // the sub row's inner timeline instead of the lead's flat steps
   const subIndexOf = run.steps.findIndex((step) => step.kind === "sub" && step.entry === entryId);
@@ -363,7 +411,7 @@ export function applyEvent(
       const text = String(event.t ?? "");
       if (inSub) {
         // the child's reasoning STREAMS in deltas: merge into the entry's
-        // open segment (the top-level path's stepIndexFor rule) -- one
+        // open segment (the entry's canonical text merge) -- one
         // inner row per delta once shredded a child's think into
         // one-word think-process toggles
         // keyed by the CHILD TURN (``turn``; every turn shares the row's
@@ -380,14 +428,7 @@ export function applyEvent(
           return { ...sub, inner };
         });
       }
-      const steps = [...run.steps];
-      const idx = stepIndexFor("think");
-      if (idx >= 0) {
-        const step = steps[idx] as Extract<AiSearchStep, { kind: "think" }>;
-        steps[idx] = { ...step, text: step.text + text };
-      } else {
-        steps.push({ kind: "think", text, entry: entryId });
-      }
+      const steps = upsertEntryTextStep(run.steps, "think", entryId, text, true);
       runs[lastIdx] = { ...run, steps };
       return { ...core, runs };
     }
@@ -409,14 +450,7 @@ export function applyEvent(
           return { ...sub, inner };
         });
       }
-      const steps = [...run.steps];
-      const idx = stepIndexFor("intent");
-      if (idx >= 0) {
-        const step = steps[idx] as Extract<AiSearchStep, { kind: "intent" }>;
-        steps[idx] = { ...step, text: step.text + text };
-      } else {
-        steps.push({ kind: "intent", text, entry: entryId });
-      }
+      const steps = upsertEntryTextStep(run.steps, "intent", entryId, text, true);
       runs[lastIdx] = { ...run, steps };
       return { ...core, runs };
     }
@@ -792,23 +826,13 @@ export function applyEvent(
           return { ...sub, inner, status: "done" };
         });
       }
-      const steps = [...run.steps];
-      // the entry's calls step is the anchor: a delta-free replay puts the
-      // text steps in front of it (the order the live fold produces); an
-      // entry without calls appends them
-      let anchor = steps.findIndex((step) => step.kind === "calls" && (step as { entry?: number }).entry === entryId);
-      const settleText = (kind: "think" | "intent", text: string) => {
-        if (!text || stepIndexFor(kind) >= 0) return;
-        const settled: AiSearchStep =
-          kind === "think" ? { kind: "think", text, entry: entryId } : { kind: "intent", text, entry: entryId };
-        if (anchor < 0) {
-          steps.push(settled);
-          return;
-        }
-        steps.splice(anchor, 0, settled);
-        anchor += 1;
-      };
-      for (const [kind, text] of channels) settleText(kind, text);
+      let steps = [...run.steps];
+      // delta-free entries fill missing channels in the SAME canonical
+      // entry order (think -> intent -> calls); channels already built by
+      // live deltas are left untouched
+      for (const [kind, text] of channels) {
+        steps = upsertEntryTextStep(steps, kind, entryId, text, false);
+      }
       // the write entry's whole answer: only an EMPTY buffer takes it (a
       // live fold, or a legacy log that still carries the deltas, already
       // built the same text)
@@ -1033,7 +1057,6 @@ export function applyEvent(
               : "pending") as "pending" | "writing" | "done" | "failed",
           })),
         },
-        sections: run.sections ?? {},
         artifacts: run.artifacts ?? {},
       };
       return { ...core, runs };
@@ -1056,57 +1079,6 @@ export function applyEvent(
         note: String(item.note ?? "") || undefined,
       };
       runs[lastIdx] = { ...run, artifacts: { ...(run.artifacts ?? {}), [id]: artifact } };
-      return { ...core, runs };
-    }
-    case "section": {
-      // the report's per-section markdown delta -- the section buffer AND
-      // the answer document grow together (the answer field stays the one
-      // full-text the knowledge projection and the copy path read)
-      const id = String(event.id ?? "");
-      const delta = String(event.t ?? "");
-      if (!id || !delta) {
-        return core;
-      }
-      // the think-marked delta is the section's REASONING (the writer
-      // relays its working turn): its own buffer, never the body --
-      // reset-tracked per channel, so a rewritten section's fresh
-      // reasoning replaces the buffer while the body reset stays the
-      // body's own contract
-      if (event.think === true) {
-        const thinkPrev = run.sectionThink?.[id] ?? "";
-        const think = event.reset === true ? delta : thinkPrev + delta;
-        runs[lastIdx] = { ...run, sectionThink: { ...(run.sectionThink ?? {}), [id]: think } };
-        return { ...core, runs };
-      }
-      // the wire's RESET contract: a stream whose first delta carries
-      // `reset: true` REPLACES whatever the section already buffers.
-      // No producer remains (the per-section synthesis retired), but
-      // stored records' replays still carry the mark -- the fold keeps
-      // honoring it.
-      const replace = event.reset === true;
-      const prev = run.sections?.[id] ?? "";
-      const sections = { ...(run.sections ?? {}), [id]: replace ? delta : prev + delta };
-      if (run.outline) {
-        // REPORT runs keep `answer` as the DERIVED document glue in outline
-        // order -- a replacement splices out cleanly instead of string-
-        // hunting through the glued text (this is also the replay-safe
-        // path: the same events fold to the same answer every time)
-        const answer = run.outline.sections
-          .map((section) => sections[section.id] ?? "")
-          .filter(Boolean)
-          .join("\n\n");
-        runs[lastIdx] = { ...run, sections, answer };
-        return { ...core, runs };
-      }
-      // a markdown block boundary BETWEEN SECTIONS (not between deltas --
-      // the check used to run per delta, prepending \n\n to EVERY streamed
-      // chunk and shattering the glued document into one-paragraph-per-
-      // delta fragments in the knowledge projection while the per-section
-      // panes looked fine): a NEW section id's first delta glues with the
-      // separator, a section's own deltas append raw
-      const fresh = !prev;
-      const sep = fresh && run.answer && !run.answer.endsWith("\n") ? "\n\n" : "";
-      runs[lastIdx] = { ...run, sections, answer: run.answer + sep + delta };
       return { ...core, runs };
     }
     case "answer":
@@ -1211,19 +1183,13 @@ export function applyEvent(
         return { ...core, runs, phase: "awaiting" };
       }
       if (next.outline) {
-        // THE SPINNING-FOREVER GUARD: outline statuses ride snapshots, and
-        // a section whose stream died mid-write may never see its terminal
-        // snapshot (a dead process, a replay whose tail is simply absent).
-        // A SECTION-STREAMED record's settle with a section still
-        // pending/writing means that section is DEAD -- coalesce it to
-        // failed so the TOC tells the truth.  A single-write document (no
-        // section events at all -- the unified architecture) delivered its
-        // whole outline as ONE answer: pending coalesces to done.
-        const streamed = Object.keys(run.sections ?? {}).length > 0;
+        // THE SPINNING-FOREVER GUARD: a settled single-write document
+        // delivered its whole outline as ONE answer -- non-terminal outline
+        // statuses close to done on a done settle, failed otherwise.
         const sections = next.outline.sections.map((section) =>
           section.status === "done" || section.status === "failed"
             ? section
-            : { ...section, status: streamed ? ("failed" as const) : ("done" as const) },
+            : { ...section, status: status === "done" ? ("done" as const) : ("failed" as const) },
         );
         next = { ...next, outline: { ...next.outline, sections } };
       }

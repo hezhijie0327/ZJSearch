@@ -51,6 +51,7 @@ import {
   modeGearKey,
   RowActions,
 } from "@/features/knowledge/rowParts.tsx";
+import { resolveDeckDocumentView, resolveReportDocumentView } from "@/lib/documentSections.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { OverviewUsage, ThreadAnswer } from "@/lib/kb/inspector.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
@@ -150,10 +151,6 @@ export function InspectorView({
       deck?: boolean;
       sections: Array<{ id: string; title: string }>;
     } | null;
-    sections?: Record<string, string> | null;
-    /** the per-section reasoning buffers (the section's retained
-        thinking disclosure) -- absent on rows settled before the relay */
-    sectionThink?: Record<string, string> | null;
   } | null;
   item: KnowledgeItem;
   onBack: () => void;
@@ -185,28 +182,66 @@ export function InspectorView({
         }));
   const usage: OverviewUsage | null =
     item.kind === "run" ? (extras?.usage ?? null) : ((item.meta?.usage as OverviewUsage | undefined) ?? null);
-  // THE REPORT DOCUMENT (the research page's own renderer): outline +
-  // per-section texts stored at settle -- present for every post-v5.2
-  // report run; the fallback for older rows stays the glued answer
+  // OLD overview rows recorded the wire's trailing meta sentinel inside
+  // the stored answer (splitAnswerStream never stripped it) -- the
+  // render-side strip heals pre-fix records; new records are clean at
+  // the recording boundary.  null (still loading) passes through.
+  const bodyText = body === null ? null : extractRunMeta(body).text;
+  const answerBody = bodyText ?? item.body;
+  // THE REPORT DOCUMENT (the research page's own renderer): projected
+  // from the stored answer on the run's skeleton (the unified writer
+  // streams ONE answer buffer).  Non-document rows keep InspectorMarkdown.
   const reportDoc = (() => {
-    if (item.kind !== "run" || !extras?.report || !extras.sections) {
+    if (item.kind !== "run" || !extras?.report) {
       return null;
     }
-    const sectionTexts = extras.sections;
-    const docSections = extras.report.sections
+    const outline = {
+      title: extras.report.title || item.title,
+      subtitle: extras.report.subtitle,
+      sections: extras.report.sections.map((section) => ({ ...section, status: "done" as const })),
+    };
+    if (extras.report.deck) {
+      const dv = resolveDeckDocumentView({
+        outline,
+        answer: answerBody,
+        settled: true,
+      });
+      if (!dv) {
+        return null;
+      }
+      const docSections = dv.outline.sections
+        .map((section) => ({
+          id: section.id,
+          title: extras.report?.title || item.title,
+          status: "done" as const,
+          text: dv.sections[section.id] ?? "",
+        }))
+        .filter((section) => section.text.trim().length > 0);
+      return docSections.length >= 1
+        ? { title: outline.title, subtitle: outline.subtitle, deck: true, sections: docSections }
+        : null;
+    }
+    const rv = resolveReportDocumentView({
+      outline,
+      answer: answerBody,
+      settled: true,
+    });
+    if (!rv) {
+      return null;
+    }
+    const docSections = rv.outline.sections
       .map((section) => ({
         id: section.id,
         title: section.title,
         status: "done" as const,
-        text: sectionTexts[section.id] ?? "",
+        text: rv.sections[section.id] ?? "",
       }))
       .filter((section) => section.text.trim().length > 0);
     return docSections.length >= 1
       ? {
-          title: extras.report.title || item.title,
-          subtitle: extras.report.subtitle,
-          // the SLIDE shape: the bodies are slide-markdown chapters
-          deck: extras.report.deck ?? false,
+          title: rv.outline.title,
+          subtitle: rv.outline.subtitle,
+          deck: false,
           sections: docSections,
         }
       : null;
@@ -215,12 +250,6 @@ export function InspectorView({
   // [1..N] in first-citation order -- InspectorMarkdown's chips, the rail's
   // source cards and the print tail share this one map; the report/deck
   // renderers build their own from the same texts.
-  // OLD overview rows recorded the wire's trailing meta sentinel inside
-  // the stored answer (splitAnswerStream never stripped it) -- the
-  // render-side strip heals pre-fix records; new records are clean at
-  // the recording boundary.  null (still loading) passes through.
-  const bodyText = body === null ? null : extractRunMeta(body).text;
-  const answerBody = bodyText ?? item.body;
   const docTexts = reportDoc ? reportDoc.sections.map((section) => section.text) : [answerBody];
   const citationMap = buildCitationMap(docTexts, new Set(sources.map((source) => source.n)));
   const citedRows = citedSourceRows(citationMap, sources);
@@ -559,9 +588,6 @@ export function InspectorView({
                   // time; the run row's own tail number keeps prefixes unique
                   runNo,
                   sections: Object.fromEntries(reportDoc.sections.map((section) => [section.id, section.text])),
-                  // the retained per-section reasoning (the archived
-                  // event log's think-marked section deltas re-fold here)
-                  sectionThink: extras?.sectionThink ?? undefined,
                 }}
                 settled
                 stamp={item.updated}

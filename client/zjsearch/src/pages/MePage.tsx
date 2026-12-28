@@ -303,8 +303,6 @@ export function MePage() {
     usage: ThreadAnswer["usage"];
     status?: ThreadAnswer["status"];
     report?: ThreadAnswer["report"];
-    sections?: ThreadAnswer["sections"];
-    sectionThink?: ThreadAnswer["sectionThink"];
   } | null>(null);
   useEffect(() => {
     // every open starts from the loading face -- a second item must not
@@ -340,8 +338,6 @@ export function MePage() {
             usage: result.usage,
             status: result.status,
             report: result.report ?? null,
-            sections: result.sections ?? null,
-            sectionThink: result.sectionThink ?? null,
           });
         })
         .catch(() => {

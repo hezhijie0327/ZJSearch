@@ -669,8 +669,8 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     grammar names every structure EQUALLY to every tier) and the tier
     sets only the DEPTH/coverage budget (COMPACT/MODERATE/THOROUGH --
     no word counts anywhere, the model sizes by content; the overview
-    tier IS the speed rung, merged -- one compact budget normalizing
-    the route's "overview" mode); THE DELIVERABLE FLIP
+    tier IS the speed rung, merged -- `shape_ladder("overview")` normalizes
+    to `"speed"` so both emit the BYTE-IDENTICAL `<shape>` block); THE DELIVERABLE FLIP
     (tools/set_deliverable, EVERY tier's surface): the model commits the
     run's output shape (report/deck) mid-research and the write boundary
     resolves the winner in priority order -- reader template pick →
@@ -2963,11 +2963,12 @@ hatch: exact hosts both SSRF gates (the reader's string-level
 `guard_url` AND the browser's request gate) let through — it is how
 the audit reads its loopback fixture offline.
 
-THE FINDINGS LEDGER (`findings` tool, dzhng's findings as a
-first-class surface): the researcher records what the sources
-ESTABLISHED (1-6 self-contained [n]-cited facts per call, deduped into
-the run's ledger); the wire `findings` event is the authoritative
-snapshot, the writer receives the same list as a `<findings>` block
+THE FINDINGS LEDGER (`record_findings` tool, dzhng's findings as a
+first-class surface; the wire event keeps the name `findings`): the
+researcher records what the sources ESTABLISHED (up to 8 facts and 6 gaps
+per call; gaps close via `close_gaps` with the EXACT open-gap `q`, capped
+at 6/call, deduped into the run's ledger); the wire `findings` event is the
+authoritative snapshot, the writer receives the same list as a `<findings>` block
 beside the raw sources (support, never substitute — the citation
 contract still binds), and the client renders a findings card under the
 research-plan card (plan above, evidence below; each fact expands
@@ -2994,7 +2995,20 @@ house vocabulary (DeepSeek-V4, the fact example's own natural tags —
 a biopharma test-run leftover was the one outlier in the prompt
 corpus).  The writer's `<findings>` block and the
 thread ledger stay text-only (tags are KB metadata, not writer
-material).
+material).  FACT IDS, REFS AND THE SOLO COUNTER: facts carry ids from a
+dedicated `_fact_seq` (independent of gaps and never consumed by dedup
+merges), and the `record_findings` receipt's `ledger_echo` prints active
+`#id` heads (`Active fact ids:`, last 30) plus up to 12 open gaps so the
+model can pass `supersedes`/`retracts` ids and verbatim `close_gaps` `q`
+that actually exist.  The single-source line counts ONLY facts with
+exactly one `refs` entry (`source-cited facts rest on ONE source`), so
+0-ref calculate/calendar/clock facts never trigger a search-for-second-
+source nudge.  Every web fact's `text` must carry inline `[n]`; the
+writer's `<findings>` bullet (`_finding_line` in writer.py) appends any
+`refs` number missing from `text` as a fallback and lets inline finding
+`[n]` be cited even when `<context>` evicted raw blocks.  `build_table`
+artifacts are appended to `state.feed` (and `corpus`), so their full
+markdown tables with per-row `[n]` reach the writer's `<context>`.
 Ranking (rank.py) is deliberately NOT a tool: ranking fixes the
 order of things about to be SHOWN (before the reveal, mechanical,
 Bocha/Jina-style); tools give access to things the model cannot see.
@@ -3106,8 +3120,15 @@ Enter PREEMPTS (the in-flight turn cancels via the same interrupted
 outcome and the run CONTINUES on the steered course), and the write
 phase closes the lane with VISIBLE discards.  The composer is dual-mode
 (`useAiSteer`: streaming = amber steer box + pending chips; settled =
-follow-up as before); the 收尾 button (`handle.wrap()`) ends the
-research gracefully into the writer.  Per-subagent flags land on the
+follow-up as before); the wrap-up button (`handle.wrap()`) ends the
+research gracefully into the writer.  `RunHandle.wrap()` also sets the
+wrap flag on the shared `ControlBox` (`wrapping()`), which is
+non-destructively readable (never drains steers): the subagent pump
+`_interleave` polls it and calls `wrap()` on every running child's
+`ChildControl`, so children close research at their next round boundary
+into their closing write turn instead of holding the delegation batch
+open, and background lanes stop chaining queued follow-up messages once
+wrap is set.  Stop still outranks wrap.  Per-subagent flags land on the
 same box in R3.
 usage) AFTER the settle — memory saves persist live, tags park before
 settleRun; everything else post-settle stays dropped.  THE BACKGRAOUND
@@ -3266,25 +3287,33 @@ its own: the dropdown shows THREE tiers and the deep tier carries a
 报告|演示文稿 (report|presentation) format pair beside it (`DepthControls` in depth.tsx; the
 wire stays `mode: "deep"` + `deck: true` — `report` and `deck` are
 mutually exclusive, the report flag wins the ambiguity; legacy
-`?mode=deck` URLs still parse).  Everything
-outline-driven is SHARED with the report shape: the outline completion
-(the `set_deliverable` flip's deck wording — chapters that become 1-4
-slides), the per-section synthesizer
-(`synth.py` takes `deck=True`), the section citation gate (the claim
-regex drops to 12 chars — slides speak in bullets, not sentences), the
-`extract` tool, CONTINUE's `resume.outline` restore, and the rail's
-输出结构 (output structure) template pick (no model call).  THE SECTION RESET
-CONTRACT: every section stream's FIRST delta carries `reset: true` —
-the wire promise that this stream REPLACES what the client already
-buffers for the section id.  Three consumers, one rule: the citation
-gate's rewrite (a failed claim re-streams the whole section), a
-CONTINUE's re-synthesis replaying into a run whose earlier attempt had
-already written the section (the old append-only fold DUPLICATED every
-rewritten/rewritten-by-resume section — the ×3 sections in exported
-reports), and the fresh run's first stream (a no-op there).  The
-client folds `answer` as the DERIVED outline-order glue of the section
-buffers on every report run, so a replacement splices cleanly and the
-copy/export/knowledge body always equals what the document shows.
+`?mode=deck` URLs still parse).  Everything outline-driven is SHARED with
+the report shape: the outline
+completion (the `set_deliverable` flip's deck wording -- chapters that
+become 1-4 slides), the single-write dialects (`REPORT_DOCUMENT_SHAPE` /
+`DECK_DOCUMENT_DIALECT` in writer.py), the `<document_structure>`
+skeleton block, CONTINUE's `resume.outline` restore, and the rail's
+输出结构 template pick (no model call).  THE UNIFIED SINGLE WRITE: the
+write boundary ALWAYS defers to ONE write turn (`synthesizer` in
+`api/routes/search.py` resolves shape/template/outline and returns None)
+-- report/deck runs stream `answer` deltas.  The `section` event and
+per-section buffers are DELETED end-to-end (`core/wire_format.py` EVENTS,
+`agent/wire.py` docs, `search_stream.py` `_CONTENT_EVENTS`, the store's
+projection/`sections_json.texts`+`think`/`section_think` columns' payload
+-- `sections_json` now carries only `{"report": ...}` outline metadata --
+and `timeline.ts`'s fold/`LATE_KINDS`; old `section` rows in stored logs
+hit the fold's default no-op).  `lib/documentSections.ts` projects that
+single `answer` onto the skeleton at render time on BOTH the run page
+(`AiSearchRunSection.tsx`) and the knowledge inspector (`InspectorView.tsx`)
+so `DocumentView` / `DeckView` mount on live and stored runs alike: a
+report strips the leading `# ` H1 (`ReportPaper` renders its own H1) and
+two-pass matches `## ` headings to `outline.sections` (exact normalized
+titles forward first, paraphrased titles only into unfilled slots between
+matched neighbours, unmatched overflow kept on the last section so no
+text is lost) while deriving live per-section statuses; a deck maps
+`run.answer` to ONE `__slides__` body partition (DeckView mints the cover
+itself and compiles `---` pages natively).  Copy-as-markdown rides the same
+projected sections.
 Differences: no
 executive-summary section (the chapters' own closings carry it), and the
 first `outline` snapshot carries `shape: "deck"` — the wire has NO new
@@ -3457,11 +3486,11 @@ same fact still settles a duplicate instead of a second row.
   `markdown_surface()`; REPORT_SHAPE carries the form doctrine: matrices
   → tables, numeric series → mermaid `xychart`, verdicts/risks →
   `[!IMPORTANT]`/`[!WARNING]` callouts).  The knowledge inspector renders
-  the SAME chain (InspectorMarkdown).  Mermaid-12's chart diagram is
+  the SAME chain (InspectorMarkdown).  Mermaid 13's chart diagram is
   registered as `xychart` -- the old `xychart-beta` name is GONE and
   falls back to a code block.  Callout styles + themed `mark` live in
   styles/base.css (token-driven, palette-flip and print safe).  The
-  taught diagram set is the FULL mermaid v12 registration (21 types +
+  taught diagram set is the FULL mermaid 13 registration (21 types +
   xychart) plus the `geojson`/`geojson-nobasemap` map fences -- the
   chain renders more (stl, plantuml, marp embeds, legacy sequence/flow)
   but those stay deliberately UNtaught: raw HTML renders escaped
