@@ -42,10 +42,26 @@ export function BootSearchCard() {
   );
 }
 
-/** the directory-row card: the thread rows' anatomy (py-5 rows over a
-    divide-y rounded-2xl card) — serves the knowledge directory, the
-    hybrid-search hits and the memory timeline alike while they load */
-export function BootRowsCard({ rows = 4 }: { rows?: number }) {
+/** the directory-row card: default thread-row anatomy (py-5 rows over a
+    divide-y rounded-2xl card); variant="cards" mirrors the compact shared
+    DefaultCard source cards (p-3 natural-height shells on the URL / title /
+    2-line / engines bar track) for the knowledge source listing. */
+export function BootRowsCard({ rows = 4, variant = "rows" }: { rows?: number; variant?: "rows" | "cards" }) {
+  if (variant === "cards") {
+    return (
+      <div aria-busy="true" className="zjs-boot-k-card-list">
+        {Array.from({ length: rows }, (_, i) => (
+          <div className="zjs-boot-k-card" key={i}>
+            <span className="zjs-skeleton zjs-boot-w40" />
+            <span className="zjs-skeleton zjs-boot-title" />
+            <span className="zjs-skeleton zjs-boot-line" />
+            <span className="zjs-skeleton zjs-boot-line2" />
+            <span className="zjs-skeleton zjs-boot-pill" />
+          </div>
+        ))}
+      </div>
+    );
+  }
   return (
     <div aria-busy="true" className="zjs-boot-k-rows">
       {Array.from({ length: rows }, (_, i) => (
@@ -167,7 +183,7 @@ export function BootRunHead({ title }: { title?: string }) {
 }
 
 /** the run's sources rail: AiSearchSourcesSkeleton's exact footprint —
-    ONE column of four 188px cells at every width */
+    ONE column of four 150px cells at every width */
 export function BootSourceRail() {
   return (
     <div aria-hidden="true" className="zjs-boot-ai-side">

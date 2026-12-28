@@ -31,6 +31,7 @@ export const zhKnowledge = {
   knowledge_source_unread: "未读全文",
   knowledge_copy_excerpt: "复制摘要",
   knowledge_open_original: "打开原网页",
+  knowledge_open_inspector: "查看详情",
   knowledge_full_text: "全文",
   knowledge_memory_placeholder: "记一条记忆…",
   knowledge_memory_add: "添加记忆",

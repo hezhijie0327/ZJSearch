@@ -30,6 +30,7 @@ export const enKnowledge = {
   knowledge_source_unread: "Not read",
   knowledge_copy_excerpt: "Copy excerpt",
   knowledge_open_original: "Open original",
+  knowledge_open_inspector: "View details",
   knowledge_full_text: "Full text",
   knowledge_memory_placeholder: "Capture a memory…",
   knowledge_memory_add: "Add memory",

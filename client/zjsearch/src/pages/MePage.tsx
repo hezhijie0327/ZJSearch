@@ -835,7 +835,7 @@ export function MePage() {
                           {primaryTagHit ? (
                             <div className="mt-3">
                               {tagSearchItems === null ? (
-                                <BootRowsCard rows={3} />
+                                <BootRowsCard rows={3} variant="cards" />
                               ) : (
                                 <KindItemRows
                                   emptyIcon={KNOWLEDGE_KIND_ICONS.reading}
@@ -865,7 +865,7 @@ export function MePage() {
                     <div>
                       {readingBase === null ? (
                         <div className="mt-4">
-                          <BootRowsCard rows={5} />
+                          <BootRowsCard rows={5} variant="cards" />
                         </div>
                       ) : (
                         <>

@@ -7,11 +7,11 @@
     Page-private to MePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { EmptyState, FaviconMark, formatDate, Pagination, Snippet } from "@hezhijie0327/zjdesign";
-import { newTabLinkProps, useHostFavicon } from "@hezhijie0327/zjdesign/ai";
-import { useImgFallback } from "@hezhijie0327/zjdesign/hooks";
-import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
+import { EmptyState, formatDate, Pagination, Snippet } from "@hezhijie0327/zjdesign";
+import { escapeHtml, inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
+import { CacheUrlProvider, DefaultCard, type GlobalData, type ResultItem } from "@hezhijie0327/zjdesign/results";
 import {
+  CHIP_BTN,
   CHIP_OUTLINE,
   CHIP_OUTLINE_ACTIVE,
   CHIP_OUTLINE_IDLE,
@@ -20,7 +20,7 @@ import {
   EYEBROW,
 } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
-import { ChevronDown, FileDown, FileText, GitBranch, Search } from "lucide-react";
+import { ChevronDown, Eye, FileDown, FileText, GitBranch, Search } from "lucide-react";
 import { useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import { Link } from "@/components/Link.tsx";
@@ -41,6 +41,7 @@ import { useT } from "@/lib/i18n/instance.ts";
 import type { ThreadSummary } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
 import { usePaged } from "@/lib/paging.ts";
+import { useRouter } from "@/lib/router.tsx";
 
 /** The ONE glyph identity per knowledge surface: the segment tab, the kind
     directory's empty note and each view's own empty state wear the same
@@ -319,37 +320,6 @@ function rowHost(item: KnowledgeItem): string {
   }
 }
 
-/** The reading pane's text: the scrape stores markdown, the pane reads
-    plain -- images drop, links keep their text, heading/emphasis marks
-    drop, line structure survives. */
-
-function displayUrl(url: string | null): string {
-  if (!url) {
-    return "";
-  }
-  try {
-    const parsed = new URL(url);
-    return parsed.host + parsed.pathname.replace(/\/$/, "") + parsed.search;
-  } catch {
-    return url;
-  }
-}
-
-/** The source row's favicon cell: the row's stored url first, then the
-    classic channel (the resolver-backed server route) -- a hidden-service
-    row falls back to the Tor glyph, everything else to the Globe. */
-function RowFavicon({ item }: { item: KnowledgeItem }) {
-  const stored = item.meta?.favicon as string | undefined;
-  const host = rowHost(item);
-  const fetched = useHostFavicon(host || null);
-  const src = stored || fetched || "";
-  const [failed, markFailed, ref] = useImgFallback(src, { graceMs: 8000 });
-  if (failed) {
-    return <FaviconMark address={host} className="size-4 shrink-0 text-ink-3" />;
-  }
-  return <img alt="" className="size-4 shrink-0 rounded-sm object-contain" onError={markFailed} ref={ref} src={src} />;
-}
-
 /** The row's flat actions -- star (pin), rename, trash (confirm-backed
     delete; the parent owns the confirm dialog).  Hover-revealed in list
     rows, always visible in the inspector (reveal={false}).  Clicks stop
@@ -434,6 +404,49 @@ export function SearchResults({
 /** The memory surface, LobeHub-style: a timeline/cards view switch and
     one card per durable fact (content + forget). */
 
+const KNOWLEDGE_CARD_GLOBALS = {
+  results_on_new_tab: true,
+  doi_resolver: "https://doi.org",
+} as GlobalData;
+
+function knowledgePrettyUrl(url: string): string[] {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "");
+    const segments = parsed.pathname.split("/").filter(Boolean).slice(0, 2);
+    return [segments.length > 0 ? `${host} › ${segments.join(" › ")}` : host];
+  } catch {
+    return url ? [url.slice(0, 60)] : [];
+  }
+}
+
+/** Project a knowledge source row onto the canonical ResultItem the shared
+ *  DefaultCard consumes — score/engines/favicon/date persisted in meta ride
+ *  the same EnginesLine / MetaLine anatomy as SERP results. */
+function knowledgeSourceResult(item: KnowledgeItem): ResultItem {
+  const url = item.url ?? "";
+  const engines = Array.isArray(item.meta?.engines) ? item.meta.engines.map(String).filter(Boolean) : [];
+  return {
+    template: "default",
+    url,
+    title_html: escapeHtml(item.title || url),
+    title_text: item.title || url,
+    content_html: listingBodyHtml(item.body),
+    content_text: listingExcerpt(item.body),
+    engines,
+    category: "general",
+    priority: "",
+    score: typeof item.meta?.score === "number" ? item.meta.score : undefined,
+    netloc: rowHost(item),
+    favicon: typeof item.meta?.favicon === "string" ? item.meta.favicon : "",
+    pretty_url: knowledgePrettyUrl(url),
+    published_date: new Date(item.updated).toISOString(),
+    author: typeof item.meta?.author === "string" ? item.meta.author : undefined,
+    metadata: typeof item.meta?.metadata === "string" ? item.meta.metadata : undefined,
+    thumbnail: typeof item.meta?.img === "string" ? item.meta.img : undefined,
+  };
+}
+
 export function KindItemRows({
   items,
   label,
@@ -455,6 +468,8 @@ export function KindItemRows({
   emptyLine?: string;
 }) {
   const t = useT();
+  const { data: routeData, panel: routePanel } = useRouter();
+  const cacheUrl = (routeData ?? routePanel)?.globals.cache_url || undefined;
   if (items.length === 0) {
     return (
       <EmptyState
@@ -465,74 +480,97 @@ export function KindItemRows({
     );
   }
   return (
-    <section aria-label={label}>
-      {label ? <p className={cn(EYEBROW, "px-2 pb-2")}>{label}</p> : null}
-      <div className="space-y-2">
-        {items.map((item) => {
-          const isSource = item.kind === "source";
-          return (
-            <div className={KNOWLEDGE_ROW} key={item.id}>
-              <div className="min-w-0 flex-1">
-                {isSource ? (
-                  <a
-                    className="flex min-w-0 items-center gap-1.5 text-xs text-ink-3 transition-colors hover:text-ink-2"
-                    href={item.url ?? "#"}
-                    {...newTabLinkProps(true)}
-                  >
-                    <RowFavicon item={item} />
-                    <span className="truncate" dir="ltr">
-                      {displayUrl(item.url)}
-                    </span>
-                  </a>
-                ) : (
+    <CacheUrlProvider cacheUrl={cacheUrl}>
+      <section aria-label={label}>
+        {label ? <p className={cn(EYEBROW, "px-2 pb-2")}>{label}</p> : null}
+        <div className="space-y-2">
+          {items.map((item) => {
+            const isSource = item.kind === "source" && Boolean(item.url);
+            if (isSource) {
+              // Sources render the SAME shared DefaultCard as SERP text results
+              // and AiSearchSources — score / engines / cache chips included.
+              return (
+                <div className="rounded-card" key={item.id}>
+                  <DefaultCard
+                    enginesTrailing={
+                      item.cited > 0 || item.meta?.crawled ? (
+                        <span className="inline-flex shrink-0 items-center gap-2 text-xs text-ink-3">
+                          {item.cited > 0 ? (
+                            <span>{t("knowledge_source_cited", { n: String(item.cited) })}</span>
+                          ) : null}
+                          {item.meta?.crawled ? (
+                            <span className="inline-flex items-center gap-1">
+                              <FileDown aria-hidden="true" className="size-3" />
+                              {t("knowledge_source_crawled")}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : undefined
+                    }
+                    globals={KNOWLEDGE_CARD_GLOBALS}
+                    result={knowledgeSourceResult(item)}
+                    urlTrailing={
+                      <RowActions
+                        onCopy={item.body ? () => item.body ?? "" : undefined}
+                        onRemove={() => onRemove(item)}
+                      >
+                        <button
+                          aria-label={t("knowledge_open_inspector")}
+                          className={cn(CHIP_BTN, "text-ink-3 hover:text-accent")}
+                          onClick={() => onOpenInspector(item)}
+                          title={t("knowledge_open_inspector")}
+                          type="button"
+                        >
+                          <Eye aria-hidden="true" className="size-3.5" />
+                        </button>
+                      </RowActions>
+                    }
+                  />
+                </div>
+              );
+            }
+            return (
+              <div className={KNOWLEDGE_ROW} key={item.id}>
+                <div className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-center gap-1.5 text-xs text-ink-3">
                     <FileText aria-hidden="true" className="size-4 shrink-0" />
                     <span className="truncate">{t("knowledge_kind_document")}</span>
                   </span>
-                )}
-                <button
-                  className="mt-1 block w-full min-w-0 text-start"
-                  onClick={() => {
-                    if (isSource || item.kind === "document") {
-                      onOpenInspector(item);
-                      return;
-                    }
-                    if (item.threadId) {
-                      onOpenThread(item);
-                    }
-                  }}
-                  type="button"
-                >
-                  <span className={KNOWLEDGE_ROW_TITLE}>{item.title || item.url}</span>
-                </button>
-                {item.body ? (
-                  // the engine excerpt, on its own line so its clamp can
-                  // EXPAND (the toggle is a control; it must not nest in the
-                  // open-inspector button above)
-                  <Snippet
-                    className="mt-0.5"
-                    contentHtml={listingBodyHtml(item.body)}
-                    reserveSpace={false}
-                    textClass="text-xs leading-relaxed text-ink-3"
-                  />
-                ) : null}
-                <span className={KNOWLEDGE_ROW_META}>
-                  <span className={KNOWLEDGE_ROW_DATE}>{formatDate(new Date(item.updated).toISOString())}</span>
-                  {item.cited > 0 ? <span>{t("knowledge_source_cited", { n: String(item.cited) })}</span> : null}
-                  {isSource && item.meta?.crawled ? (
-                    <span className="inline-flex items-center gap-1">
-                      <FileDown aria-hidden="true" className="size-3" />
-                      {t("knowledge_source_crawled")}
-                    </span>
+                  <button
+                    className="mt-1 block w-full min-w-0 text-start"
+                    onClick={() => {
+                      if (item.kind === "document") {
+                        onOpenInspector(item);
+                        return;
+                      }
+                      if (item.threadId) {
+                        onOpenThread(item);
+                      }
+                    }}
+                    type="button"
+                  >
+                    <span className={KNOWLEDGE_ROW_TITLE}>{item.title || item.url}</span>
+                  </button>
+                  {item.body ? (
+                    <Snippet
+                      className="mt-0.5"
+                      contentHtml={listingBodyHtml(item.body)}
+                      reserveSpace={false}
+                      textClass="text-xs leading-relaxed text-ink-3"
+                    />
                   ) : null}
-                </span>
+                  <span className={KNOWLEDGE_ROW_META}>
+                    <span className={KNOWLEDGE_ROW_DATE}>{formatDate(new Date(item.updated).toISOString())}</span>
+                    {item.cited > 0 ? <span>{t("knowledge_source_cited", { n: String(item.cited) })}</span> : null}
+                  </span>
+                </div>
+                <RowActions onCopy={item.body ? () => item.body ?? "" : undefined} onRemove={() => onRemove(item)} />
               </div>
-              <RowActions onCopy={item.body ? () => item.body ?? "" : undefined} onRemove={() => onRemove(item)} />
-            </div>
-          );
-        })}
-      </div>
-    </section>
+            );
+          })}
+        </div>
+      </section>
+    </CacheUrlProvider>
   );
 }
 

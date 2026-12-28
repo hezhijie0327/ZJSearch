@@ -342,17 +342,16 @@
     gap: 0.75rem;
     margin-top: 0.5rem;
   }
-  /* text cards share one collapsed height (TextResultCard min-h-[14rem]);
-     the engines pill sits at the card foot on every card */
+  /* text cards hug natural content height (TextResultCard has no min-h floor);
+     the engines pill follows the snippet lines with a 6px gap */
   .zjs-boot-card {
     display: flex;
     flex-direction: column;
-    height: 14rem;
     border-radius: 1rem;
     padding: 0.75rem;
   }
   /* bars follow the real card rhythm: url / mt-1 title / mt-1.5 snippet ×2
-     / mt-2 engines pill — same values as ResultSkeleton in cardParts.tsx */
+     / mt-1.5 engines pill — same values as ResultSkeleton in cardParts.tsx */
   .zjs-boot-w40 {
     display: block;
     height: 16px;
@@ -378,9 +377,9 @@
   }
   .zjs-boot-pill {
     display: block;
-    height: 22px;
+    height: 20px;
     width: 112px;
-    margin-top: auto;
+    margin-top: 6px;
     border-radius: 9999px;
   }
   /* width-only reservation of the results right rail (lg:w-80 xl:w-96),
@@ -416,9 +415,9 @@
      (title, process row, phase strip, the OPEN research box with the
      planning note) spans the full measure; the sources rail starts level
      with the research column at lg — exactly where the real run
-     section's lg:flex row places it.  The rail holds FOUR 188px pulse
-     cells: AiSearchSourcesSkeleton's exact footprint (one real source
-     card's resting height), ONE column at every width. */
+     section's lg:flex row places it.  The rail holds FOUR 150px pulse
+     cells: AiSearchSourcesSkeleton's compact DefaultCard-track card height,
+     ONE column at every width. */
   .zjs-boot-ai-title {
     margin-top: 0.25rem;
     overflow-wrap: break-word;
@@ -542,9 +541,9 @@
   }
   .zjs-boot-ai-src {
     display: block;
-    height: 11.75rem;
+    height: 9.375rem;
     width: 100%;
-    border-radius: 0.5rem;
+    border-radius: 1rem;
   }
   @media (min-width: 64rem) {
     .zjs-boot-ai-cols {
@@ -642,6 +641,20 @@
     width: 10rem;
     height: 0.75rem;
     margin-top: 0.5rem;
+  }
+  /* compact DefaultCard source-card ghosts (natural height, p-3 on 1px hairline) */
+  .zjs-boot-k-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .zjs-boot-k-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface);
+    padding: 0.75rem;
   }
 
   /* ── doc ghost (debug overview + the drawer's doc panel):

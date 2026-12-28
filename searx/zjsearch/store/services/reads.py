@@ -326,6 +326,37 @@ def graph(limit: int = 40) -> dict[str, t.Any]:
     return {"nodes": nodes, "edges": edges}
 
 
+_SOURCE_CARD_META_KEYS = (
+    "score",
+    "engines",
+    "img",
+    "category",
+    "template",
+    "published_date",
+    "metadata",
+    "author",
+    "views",
+    "length_display",
+    "length_seconds",
+    "crawled",
+)
+
+
+def _source_meta_extras(meta_json: t.Any) -> dict[str, t.Any]:
+    """Source-card fields (score / engines / thumbnail / dates) persisted in
+    the source row's meta so inspector and thread source lists render the same
+    card attribution as a live run."""
+    meta = _parse_json(meta_json, {})
+    if not isinstance(meta, dict):
+        return {}
+    out: dict[str, t.Any] = {}
+    for key in _SOURCE_CARD_META_KEYS:
+        value = meta.get(key)
+        if value is not None and value != "" and value != []:
+            out[key] = value
+    return out
+
+
 def inspector(thread_id: str) -> dict[str, t.Any]:
     run = db.read_one(
         "SELECT * FROM runs WHERE account_id = ? AND thread_id = ? AND answer <> '' ORDER BY run_no DESC LIMIT 1",
@@ -372,6 +403,7 @@ WHERE c.account_id = ? AND c.run_id = ? ORDER BY c.n""",
                 "host": str(row["host"] or ""),
                 "favicon": _parse_json(row["meta_json"], {}).get("favicon", ""),
                 "content": str(row["content"] or ""),
+                **_source_meta_extras(row["meta_json"]),
             }
             for row in source_rows
         ],
@@ -831,6 +863,7 @@ def stored_run(run_id: str) -> dict[str, t.Any] | None:
                 "host": str(source["host"] or ""),
                 "content": str(source["head"] or ""),
                 "favicon": _parse_json(source["meta_json"], {}).get("favicon", ""),
+                **_source_meta_extras(source["meta_json"]),
             }
         )
     task = db.read_one(

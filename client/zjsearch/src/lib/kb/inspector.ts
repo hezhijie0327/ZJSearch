@@ -20,7 +20,26 @@ export interface OverviewUsage {
 
 export interface ThreadAnswer {
   answer: string;
-  sources: Array<{ n: number; url: string; title: string; host: string; favicon: string; content: string }>;
+  sources: Array<{
+    n: number;
+    url: string;
+    title: string;
+    host: string;
+    favicon: string;
+    content: string;
+    score?: number;
+    engines?: string[];
+    img?: string;
+    category?: string;
+    template?: string;
+    published_date?: string;
+    metadata?: string;
+    author?: string;
+    views?: string;
+    length_display?: string;
+    length_seconds?: number;
+    crawled?: boolean;
+  }>;
   usage: OverviewUsage | null;
   /** the thread's latest run status ("streaming" | "awaiting" | "done" | "error") */
   status?: string;

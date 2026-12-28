@@ -101,10 +101,11 @@ export const KIND_LABEL_KEYS: Record<
 
 export const META_CHIP = cn(CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, "px-2");
 
-/** The ONE knowledge row shell (the reading tab's card is the reference):
+/** The shared text knowledge row shell (thread / document / search-hit rows):
     flat bordered card, hover accent edge, leading content column, trailing
-    hover actions.  Every knowledge tab — reading / research / memory /
-    templates — shares this anatomy so the lists read as one surface. */
+    hover actions.  Source cards in KindItemRows reuse ZJDesign's DefaultCard
+    instead (shared with SERP and AiSearchSources); RowActions rides its
+    urlTrailing slot there. */
 export const KNOWLEDGE_ROW =
   "group flex items-start gap-3 rounded-xl border border-line bg-surface/30 px-3 py-3 transition-colors hover:border-accent/40 hover:bg-surface-2/40";
 export const KNOWLEDGE_ROW_TITLE = "line-clamp-2 font-serif text-base font-semibold leading-snug text-ink";

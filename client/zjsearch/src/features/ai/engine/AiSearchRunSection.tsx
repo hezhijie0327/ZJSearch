@@ -45,6 +45,7 @@ import { useZjT } from "@hezhijie0327/zjdesign/i18n";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { LightboxViewer } from "@hezhijie0327/zjdesign/media";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
+import { CacheUrlProvider } from "@hezhijie0327/zjdesign/results";
 import { cn, META_TOGGLE, SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import {
   Brain,
@@ -89,6 +90,7 @@ import {
 import { useThinkMarkdownProps } from "@/features/ai/engine/thinkMarkdown.ts";
 import type { AiControlState, AiSearchCall, AiSearchRun } from "@/features/ai/engine/useAiSearch.ts";
 import { useT } from "@/lib/i18n/instance.ts";
+import { useRouter } from "@/lib/router.tsx";
 
 const RUN_TITLE_PREVIEW_PX = 113;
 
@@ -270,6 +272,8 @@ function AiSearchRunSectionImpl({
     }
     return ms > 0 && out > 0 ? out / (ms / 1000) : null;
   }, [run.genByEntry]);
+  const { data: routeData, panel: routePanel } = useRouter();
+  const sourceCacheUrl = (routeData ?? routePanel)?.globals.cache_url || undefined;
   const handleCite = (n: number) => {
     // a cited [n] this run never gathered (a past-research recall, a
     // previous run's numbering) has no rail card -- the page-level
@@ -1140,17 +1144,19 @@ function AiSearchRunSectionImpl({
               />
             ) : null}
             {run.sources.length > 0 ? (
-              <AiSearchSources
-                answers={answerPanels}
-                cited={citedSet}
-                expanded={sourcesExpanded}
-                locateN={locate?.n ?? null}
-                onFilter={() => {
-                  setLocate(null);
-                }}
-                onToggleExpanded={setSourcesExpanded}
-                sources={run.sources}
-              />
+              <CacheUrlProvider cacheUrl={sourceCacheUrl}>
+                <AiSearchSources
+                  answers={answerPanels}
+                  cited={citedSet}
+                  expanded={sourcesExpanded}
+                  locateN={locate?.n ?? null}
+                  onFilter={() => {
+                    setLocate(null);
+                  }}
+                  onToggleExpanded={setSourcesExpanded}
+                  sources={run.sources}
+                />
+              </CacheUrlProvider>
             ) : (
               <AiSearchSourcesSkeleton />
             )}

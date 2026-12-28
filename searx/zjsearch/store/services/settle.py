@@ -137,6 +137,25 @@ def settle_run(payload: dict[str, t.Any]) -> None:
             url_hash = text.url_hash(url)
             source_id = f"src:{url_hash}"
             number = int(source.get("n") or index_no + 1)
+            source_meta: dict[str, t.Any] = {"favicon": source.get("favicon") or ""}
+            for meta_key in (
+                "score",
+                "engines",
+                "img",
+                "category",
+                "template",
+                "published_date",
+                "metadata",
+                "author",
+                "views",
+                "length_display",
+                "length_seconds",
+            ):
+                meta_value = source.get(meta_key)
+                if meta_value is not None and meta_value != "" and meta_value != []:
+                    source_meta[meta_key] = meta_value
+            if source.get("crawled"):
+                source_meta["crawled"] = True
             _upsert_item(
                 conn,
                 {
@@ -147,7 +166,7 @@ def settle_run(payload: dict[str, t.Any]) -> None:
                     "host": str(source.get("host") or source.get("netloc") or ""),
                     "title": str(source.get("title") or "")[:300],
                     "body": str(source.get("content") or source.get("snippet") or "")[: config.max_body_chars()],
-                    "meta": {"favicon": source.get("favicon") or ""},
+                    "meta": source_meta,
                     "status": "done",
                     "n": number,
                     "updated": at,

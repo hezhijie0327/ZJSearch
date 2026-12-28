@@ -1727,8 +1727,9 @@ BCP-47 tag. Export only what other modules need.
   silently disabled centered alignment). Conditional HTML fragments in
   templates must use `{% if %}` blocks, never inline-`if` string literals.
 - Plain-str python functions interpolated inside the data macros are AUTOESCAPED (macros.html is a .html template) — `image_proxify(url)` emitted `&amp;h=` into the JSON page-data, nothing decodes that back, and EVERY proxied image 400'd (`amp;h` is not the signature param). Macro calls themselves are immune (their output is Markup) and `X|tojson` filters the raw value before any escaping — the dangerous shape is a bare `{{ plain_str_fn() }}` inside a macro. Anything URL-shaped or structured that enters the JSON payload from a plain-str function needs `|safe` (tojson handles the script-tag escaping; `noscript.html` / `opensearch_response_rss.xml` are genuine HTML/XML contexts where autoescaping stays correct).
-- Text result cards (`TextResultCard`) share ONE minimum collapsed height
-  (`min-h-[14rem]` / 224px, `p-3`): engines row pinned at the card foot,
+- Text result cards (`TextResultCard`) hug their natural content height
+  (NO `min-h-[14rem]` floor — compact like the `资料` knowledge rows so short
+  snippets leave no dead gap before the footer, `p-3`):
   meta info (plus Product price) rides ONE single-line horizontal swipe
   row (`META_ROW_SWIPE` with `·` separators), and the secondary chip row
   (Paper PDF/HTML/DOI/tags, package links/tags, metadata `Tag size="xs"`,
@@ -1739,12 +1740,13 @@ BCP-47 tag. Export only what other modules need.
   Card thumbnails/previews are vertically centered (`items-center`).
   Result rows are separated by 12px (`space-y-3` / `gap-3`; boot skeleton
   `.zjs-boot-cards` gap 0.75rem). `ResultSkeleton` and the server boot
-  skeleton (`.zjs-boot-card` height 14rem, `padding: 0.75rem`, engines
-  pill `margin-top:auto`, `skeleton.html`) mirror the same collapsed
-  height. A card grows ONLY for expanded snippet content or real media
-  (thumbnail, embedded player): those are content, not slots.  `Snippet` (ClampReveal) renders
-  the 2-line clamp with the ellipsis, gates the expand toggle on ACTUAL
-  overflow (measured, re-checked on reflow), and animates the height
+  skeleton (`.zjs-boot-card` natural height, `padding: 0.75rem`, engines
+  pill `margin-top: 6px`, `skeleton.html`) mirror the same compact
+  rhythm. Text cards pass `Snippet` default `clampLines=2` with
+  `reserveSpace={false}` — never a forced 3–4 line `min-height` and never
+  a reserved empty toggle slot.  `Snippet` (ClampReveal) renders
+  the 2-line clamp with the ellipsis, gates the expand toggle AND its row on ACTUAL
+  overflow (`reserveSpace={false}`, measured, re-checked on reflow), and animates the height
   (max-height pin -> ease -> cap lifted / re-clamped at the end,
   ClampReveal mechanics); the toggle is ONE in-flow row BELOW the preview,
   expand and collapse on the SAME left-aligned seat (ClampReveal's

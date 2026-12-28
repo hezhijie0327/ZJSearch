@@ -21,6 +21,7 @@ import {
 } from "@hezhijie0327/zjdesign/ai";
 import { useCopy } from "@hezhijie0327/zjdesign/hooks";
 import { printDocument } from "@hezhijie0327/zjdesign/print";
+import { CacheUrlProvider } from "@hezhijie0327/zjdesign/results";
 import {
   CHIP_BTN,
   CHIP_OUTLINE,
@@ -52,8 +53,9 @@ import {
   RowActions,
 } from "@/features/knowledge/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
-import type { OverviewUsage } from "@/lib/kb/inspector.ts";
+import type { OverviewUsage, ThreadAnswer } from "@/lib/kb/inspector.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";
+import { useRouter } from "@/lib/router.tsx";
 
 /** The excerpt's markdown, minus page-chrome images: engine snippets carry
  *  the source page's icons / tracking pixels as `![](…)` — noise at lead
@@ -141,7 +143,7 @@ export function InspectorView({
       report document's outline + per-section texts when the run was a
       report -- the inspector re-renders the SAME DocumentView) */
   extras: {
-    sources: Array<{ n: number; url: string; title: string; host: string; favicon: string; content: string }>;
+    sources: ThreadAnswer["sources"];
     usage: OverviewUsage | null;
     /** the thread's latest run status -- the unfinished face names it */
     status?: string;
@@ -327,19 +329,36 @@ export function InspectorView({
   // card degrades to the text anatomy when snippet/thumb fields are absent)
   const railSources: AiSearchSource[] = useMemo(
     () =>
-      sources.map((source) => ({
-        callId: 0,
-        content: String((extras?.sources ?? []).find((s) => s.n === source.n)?.content ?? ""),
-        favicon: String((extras?.sources ?? []).find((s) => s.n === source.n)?.favicon ?? ""),
-        n: source.n,
-        netloc: source.host || source.url,
-        round: 1,
-        runNo: 1,
-        title: source.title || source.url,
-        url: source.url,
-      })),
+      sources.map((source) => {
+        const extra = (extras?.sources ?? []).find((s) => s.n === source.n);
+        return {
+          callId: 0,
+          content: String(extra?.content ?? ""),
+          favicon: String(extra?.favicon ?? ""),
+          n: source.n,
+          netloc: source.host || extra?.host || source.url,
+          round: 1,
+          runNo: 1,
+          title: source.title || source.url,
+          url: source.url,
+          ...(extra?.score !== undefined ? { score: extra.score } : {}),
+          ...(extra?.engines ? { engines: extra.engines } : {}),
+          ...(extra?.img ? { img: extra.img } : {}),
+          ...(extra?.category ? { category: extra.category } : {}),
+          ...(extra?.template ? { template: extra.template } : {}),
+          ...(extra?.published_date ? { published_date: extra.published_date } : {}),
+          ...(extra?.metadata ? { metadata: extra.metadata } : {}),
+          ...(extra?.author ? { author: extra.author } : {}),
+          ...(extra?.views ? { views: extra.views } : {}),
+          ...(extra?.length_display ? { length_display: extra.length_display } : {}),
+          ...(extra?.length_seconds !== undefined ? { length_seconds: extra.length_seconds } : {}),
+          ...(extra?.crawled ? { crawled: true } : {}),
+        };
+      }),
     [sources, extras],
   );
+  const { data: routeData, panel: routePanel } = useRouter();
+  const sourceCacheUrl = (routeData ?? routePanel)?.globals.cache_url || undefined;
   const runNo = Number(item.id.split(":").pop()) || 1;
   const hasToc = reportDoc ? !reportDoc.deck : outlineText.trim() !== "";
   const hasTags = item.tags.length > 0 && onOpenGraph !== undefined;
@@ -678,12 +697,14 @@ export function InspectorView({
                   scope-driven collection covers report documents too. */}
               <AnswerToc markdown={outlineText} scopeRef={answerScopeRef} variant="floating" />
               {railSources.length > 0 ? (
-                <AiSearchSources
-                  cited={citedSet}
-                  expanded={sourcesExpanded}
-                  onToggleExpanded={setSourcesExpanded}
-                  sources={railSources}
-                />
+                <CacheUrlProvider cacheUrl={sourceCacheUrl}>
+                  <AiSearchSources
+                    cited={citedSet}
+                    expanded={sourcesExpanded}
+                    onToggleExpanded={setSourcesExpanded}
+                    sources={railSources}
+                  />
+                </CacheUrlProvider>
               ) : null}
             </div>
           </aside>
