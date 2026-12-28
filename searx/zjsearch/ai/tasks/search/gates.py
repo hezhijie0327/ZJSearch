@@ -149,7 +149,19 @@ def related_questions(cfg: dict[str, t.Any], question: str, answer: str, lang: s
     messages = [
         {
             "role": "system",
-            "content": 'Suggest follow-up questions for a search session. Output ONLY a JSON object, no prose, no markdown, no code fences: {"questions": ["<question 1>", "<question 2>", "<question 3>"]} -- exactly 3 short question strings.',
+            "content": (
+                "Suggest 3 follow-up questions a reader of this answer would"
+                " genuinely ask next.  Ground every question in THIS answer's"
+                " specific subject (never generic 'tell me more'): one deepens"
+                " its most interesting or surprising point, one is a practical"
+                " next step or decision question, and one broadens with a"
+                " comparison or adjacent angle -- three clearly DIFFERENT"
+                " questions, never near-duplicates and never re-asking what"
+                " the answer already settled.  Each is short (about a dozen"
+                " words at most), self-contained and ends with a question mark"
+                " in the requested language.  Output ONLY a JSON object, no"
+                ' prose, no code fences: {"questions": ["...", "...", "..."]}'
+            ),
         },
         {
             "role": "user",

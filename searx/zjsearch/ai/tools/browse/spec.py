@@ -82,9 +82,9 @@ close-up lands in the human's timeline row big enough to scan from the
 couch; a full-page shot leaves it thumbnail-sized.
 VISUAL-CAPTURE CHAINS: a click-then-look flow (open a dialog, switch a
 tab, then decode or screenshot the panel) rides ONE multi -- [click
-<ref>, click <ref>, decode <QR ref>] -- never across rounds: browser-only rounds gather
-no sources, and the round budget can end the run before a chain spread
-over several rounds ever reaches its capture.  A modal re-render
+<ref>, click <ref>, decode <QR ref>] -- rather than spread across rounds:
+browser-only steps mint no new web sources and spend round budget.  A modal
+re-render
 kills the refs the outline handed you: for in-modal buttons prefer
 viewport COORDINATE clicks (the geometry survives re-renders), and
 when a batch step dies to a stale ref, re-snapshot and resend the
@@ -256,7 +256,10 @@ patterns and the session craft live in the tool notes.""",
                                         "enum": list(_ACTIONS),
                                         "description": "The step's action (same vocabulary as the top-level action).",
                                     },
-                                    "op": {"type": "string", "description": "tab: new/switch/close/list; history: back/forward/reload."},
+                                    "op": {
+                                        "type": "string",
+                                        "description": "tab: new/switch/close/list; history: back/forward/reload.",
+                                    },
                                     "url": {"type": "string"},
                                     "ref": {"type": "string"},
                                     "text": {"type": "string"},
@@ -301,7 +304,10 @@ patterns and the session craft live in the tool notes.""",
                     "type": "integer",
                     "description": "screenshot: region width (with x/y/h) -- crops that viewport rectangle instead of the full viewport.  decode: region width (with x/y/h).",
                 },
-                "h": {"type": "integer", "description": "screenshot: region height (with x/y/w).  decode: region height (with x/y/w)."},
+                "h": {
+                    "type": "integer",
+                    "description": "screenshot: region height (with x/y/w).  decode: region height (with x/y/w).",
+                },
                 "values": {
                     "type": "array",
                     "items": {"type": "string"},

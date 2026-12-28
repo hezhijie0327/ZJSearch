@@ -20,28 +20,44 @@ from searx.zjsearch.ai.tools import attachments as uploads_fetch
 DECODE_CODE_TOOL = "decode_code"
 
 INSTRUCTIONS = """\
-Vision cannot read code pixels: a QR's link, a product's EAN, a
-DataMatrix or PDF417 label reach you ONLY through this tool.  Prefer it
-over inspect_image whenever the PAYLOAD is what you need -- one call
-returns the decoded text, where a vision round shows you the picture
-but not the payload.  Feed it the img= URL from a feed source line (or
-any public image url the question carried); a decoded link is an
-actionable lead (search it, read it), an id is quotable.  An image
-without a machine-readable code answers honestly -- move on."""
+Vision cannot read code pixels -- decode_code returns a QR's URL or a barcode id
+(EAN/DataMatrix/PDF417/Aztec) as exact TEXT in this call's result (no image
+injection, no vision round).
+- url: verbatim img= from a feed line or a user image URL; multiple code images can
+decode in parallel in ONE turn.
+- Prefer it over vision whenever the PAYLOAD is what you need (inspect_image is for
+seeing charts/scenes, when present).  A decoded URL is a lead to search or open with
+a reader tool (if on your surface).
+- If no code is found, do not retry expecting different pixels -- move on."""
 
 
 def decode_code_spec() -> dict[str, t.Any]:
     """The ``decode_code`` tool spec."""
     return {
         "name": DECODE_CODE_TOOL,
-        "description": 'Read 1D/2D barcodes (QR / EAN / DataMatrix / PDF417 / Aztec) in ANY public image URL and get the payload as text -- copy the img= URL from a source line (or any image url in the question) and the decoded content comes straight back in this call\'s result: no image injection, no viewing.  Use this when you only need the code\'s payload (a QR\'s link, a product\'s barcode id); use inspect_image when you need to SEE the picture.',
+        "description": (
+            (
+                "Read 1D/2D barcodes (QR / EAN / DataMatrix / PDF417 / Aztec) in ANY "
+                "public image URL and get the payload as text -- copy the img= URL "
+                "from a source line (or any image url in the question) and the "
+                "decoded content comes straight back in this call's result: no image "
+                "injection, no viewing.  Use this when you only need the code's "
+                "payload (a QR's link, a product's barcode id); use inspect_image "
+                "when you need to SEE the picture."
+            )
+        ),
         "annotations": {"readOnlyHint": True},
         "inputSchema": {
             "type": "object",
             "properties": {
                 "url": {
                     "type": "string",
-                    "description": "The image URL to decode: the img= URL from a feed source line, or any public image url from the question.",
+                    "description": (
+                        (
+                            "The image URL to decode: the img= URL from a feed source line, or "
+                            "any public image url from the question."
+                        )
+                    ),
                 },
             },
             "required": ["url"],
@@ -73,7 +89,11 @@ def run_call(url: str) -> str:
         return "error: the image could not be fetched -- move on or re-run the search."
     found = barcodes.read_data_url(fetched)
     if not found:
-        return "error: no barcode in this image (decode_code reads QR / EAN / DataMatrix / PDF417 / Aztec -- aim for pictures that actually contain one)."
+        return (
+            "error: no barcode in this image (decode_code reads QR / EAN / "
+            "DataMatrix / PDF417 / Aztec -- aim for pictures that actually "
+            "contain one)."
+        )
     if len(found) == 1:
         return f"decoded {found[0][0]}: {found[0][1]}"
     return "decoded:\n" + "\n".join(f"- {fmt}: {text}" for fmt, text in found)

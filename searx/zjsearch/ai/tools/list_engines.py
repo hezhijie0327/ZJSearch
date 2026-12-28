@@ -17,15 +17,16 @@ from searx.zjsearch.ai.tools.search_web import available_categories
 LIST_ENGINES_TOOL = "list_engines"
 
 INSTRUCTIONS = """\
-Consult it ONCE, and only when it can change a decision: when unsure
-which vertical fits the question, when searches keep coming back thin
-or empty (the right engine may be held back behind its bang), or before
-relying on a niche vertical -- not on every run.  The thin-search case
-drills down: pass category to see exactly which engines serve THAT
-vertical (enabled by name, held-back by bang) instead of the whole map.
-A held-back API-billed engine costs money per call: its bang is HELD
-until the user approves the ask_user confirmation -- paid: true lists
-exactly those."""
+Engine inventory (enabled per category + held-back engines with their !bang
+shortcuts).  Call AT MOST ONCE per run and ONLY when it changes where you search:
+searches stay persistently thin/empty, a vertical is uncertain, or you need to see
+paid held-back engines (paid:true; category drills into one vertical).
+- Call directly by name (INLINE tool -- never via tool discovery).
+- Enabled engines already fan out via search_web's category (no bang needed unless
+user named it).  To use a listed held-back bang, paste its EXACT shortcut onto the
+query.
+- PAID engine bangs are HELD for cost approval: call ask_user ALONE to confirm
+billing, then re-run with paid_ok:true only after the user's yes."""
 
 _MAX_DISABLED = 80
 """The bangable-engines cap -- a deployment listing more disabled engines
@@ -53,11 +54,24 @@ ONE vertical with category, and filter the held-back list with paid.""",
                 "category": {
                     "type": "string",
                     "enum": list(available_categories()),
-                    "description": "Optional: drill into ONE vertical -- the listing becomes that category's enabled engines (by name) plus the held-back ones whose bang serves it.  The enum is the same deployment-derived set search_web's category accepts.",
+                    "description": (
+                        (
+                            "Optional: drill into ONE vertical -- the listing becomes that "
+                            "category's enabled engines (by name) plus the held-back ones whose "
+                            "bang serves it.  The enum is the same deployment-derived set "
+                            "search_web's category accepts."
+                        )
+                    ),
                 },
                 "paid": {
                     "type": "boolean",
-                    "description": 'Optional filter on the held-back engines: true = only the API-billed ones (which bangs cost money), false = only the free ones.  Omit for all.',
+                    "description": (
+                        (
+                            "Optional filter on the held-back engines: true = only the API-billed "
+                            "ones (which bangs cost money), false = only the free ones.  Omit for "
+                            "all."
+                        )
+                    ),
                 },
             },
             "required": [],

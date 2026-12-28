@@ -58,40 +58,37 @@ boundary honestly."""
 CALENDAR_TOOL = "calendar"
 
 INSTRUCTIONS = """\
-The <today> block grounds the DATE only -- calendar arithmetic must not
-happen in your head.  Call this tool for ANY calendar lookup ("what
-weekday is 2026-05-01", "what date is next Wednesday" -- read today's
-weekday, add the day count, call with offset_days), for lunar-calendar,
-festival and workday questions (date=today answers today's), and to
-RE-CHECK the date after a long stretch of research.  A bare
-day-of-month ("the 25th") resolves in the CURRENT month -- pass a full
-date when the user means another month or year.  THE CURRENT CLOCK
-TIME is the clock tool (call it whenever time-of-day matters: is the
-market open, business hours, "how long until X" -- the hour is never
-guessable).  Every payload carries a lunar block (ganzhi year, zodiac,
-lunar month/day, solar term, festivals, the statutory workday verdict) --
-quote it for lunar-calendar, festival and workday questions, never
-compose a lunar date yourself.
-THE LUNAR BLOCK IS ALSO A FULL ALMANAC (the traditional huangli):
-each day names what it SUITS and what it AVOIDS, the auspicious
-and inauspicious gods, the 12-day officer with its ecliptic mark
-(the ecliptic vs. dark-day judgement the almanacs print), the 28 mansions, nayin,
-Pengzu's taboos, the lucky directions and the moon phase.  PREFER
-these for almanac questions -- they are authoritative table work, one
-call, no source to cite.  Research externally only when the question
-goes BEYOND them: the tradition or rules behind a judgement, a
-different school's almanac, or a detail the block does not carry.
-For "pick an auspicious day for X" pass find_suited=<activity>
-instead of probing day by day -- the match runs over the almanac's own
-term vocabulary, which list_terms=true returns in full: discover it
-first when unsure what the huangli calls an activity (its terms are
-the traditional ones and differ from the colloquial words).
-The statutory verdict is only as current as the deployment's data: the
-block reports its coverage end (`coverage_until`) -- for a LATER date
-say the arrangement is not loaded and fall back to a web search for
-the official announcement; never infer a holiday or a make-up workday.
-One call answers in the user's zone by default; pass tz to convert for
-another zone."""
+Date, lunar, almanac and statutory workday table work -- NEVER compute dates,
+weekdays or lunar dates in your head (<today> gives today's date and weekday only).
+
+One call, one mode (all accept optional tz="IANA/Zone" to use another zone):
+- date: "YYYY-MM-DD", "MM-DD" (current year) or bare "DD" (current month --
+  "25" means the 25th of THIS month; pass full date for other months/years).
+  Returns target weekday, ISO week, days from today, lunar + almanac + workday
+  verdict.
+- offset_days: integer N from today ("next Wednesday": read today's weekday from
+  <today>, compute N, pass offset_days=N; tomorrow=1, yesterday=-1).
+- find_suited: auspicious-day scan -- finds the next 60 days whose almanac SUITS
+  the activity (up to 10 labeled hits).  Never probe days one by one: ONE call
+  replaces dozens.  Match uses traditional almanac terms -- pass list_terms=true
+  first when unsure of the exact term.
+- list_terms: true -> returns the full activity vocabulary used by suited/avoided.
+
+Payloads carry ganzhi/zodiac, lunar month/day, solar terms, festivals, workday
+verdict (off/workday/makeup + name + coverage_until) and full almanac (suited,
+avoided, gods, 12-day officer and ecliptic mark, 28 mansions, nayin, Pengzu taboos,
+directions, fetus god, moon phase).  They are authoritative table work: quote
+them DIRECTLY and NEVER search external huangli/almanac sites for fields the
+payload already holds.  Feed them to the writer as plain facts with NO [n]
+(refs omitted; never pin a web page's [n] on them).  Search the web ONLY for
+what goes beyond the payload (tradition/rules, a different school, context).
+
+STALE HOLIDAYS: verdicts cover dates only up to coverage_until.  For later dates
+say the official arrangement is not published/loaded yet and web-search the
+official announcement -- NEVER guess a holiday or make-up workday.
+
+The CURRENT clock time is the clock tool (no args), not calendar.  Batch clock
+or calendar calls IN PARALLEL with other needed calls."""
 
 _MAX_OFFSET_DAYS = 3650
 """Offset clamp: a decade either way -- the honest bound for a research
@@ -318,17 +315,16 @@ def calendar_spec() -> dict[str, t.Any]:
     return {
         "name": CALENDAR_TOOL,
         "description": """\
-Calendar lookups against a real calendar table.  date: that date's \
-weekday, ISO week number and days from today -- "YYYY-MM-DD" full \
-form, "MM-DD" (current year) or a bare day "DD" (current month; "25" \
-asks about the 25th of THIS month) -- plus its lunar block (ganzhi \
-year, zodiac, lunar month/day, solar term, festivals) and the full \
-traditional almanac (what the day suits/avoids, the statutory workday \
-verdict).  offset_days=N (integer): the date N days from today \
-(tomorrow=1, yesterday=-1).  find_suited: the auspicious-day scan.  \
-list_terms: the almanac vocabulary.  tz (IANA name, optional): answer \
-in that zone instead of the user's.  For the CURRENT clock time call \
-clock instead.""",
+Authoritative calendar / lunar / almanac / workday lookup (one mode per
+call).  date ("YYYY-MM-DD", "MM-DD" current year, or bare "DD" current
+month) = that date's weekday, ISO week, days from today, lunar block,
+full almanac and statutory workday verdict; offset_days=N (int) = date N
+days from today (tomorrow=1); find_suited="activity" = scan the next 60
+days for days whose almanac SUITS it (up to 10 hits); list_terms=true =
+the almanac's full activity vocabulary (read before find_suited when
+unsure of traditional wording).  tz (IANA, optional) anchors another
+zone.  Payload is final table work (no [n] needed).  For the current
+clock time call clock.""",
         "annotations": {"readOnlyHint": True},
         "inputSchema": {
             "type": "object",

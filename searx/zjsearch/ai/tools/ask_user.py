@@ -14,21 +14,16 @@ import typing as t
 ASK_USER_TOOL = "ask_user"
 
 INSTRUCTIONS = """\
-Your human-in-the-loop escape hatch -- available at ANY point during
-research, not just the start.  Do NOT plow ahead on a guess: the moment
-you realize -- from the question itself, the first round's results or
-mid-research -- that the run could miss what the user actually wants,
-ask INSTEAD of researching the wrong thing.  That covers a genuinely
-ambiguous subject (an acronym matching several UNRELATED products, a
-code name), a scope or success criterion only the user can state, and
-any high-stakes deliverable whose assumptions would change the answer
--- a forecast, an investment or purchase question, a health or legal
-matter: guessing wrong there is the worst outcome this agent can
-produce.  Asking one sharp question beats a full run on the wrong
-premise.  Do not burn rounds on a guess; do not ask what a quick search
-can settle; do not use it for broad informational topics (cover their
-facets instead); do not ask after the user already confirmed a
-direction; and never mix it with search_web calls in the same turn."""
+Ask when NOT asking risks the run on a wrong guess: ambiguous subject (acronym for
+unrelated products) one search won't settle; user-only scope/budget/success
+criteria; high-stakes money/health/legal/purchase assumptions.  NEVER ask what one
+quick search settles, broad info topics, or what the confirmed direction / live
+steering already answered.
+SOLO mechanical rule: ask_user parks the run awaiting answers and the loop DROPS
+sibling calls in the same batch UNEXECUTED -- always call ALONE, ONCE, <=3
+questions, 2-4 distinct options each in user's language (type "single", or "multi"
+when multiple apply; yes/no = single ["Yes","No"]).  User has free text on every
+question.  intro = one short sentence on why it matters."""
 
 
 def ask_user_spec() -> dict[str, t.Any]:
@@ -44,10 +39,11 @@ def ask_user_spec() -> dict[str, t.Any]:
     return {
         "name": ASK_USER_TOOL,
         "description": """\
-Stop researching and ask the user for direction: the run ends with your
-questions and the answers return as the confirmed research direction.
-Call it ONCE, as the ONLY call of its turn.  At most 3 questions, each
-with 2-4 concrete options (the user can always add free text).""",
+Stop researching and ask the user for direction: the run parks awaiting
+their answer and resumes once they answer.  MUST be the ONLY call of its
+turn (any sibling tool calls in the same batch are dropped unexecuted).
+At most 3 questions, each single/multi with 2-4 concrete options (user
+always has a free-text line).""",
         "annotations": {"readOnlyHint": False, "destructiveHint": False},
         "inputSchema": {
             "type": "object",
@@ -62,12 +58,21 @@ with 2-4 concrete options (the user can always add free text).""",
                             "type": {
                                 "type": "string",
                                 "enum": ["single", "multi"],
-                                "description": 'single = pick one option; multi = pick any.  The user can always add free text on every question -- a yes/no question is a single with options ["Yes", "No"].',
+                                "description": (
+                                    (
+                                        "single = pick one option; multi = pick any.  The user can always add "
+                                        "free text on every question -- a yes/no question is a single with "
+                                        "options [\"Yes\", \"No\"]."
+                                    )
+                                ),
                             },
                             "options": {
                                 "type": "array",
                                 "items": {"type": "string"},
-                                "description": "2-4 short concrete answers to choose from.",
+                                "description": (
+                                    "2-4 short, concrete, mutually distinct options in the user's "
+                                    "language (include a sensible balanced/default option where natural)."
+                                ),
                             },
                         },
                         "required": ["q", "type"],

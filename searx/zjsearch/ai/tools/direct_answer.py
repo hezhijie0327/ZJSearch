@@ -22,19 +22,27 @@ MAX_ANSWER_CHARS = 60_000
 generation, far above any direct answer."""
 
 INSTRUCTIONS = """\
-Your way to answer WITHOUT research.  When the question needs no
-gathering -- a greeting or conversation, a writing or rewriting task, a
-translation, a definition or a fact you already know with confidence --
-submit the finished answer through direct_answer instead of searching
-for the sake of searching.  The submitted text IS the run's answer,
-shown to the user exactly as written: answer in the question's
-language, in markdown, self-contained, without citation marks (there is
-nothing to cite).  Call it ALONE, as the only call of its turn, and
-only when you are sure no lookup would change the answer: the moment a
-fresh fact, a number you do not know or a second opinion would matter,
-research first and let the write turn write.  Never use it to dodge a
-question that needs evidence, and never for a deliverable request (a
-report or a deck) -- those are research runs."""
+Answer WITHOUT research and WITHOUT the writer, ONLY on turn 1 (BEFORE any
+gathering) for pure no-lookup requests: chat/greetings,
+writing/rewriting/translating supplied text, pure reasoning or creative work, or
+explicit "do not search". NEVER for world facts, specs or news (those go to
+search_web so the writer cites [n]), never for report/deck deliverables.
+
+TWO WAYS THIS TOOL MISFIRES (avoid both):
+1. Ending research with it: NEVER call direct_answer AFTER search_web or any
+other gathering or calculation calls to "end the run" or "submit for the writer". It
+SKIPS the writer and drops your gathered [n] citations and ledger facts from the
+answer. To end research you emit NO tool calls at all -- just an empty tool-call
+turn.
+2. Writing the answer in your step note instead: prose in your narration is NEVER
+delivered as the answer. If no lookup is needed, put the complete answer INSIDE the
+"answer" argument of direct_answer and call direct_answer ALONE (the ONLY call of
+its turn -- mixed with other calls it fails as an error row and the run continues).
+
+"answer" renders VERBATIM to the reader: user's language, clean markdown, NO [n] or
+[*] marks, opens on substance in line 1 (no preamble), sized to the ask (plain prose
+for short replies, flat lists only when needed, $$...$$ math never single $, no raw
+HTML or markdown images), ends on substance with no pleasantry or trailing question."""
 
 
 def direct_answer_spec() -> dict[str, t.Any]:
@@ -43,18 +51,23 @@ def direct_answer_spec() -> dict[str, t.Any]:
     return {
         "name": DIRECT_ANSWER_TOOL,
         "description": """\
-Submit the final answer now and end the run without research -- for a
-question that needs no gathering (a greeting, a writing or rewriting
-task, a translation, a fact you know).  The submitted text is shown to
-the user as the run's answer.  Call it ALONE, as the only call of its
-turn, and research first whenever a lookup could change the answer.""",
+Submit a standalone no-lookup answer (chat, writing, translation) with NO
+writer and NO citations, ONLY before any research has been gathered.
+The text is shown to the user EXACTLY as written.  NEVER use this to end
+or submit a researched run -- to finish research, end your turn with
+ZERO tool calls so the writer writes from your gathered [n] sources.
+MUST be the ONLY call of its turn (mixed with others it fails).""",
         "annotations": {"readOnlyHint": False, "destructiveHint": False},
         "inputSchema": {
             "type": "object",
             "properties": {
                 "answer": {
                     "type": "string",
-                    "description": "The complete answer, in markdown, in the question's language.",
+                    "description": (
+                        "The complete reader-facing answer in markdown and the user's "
+                        "language -- opens directly on substance, no preamble, "
+                        "no citation marks, sized to the ask."
+                    ),
                 },
             },
             "required": ["answer"],

@@ -15,20 +15,18 @@ from searx.zjsearch.ai.core.text import raw_args
 UPDATE_PLAN_TOOL = "update_plan"
 
 INSTRUCTIONS = """\
-The plan is a LIVING hypothesis, not a contract.  FIRST round:
-decompose the request into concrete, independent subtasks -- as many as
-the question genuinely needs (each answerable by its own focused
-research).  Work it EVERY round and keep it TRUE: statuses are yours to
-set (done when a subtask's material is gathered), and cross-checking
-often proves an earlier assumption wrong -- when evidence reveals a dead
-end, a missing facet, an entity the final answer depends on, or a
-SURPRISE (an unexpected player, a contradicting number, a facet you had
-not considered -- surprises are plan edits, not footnotes), RESEND the
-COMPLETE list: add, split, merge, reword or drop subtasks (a dropped
-dead end simply leaves the list).  The newest list replaces the card --
-never leave a subtask standing that the evidence has already
-contradicted.  The research ends when the PLAN closes -- every subtask
-done or consciously dropped -- not when you feel done."""
+Task card AND ledger checked by the loop at stop.
+- FULL-LIST REPLACE every call (resend all surviving items; newest list replaces
+card).  status ONLY "pending" / "active" / "done" (any other word resets to
+"pending"); DROP an item by OMITTING it.
+- Never a solo turn: open in round 1 IN PARALLEL with first search_web wave, update
+alongside later gathering calls.
+- Statuses are yours to set (system only counts sources): "done" as soon as evidence
+is gathered, never mark un-researched work done.
+- Surprises (new player, contradicting number, broken assumption) are plan EDITS via
+full list.
+- Subtasks left not done trigger loop continuation nudges -- close or omit them
+honestly before stopping."""
 """The living-plan doctrine -- injected into the system prompt's
 <tool_notes> whenever the tool is registered."""
 
@@ -41,12 +39,11 @@ def update_plan_spec() -> dict[str, t.Any]:
     return {
         "name": UPDATE_PLAN_TOOL,
         "description": """\
-Create or update the SUBTASK LIST for this research -- it is the ONLY
-way the plan or its statuses ever change.  The list is rendered to the
-user as your research plan, and the coverage tracker records which
-sources landed on which subtask (statuses are never written there).
-Send the COMPLETE list every time -- the newest call REPLACES the card,
-it is not a diff.""",
+Write the complete research SUBTASK LIST (the ONLY way plan items and
+their statuses change; full-list REPLACE, never a diff).  Items:
+title + status in pending / active / done.  Batch it alongside the
+round's search / read calls -- never spend a turn on it alone.
+Subtasks not marked done (or omitted) keep the ledger open.""",
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
         "inputSchema": {
             "type": "object",
@@ -63,12 +60,21 @@ it is not a diff.""",
                             "status": {
                                 "type": "string",
                                 "enum": ["pending", "active", "done"],
-                                "description": "pending = not started; active = researching; done = gathered.",
+                                "description": (
+                                    "pending = not started; active = being researched this round; done ="
+                                    "evidence gathered (use done to close a finished subtask)."
+                                ),
                             },
                         },
                         "required": ["title", "status"],
                     },
-                    "description": "The COMPLETE list, sized to the question (a handful for a simple one, more when the facets demand it) -- not a diff; the newest call REPLACES the card.",
+                    "description": (
+                        (
+                            "The COMPLETE list, sized to the question (a handful for a simple "
+                            "one, more when the facets demand it) -- not a diff; the newest call "
+                            "REPLACES the card."
+                        )
+                    ),
                 },
             },
             "required": ["items"],

@@ -27,31 +27,29 @@ sources' text together stay under it (the forward pass reads a compact
 state)."""
 
 INSTRUCTIONS = """\
-One fast forward pass on a separate decision model: NO text generation,
-up to 4 questions answered TOGETHER in ONE call, each with probabilities.
-Call it on OBSERVABLE situations (never wait until you feel unsure):
-- Two sources disagree on a number, date or conclusion -> ask which
-  source's passage actually supports which claim (noul, or choice with
-  the source numbers as options).
-- The question asks to pick, recommend or rank candidates ("A or B?",
-  "which tool fits X best") -> ONE choice question comparing the named
-  candidates on the stated criteria, plus noul questions on deal-breakers.
-- A load-bearing figure or claim rests on ONE source, or a snippet looks
-  off-topic for its title -> noul: "does [n]'s text state <exact claim>?".
-- Before wrapping up a multi-facet run, batch-check up to 4 load-bearing
-  claims/sources in ONE final call alongside your last gathering round.
-Keep it CHEAP and EASY: name gathered sources BY NUMBER (sources: [3, 7])
-and their archived text is attached automatically -- state can then be a
-one-line focus (or omitted).  Types: "noul" = yes/no question (omit
-criteria); "choice" = pick one option (criteria REQUIRED: object mapping
-option name -> short description, include an "other" fallback); "score"
-= grade on a scale (criteria REQUIRED: ordered array of 3-7 labels from
-low to high).  It knows ONLY the state/sources you hand it (it cannot
-search): never use it to discover facts, and cite [n] sources for facts
-regardless of its verdict.  Its verdict summary is forwarded to the
-writer for you, and it produces NO new sources -- so run it IN PARALLEL
-with the round's search_web / browse calls instead of spending a round
-on it alone."""
+One fast forward pass on a decision model: NO text generation, 1-4 named
+questions answered TOGETHER in ONE call with probabilities.  For JUDGMENT on
+material already in hand, NEVER fact discovery (it cannot search).
+
+Pack checks into ONE call; types and criteria:
+- "noul" (yes/no probability; criteria omitted): single-source claim check
+  ("does [7]'s text state claim X?") or deal-breaker checks.
+- "choice" (criteria REQUIRED object mapping option->short description, >=2
+  options plus "other" fallback): A-vs-B picks between named candidates.
+- "score" (criteria REQUIRED ordered ARRAY of 3-7 labels, low to high): grading.
+Each question needs a unique short snake_case "name" and concrete "instructions".
+
+BY REFERENCE: pass sources:[n] (max 6 numbers from EARLIER gathered rounds --
+archived text is attached automatically; sources fetched in this same batch
+have NO text for it yet).  Then state can be omitted or a one-line focus.
+Visual checks: images:[url,...] (max 4 gathered/user image URLs) referenced
+by name image-1, image-2, ... in that order inside instructions.
+
+ALWAYS PARALLEL, NEVER SOLO: it yields no new sources and its verdict summary
+reaches the writer automatically.  Fire IN PARALLEL with the next round's
+search/read calls (judging past sources while gathering new ones).  Verdicts
+are advisory: facts cite [n] sources, never an evaluate score, and low
+confidence calls for cross-checking or hedging rather than overclaiming."""
 
 
 def evaluate_spec() -> dict[str, t.Any]:
@@ -72,10 +70,10 @@ def evaluate_spec() -> dict[str, t.Any]:
 Get 1-4 structured judgments from a fast decision model in ONE forward
 pass (no text generation): noul = yes/no probability, choice = pick one
 of the criteria's named options, score = grade on an ordered scale --
-each with probabilities.  Name gathered sources by number (sources: [3,
-7]) and their text is attached for you.  Call it alongside search/browse
-in the same round when sources disagree, when comparing candidates, or
-to verify load-bearing claims.""",
+each with probabilities.  Name ALREADY-gathered sources by number
+(sources: [3, 7], max 6 -- from EARLIER rounds) and their text is
+attached automatically.  Run IN PARALLEL alongside this round's
+parallel search / read calls on past sources, never as a solo round.""",
         "annotations": {"readOnlyHint": True},
         "inputSchema": {
             "type": "object",
@@ -248,20 +246,32 @@ def _parse_one_question(raw: t.Any, index: int) -> tuple[str, dict[str, t.Any] |
     name = str(raw.get("name") or "").strip()[:64] or f"q{index + 1}"
     qtype = _TYPE_ALIASES.get(str(raw.get("type") or "").strip().lower(), "")
     if not qtype:
-        return name, None, (
-            f'question "{name}": unsupported type "{raw.get("type")}" -- use "noul"'
-            ' (yes/no probability), "choice" (pick an option) or "score" (ordered scale)'
+        return (
+            name,
+            None,
+            (
+                f'question "{name}": unsupported type "{raw.get("type")}" -- use "noul"'
+                ' (yes/no probability), "choice" (pick an option) or "score" (ordered scale)'
+            ),
         )
     criteria = raw.get("criteria")
     if qtype == "choice" and (not isinstance(criteria, dict) or len(criteria) < 2):
-        return name, None, (
-            f'question "{name}" (choice): criteria must be an object mapping at least 2'
-            ' option names to short descriptions (e.g. {"a": "first option", "b": "second option"})'
+        return (
+            name,
+            None,
+            (
+                f'question "{name}" (choice): criteria must be an object mapping at least 2'
+                ' option names to short descriptions (e.g. {"a": "first option", "b": "second option"})'
+            ),
         )
     if qtype == "score" and (not isinstance(criteria, list) or len(criteria) < 2):
-        return name, None, (
-            f'question "{name}" (score): criteria must be an ordered legend array of'
-            ' 3-7 strings from low to high (e.g. ["low", "medium", "high"])'
+        return (
+            name,
+            None,
+            (
+                f'question "{name}" (score): criteria must be an ordered legend array of'
+                ' 3-7 strings from low to high (e.g. ["low", "medium", "high"])'
+            ),
         )
     question: dict[str, t.Any] = {"type": qtype}
     instructions = str(raw.get("instructions") or "").strip()[:400]
@@ -269,9 +279,9 @@ def _parse_one_question(raw: t.Any, index: int) -> tuple[str, dict[str, t.Any] |
         question["instructions"] = instructions
     raw_q_images = raw.get("images")
     if isinstance(raw_q_images, (list, tuple)) and raw_q_images:
-        question["images"] = [
-            str(url or "").strip() for url in raw_q_images if str(url or "").strip()
-        ][: decision.MAX_IMAGES]
+        question["images"] = [str(url or "").strip() for url in raw_q_images if str(url or "").strip()][
+            : decision.MAX_IMAGES
+        ]
     if isinstance(criteria, (dict, list)) and criteria:
         question["criteria"] = criteria
     return name, question, None

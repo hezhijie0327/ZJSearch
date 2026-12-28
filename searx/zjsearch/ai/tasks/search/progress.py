@@ -20,17 +20,27 @@ from searx.zjsearch.ai.prompts.notes import STALL_NOTE
 if t.TYPE_CHECKING:
     from searx.zjsearch.ai.tasks.search.executor import Searches
 
-BUDGET_LAST_ROUND_NOTE = "(budget note: ONE research round remains -- make it cover the most important remaining gaps.)"
+BUDGET_LAST_ROUND_NOTE = (
+    "(budget note: ONE research round remains -- make this final batch count: "
+    "fire the most important gap-closing calls together in parallel.)"
+)
 """The executor's budget note, appended to the round before the last:
 the next turn reads it with the tool results it describes, so the model
 can spend the remaining round where it matters."""
 
-FEED_CONVERGE_NOTE = '(note: the source context is getting large -- start converging: prefer answering from what you have over opening more pages.)'
+FEED_CONVERGE_NOTE = (
+    "(note: the gathered context is getting large -- start converging: prefer "
+    "closing the current ledger with what you have over opening more marginal pages.)"
+)
 """The context-pressure note, appended once when the accumulated feed
 crosses the executor's soft limit -- the signal reaches the MODEL (not
 only the writer's input shaping)."""
 
-TIME_BUDGET_NOTE = "(budget note: the run's time budget is spent -- wrap up the research this round: one or two targeted calls at most, then stop calling tools so the writer can answer.)"
+TIME_BUDGET_NOTE = (
+    "(budget note: the run's time budget is spent -- wrap up the research "
+    "this round: one or two targeted calls at most, then stop calling tools "
+    "so the writer can answer.)"
+)
 """The wall-clock verdict: the run's ``max_seconds`` elapsed.  One more
 turn of grace (the note reaches the model through this round's feeds),
 then the time check ends the research regardless of productivity."""
@@ -86,22 +96,27 @@ def continuation_note(open_tasks: list[str], open_gaps: list[str]) -> str:
     nudges (twice) so a model that genuinely has nothing never gets
     trapped in the run."""
     lines = [
-        "(progress note: you stopped calling tools, but the research"
-        " ledger is not closed -- the question is not fully covered yet.",
+        "(progress note: you stopped calling tools while the research ledger"
+        " still lists items as open below.  An open list here -- not a bare"
+        " sense of thoroughness -- is what triggers this nudge:",
     ]  # a short machine-note prefix; the composed list below stays code
     if open_tasks:
         shown = "; ".join(f'"{title}"' for title in open_tasks[:4])
-        lines.append(f"Open subtasks: {shown}.")
+        lines.append(f"Subtasks not marked done: {shown}.")
     if open_gaps:
         shown = "; ".join(f'"{q}"' for q in open_gaps[:4])
         lines.append(f"Open gaps: {shown}.")
     lines.append(
-        "Pick the most important one and run this round against it --"
-        " change the keyword angle, read the promising page, or compute"
-        " the missing figure.  If the evidence genuinely does not exist,"
-        " record that with findings (close_gaps, close_as = the honest"
-        " reason) and stop calling tools again -- the writer will report"
-        " the residue.  A bare restatement of the question is NOT a"
-        " round.)"
+        "If one of these is genuinely material to the user's question,"
+        " work it THIS round with fresh parallel calls (new keyword angle,"
+        " a page read, or calculate).  If an item is already covered, not"
+        " needed, or has NO public evidence after real attempts, CLOSE it"
+        " cleanly instead: close_gaps in record_findings with q copied"
+        " VERBATIM from the open gap above (exact string, paraphrases do not"
+        " close) and close_as = the concrete reason (or honest scope/"
+        "unavailability reason); mark covered subtasks done (or omit dropped"
+        " ones) via a full-list update_plan where you have that tool.  Then"
+        " stop calling tools -- the writer states any honest residue briefly."
+        " A bare prose restatement of the question is NOT progress.)"
     )
     return "\n".join(lines)

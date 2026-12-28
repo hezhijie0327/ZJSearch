@@ -23,16 +23,15 @@ from searx.zjsearch.ai.core.text import query_terms, raw_args
 RECALL_HISTORY_TOOL = "recall_history"
 
 INSTRUCTIONS = """\
-An INLINE tool: call it directly by name -- never look for it through
-the mcp inventory.  Use it when a past page plausibly holds the missing
-detail -- the user references "what we found last time" / "the page I
-saw earlier", or a prior topic recurs -- or when the question should be
-judged against a framework or document the user uploaded before.  Past
-content may be OUTDATED: it supplements, never replaces, live search --
-keep searching when the memory is thin, and prefer fresh sources for
-anything time-sensitive.  A source-only match is an identity, not
-evidence: re-read that page (browse read) before relying on its
-details."""
+User's prior research and past uploads.  Call recall_history DIRECTLY by name -- it
+is an INLINE tool already in your tool list (never look for it in tool discovery).
+- Use when the user references earlier work ("last time", "that page", an earlier
+framework/upload) or a recurring topic; skip fresh one-off topics.
+- Past content may be OUTDATED: it supplements, NEVER replaces, live search (keep
+search_web for time-sensitive facts).  Full-text excerpts support facts with their
+given [n]; source-only/title matches are identities only -- read the page with a
+reader tool (if on your surface) or search fresh before relying on it.  User files
+are user material, not independent proof."""
 
 MAX_ENTRIES = 12
 """Index entries per request -- pages carry a ~1500-char text head."""

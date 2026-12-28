@@ -33,20 +33,25 @@ def search_more_spec() -> dict[str, t.Any]:
     ``search_web`` call (the archive's key); ``count`` bounds the pull."""
     return {
         "name": SEARCH_MORE_TOOL,
-        "description": (
-            "Pull the NEXT batch of results for a search you already ran"
-            " -- a promising SERP's hits past the feed window (the first"
-            " search feeds only the head).  query must be the EXACT text"
-            " of that earlier search_web call; count caps the pull"
-            " (default 10, max 20).  Results join your sources with fresh"
-            " [n] numbers -- citable like any search hit."
-        ),
-        "parameters": {
+        "description": """\
+Pull the NEXT unfed hits of a search_web query you ALREADY ran (the
+archive holds the last 8 distinct query texts).  Use it when a SERP's
+head (top 10 shown earlier) looks promising but thin, instead of
+re-searching with mutated keywords.  query must be the EXACT text of
+that earlier search_web call; count caps the pull (default 10, max 20).
+Already-fed urls are skipped; fresh hits join the source registry with
+new citable [n] numbers and snippets.  Runs alongside search_web calls
+in the same parallel batch.  An unknown query or an exhausted list
+answers honestly -- move on to a fresh angle rather than retrying.""",
+        "inputSchema": {
             "type": "object",
             "properties": {
                 "query": {
                     "type": "string",
-                    "description": "The EXACT query text of the earlier search_web call",
+                    "description": (
+                        "The EXACT query string of an earlier search_web call this run (the "
+                        "archive key, not a new query)."
+                    ),
                 },
                 "count": {
                     "type": "integer",
@@ -70,10 +75,12 @@ def parse_call(call: dict[str, t.Any]) -> tuple[str, int]:
 
 
 INSTRUCTIONS = """\
-- search_more(query, count): the rest of a search you ALREADY ran.  A
-  SERP whose head looks promising but thin -- pull deeper instead of
-  re-searching with mutated keywords.  query is the EXACT text of that
-  earlier search_web call (the archive holds the recent ones); every
-  hit comes back with a fresh [n], citable and already in your source
-  registry.  Unknown queries and exhausted lists answer honestly --
-  they are not errors, move on."""
+The NEXT unfed hits of a search_web query you ALREADY ran (archive keeps the last 8
+distinct queries): fresh [n] numbers, snippets and source cards for hits below the
+feed window.
+- query = EXACT earlier search_web query text (never a new query); optional count
+default 10, max 20.  Already-fed URLs are skipped.
+- Use when a SERP's head looks promising but thin -- instead of mutating keywords.
+Batch in parallel with new search_web calls on other facets, never as a solo round.
+- Unknown or fully-fed queries answer with a plain notice, not an error -- move to a
+fresh angle."""

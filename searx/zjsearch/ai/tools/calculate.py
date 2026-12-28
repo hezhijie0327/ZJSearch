@@ -24,17 +24,16 @@ from searx.zjsearch.ai.core.text import raw_args
 CALCULATE_TOOL = "calculate"
 
 INSTRUCTIONS = """\
-Route EVERY non-trivial number through this tool: sums, differences,
-ratios, percentages, averages, growth rates, unit-less conversions of
-values you already have -- never compute in your head and never copy a
-number you have not verified; a wrong figure in a cited answer is the
-worst failure this agent can produce.  This is NON-NEGOTIABLE for
-financial and forecasting material: revenue multiples, YoY or CAGR
-growth, margin and market-share math, per-share figures, projections
-built from sourced assumptions -- every derived number in an earnings or
-forecast answer is one calculate call, and a figure the sources never
-stated must never reach the answer on mental arithmetic alone.  One
-expression per call; substitute variables yourself before calling."""
+Compute EVERY non-trivial derived figure here (sums, ratios, %, averages, YoY/CAGR,
+margins, multiples, unit scaling) -- NEVER mental math, especially in
+financial/forecast work (never present a computed figure as source-stated).
+- ONE python-like expression per call with variables substituted as plain numbers:
+"(128.4 - 95.2) / 95.2 * 100", "mean([12.5, 13.2])".  No names, no units, no % sign
+(use 0.12 or 12/100); precision 0-12 (default 10).
+- Batch independent expressions IN PARALLEL in one turn (5 ratios = 5 calls in one
+batch, zero extra rounds).
+- Results reach the writer as tool-grounded lines with NO [n] (cite [n] only for
+input figures from sources; round to justified precision in prose)."""
 """The number-honesty discipline -- injected into the system prompt's
 <tool_notes> whenever the tool is registered."""
 

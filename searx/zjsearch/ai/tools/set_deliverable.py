@@ -20,19 +20,22 @@ SET_DELIVERABLE_TOOL = "set_deliverable"
 SHAPES = ("report", "deck")
 
 INSTRUCTIONS = """\
-The deliverable shape is the FORM the final answer takes: the default
-is the direct answer; a REPORT is an outline-driven document (title,
-sections, each written and cited separately) and a DECK is the same
-skeleton on a slide contract.  Call set_deliverable the moment the
-request names a deliverable format (a report, a research report, a
-briefing document, a PPT / slide deck / presentation)
-or the material clearly deserves one -- EARLY, ideally in the first
-round, so the remaining rounds gather with the document in view.  Call
-it ONCE; a second call only re-mints the skeleton.  After the call keep
-researching exactly as before -- every source you gather is what the
-sections will cite; the document itself is written at the write phase,
-not by this call.  When the run already writes a report or deck, do not
-call this tool (the reader can still re-pick the structure themselves)."""
+Commits the final answer's deliverable FORM: default is a structured chat
+answer; "report" = bound sectioned document, "deck" = chapter slide skeleton.
+The writer produces the document at the write phase (one cited pass), never
+this call.
+
+WHEN: commit as soon as the request NAMES/asks for a report, briefing doc or
+PPT/slides/presentation (or deliverable_hint / user steer asks).  Do NOT flip
+an ordinary question merely because its topic is broad -- default to a
+structured answer unless the user asked for a document.
+
+HOW: call EARLY (round 1 IN PARALLEL with first search_web calls, never a
+solo flip-only turn).  The skeleton mints and shows immediately and returns
+to you so remaining rounds gather toward its sections.  Call ONCE: a second
+call only re-mints and wastes tokens.  After committing KEEP RESEARCHING
+normally -- every gathered source feeds sections.  Do not re-call when the
+run already has a report/deck structure (reader can re-pick on the rail)."""
 """The deliverable-shape doctrine -- injected into the system prompt's
 <tool_notes> whenever the tool is registered."""
 
@@ -46,12 +49,12 @@ def set_deliverable_spec() -> dict[str, t.Any]:
         "name": SET_DELIVERABLE_TOOL,
         "description": """\
 Set the DELIVERABLE SHAPE of this run's final answer: "report" (an
-outline-driven document -- title, sections, per-section citations) or
-"deck" (the same skeleton on a presentation-slide contract).  Call it
-when the request names a deliverable format or the material clearly
-deserves one; the outline is minted immediately and the remaining
-research keeps running -- the document is written at the write phase.
-The default shape (no call) stays the direct answer.""",
+outline-driven document -- title, sections, dense citations) or "deck"
+(the same chapter skeleton on a presentation-slide contract).  Call it
+EARLY (round 1, batched with opening searches) when the request names or
+asks for a report/deck -- not merely because a topic is broad.  Mints the
+skeleton immediately and keeps research running; the document is
+written at the write phase.  Default (no call) is a structured answer.""",
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
         "inputSchema": {
             "type": "object",
@@ -59,7 +62,10 @@ The default shape (no call) stays the direct answer.""",
                 "shape": {
                     "type": "string",
                     "enum": list(SHAPES),
-                    "description": 'report = a written, section-structured document; deck = a presentation outline.',
+                    "description": (
+                        "report = a written, section-structured research document; deck ="
+                        "chapter slides for a presentation."
+                    ),
                 },
             },
             "required": ["shape"],

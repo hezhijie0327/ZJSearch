@@ -22,32 +22,32 @@ from searx.zjsearch.ai.tools.browse import BROWSE_TOOL
 SEARCH_WEB_TOOL = "search_web"
 
 INSTRUCTIONS = """\
-Search like a skilled human: short keyword sets (never full sentences),
-distinct facets as separate calls, alternative phrasings or translations
-when the wording is uncertain -- several parallel calls beat one broad
-query.  Precision operators are applied authoritatively by the engine
-and are welcome when they sharpen the results: site: / -site:,
-filetype:, "exact phrase", before:YYYY-MM-DD / after:YYYY-MM-DD.
-Never repeat a query you already ran (refresh is for deliberate re-reads
-of time-sensitive material only).  Optional filters (time_range, site
-filters) are not supported by every engine: when a filtered search comes
-back EMPTY, retry the same intent once without the filter before
-concluding there is nothing to find.
-Bangs: never use one unless the user explicitly names an engine OR you
-know this deployment keeps a fitting engine disabled (then prefix the
-query with its bang, e.g. !bocha) -- a category search already fans out
-across every enabled engine in that vertical; the list_engines tool
-names the held-back ones.  API-billed (paid) engines cost real money: a
-bang on one is HELD until the user approves the ask_user confirmation --
-re-run with paid_ok only after that yes.
-Instant answers: a query of exactly "$SYMBOL" (e.g. "$AAPL") or ending
-in " stock" / " quote" triggers the stock-quote plugin -- the live
-quote rides the results as a Direct answer; prefer it for ticker
-questions (finance pages are often JS-walled or stale).
-Deeper: the feed carries only a search's head -- when a SERP looks
-promising but thin, search_more (the EXACT query text) pulls the
-archived rest; never mutate the query just to see more of the same
-SERP."""
+Search craft: short keyword sets (2-6 words, never full sentences), distinct
+facets as SEPARATE parallel calls in ONE round (several parallel queries beat
+one broad query then serial guesses).  Vary phrasing or language when wording
+is uncertain.  Operators are enforced authoritatively: site: / -site:,
+filetype:, "exact phrase", before:/after:YYYY-MM-DD, plus category and time_range.
+Prefer included_sites / excluded_sites (bare domains) for user source preferences.
+
+FILTERS and REPEATS: filters are not honored by every engine -- an EMPTY filtered
+search retries ONCE without the filter.  Never repeat an executed query verbatim
+(duplicate guard refuses it); refresh:true is ONLY for deliberately re-reading
+live changing data, never to paper over thin hits.
+
+BANGS (!engine): only when the user names an engine OR an engine-inventory tool
+available on this run lists that exact bang -- never guess bangs from memory.
+A category search (category=...) already fans out all enabled engines in that
+vertical (usually better than one engine's bang).  PAID (API-billed) bangs cost
+money: HELD until the user approves via ask_user confirmation, then re-run with
+paid_ok:true (one approval covers the run; default-enabled paid engines are not
+gated, only explicit bangs).
+
+TRIGGERS and HEAD WINDOW: query "$SYMBOL" or ending in " stock"/" quote" triggers
+the stock plugin -> live quote arrives as a Direct answer WITH its own [n]
+(prefer for tickers).  Each search feeds 5 snippet hits + 5 title-only lines
+(plus Direct answers / Entity infoboxes at the top): when a SERP looks strong
+past that head, pull search_more (EXACT query text) in parallel with new
+queries rather than mutating keywords to page the same SERP."""
 """The search craft: strategy and policy, injected into the system
 prompt's <tool_notes> whenever the tool is registered (the desc keeps
 only the call semantics -- one doctrine, one home)."""
@@ -105,12 +105,23 @@ def search_web_spec(with_browser: bool = False, with_info: bool = False) -> dict
                 "category": {
                     "type": "string",
                     "enum": list(available_categories()),
-                    "description": 'Optional vertical -- the enum is exactly what this deployment serves (every listed category has enabled engines; each has its own client layout: images render as a masonry, videos as a grid); general when unsure.',
+                    'description': (
+                        "Optional vertical -- enum lists exactly the categories served by "
+                        "enabled engines on this deployment. Choose "
+                        "news/science/it/files/videos/images etc. when the question targets "
+                        "that vertical (category search fans out across that vertical enabled "
+                        "engines); omit or general for broad web searches."
+                    ),
                 },
                 "time_range": {
                     "type": "string",
                     "enum": list(_TIME_RANGES),
-                    "description": 'Optional freshness window -- use it when the question is about recent material (news, releases, changelogs); omit otherwise.',
+                    "description": (
+                        (
+                            "Optional freshness window -- use it when the question is about "
+                            "recent material (news, releases, changelogs); omit otherwise."
+                        )
+                    ),
                 },
                 "included_sites": {
                     "type": "array",
@@ -127,7 +138,12 @@ thin, run one more without it.""",
                 "excluded_sites": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": 'Bare domains to EXCLUDE (at most 3), only when the user signals an aversion: "not pinterest" -> ["pinterest.com"].',
+                    "description": (
+                        (
+                            "Bare domains to EXCLUDE (at most 3), only when the user signals an "
+                            "aversion: \"not pinterest\" -> [\"pinterest.com\"]."
+                        )
+                    ),
                 },
                 "refresh": {
                     "type": "boolean",
@@ -155,12 +171,14 @@ yes.""",
 
 
 _DESCRIPTION = """\
-Run one web search on the metasearch engine with specific keywords.
+Run one web search on the metasearch engine with specific keywords
+(fire several search_web calls in parallel for distinct facets).
 Results arrive as globally numbered [n] sources to cite in the final
-answer -- pre-ranked for relevance, with near-duplicate syndications of
-already-seen stories suppressed: trust the top of the list, and few
-results usually means the topic is exhausted, not that your keywords
-were bad."""
+answer -- pre-ranked with near-duplicate syndications suppressed.
+Only a head window is shown in text (top 5 with snippets, next 5 title-
+only); Direct answers and Entity infoboxes lead the block when engines
+or plugins supply them.  Thin or empty results call for a re-aimed
+query (or dropping filters), never a verbatim repeat."""
 """The call semantics; the run appends the registered siblings'
 pointers (see :py:func:`search_web_spec`)."""
 

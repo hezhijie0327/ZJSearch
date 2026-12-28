@@ -34,34 +34,33 @@ logger = logging.getLogger(__name__)
 MEMORY_TOOL = "memory"
 
 INSTRUCTIONS = """\
-The user's durable memory lives here -- facts ABOUT THE USER (home
-city, occupation, standing interests, ongoing projects) and learned
-procedures (how they want research done), stored across sessions and
-injected each run.  It is a PROFILE, not a notebook: save what the run
-REVEALED ABOUT THE USER, never a research conclusion about the world
-(a drug's patent expiry, a company's ownership, a product's standing
--- the answer and the knowledge base hold those).  When the run
-injects the stored list, search (action=search) is for checking before
-a save that might duplicate; when nothing is injected, search IS the
-read path -- consult it before planning when a standing fact could
-shape the research.  Maintain it like a memory, not a log: save
-lasting facts and procedures, never one-off conversation details;
-UPDATE (action=update) when a stored fact CHANGED -- a moved city, a
-changed preference -- instead of saving a second version; FORGET
-(action=forget) when the user asks to drop something.  SITE SKILLS AND SOURCE NOTES: when you just completed a non-trivial
-operation on a website in the browser session -- a sign-in flow, a
-captcha, a multi-step path to walled content -- save the recipe
-(kind=procedure, host=<the site's host>, content=<the minimal step
-list>); it rides your next browse to that site.  A durable judgment
-about a SOURCE (it lags the official data, it spins its numbers, it is
-the fastest lawful route to X) is a source note: kind=fact with that
-source's host -- it resurfaces whenever your searches or reads touch
-the site.  LESSONS (kind=lesson): when a search only worked after you
-rephrased it -- a wording, a site: operator, another category or
-language -- save what worked; try saved lessons before brute-forcing.
-Every memory is written in the user's language -- match the language
-they are speaking to you in, never your own default.  The answer must
-still answer the question; memory maintenance is a silent side action."""
+Durable cross-session PROFILE and recipe book -- NEVER a notebook for world facts.
+Save ONLY:
+- kind="fact": facts ABOUT THE USER (city, occupation, standing interests,
+  projects) OR, with host="domain.tld", a SOURCE NOTE about that site.
+- kind="procedure": user preferences for how research is done OR, with host,
+  a SITE RECIPE (login flow, captcha path, working on-site search URL pattern).
+- kind="lesson": a search angle that worked after failures (rephrasing, site:,
+  language/category; host optional).
+NEVER save world conclusions (prices, specs, patent dates, news -- the answer
+and knowledge base hold those) or one-off details of the current question alone.
+
+One action per call:
+- search(query): read stored rows (also use before a possibly-duplicate save;
+  live store is searched, beyond the injected snapshot).
+- save(content, kind, tags[, host]): content = ONE self-contained sentence
+  under 300 chars IN THE USER'S LANGUAGE; tags = 1-4 short topic tags.  Near-
+  duplicate saves reinforce instead of duplicating.
+- update(target, content): correct a changed fact/preference in place rather
+  than adding a second row; content = full corrected wording (<300 chars).
+- forget(target): ONLY when the user explicitly asks to drop a memory.
+  target (update/forget) = distinctive exact words quoted from the row's
+  content (search results show content, not ids, so quote its words; a known
+  exact id also works).  No match returns an error telling you to search first.
+
+Run inline: batch alongside parallel search/read/ledger calls rather than
+spending a solo round on memory unless the user asked to remember.  Maintain
+silently (never narrate saves in step notes or answers)."""
 
 MAX_MEMORIES = 50
 """The pre-send cap -- facts beyond this are the oldest's problem (the
@@ -74,10 +73,11 @@ def memory_spec() -> dict[str, t.Any]:
     return {
         "name": MEMORY_TOOL,
         "description": (
-            "The user's durable memory across sessions (facts + learned"
-            " procedures).  actions: search = look up what is stored;"
-            " save = store ONE new memory; update = correct an existing"
-            " one; forget = remove one."
+            "The user's durable cross-session memory: persona facts, standing"
+            " preferences/procedures, search lessons, and host-bound site"
+            " recipes or source notes -- NEVER world conclusions from this"
+            " research.  actions: search(query), save(content, kind, tags[, host]),"
+            " update(target, content), forget(target)."
         ),
         "annotations": {"readOnlyHint": False, "destructiveHint": False},
         "inputSchema": {
@@ -113,16 +113,17 @@ def memory_spec() -> dict[str, t.Any]:
                 "content": {
                     "type": "string",
                     "description": (
-                        "save: ONE self-contained memory in the user's language"
-                        " (e.g. \"User lives in Shanghai, follows the local"
-                        " housing policy\").  update: the corrected wording."
+                        "save: ONE self-contained sentence under 300 chars in the user's "
+                        "language (e.g. \"User lives in Shanghai and follows local "
+                        "housing policy\").  update: the corrected full wording."
                     ),
                 },
                 "target": {
                     "type": "string",
                     "description": (
-                        "update/forget: the existing memory to touch -- its id"
-                        " from a search, or a distinctive few of its words."
+                        "update/forget: distinctive exact words from the existing "
+                        "memory's content (or its id if known -- search results "
+                        "show content without ids, so quote its words)."
                     ),
                 },
                 "host": {

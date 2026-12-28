@@ -16,20 +16,30 @@ from searx.zjsearch.ai.tools import attachments as uploads_fetch
 INSPECT_IMAGE_TOOL = "inspect_image"
 
 INSTRUCTIONS = """\
-Use it when a source's picture IS the evidence -- a chart, a diagram, a
-data visual, a spec sheet photo that a snippet cannot show -- and read
-it properly: axes, labels, numbers, what the visual actually claims.
-Never spend a call on decorative photos or cover art.  Copy the img=
-URL character for character from the feed line (a hallucinated URL
-fails), and pass n when the image belongs to a numbered source so the
-reader can trace it."""
+Eyes on an evidence image (chart axes/values, diagram, spec table) that text
+snippets cannot show.
+- url: copy img= from a feed line VERBATIM (never invent a URL/proxy path); pass n =
+that line's [n] so readers can trace it.
+- One image per call; several charts from different sources can batch in ONE
+parallel turn (only ones you will cite).
+- Read axis units and approximate values like an analyst, mark estimates read off a
+bar, and record the figures in record_findings citing [n] -- the writer sees
+recorded facts, not a separate image analysis.
+- NEVER on cover art, banners or logos; never re-inspect an already-read image.
+QR/barcode payloads use decode_code instead."""
 
 
 def inspect_image_spec() -> dict[str, t.Any]:
     """The ``inspect_image`` tool spec."""
     return {
         "name": INSPECT_IMAGE_TOOL,
-        "description": 'Look at ONE image from the search results: copy the img= URL from a source line in the feed and the image becomes visible to you in the next turn (pass n to bind it to its [n] source).',
+        "description": (
+            (
+                "Look at ONE image from the search results: copy the img= URL from a "
+                "source line in the feed and the image becomes visible to you in the "
+                "next turn (pass n to bind it to its [n] source)."
+            )
+        ),
         "annotations": {"readOnlyHint": True},
         "inputSchema": {
             "type": "object",

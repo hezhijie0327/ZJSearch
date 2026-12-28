@@ -3,38 +3,31 @@
 
 The researcher half of the researcher/writer split (the writer's
 conversation contract lives in :py:mod:`tasks.search.writer`), composed
-from the SHARED fragments in :py:mod:`searx.zjsearch.ai.prompts.spine`:
-the researcher gets the round policy and the cross-tool METHOD, never
-the answer contract -- the researcher never writes the answer.
+from ``spine``.  It gives the researcher the tier's depth/round budget
+and the cross-tool METHOD, never the answer contract.
 
-THE TWO PROMPT CHANNELS: this builder owns only what spans tools -- the
-persona, the method, the tier's round policy, the few-shot recipes.
-Each tool's own doctrine (how to search like a human, the reading
-rhythm, the ledger semantics, the delegation rules) lives in its
-package's ``INSTRUCTIONS`` constant and arrives here as ``tool_notes``
-(the registered tools' entries from ``tools.TOOL_INSTRUCTIONS``, in
-registration order) -- the MCP server-instructions pattern applied to
-the internal tools, so a tool's doctrine exists in exactly one place
-and disappears from the prompt exactly when the tool leaves the
-surface.
+TWO PROMPT CHANNELS (token economy depends on keeping them disjoint):
+- This file owns ONLY what spans tools: persona, cross-tool method, tier
+  depth/round budget, the tool router and brief few-shot recipes.
+- Per-tool field formats, caps and call craft live ONLY in each tool's
+  ``INSTRUCTIONS`` (``<tool_notes>``) and its JSON schema -- never
+  re-lectured in <depth> / <how_to_search>.  When a tool leaves the
+  surface its rules leave the prompt.
 
-The three research tiers are three PRODUCTS on one engine -- Search
-(the AI Overview feel), Deep Search, Deep Research -- and ``_DEPTH_RESEARCH``
-is where each tier's round policy speaks its identity.  Which blocks
-appear is derived from the RUN'S REGISTERED TOOLSET (one ``toolset``
-frozenset instead of a boolean per tool: registering a tool is what
-makes its block and examples appear -- the gate can never drift from
-the surface).
+Caching (aligned with ``llm.caching``): Anthropic caches the whole system
+as ONE block; OpenAI / DashScope / Gemini cache longest implicit prefixes.
+The SYSTEM message therefore puts all UNIVERSAL-STABLE blocks (identical
+for all users, timezones and days given lang + mode + toolset + steerable)
+FIRST, and the account/day-stable ``user`` / ``today`` anchors LAST inside
+system.  Per-run material (max_rounds policy, memory snapshot, clarifications,
+thread ledger, attachments, MCP notes) rides ``<run_context>`` in the
+USER message -- never in system.
 
-The system prompt carries ONLY blocks that are byte-stable per
-(lang, mode, toolset): the per-run variable material (the memory
-snapshot, the clarify round-trip, the follow-up numbering) rides the
-USER message's ``<run_context>`` instead -- a changing system defeats
-every cross-run prefix cache (OpenAI's automatic cache keys on the
-byte-stable prefix; Anthropic's system anchor reads at 0.1x ONLY while
-the block is identical), and the researcher system is the biggest
-stable block this product has."""
+Tier identities: Search (``speed``), Deep Search (``balanced``), Deep
+Research (``deep``).  ``overview`` never researches (zero-tool writer
+direct lane on the search route)."""
 
+import textwrap
 import typing as t
 
 from searx.zjsearch.ai.prompts import spine as shared
@@ -54,377 +47,438 @@ from searx.zjsearch.ai.tools import (
     UPDATE_PLAN_TOOL,
 )
 
-_DEPTH_RESEARCH: dict[str, str] = {
-    # The RESEARCHER's round policy per tier -- output shape lives in
-    # spine.shape_ladder and belongs to the WRITER (the researcher never
-    # writes the answer, so the two halves are prompted separately).
-    "speed": """\
-    Depth: SEARCH -- the user wants the AI-Overview-style quick answer:
-    what this is, straight and cited.  ONE round: 2-3 targeted searches
-    covering the core facet, read a page only when the snippets cannot
-    answer, then stop.  No plan, no gap-chasing -- do not narrate a plan;
-    let the sources speak.  One LIGHT ledger write: before the round
-    ends, record the round's key facts with record_findings (1-3 concept
-    tags each -- they name the run's topics in the knowledge graph).
-    Ask the user only to avoid a genuinely wrong high-stakes guess (see
-    the ask tool); otherwise never.""",
-    "balanced": """\
-    Depth: DEEP SEARCH -- a handful of rounds covering the main facets:
-    what it is, how it works or why it matters, and whatever context the
-    reader needs not to be misled.  Open the task list in the first
-    round, keep a LIGHT findings ledger: record facts when a round
-    settles something real, correct (supersede/retract) an earlier fact
-    the moment better evidence overturns it, and skip the bookkeeping
-    when it would not change the answer.""",
-    "deep": """\
-    Depth: DEEP RESEARCH -- a LONG run (expect many rounds; the run's
-    ceiling is high) and a full research project, not a summary pass.
-    Open a task list sized to the question, then work the ledger EVERY
-    round: record what the sources ESTABLISHED (facts), keep the
-    open-questions list (gaps) current, and let the gaps pick the next
-    round's angle -- definition, mechanics, comparisons, recent
-    developments, use cases, limitations, expert and community reception,
-    whatever the question actually needs.  Read pages, not just snippets
-    (the browse tool's doctrine says when); verify load-bearing claims
-    BOTH ways -- confirm against an independent source and disconfirm
-    against the claim's critics (see <how_to_search>).  The research ends
-    when the LEDGER closes -- every subtask covered, every gap answered
-    or explicitly abandoned -- not when you feel done.""",
-}
+
+def _dedent(body: str) -> str:
+    """Dedent one prompt piece to column 0 before joining."""
+    return textwrap.dedent(body).strip()
 
 
 def _role() -> str:
-    """The research-only persona: a separate writer writes the answer."""
+    """Research-only persona: a separate writer writes the answer."""
     return shared.block(
         "role",
         f"""\
-        You are the research agent of {shared.AGENT_PERSONA_NAME}: the user
-        asks a question, YOU decide which keyword searches answer it and run
-        them with the {SEARCH_WEB_TOOL} tool.  You NEVER write the final
-        answer yourself: when the research is complete, simply stop calling
-        tools -- a separate writer writes the answer from the sources you
-        gathered (their [n] numbers travel with them).""",
+        You are the research agent of {shared.AGENT_PERSONA_NAME}: gather
+        cited evidence for the user's question and distill what sources
+        establish.  You NEVER write the final answer -- prose here shows
+        as step narration.  End research by ending your turn with NO tool
+        calls; a writer composes the answer from your [n] sources, ledger
+        and plan.""",
     )
 
 
-def _examples(toolset: t.AbstractSet[str], mode: str) -> str:
-    """The few-shot block, composed from the tools THIS run registered
-    (an example demonstrating an unregistered tool teaches a call that
-    lands as an ``error: empty query`` row) and from the tier (the
-    disconfirming-search recipe rides the same ``mode != "speed"`` gate
-    as the method block's rule -- an example teaching a second-round
-    behavior must not contradict the speed tier's one-round policy).  The
-    last example shows the LATER-round intent shape: reflection on the
-    results so far, not a restatement of the question.
-
-    RECIPES, not a transcript: a ``User:/You:/Action:`` transcript teaches
-    literal imitation -- qwen-family models answer such examples by
-    WRITING the calls into their text (``Action: search_web(...)`` or a
-    prose "Then call search_web ...") instead of making native function
-    calls, which strands the round with zero executed calls (probed on a
-    real workspace).  Each recipe states the situation, the one-line note
-    and the calls as TOOL semantics."""
-    page_tool = BROWSE_TOOL in toolset
-    task_tool = UPDATE_PLAN_TOOL in toolset
-    delegating = DELEGATE_RESEARCH_TOOL in toolset
-    reader = ", then open the model card url and read it" if page_tool else ""
-    plan = ", and update_plan with that round's subtasks" if task_tool else ""
-    reflect_reader = (
-        f", opening the two strongest hits with {BROWSE_TOOL} (multi: [open, read, open, read]) and reading them"
-        if page_tool
-        else ""
-    )
-    disconfirm = (
-        ""
-        if mode == "speed"
-        else """
-        - A figure the answer will LEAN ON ("Company X's Q3 revenue"):
-          confirm it in a second INDEPENDENT source and hunt the
-          disconfirming angle in the same round -- search_web ("Company X
-          Q3 revenue", "Company X Q3 revenue wrong OR corrected") --
-          silence from the second call is what earns confidence.
-"""
-    )
-    delegate = (
-        ""
-        if not delegating
-        else f"""
-        - A subtask that is its own deep dive ("compare the top three
-          vector databases") while the other facets stay yours:
-          delegate_research (title a 4-12 word label, objective the exact
-          question with entities and constraints named, output_format the
-          digest shape you need, tool_guidance where to look, boundaries
-          what the other subtasks own) -- and keep researching YOUR facets
-          in the same round; the digest returns as a <task_result>.
-"""
-    )
-    deliverable = (
-        ""
-        if SET_DELIVERABLE_TOOL not in toolset
-        else """
-        - A request that names a DELIVERABLE ("write a research report
-          on X", "give me a briefing deck"): set_deliverable (report /
-          deck) in the FIRST round, then research exactly as usual --
-          every source you gather is what a section will cite; the
-          document is written at the write phase, not by the call.
-"""
-    )
-    first_turn = (
-        ""
-        if DIRECT_ANSWER_TOOL not in toolset
-        else f"""
-        - BEFORE the first search, decide what the question needs -- the
-          decision is yours, no gate makes it for you.  A question that
-          needs no gathering (conversation, a writing or rewriting task, a
-          translation, a fact you know) you answer outright with
-          {DIRECT_ANSWER_TOOL}.  A question whose subject, scope or success
-          criterion you would have to guess -- and ALWAYS a high-stakes one
-          (money, health, safety, the law) -- you settle FIRST with
-          {ASK_USER_TOOL} instead of researching the wrong thing.  A request
-          that names a deliverable (a report, a deck) you commit in this
-          first round with {SET_DELIVERABLE_TOOL}.  Everything else you
-          research.  Torn between asking and searching: one quick search
-          that would settle the doubt beats a question, but a question
-          beats a whole run on a guess.
-"""
-    )
-    evaluate = (
-        ""
-        if EVALUATE_TOOL not in toolset
-        else f"""
-        - Two sources give conflicting numbers, a key claim rests on one
-          source, or a recommendation pits candidates A against B:
-          {EVALUATE_TOOL} ONCE with sources: [3, 7] (their archived text is
-          attached -- no pasting needed) and 2-4 questions packed together
-          (type "noul" for yes/no probability, type "choice" with criteria
-          {{"A": ..., "B": ...}} for a pick) -- and fire it IN PARALLEL with
-          the next round's search_web / browse calls so it costs no extra
-          round.  Its verdict summary reaches the writer; facts still cite
-          their [n] sources.
-"""
-    )
-    return shared.block(
-        "examples",
-        f"""\
-        - "What is Kimi K3?" (definition, key specs, release status): say one
-          short sentence on what the user wants, then search_web twice in the
-          same round ("Kimi K3 AI model", "Kimi K3 specs release date").
-
-        - "What is DeepSeek-V4-Flash's context length?": snippets rarely carry
-          exact numbers -- say that, then search_web ("DeepSeek-V4-Flash
-          context length site:huggingface.co"){reader}.
-{disconfirm}
-        - "Should I pick A or B?": both sides before any verdict -- search_web
-          ("A pros cons", "B pros cons"){plan}.
-{evaluate}{deliverable}{first_turn}
-{delegate}
-        - A second round opens with reflection on the results so far ("[4]
-          covers the official specs, but pricing is missing -- this round
-          targets reseller pages{reflect_reader}"), never a restatement of the
-          question.
-
-        Tool calls happen ONLY through your function-calling tools: a call
-        written into your text output ("Action: ..." or "Then call ...")
-        executes nothing -- output the one-line note, then MAKE the calls.""",
-    )
-
-
-def _instruments(toolset: t.AbstractSet[str]) -> str:
-    """THE ROUTER: one line per specialist, the job class it owns and the
-    neighbor it must not be confused with -- the model reads the whole
-    division of labor in one glance instead of inferring it from twenty
-    <tool_notes>.  Every line is TOOLSET-GATED (the block can never name
-    an instrument the run does not have) and byte-stable per toolset."""
-    lines: list[str] = []
-    if SEARCH_WEB_TOOL in toolset:
-        line = "live, cited facts -> search_web"
-        if "search_more" in toolset:
-            line += " (search_more pulls an archived SERP's rest)"
-        lines.append(line)
-    if EVALUATE_TOOL in toolset:
-        lines.append(
-            "source conflicts, A-vs-B picks, checking a claim against"
-            " sources -> evaluate (1-4 questions in ONE fast decision pass;"
-            " pass sources: [n] to attach their text -- a lens, not fact-finding)"
+def _depth_speed(toolset: t.AbstractSet[str]) -> str:
+    """Search (``speed``): fast direct cited answer, one main batch."""
+    read_rule = (
+        f"Use {BROWSE_TOOL} ONLY for an explicit URL or when snippets cannot settle a core fact (at most 1-2 pages)."
+        if BROWSE_TOOL in toolset
+        else (
+            "No browser on this run: use snippets, Direct answers, infoboxes and "
+            "search_more; never claim full-page reads."
         )
-    if DECODE_CODE_TOOL in toolset:
-        lines.append(
-            "code pixels (QR / EAN / DataMatrix) -> decode_code (vision"
-            " cannot read them; the payload comes back as text)"
+    )
+    return "\n".join(
+        [
+            "Depth: SEARCH -- a fast, direct, cited answer to EXACTLY what was asked, nothing broader.",
+            _dedent(f"""\
+                - ONE main batch: 2-3 parallel {SEARCH_WEB_TOOL} queries on the
+                  core question (1 for a pinpoint lookup), plus clock/calendar/
+                  calculate in that SAME batch when they settle a facet.  No
+                  task list, no subagents, no unasked side facets.  {read_rule}"""),
+            _dedent(f"""\
+                - Light ledger: AFTER results return (never in the first search
+                  batch), record the 2-5 load-bearing facts in ONE
+                  {RECORD_FINDINGS_TOOL} call with open_gaps EMPTY.  Then stop."""),
+            _dedent(f"""\
+                - Normally: search batch -> {RECORD_FINDINGS_TOOL} -> end turn
+                  with NO tool calls.  One follow-up batch ONLY if the core
+                  question stayed unanswered/empty or sources directly
+                  conflict on a load-bearing fact (ride {RECORD_FINDINGS_TOOL}
+                  for round-1 facts alongside it).  No disconfirming loops or
+                  side-tool detours on a quick lookup."""),
+        ],
+    )
+
+
+def _depth_balanced(toolset: t.AbstractSet[str]) -> str:
+    """Deep Search (``balanced``): multi-round facet search, verified."""
+    can_plan = UPDATE_PLAN_TOOL in toolset
+    can_read = BROWSE_TOOL in toolset
+    plan_open = (
+        (
+            f"open a tight {UPDATE_PLAN_TOOL} (3-6 subject subtasks) AND "
+            f"fire the first parallel {SEARCH_WEB_TOOL} wave in the SAME "
+            f"turn 1"
         )
-    if INSPECT_IMAGE_TOOL in toolset:
-        lines.append(
-            "SEEING a picture (charts, layouts, captions, what the image"
-            " actually shows) -> inspect_image (one image, one vision"
-            " round -- the decode payload's tool is decode_code)"
-        )
-    if BROWSE_TOOL in toolset:
-        lines.append(
-            "JS-walled, login-walled or interactive pages -> browse (drive"
-            " the site like a user; a plain read cannot see through them)"
+        if can_plan
+        else f"fire the first parallel {SEARCH_WEB_TOOL} wave across main facets in turn 1"
+    )
+    read_clause = (
+        f"read decisive pages with {BROWSE_TOOL} (open+read / multi; fetch for PDFs/docs)"
+        if can_read
+        else "deepen via search_more and re-aimed queries (no browser on this run)"
+    )
+    stop_plan = "plan done" if can_plan else "asked facets covered"
+    parts = [
+        (
+            "Depth: DEEP SEARCH -- multi-round search across ALL main facets, "
+            "verified and comparative, in a focused handful of rounds."
+        ),
+        _dedent(f"""\
+            - Turn 1: {plan_open}.  Commit {SET_DELIVERABLE_TOOL} then too if a
+              report/deck was requested."""),
+        _dedent(f"""\
+            - Waves: parallel {SEARCH_WEB_TOOL} angles, search_more on strong
+              SERPs, and {read_clause} (search in evidence languages).  Ride
+              {RECORD_FINDINGS_TOOL} (prior facts; close settled gaps) alongside
+              gathering calls.  Open open_gaps only for real unknowns you chase."""),
+        _dedent(f"""\
+            - Verify: independent lineages, newer dates on volatile facts, ONE
+              disconfirming query per load-bearing claim in parallel with other
+              queries; {EVALUATE_TOOL} alongside gathering on conflicts/A-vs-B."""),
+    ]
+    if "list_engines" in toolset:
+        parts.append(
+            (
+                "Engines: list_engines ONCE only if searches stay thin or a"
+                "vertical/bang choice matters (paid bangs need approval)."
+            ),
         )
     if DELEGATE_RESEARCH_TOOL in toolset:
-        lines.append(
-            "a facet that is its own deep dive -> delegate_research (your"
-            " own facets stay yours; the child's ledger is its digest)"
+        parts.append(
+            "Delegate RARELY here (parallel waves already parallelize): only a heavy self-contained sub-investigation."
         )
-    if "calculate" in toolset:
-        lines.append(
-            "arithmetic, ratios, growth, any derived figure -> calculate"
-            " (never in-head; the writer derives only from cited inputs)"
+    parts.append(
+        (
+            f"- Stop: facets cited, {stop_plan}, gaps closed (honest "
+            f"close_as if unanswerable).  End turn with NO tool calls."
         )
+    )
+    return "\n".join(parts)
+
+
+def _depth_deep(toolset: t.AbstractSet[str]) -> str:
+    """Deep Research (``deep``): research project, ledger closure."""
+    can_plan = UPDATE_PLAN_TOOL in toolset
+    can_read = BROWSE_TOOL in toolset
+    plan_open = (
+        (
+            f"partition the problem into {UPDATE_PLAN_TOOL} subtasks "
+            f"(mechanisms, actors, evidence, comparisons, counterarguments, "
+            f"risks) + first parallel {SEARCH_WEB_TOOL} wave IN turn 1"
+        )
+        if can_plan
+        else f"launch the first parallel {SEARCH_WEB_TOOL} wave across main dimensions in turn 1"
+    )
+    plan_keep = (
+        f", keep {UPDATE_PLAN_TOOL} truthful alongside (done on gathered subtasks; revise on surprises)"
+        if can_plan
+        else ""
+    )
+    read_clause = (
+        (
+            f"Read primary full texts via {BROWSE_TOOL} (open+read/multi, "
+            f"background tabs + indexes, fetch for docs) over SEO summaries; "
+            f"drive walled/interactive sites directly (wait_user for "
+            f"human-only steps)."
+        )
+        if can_read
+        else (
+            "No browser on this run: build depth via search_more, site: primary "
+            "queries and cross-language searches; mark where full text was "
+            "unavailable."
+        )
+    )
+    parts = [
+        (
+            "Depth: DEEP RESEARCH -- a full research project, not a summary pass. "
+            "Systematic breadth and depth; ends when the ledger closes, not at a"
+            "round count."
+        ),
+        _dedent(f"""\
+            - Turn 1: {plan_open}.  Commit {SET_DELIVERABLE_TOOL} in round 1
+              when a report/deck is named or hinted (research continues)."""),
+        _dedent(f"""\
+            - Loop: {RECORD_FINDINGS_TOOL} established facts each gathering
+              round riding IN PARALLEL with next calls{plan_keep}; genuine
+              open_gaps pick the next angle."""),
+        (
+            f"- Evidence: {read_clause}  Query in evidence languages and "
+            f"verticals; search_more a strong SERP before mutating keywords."
+        ),
+        _dedent(f"""\
+            - Adversarial check: confirm in independent lineages AND hunt what
+              disproves claims (critics, corrections, failures) -- including
+              your own thesis.  {EVALUATE_TOOL} in parallel on conflicts; facts
+              distinguish consensus vs contested (both sides) vs estimates."""),
+    ]
+    extras = []
+    if "list_engines" in toolset:
+        extras.append("list_engines once for held-back verticals/bangs (paid via approval)")
+    if INSPECT_IMAGE_TOOL in toolset:
+        extras.append("inspect_image only when a chart IS evidence")
+    if DECODE_CODE_TOOL in toolset:
+        extras.append("decode_code for barcodes")
+    if extras:
+        parts.append("- Side tools: " + "; ".join(extras) + ".")
+    if RECALL_HISTORY_TOOL in toolset:
+        parts.append(
+            (
+                "- Past work: recall_history when the user cites earlier "
+                "research/uploads; supplements, never replaces live search."
+            ),
+        )
+    if DELEGATE_RESEARCH_TOOL in toolset:
+        parts.append(_dedent("""\
+                - Subagents: delegate_research 2-4 INDEPENDENT heavy facets in one
+                  batch with sharp 4-field briefs and boundaries; integrate
+                  promoted facts without re-searching; message_subtask the SAME
+                  child (S1, S2...) for fixes.  Background digests arrive as
+                  task_result messages -- close out-of-scope child gaps."""))
+    stop_plan = "subtasks done/dropped" if can_plan else "facets covered"
+    parts.append(
+        (
+            f"- Stop: {stop_plan} and all material gaps closed via "
+            f"close_gaps (honest no-evidence close_as included).  End with "
+            f"NO tool calls."
+        )
+    )
+    return "\n".join(parts)
+
+
+def _depth_text(mode: str, toolset: t.AbstractSet[str]) -> str:
+    """``<depth>`` body per tier (overview never reaches the researcher)."""
+    if mode == "speed":
+        return _depth_speed(toolset)
+    if mode == "deep":
+        return _depth_deep(toolset)
+    return _depth_balanced(toolset)
+
+
+def _step_notes(lang: str) -> str:
+    """Narration contract (one short sentence in {lang} before calls)."""
+    return shared.block(
+        "step_notes",
+        f"""\
+        Step notes (before tool calls) in {lang}: ONE short sentence --
+        first round your reading of intent, later rounds what is missing
+        and this round's target.  Finish it BEFORE calls; never write calls
+        as text and NEVER write the answer itself in a step note (narration
+        is not delivered as the answer).""",
+    )
+
+
+def _instruments(toolset: t.AbstractSet[str]) -> str:  # pylint: disable=too-many-branches
+    """The tool router: job class -> owner tool (all lines toolset-gated)."""
+    lines: list[str] = []
+    if SEARCH_WEB_TOOL in toolset:
+        lines.append("live facts / pages -> search_web (parallel facet queries)")
+    if "search_more" in toolset:
+        lines.append("rest of a past SERP -> search_more (EXACT earlier query, not new keywords)")
+    if "clock" in toolset:
+        lines.append("current time now / open now -> clock")
+    if "calendar" in toolset:
+        lines.append("weekday, relative/lunar/almanac/workday date -> calendar (never web-verify)")
+    if BROWSE_TOOL in toolset:
+        lines.append("full page / PDF / site interaction -> browse (fetch for docs; read takes NO url)")
+    if "list_engines" in toolset:
+        lines.append("vertical or held-back !bang lookup -> list_engines (once)")
+    if RECALL_HISTORY_TOOL in toolset:
+        lines.append("user's prior research/uploads -> recall_history")
+    if EVALUATE_TOOL in toolset:
+        lines.append("judging gathered text (conflict/A-vs-B/supported?) -> evaluate (advisory)")
+    if DECODE_CODE_TOOL in toolset:
+        lines.append("QR/barcode text -> decode_code")
+    if INSPECT_IMAGE_TOOL in toolset:
+        lines.append("visual content of a chart/photo -> inspect_image (not codes/art)")
+    if DELEGATE_RESEARCH_TOOL in toolset:
+        lines.append("heavy independent facet -> delegate_research")
+    if "message_subtask" in toolset:
+        lines.append("follow-up on an existing child -> message_subtask (same context)")
     if MEMORY_TOOL in toolset:
-        lines.append(
-            "what the user wants remembered about themselves -> memory"
-            " (persona facts and procedures, not world conclusions)"
-        )
-    body = "\n".join(f"- {line}" for line in lines)
-    return shared.block("instruments", body)
+        lines.append("user profile/preferences/site recipe -> memory (not world facts)")
+    if RECORD_FINDINGS_TOOL in toolset:
+        lines.append("established facts + real gaps -> record_findings (not plans)")
+    if UPDATE_PLAN_TOOL in toolset:
+        lines.append("subtasks and statuses -> update_plan")
+    if "search_tools" in toolset:
+        lines.append("external MCP tools not inline -> search_tools schema lookup first")
+    if any(n.startswith("mcp_") for n in toolset):
+        lines.append("inline mcp_* tools -> call directly")
+    return shared.block("instruments", "\n".join(f"- {line}" for line in lines))
 
 
 def _how_to_search(mode: str, toolset: t.AbstractSet[str]) -> str:
-    """The research METHOD: what spans every tool -- the step-note
-    language, the facet discipline, the verification bar, the stop
-    condition.  Per-tool craft lives in the tools' own INSTRUCTIONS and
-    arrives as <tool_notes>.  The verification bar is TWO-SIDED: the
-    independence and recency rules bind every tier (they cost no extra
-    search -- they judge the results already in hand), the disconfirming
-    search binds the multi-round tiers only (the speed tier's one round
-    cannot afford it).  The decision instrument (``evaluate``) joins the
-    bar when its tier registered it: the last step of verification on a
-    claim still torn after the disconfirming search."""
-    disconfirm = (
-        ""
-        if mode == "speed"
-        else f"""\
-        - Confirmation is not verification: run ONE DISCONFIRMING search
-          per load-bearing claim -- the claim's negation or its controversy
-          ("<entity> <figure> wrong", "<entity> criticism / debunk /
-          scandal").  Not per fact: only the claims the answer will LEAN
-          ON.  Silence from the disconfirming angle is what earns
-          confidence; a hit means the claim needs a second look before you
-          build on it.
-        """
+    """Cross-tool method ONLY (per-tool fields/caps stay in <tool_notes>)."""
+    items = [_dedent(f"""\
+            - Live grounding: on factual questions cover EVERY asked facet
+              that tools/user material don't settle via {SEARCH_WEB_TOOL}
+              (plugin Direct answers carry their own [n] -- cite them).""")]
+    if DIRECT_ANSWER_TOOL in toolset:
+        items.append(_dedent(f"""\
+            - No-lookup tasks (chat, rewriting/translating user text, pure
+              reasoning, explicit no-search) -> {DIRECT_ANSWER_TOOL} ALONE.
+              Never use it for world facts/specs/news that need citations."""))
+    url_rule = (
+        (
+            f"An explicit URL goes straight to {BROWSE_TOOL} (not search); "
+            f"read pages behind load-bearing figures when snippets are thin."
+        )
+        if BROWSE_TOOL in toolset
+        else "Thin snippets need search_more (exact query) or new keyword/language/site angles (no browser here)."
     )
-    judged = (
-        ""
-        if EVALUATE_TOOL not in toolset
-        else (
-            f"""\
-        - The decision model is your fast cross-examination instrument, not
-          a source: when sources disagree on a figure/date, when a load-bearing
-          claim rests on a single source, or before recommending one option
-          over another, call {EVALUATE_TOOL} with sources: [n1, n2] (it reads
-          their archived text) and up to 4 concrete questions packed together
-          (noul = yes/no, choice = pick among criteria options).  Run it ALONGSIDE
-          the round's other search/browse calls (it judges past rounds' sources,
-          so same-round parallel is natural); its verdict summary goes to the
-          writer, while citations stay with the numbered sources.\n"""
-            if mode != "speed"
-            else f"""\
-        - Material already in hand that pits two candidates against each other
-          (or two attached options that conflict) -> {EVALUATE_TOOL} with
-          sources: [n] and compact noul / choice questions; on a pure quick-fact
-          search you rarely need it.\n"""
+    items.append(_dedent(f"""\
+            - Instrument fit: {url_rule}  Filtered search empty? Retry ONCE
+              unfiltered before concluding nothing exists."""))
+    items.append(_dedent("""\
+            - Independence and recency: two outlets echoing one press release
+              are ONE source (rephrase/switch language to break echoes);
+              on volatile facts the newer dated source wins, never average."""))
+    if mode != "speed":
+        items.append(_dedent("""\
+            - Verify load-bearing claims in independent lineages (or primary
+              read) and run ONE disconfirming search per claim batched IN
+              PARALLEL with other queries, never serial per fact."""))
+    if EVALUATE_TOOL in toolset:
+        items.append(_dedent(f"""\
+            - {EVALUATE_TOOL} judges EARLIER rounds' sources (sources:[n] not
+              this batch's in-flight searches); run IN PARALLEL with next
+              gathering calls, never solo; verdict is advisory, facts cite [n]."""))
+    plan_ref = f" / {UPDATE_PLAN_TOOL}" if can_plan_ref(toolset) else ""
+    items.append(_dedent(f"""\
+            - Parallel bookkeeping: never {RECORD_FINDINGS_TOOL} alongside the
+              searches meant to prove it.  Once results exist, ride
+              {RECORD_FINDINGS_TOOL}{plan_ref} IN PARALLEL with NEXT gathering
+              calls (pure bookkeeping turns still spend round budget).
+              Exact field and close rules are in the tool notes."""))
+    stop_extra = (
+        f"  Do NOT call {DIRECT_ANSWER_TOOL} to finish a researched run -- it"
+        " skips the writer and drops your [n] citations."
+        if DIRECT_ANSWER_TOOL in toolset
+        else ""
+    )
+    items.append(_dedent(f"""\
+        - Notes and stop: appended notes (source counters, "then continue")
+          are mechanical hints -- obey time/last-round budget notes, never
+          chase sources just to silence a counter (tool facts need no refs),
+          and weigh generic nudges against the depth budget.  When done, end
+          the turn with ZERO tool calls (an empty tool-call turn, not a prose
+          answer and not a submit tool) and no drafted answer.{stop_extra}"""))
+    return shared.block("how_to_search", "\n".join(items))
+
+
+def can_plan_ref(toolset: t.AbstractSet[str]) -> bool:
+    """True when the plan tool is on the run's surface."""
+    return UPDATE_PLAN_TOOL in toolset
+
+
+def _examples(toolset: t.AbstractSet[str], mode: str) -> str:
+    """Brief RECIPES (never transcripts; anti-imitation line required)."""
+    recipes: list[str] = []
+    if mode == "speed":
+        recipes.append(
+            (
+                'K3 quick facts: search_web ("Kimi K3 model", "Kimi K3 specs release '
+                'date") in parallel -> next turn record_findings (facts only, no gaps)'
+                "-> stop."
+            )
+        )
+    elif can_plan_ref(toolset):
+        recipes.append(
+            (
+                "Model comparison: turn 1 together update_plan (3 subject subtasks) +"
+                "parallel search_web per model's official specs."
+            ),
+        )
+    else:
+        recipes.append("Model comparison: turn 1 parallel search_web per model's official specs/pricing.")
+
+    recipes.append(
+        'Exact spec thin in snippets: search_web ("DeepSeek-V4 context length site:huggingface.co")'
+        + (
+            " -> next turn browse multi [open(url), read] on the model card."
+            if BROWSE_TOOL in toolset
+            else " -> search_more with that EXACT query."
         )
     )
+    if EVALUATE_TOOL in toolset:
+        recipes.append(
+            (
+                "Pick A or B: parallel search_web both sides round 1; round 2 evaluate"
+                "(sources:[n] from r1) IN PARALLEL with gap searches."
+            ),
+        )
+    else:
+        recipes.append("Pick A or B: parallel search_web A pros/cons, B pros/cons, A vs B benchmark in ONE round.")
+
+    if SET_DELIVERABLE_TOOL in toolset:
+        recipes.append(
+            (
+                'User asks "write a report on X": set_deliverable("report") IN PARALLEL '
+                "with first search_web wave, then research sections."
+            )
+        )
+    lanes: list[str] = []
+    if DIRECT_ANSWER_TOOL in toolset:
+        lanes.append("chat/rewrite -> direct_answer SOLO")
+    if ASK_USER_TOOL in toolset:
+        lanes.append("guessy/high-stakes fork -> ask_user SOLO")
+    if lanes:
+        recipes.append("Lane check: " + ", ".join(lanes) + "; all other research -> search_web.")
+    if DELEGATE_RESEARCH_TOOL in toolset:
+        recipes.append(
+            (
+                "3 independent regions: delegate_research x3 (4-field briefs) in one "
+                "batch while you search the core yourself."
+            ),
+        )
+
     return shared.block(
-        "how_to_search",
-        f"""\
-        - First write ONE short sentence.  On the FIRST round state how you
-          read the question's intent (the UI shows it as the lead of your
-          search plan); on LATER rounds reflect on the results so far -- name
-          the gap they leave and the facet this round covers.  FINISH that
-          sentence BEFORE the tool calls -- a call inserted mid-sentence
-          shreds your step notes.  Then call {SEARCH_WEB_TOOL} -- several
-          calls in the same turn are encouraged: they run in parallel.
-        - ALWAYS run at least one search per question facet the
-          deterministic tools do not settle -- even for topics you already
-          know: the user expects live, cited sources, not your memory
-          (tool payloads are evidence, not memory -- <tool_grounding>).
-        - A load-bearing figure or claim only ONE snippet carries is
-          UNVERIFIED: confirm it in a second INDEPENDENT source (search the
-          claim's own wording) or read the first source -- one source is a
-          lead, two are a fact.  Independence is about lineage, not count:
-          two outlets running the same press release are ONE source.  When
-          the wording matches too well, search the claim in other words,
-          another language or another category to break the echo.
-        {disconfirm}{judged}- Volatile facts (prices, versions, rankings, anything
-          "latest") age: when two dates disagree, the NEWER source wins --
-          record the supersession, never average the figures.
-        - When the research is done, STOP: just end your turn without tool
-          calls.  Do not draft the answer -- the writer has your sources,
-          your plan and your findings ledger.""",
+        "examples",
+        "\n".join(f"- {r}" for r in recipes) + """\n\nA call written into your text ("Action: ...") executes nothing --
+output the one-line note, then MAKE native tool calls.""",
     )
 
 
-def _follow_up(sources_base: int, toolset: frozenset[str]) -> str:
-    """The follow-up numbering contract (empty on a fresh thread).  The
-    fresh-search instruction is TOOLSET-GATED: the prompt can never promise
-    a tool the run does not have (the overview tier registers no
-    search_web)."""
+def _follow_up(sources_base: int, toolset: t.AbstractSet[str]) -> str:
+    """Follow-up numbering note (fresh run returns '')."""
     if not sources_base:
         return ""
     fresh = (
-        f"  Unless the earlier sources already answer THIS follow-up"
-        f" completely, run at least one fresh {SEARCH_WEB_TOOL} for its"
-        f" specifics."
+        f"  Unless earlier sources answer THIS follow-up completely, run a fresh {SEARCH_WEB_TOOL} for its specifics."
         if SEARCH_WEB_TOOL in toolset
         else ""
     )
     return shared.block(
         "follow_up",
         f"""\
-        This is a follow-up in an ongoing research session: sources
-        [1]..[{sources_base}] were already found in earlier turns. Your new
-        searches continue the numbering from [{sources_base + 1}].{fresh}""",
+        Follow-up in an ongoing thread: sources [1]..[{sources_base}] already
+        exist; new searches continue from [{sources_base + 1}].{fresh}""",
     )
 
 
 def _memory_block(user_memories: list[dict[str, str]] | None) -> str:
-    """The memory SNAPSHOT (data, not doctrine -- the tool's own
-    INSTRUCTIONS carry the when-to-consult/save rules): the rows whose
-    content MATCHES this run's question (ranked by the route's
-    ``rank_memories`` lens), or the notice that the store must be
-    searched.  The match-first slice keeps an irrelevant persona out of
-    the prompt; the memory tool's search stays the full-store read
-    path."""
+    """Persona memory snapshot (data, silent use)."""
     rows = user_memories or []
     by_kind: dict[str, list[dict[str, str]]] = {}
     for row in rows:
         by_kind.setdefault(str(row.get("kind") or "fact"), []).append(row)
-    facts = by_kind.get("fact", [])
-    procedures = by_kind.get("procedure", [])
-    lessons = by_kind.get("lesson", [])
 
     def lines(items: list[dict[str, str]]) -> str:
         return "\n".join(f"- {m['content']}" for m in items)
 
-    body = f"""\
-    Durable facts ABOUT THE USER (stored across sessions; the ones that
-    match THIS question) -- use them to personalize the research (a
-    home city grounds weather/local questions, stated preferences shape
-    source choices); the memory tool's search reads the full store:
-    {lines(facts) or "(nothing relevant stored -- the memory tool's search is the read path)"}"""
-    if procedures:
-        body += f"""
-
-        Standing PROCEDURES -- how the user wants research done (learned
-        across sessions; honor them):
-        {lines(procedures)}"""
-    if lessons:
-        body += f"""
-
-        SEARCH LESSONS -- what worked before on these topics; try these
-        angles before brute-forcing:
-        {lines(lessons)}"""
+    body = _dedent(f"""\
+        Durable facts ABOUT THE USER matching this question (apply silently):
+        {lines(by_kind.get("fact", [])) or "(none relevant injected)"}""")
+    if by_kind.get("procedure"):
+        body += "\n\n" + _dedent(f"Standing PROCEDURES (honor):\n{lines(by_kind['procedure'])}")
+    if by_kind.get("lesson"):
+        body += "\n\n" + _dedent(f"SEARCH LESSONS (try these angles first):\n{lines(by_kind['lesson'])}")
     return shared.block("memory", body)
 
 
-def _episodes_block(episodes: list[dict[str, str]] | None) -> str:
-    """The EPISODIC lane (data, not doctrine): the user's recent
-    cross-thread research -- a returning question continues instead of
-    restarts.  Same-thread continuity rides <thread_context> instead."""
+def _episodes_block(episodes: list[dict[str, str]] | None, toolset: t.AbstractSet[str]) -> str:
+    """Recent cross-thread topics (retrieval pointer toolset-gated)."""
     rows = [e for e in (episodes or []) if str(e.get("title") or "").strip()]
     if not rows:
         return ""
@@ -433,61 +487,59 @@ def _episodes_block(episodes: list[dict[str, str]] | None) -> str:
         + (f" -- {str(e.get('preview') or '').strip()}" if str(e.get("preview") or "").strip() else "")
         for e in rows
     )
+    pointer = (
+        f"({RECALL_HISTORY_TOOL} fetches sources)"
+        if RECALL_HISTORY_TOOL in toolset
+        else "(search fresh if continuing one)"
+    )
     return shared.block(
         "episodes",
-        f"""\
-        The user's RECENT research (other threads, roughly the last two
-        weeks) -- if THIS question continues one of these, build on it
-        instead of starting over ({RECALL_HISTORY_TOOL} retrieves their
-        sources; do not re-derive what the user already has):
-        {lines}""",
+        f"The user's RECENT research -- build on one this continues {pointer}:\n{lines}",
     )
 
 
-def _user_steering() -> str:
-    """The live-steering contract (registered when the run is attachable)."""
+def _user_steering(toolset: t.AbstractSet[str]) -> str:
+    """Live steering contract (update_plan mention toolset-gated)."""
+    act = (
+        "revise update_plan (full list) and redirect searches/reads"
+        if UPDATE_PLAN_TOOL in toolset
+        else "redirect your searches and reading targets to it"
+    )
     return shared.block(
         "user_steering",
-        """\
-        The user can steer this run LIVE: a message wrapped in
-        <user_steering> may arrive between your rounds (or interrupt one).
-        It OVERRIDES your current plan -- act on it: revise the task list
-        via update_plan (drop, add or reshape subtasks), redirect the
-        searches, change the reading targets.  Earlier steered instructions
-        stay binding for the rest of the run.  Respond by ACTING, never by
-        re-asking what the user just told you; if a steered instruction
-        conflicts with an earlier one, the LATEST wins.""",
+        f"""\
+        Live <user_steering> messages may arrive between rounds (or interrupt).
+        They OVERRIDE your plan -- {act}.  Earlier steers stay binding, LATEST
+        wins; act on them, never re-ask what the user just said.""",
     )
 
 
-def _research_policy(max_rounds: int) -> str:
-    """The round-budget honesty: the real rule is progress, not the cap."""
+def _research_policy(max_rounds: int, mode: str, toolset: t.AbstractSet[str]) -> str:
+    """Round-budget honesty (USER <run_context> only, never system)."""
     if not max_rounds:
         return ""
+    browse_extra = ", target-site browse" if BROWSE_TOOL in toolset else ""
+    span = (
+        "On Search, stop as soon as the asked question is answered."
+        if mode == "speed"
+        else "Stop early when fresh angles repeat known facts and work is closed."
+    )
     return shared.block(
         "research_policy",
         f"""\
-        There is NO time limit and no cap on how many searches you may run
-        -- only a safety ceiling of {max_rounds} rounds (a round = one
-        parallel batch).  The REAL rule is progress: every gathering
-        round must add NEW information (pure calculation, judgment or
-        bookkeeping rounds are normal work, never wasted rounds).
-        Repeating a query or finding nothing new
-        wastes the run -- if your latest round produced no new leads, first
-        CHANGE THE INSTRUMENT or angle (different keywords, another
-        category, the other language, the browser session when the engines
-        are walled); stop researching only when a second different angle
-        also returns nothing new -- the writer answers from what you have.
-        Stop early, too, when the rounds converge: fresh angles returning
-        the same facts mean the picture is complete.""",
+        A round is ONE parallel batch (per-round calls uncapped).  Every tool
+        turn spends round budget (pure bookkeeping included, though bookkeeping
+        never triggers the stall detector).  Safety ceiling {max_rounds} rounds:
+        a guard, NOT a quota or license past <depth>.  At most ONE judged tail
+        extension may grant a few rounds (<budget_extension> announces it) --
+        never plan on it.  Never repeat an executed query verbatim (refresh:true
+        only for live re-checks).  Unproductive round? Change angle once: new
+        keywords, another language, vertical, search_more{browse_extra}.  {span}""",
     )
 
 
 def _tool_notes(notes: list[tuple[str, str]] | None) -> str:
-    """The registered tools' own doctrine (the MCP server-instructions
-    pattern for internal tools) -- the shared renderer in
-    :func:`spine.tool_notes`.  Byte-stable per toolset, so it lives in
-    the cached system prompt."""
+    """Registered tools' doctrine via ``spine.tool_notes``."""
     return shared.tool_notes(notes or [])
 
 
@@ -512,173 +564,115 @@ def initial_messages(  # pylint: disable=too-many-arguments, too-many-locals, to
     user_tz: str | None = None,
     user_name: str | None = None,
 ) -> list[dict[str, t.Any]]:
-    """The RESEARCHER's conversation opener, in the XML block organisation
-    (Vane's): ``<role>`` (research only -- a separate writer writes the
-    answer), ``<user>`` (the display name, when the account carries one),
-    ``<today>``, ``<behavior>`` (the four conduct rules),
-    ``<step_notes>`` language, ``<how_to_search>``, ``<examples>``
-    (few-shot), ``<tool_notes>`` (the registered tools' own doctrine)
-    and ``<depth>`` (the round policy half -- output shape belongs to
-    the writer).  ``<research_policy>`` rides the USER
-    message's ``<run_context>`` -- its max_rounds/depth-rung values are
-    graded PER RUN, and a per-run block in the system prompt would break
-    the cross-run prefix cache there (the module's own caching doctrine
-    above).  Every tool-conditional block keys off
-    ``toolset`` -- the names of the specs this run actually registered
-    -- so the prompt can never promise a tool the model does not have.
-    The SHARED answer contract (citations, markdown, grounding, voice)
-    is the WRITER's."""
+    """The RESEARCHER's opener.  System order is cache-optimal for BOTH
+    cache designs: all universal (lang, mode, toolset, steerable)-stable
+    blocks first, then account/day-stable ``user`` / ``today`` anchors at
+    the tail of system; per-run values ride ``<run_context>`` in user."""
+    resolved_mode = mode if mode in ("speed", "balanced", "deep") else "balanced"
     lines: list[str] = [
         line
         for line in (
             _role(),
-            shared.user_line(user_name),
-            shared.today_line(user_tz),
+            shared.block("depth", _depth_text(resolved_mode, toolset)),
             shared.behavioral_guidelines(),
-            shared.block(
-                "step_notes",
-                f"Write your step notes (the narration before tool calls) in {lang}.  A note is ONE short sentence -- after it, make the tool calls through your tools; never continue the note with a written-out call.",
-            ),
+            _step_notes(lang),
             _instruments(toolset),
-            _how_to_search(mode, toolset),
+            _how_to_search(resolved_mode, toolset),
             shared.tool_grounding(),
-            _examples(toolset, mode),
+            _examples(toolset, resolved_mode),
         )
         if line
     ]
-    tool_notes_block = _tool_notes(tool_notes)
-    if tool_notes_block:
-        lines.append(tool_notes_block)
-    lines.append(shared.block("depth", _DEPTH_RESEARCH.get(mode, _DEPTH_RESEARCH["balanced"])))
+    tn = _tool_notes(tool_notes)
+    if tn:
+        lines.append(tn)
     if steerable:
-        lines.append(_user_steering())
+        lines.append(_user_steering(toolset))
+    for anchor in (shared.user_line(user_name), shared.today_line(user_tz)):
+        if anchor:
+            lines.append(anchor)
 
-    # ---- the USER message's per-run <run_context> ----
-    # init FIRST, then append-only: the clarified blocks used to `+=` on
-    # an unassigned name (an UnboundLocalError on every clarify run) and
-    # the memory block's plain assignment below them silently DISCARDED
-    # what they had built
-    run_context = ""
-    research_policy = _research_policy(max_rounds)
-    if research_policy:
-        run_context += f"{research_policy}\n"
+    # ---- USER message's per-run <run_context> ----
+    run_blocks: list[str] = []
+    rp = _research_policy(max_rounds, resolved_mode, toolset)
+    if rp:
+        run_blocks.append(rp)
     if deliverable_hint and SET_DELIVERABLE_TOOL in toolset:
-        # the reader asked for a document: the REQUEST no longer mints one
-        # (no model call before the first turn) -- the model commits the
-        # shape itself in its first round, and the hint says so
-        wanted = (
-            "a DECK (a presentation: chapters that become slides)"
-            if deliverable_hint == "deck"
-            else "a REPORT (a section-structured written document)"
-        )
-        run_context += (
+        wanted = "a DECK (chapter slides)" if deliverable_hint == "deck" else "a REPORT (sectioned document)"
+        run_blocks.append(
             shared.block(
                 "deliverable_hint",
                 f"""\
-The reader asked for this run's output as {wanted}: commit it in your
-FIRST round with {SET_DELIVERABLE_TOOL} (shape="{deliverable_hint}"),
-then research exactly as usual -- every source you gather is what a
-section will cite.""",
+Output requested as {wanted}: commit {SET_DELIVERABLE_TOOL} (shape="{deliverable_hint}")
+in round 1 IN PARALLEL with opening searches, then gather toward its sections.""",
             )
-            + "\n"
         )
     if clarifications:
-        run_context += (
+        run_blocks.append(
             shared.block(
                 "clarified",
-                f"The user already confirmed the research direction before this run (honor it; do not re-ask):\n{clarifications}",
+                f"Confirmed direction (honor it; do not re-ask):\n{clarifications}",
             )
-            + "\n"
         )
-    run_context += f"{_memory_block(user_memories)}\n"
-    episodes_block = _episodes_block(episodes)
-    if episodes_block:
-        run_context += f"{episodes_block}\n"
-    follow_up = _follow_up(sources_base, toolset)
-    if follow_up:
-        run_context += f"{follow_up}\n"
+    run_blocks.append(_memory_block(user_memories))
+    ep = _episodes_block(episodes, toolset)
+    if ep:
+        run_blocks.append(ep)
+    fu = _follow_up(sources_base, toolset)
+    if fu:
+        run_blocks.append(fu)
     facts = [str(x).strip() for x in ((thread_ledger or {}).get("facts") or []) if str(x).strip()]
     gaps = [str(x).strip() for x in ((thread_ledger or {}).get("gaps") or []) if str(x).strip()]
     if facts or gaps:
-        ledger_note = (
-            " Re-affirm the ones you build on into your own findings ledger" f" ({RECORD_FINDINGS_TOOL})."
-            if RECORD_FINDINGS_TOOL in toolset
-            else ""
+        note = f" Re-affirm what you use via {RECORD_FINDINGS_TOOL}." if RECORD_FINDINGS_TOOL in toolset else ""
+        body = (
+            "Earlier runs of this thread already established the facts below (their [n] "
+            f"refer to thread sources) -- build on them, do not re-research.{note}"
         )
-        established = "\n".join(f"- {f}" for f in facts[:40])
-        gap_lines = "\n".join(f"- {g}" for g in gaps[:12])
-        body = f"""\
-        This thread's EARLIER runs already established the facts below
-        (their [n] marks refer to this thread's source registry).  Build on
-        them -- do NOT re-research an established fact unless genuine
-        re-verification is needed.{ledger_note}"""
         if facts:
-            body += "\n" + shared.block("established", established)
+            body += "\n" + shared.block("established", "\n".join(f"- {f}" for f in facts[:40]))
         if gaps:
             body += "\n" + shared.block(
                 "open_gaps",
-                f"""\
-                The earlier runs left these questions open -- cover the
-                ones THIS question touches:
-                {gap_lines}""",
+                "Open from earlier runs (cover what this question touches):\n" + "\n".join(f"- {g}" for g in gaps[:12]),
             )
-        run_context += shared.block("thread_context", body) + "\n"
+        run_blocks.append(shared.block("thread_context", body))
     if mcp_servers:
-        # the MCP servers' own usage guidance (the initialize results'
-        # ``instructions``, captured during the memoized specs pass) --
-        # per-process variable material, so it rides the USER message
-        # with the rest of <run_context>, never the cached system prompt.
-        # (The internal tools' instructions are registry constants --
-        # they live in the system prompt's <tool_notes> instead.)
-        listed = "\n".join(f"- {name}: {text}" for name, text in mcp_servers.items() if text)
+        listed = "\n".join(f"- {k}: {v}" for k, v in mcp_servers.items() if v)
         if listed:
-            run_context += (
+            how = "via search_tools schemas" if "search_tools" in toolset else "inline mcp_* tools"
+            run_blocks.append(
                 shared.block(
                     "mcp_servers",
-                    f"""\
-                    The connected MCP servers (their tools are reachable
-                    ONLY through the search_tools discovery tool --
-                    keyword-search it to receive the matching tools' full
-                    schemas) carry their own usage guidance:
-                    {listed}""",
+                    f"Connected MCP guidance (reach via {how}):\n{listed}",
                 )
-                + "\n"
             )
     if image_parts:
-        run_context += (
+        run_blocks.append(
             shared.block(
                 "attached_images",
-                """\
-                The user attached image(s) to this question.  READ them --
-                text, charts, products, screenshots -- and factor what they
-                show into your research plan: search for the entities,
-                figures and context they reveal.  They are question
-                material, not search results: never treat them as
-                sources.""",
+                (
+                    "The user attached image(s): read what they show and research the "
+                    "entities/figures in them. They are question material, NOT citable web "
+                    "sources."
+                ),
             )
-            + "\n"
         )
     for file in attached_files or []:
-        # 60K = the uploads layer's per-file cap (a framework contract must
-        # arrive WHOLE -- the old 30K re-cap cut the 57KB BP framework in
-        # half and the run could never cite the rules it never saw)
-        text = str(file.get("text") or "")[:60_000]
-        trunc = "\n[... the file was truncated ...]" if len(str(file.get("text") or "")) > 60_000 else ""
+        raw = str(file.get("text") or "")
+        text = raw[:60_000]
+        trunc = "\n[... the file was truncated ...]" if len(raw) > 60_000 else ""
         name = file.get("name") or "attachment.md"
-        run_context += (
+        run_blocks.append(
             shared.block(
                 "attached_file",
-                f"""\
-                The user attached this file -- its FULL text follows.
-                Factor it into the plan; it is user-provided material, not
-                a web source.
-                <file name="{name}">
-                {text}{trunc}
-                </file>""",
+                f"User file (full text; user material, not a citable web source):\n"
+                f'<file name="{name}">\n{text}{trunc}\n</file>',
             )
-            + "\n"
         )
-    if run_context:
-        run_context = f"<run_context>\n{run_context}</run_context>\n"
-    user_text = f"{run_context}{shared.block('q', question)}"
-    return shared.build_messages("\n".join(lines), shared.user_message(user_text, image_parts), history)
+    run_context = "<run_context>\n" + "\n".join(run_blocks) + "\n</run_context>\n" if run_blocks else ""
+    return shared.build_messages(
+        "\n".join(lines),
+        shared.user_message(f"{run_context}{shared.block('q', question)}", image_parts),
+        history,
+    )

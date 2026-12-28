@@ -24,24 +24,28 @@ from searx.zjsearch.ai.core.text import raw_args
 DELEGATE_RESEARCH_TOOL = "delegate_research"
 
 INSTRUCTIONS = """\
-Delegate when the question has 2-4 INDEPENDENT facets worth parallel
-depth; do NOT delegate a quick lookup you can search yourself.  Use it
-too when ONE facet needs many reads (a broad landscape scan) that would
-flood your own context -- the subagent reads wide and returns only the
-digest.  Brief each subagent with the four fields: vague briefs produce
-duplicated work.  Batch the independent subtasks in ONE round so they
-run in parallel; do not delegate more than 3-4 subtasks per round.
-Their digests arrive as tool results -- aggregate them, never
-re-research what a digest already settled.  Every digest opens with its
-[Subtask Sn] tag: Sn is that subagent's id for the REST of the run --
-message_subtask(id, message) sends it a follow-up it executes INSIDE the
-context it built (its sources, ledger and reads are kept).  A digest
-that was close-but-incomplete, a gap its digest reported, a correction
-after you learned something new -- message it, don't re-delegate (a new
-subagent would re-search the facet from zero)."""
+Delegate INDEPENDENT heavy facets or wide reading sweeps whose raw pages would
+flood your context -- NEVER a quick lookup you can answer with parallel search.
+Deep Search: prefer your own parallel waves, delegate only heavy independent
+sub-investigations.  Deep Research: core parallel instrument.
+
+FOUR-FIELD BRIEFS prevent duplicate work: objective (exact question, named
+entities/constraints), output_format (digest shape needed), tool_guidance
+(where to look / skip), boundaries (what other subtasks own -- out of scope).
+Batch 3-4 independent delegations in ONE round while you research YOUR facets
+in the same turn.
+
+RESULTS and HANDLES: each child's active facts promote into your record_findings
+ledger automatically; digests arrive as tool results OR, for background-
+promoted tasks, later as <task_result subagent="Sn"> messages at round
+boundaries.  Synthesize across digests -- never re-search what they settled
+or re-copy all their facts verbatim.  Digest tag [Subtask Sn] gives permanent
+handle Sn: follow up on THAT child via message_subtask(id="Sn", ...) for
+corrections or close-but-incomplete digests (max 4 follow-ups per child, so
+pack a complete message) -- never spawn a fresh child to redo the same facet."""
 """The delegation doctrine -- injected into the system prompt's
-<tool_notes> whenever the delegation tools are registered (Deep
-Research only)."""
+<tool_notes> whenever the delegation tools are registered (Deep Search
+and Deep Research)."""
 
 
 def delegate_research_spec() -> dict[str, t.Any]:

@@ -21,31 +21,41 @@ pre-rename wire name "findings" survives only inside stored threads'
 event logs, which render historical rows verbatim)."""
 
 INSTRUCTIONS = """\
-The ledger is what the WRITER reads alongside the raw sources, and the
-user watches it grow as your evidence trail.  Record what the sources
-ESTABLISH (figures, definitions, verdicts, disagreements) as ONE
-self-contained sentence with its [n] citations -- "DeepSeek-V4 ships a
-256k context window [4]" -- never your plans or next steps (the task
-list owns those), never a restatement of the question, never a fact no
-source or deterministic tool supports.  A fact a deterministic tool
-settled (calendar/clock/calculate) names the tool instead of carrying
-[n] -- "calendar: 2026-11-15, lunar tenth month day 7, suits demolition"
--- and owes no dispute-check gap: the table is the authority.  Give
-EVERY fact its tags: 1-3 SHORT concept words
-naming its topics ("DeepSeek-V4", "context window"), reusing the exact
-words earlier facts used over inventing new ones -- the tags are not
-decoration, they place the fact in the knowledge graph and decide which
-topic searches resurface it.  Revise honestly: supersede or retract a
-fact the moment better evidence overturns it.  A load-bearing WEB number
-you confirmed but never dispute-checked owes a gap ("is <claim>
-contested anywhere?") -- tool-grounded facts owe none.  When two of your facts
-or sources disagree, cross-check them (evaluate with sources=[n1, n2]
-attaches both sources' text in one pass, or run a fresh search / page read
-for new evidence) and close the gap you
-opened with the VERDICT -- which side wins and why, or "sources
-disagree, present both" (an honest split IS a resolution; an unresolved
-conflict must never reach the writer silently).  Skip a round honestly when it
-produced nothing durable."""
+Ledger the WRITER reads.  Record ESTABLISHED facts, never plans or guesses.
+Facts (at most 8 per call; skip empty rounds):
+- text MUST embed its [n] citations INLINE: the writer is shown ONLY a fact's
+  text and NEVER sees its refs array.  Good:
+  {"text": "Python 3.14 makes free-threading officially supported [1,21]", "refs": [1, 21]}
+  Bad (reaches the writer with NO citation):
+  {"text": "Python 3.14 makes free-threading officially supported", "refs": [1, 21]}
+  One self-contained sentence under 400 chars with numbers/units/dates, [n] marks
+  right after the claim.  The writer CAN cite an inline [n] from your text even if
+  that source's raw block was dropped from its bounded <context>.
+- refs: those SAME [n] numbers as an array ([1,21]) for the UI counter -- repeat
+  the numbers from text here, never move them out of text.  Deterministic tool
+  facts (calendar/clock/calculate) name the tool ("calendar: ...") and carry NO
+  [n] in text and NO refs.
+- tags: 1-3 short concept tags, reusing exact earlier words.
+TIMING: never record alongside the searches meant to supply facts; ride IN
+PARALLEL with the NEXT round's gathering calls (or one closing ledger pass when
+all gathering is done).
+GAPS (debts the loop chases): open_gaps (up to 6 items) ONLY for real
+unknowns/conflicts that block THIS question and that you WILL chase -- never
+reflexive "is it contested?" or scope-expanding side questions, never for tool
+facts.  Before adding a gap, READ the receipt's "Open gaps" list: NEVER open a
+re-worded version of a gap already open -- chase that one and close it.
+Keep open gaps few (3-5 at most) and close them in the SAME call via close_gaps
+as you resolve them (facts, open_gaps and close_gaps may share one call).
+close_gaps: q = EXACT verbatim q copied from the Open gaps list
+(case-insensitive exact string -- paraphrases do NOT close!), close_as =
+"answered by [7]" or honest "no public data exists" / "sources disagree,
+present both".  An honest close IS completion; never reopen a closed gap.
+Receipt counters ("ONE source" etc.) are mechanical hints that also count
+0-ref tool facts -- NEVER search for a second source for a calculate/calendar/
+clock fact or just to quiet a counter.
+supersedes/retracts take internal ids NOT printed in receipts: pass ONLY when
+known with certainty; otherwise write the corrected dated fact with inline [n]
+(near-duplicates merge refs/tags)."""
 """The ledger doctrine -- injected into the system prompt's
 <tool_notes> whenever the tool is registered."""
 
@@ -73,8 +83,7 @@ def record_findings_spec() -> dict[str, t.Any]:
         "name": RECORD_FINDINGS_TOOL,
         "description": """\
 Maintain the research BELIEF LEDGER -- what the sources ESTABLISHED,
-and what the question still OWES.  Two partitions, one call, roughly
-once per round:
+and what the question still OWES.  Two partitions, one call, after results arrive (ride alongside next gathering calls):
 (1) facts -- self-contained [n]-cited sentences ("DeepSeek-V4 ships a
 256k context window [4]") or tool-grounded table work naming the tool
 ("calendar: ..." -- no [n], no dispute gap).  Revise the ledger as
@@ -100,20 +109,34 @@ rounds chase the gaps; the run ends when the ledger closes.""",
                         "properties": {
                             "text": {
                                 "type": "string",
-                                "description": "One self-contained finding, [n]-cited (or naming the deterministic tool that settled it).",
+                                "description": (
+                                    "One self-contained fact in the question's language, under 400 chars, "
+                                    "WITH its [n] citations inline, e.g. 'PEP 779 keeps it optional [21]' "
+                                    "-- the writer sees ONLY this text, never refs. Tool facts name the "
+                                    "tool ('calendar: ...') and omit [n]."
+                                ),
                             },
                             "refs": {
                                 "type": "array",
                                 "items": {"type": "number"},
-                                "description": "The [n] source numbers the fact rests on.",
+                                "description": (
+                                    "The SAME [n] numbers written inline in text, as numbers "
+                                    "(for the UI counter; omit for tool-grounded facts)."
+                                ),
                             },
                             "supersedes": {
                                 "type": "number",
-                                "description": "Fact id this CORRECTS (the old fact retires).",
+                                "description": (
+                                    "Internal fact id this corrects -- ONLY if you know its exact id"
+                                    "(omit when unsure)."
+                                ),
                             },
                             "retracts": {
                                 "type": "number",
-                                "description": "Fact id this CONTRADICTS (the old fact withdraws).",
+                                "description": (
+                                    "Internal fact id this withdraws -- ONLY if you know its exact id"
+                                    "(omit when unsure)."
+                                ),
                             },
                             "tags": {
                                 "type": "array",
@@ -127,34 +150,54 @@ rounds chase the gaps; the run ends when the ledger closes.""",
                         },
                         "required": ["text"],
                     },
-                    "description": "Up to 6 fact operations this round (new / supersede / retract).",
+                    "description": "Up to 8 fact operations per call (new / supersede / retract).",
                 },
                 "open_gaps": {
                     "type": "array",
                     "items": {
                         "type": "object",
                         "properties": {
-                            "q": {"type": "string", "description": "The question the evidence does not answer yet."},
-                            "why": {"type": "string", "description": "Why the answer needs it."},
+                            "q": {
+                                "type": "string",
+                                "description": (
+                                    "The concrete open question (concise, under 200 chars), phrased so "
+                                    "you can later copy it verbatim to close it."
+                                ),
+                            },
+                            "why": {
+                                "type": "string",
+                                "description": "Why the answer needs it.",
+                            },
                         },
                         "required": ["q"],
                     },
-                    "description": "Up to 4 NEW gaps discovered this round.",
+                    "description": (
+                        "Up to 6 NEW gaps per call -- open sparingly, only for real unknowns " "you will chase."
+                    ),
                 },
                 "close_gaps": {
                     "type": "array",
                     "items": {
                         "type": "object",
                         "properties": {
-                            "q": {"type": "string", "description": "The gap's question (as you opened it)."},
+                            "q": {
+                                "type": "string",
+                                "description": (
+                                    "The open gap's EXACT q text copied verbatim (exact string match, "
+                                    "case-insensitive -- paraphrases do not close)."
+                                ),
+                            },
                             "close_as": {
                                 "type": "string",
-                                "description": 'How it settled: "answered by [7]" or "no public data exists".',
+                                "description": (
+                                    'How it settled (always give a real reason): "answered by [7]" or "no '
+                                    'public data exists".'
+                                ),
                             },
                         },
                         "required": ["q"],
                     },
-                    "description": "Up to 4 gaps this round settled.",
+                    "description": "Up to 6 gaps per call that this round settled.",
                 },
             },
             "required": ["facts"],
@@ -206,5 +249,10 @@ def parse_record_findings_call(call: dict[str, t.Any]) -> dict[str, t.Any]:
         q = " ".join(str(gap.get("q") or "").split())[:GAP_MAX_CHARS]
         if not q:
             continue
-        close_gaps.append({"q": q, "close_as": " ".join(str(gap.get("close_as") or "").split())[:GAP_MAX_CHARS]})
+        close_gaps.append(
+            {
+                "q": q,
+                "close_as": " ".join(str(gap.get("close_as") or "").split())[:GAP_MAX_CHARS],
+            }
+        )
     return {"facts": facts, "open_gaps": open_gaps, "close_gaps": close_gaps}

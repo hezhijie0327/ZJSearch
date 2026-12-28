@@ -18,13 +18,13 @@ from searx.zjsearch.ai.core.text import raw_args
 CLOCK_TOOL = "clock"
 
 INSTRUCTIONS = """\
-The current instant in the user's timezone: clock time, date, weekday,
-UTC offset, UTC and unix.  Call it whenever time-of-day matters (is the
-market open, business hours, "how long until X", "what time is it
-now") and to RE-CHECK the clock after a long stretch of research (the
-run's date goes stale across hours).  Calendar arithmetic must not
-happen in your head -- a DATE lookup (weekday, lunar, almanac,
-workday) is the calendar tool with date or offset_days."""
+Current instant (HH:MM:SS, date, weekday, UTC offset, unix) in user's zone -- NO
+args.
+Use whenever time-of-day or elapsed time matters ("what time now", market open, "how
+long until" -- pair with calendar if target date is not today) or to re-check on
+long runs.  Never compute date offsets/weekdays in your head (use calendar).  Output
+is settled evidence reaching the writer as an uncited clock line (no [n]); batch
+with search_web for related live facts."""
 """The clock tool's doctrine -- the instant ONLY; every date/lunar/
 almanac facet lives on the calendar tool."""
 
@@ -67,11 +67,7 @@ def clock_payload(tz: str = "", default_tz: str | None = None) -> dict[str, t.An
         "time": now.strftime("%H:%M:%S"),
         "datetime": now.replace(microsecond=0).isoformat(timespec="seconds"),
         "utc": (
-            now.astimezone(datetime.timezone.utc)
-            .replace(microsecond=0)
-            .isoformat(timespec="seconds")
-            if zone
-            else None
+            now.astimezone(datetime.timezone.utc).replace(microsecond=0).isoformat(timespec="seconds") if zone else None
         ),
         "unix": int(now.timestamp()) if zone else None,
     }

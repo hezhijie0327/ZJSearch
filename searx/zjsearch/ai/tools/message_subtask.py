@@ -16,12 +16,17 @@ from searx.zjsearch.ai.core.text import raw_args
 MESSAGE_SUBTASK_TOOL = "message_subtask"
 
 INSTRUCTIONS = """\
-Use it when a digest was close but not what you need -- a correction
-after you learned something new, a refinement of the digest, a gap its
-digest reported.  The follow-up spends turns, not a new context: the
-subagent works your message INSIDE the context it built.  Open a NEW
-delegation (delegate_research) when the facet is independent -- a new
-subagent would re-search it from zero."""
+Resume an ALREADY-delegated child inside its kept context (sources, ledger, reads)
+instead of re-delegating.
+- WHEN: a close-but-incomplete digest, a reported gap to close now, or a
+correction/new angle on the SAME subtask. New independent facet ->
+delegate_research.
+- id: ONLY the handle ("S1", "S2") from [Subtask Sn], NOT "[Subtask S1]" or the
+title.
+- MAX 4 follow-ups per child per run (5th refused): pack ALL corrections and needed
+changes into ONE complete message (up to 2000 chars), never drip-feed.
+- If the child runs in a background lane, the message queues and chains on settle --
+never resend it."""
 
 FOLLOWUP_MAX = 4
 """Follow-up messages one subagent may receive per run -- the resume
@@ -45,13 +50,16 @@ pages it read -- works your message and reports a FRESH digest.""",
             "properties": {
                 "id": {
                     "type": "string",
-                    "description": "The subagent's id from its digest tag (S1, S2, ...).",
+                    "description": (
+                        "The subagent's short handle from its digest tag: just \"S1\", \"S2\", "
+                        "etc. (not brackets or title)."
+                    ),
                 },
                 "message": {
                     "type": "string",
-                    "description": "What to do next: the correction, the missing piece,"
-                    " the angle to re-check -- self-contained enough that the"
-                    " subagent need not guess.",
+                    "description": "Complete follow-up instruction (up to 2000 chars): what to"
+                    " keep, the correction/missing piece/new angle, and the"
+                    " digest details needed back -- self-contained, packed in one.",
                 },
             },
             "required": ["id", "message"],

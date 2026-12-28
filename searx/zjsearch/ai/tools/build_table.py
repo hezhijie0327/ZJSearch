@@ -17,12 +17,14 @@ from searx.zjsearch.ai.core.text import raw_args
 BUILD_TABLE_TOOL = "build_table"
 
 INSTRUCTIONS = """\
-Use it whenever a section's material forms a matrix -- companies x
-metrics, options x tradeoffs, region x figures -- and then do NOT
-re-type the same numbers in prose afterwards: cite and interpret the
-table instead.  Every row's refs must be [n] sources from THIS run, and
-the columns must stay essential (a wider table does not render) -- one
-column per metric, the rows ranked by what the section is arguing."""
+Records ONE matrix artifact card on the run's TIMELINE (2-8 essential columns, at
+most 30 short-cell rows, per-row refs of gathered [n]).  Use SPARINGLY on
+outline/report runs only; ordinary comparisons belong in the writer's markdown
+table.
+CRITICAL handoff limit: the artifact object is NOT sent to the writer -- the writer
+NEVER sees its cells.  NEVER omit a matrix's figures from record_findings or sources
+on its account; keep them in record_findings so the writer can write and cite them.
+Can batch in parallel with gathering calls."""
 
 MAX_COLUMNS = 8
 """A report table wider than this does not render; the spec steers to
@@ -37,11 +39,11 @@ def build_table_spec() -> dict[str, t.Any]:
     return {
         "name": BUILD_TABLE_TOOL,
         "description": """\
-Record ONE data table you have assembled from the sources you read --
-the report's structured-evidence channel: rows of values, each backed
-by the [n] sources that support them.  The table reaches the reader as
-a real table with per-row citations and reaches the writer as verified
-material.""",
+Record ONE structured comparison matrix as a table artifact card on the
+run's timeline (columns, rows of concise values, per-row [n] refs from
+sources already gathered).  Use sparingly on report/outline runs.  Note:
+the writer does NOT receive the artifact object -- keep the load-bearing
+figures in record_findings / source feed so the writer can write them.""",
         "annotations": {"readOnlyHint": True},
         "inputSchema": {
             "type": "object",

@@ -700,8 +700,10 @@ statuses are yours to update (resend the complete list to revise it)."""
                 feed_text = f"""\
 table {artifact['id']} recorded: {artifact['title']}
 ({len(artifact['rows'])} rows x {len(artifact['columns'])} columns).
-It reaches the report as a real table -- interpret it in the relevant
-section, do not re-type the numbers."""
+This artifact card renders on the run's timeline for the reader; its cells
+are NOT passed into the writer's context.  Make sure the load-bearing
+figures and comparisons are ALSO in record_findings / source feed so the
+writer can cite and write them."""
                 feeds[wire_id - 1] = feed_text
                 yield (
                     "call",
@@ -793,9 +795,10 @@ section, do not re-type the numbers."""
                     + ", ".join(parts)
                     + '.'
                     + self.ledger_echo()
-                    + "\nFact texts stay self-contained and [n]-cited; the"
-                    " writer reads the active facts, your next rounds chase"
-                    " the open gaps."
+                    + "\nThe writer reads active facts (web facts [n]-cited, tool facts"
+                    " naming their tool).  Close resolved gaps via close_gaps with"
+                    " exact q text verbatim; close work and stop once the ledger"
+                    " and plan are closed."
                 )
                 feeds[wire_id - 1] = feed_text
                 yield (
@@ -1126,8 +1129,10 @@ section, do not re-type the numbers."""
             self._append_note(
                 feeds,
                 "(ledger note: this round gathered sources but recorded NO"
-                " findings -- record the established facts and any newly"
-                " discovered gaps NOW (one findings call), then continue.)",
+                " findings -- record the established facts with record_findings"
+                " now (facts with refs + tags; open_gaps ONLY for real gaps you"
+                " will chase, never on a facts-only budget), then continue or"
+                " stop if your depth budget is already met.)",
             )
         # the model WHY, one round before the stall detector would end the
         # research -- the next turn can change course (stall_rounds=2 modes

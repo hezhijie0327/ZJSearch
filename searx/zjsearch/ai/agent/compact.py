@@ -145,27 +145,58 @@ MECHANICAL_NOTE = (
 )
 
 COMPACTION_PROMPT = """\
-Summarize the research conversation above for continuation.  Respond
-with TEXT ONLY -- do NOT call any tool.
-Produce exactly these sections:
-1. <direction> the research question, the confirmed scope, and every
-user steering/clarification quoted VERBATIM.
-2. <facts> every established fact with its numbers/dates and its [n]
-citations copied EXACTLY -- a fact or figure not listed here is lost
-for good.
-3. <sources> one line per cited source: [n] title -- host.
-4. <searched> the queries and angles already tried, so they are not
-repeated.
-5. <gaps> the open questions the sources could not settle.
-6. <state> what was being worked on right before this point and the
-immediate next step.
-Keep it under 1200 words.  Never invent facts or [n] numbers."""
+Summarize the research conversation above so work can continue in a
+fresh context window.  Respond with TEXT ONLY -- do NOT call any tool.
+A mechanical state block (active facts, open gaps, plan statuses and a
+source-title table) is attached separately after your summary, so your
+job is to preserve everything that block CANNOT carry.  Use exactly
+these sections:
+
+1. <direction> the user's exact question, the confirmed scope /
+   <clarified> direction, EVERY <user_steering> instruction quoted
+   VERBATIM (latest steers override older ones -- keep them all in
+   order), deliverable/shape commitments, and any binding attachment
+   conventions.
+2. <evidence> the load-bearing facts and SPECIFICS that would otherwise
+   be lost -- especially numbers (with units, currency, period/date and
+   bases), exact specs, quotes, table cells and conditions read inside
+   full page texts or computed by tools that were NOT written as ledger
+   facts, each with its exact source [n] (or naming its deterministic
+   tool for clock/calendar/calculate results, which owe no [n]).  Include
+   facts already in the ledger too when their exact figures matter --
+   precision here prevents re-reading pages later.  Never invent or
+   estimate a number.
+3. <sources_map> compact mapping for the [n] numbers you cite above:
+   [n] -> short title / domain (and full URL for any non-obvious deep
+   link you will need to reopen).
+4. <tried> search queries, languages and categories ALREADY tried, plus
+   dead ends (queries that returned ZERO results, bot-walled URLs that
+   failed, filters that starved results, and which dupe keys are spent)
+   so no round is wasted re-running them.  Include time-sensitive
+   approvals already granted in the run (e.g. paid engine approval).
+5. <delegations> EVERY subagent handle (S1, S2, ...), its assigned
+   subtask and boundaries, its status (settled / background-running /
+   awaiting follow-up), the key conclusions it contributed, and any
+   queued or owed follow-up -- message_subtask needs these exact Sn ids,
+   and a compaction must never make a live child look nonexistent.  Omit
+   the section only when nothing was delegated.
+6. <gaps> the open questions and unresolved source conflicts (with the
+   [n] of the conflicting passages) that still need closing -- note
+   which ones the plan/ledger already tracks.
+7. <state> what was actively being worked on at the moment of cutoff and
+   the exact immediate next step (including whether research was nearly
+   done or still mid-gathering, and any time/round budget note received).
+Keep it dense and under ~1200 words.  Never invent facts, handles or [n]
+numbers, and write no tool calls."""
 
 LENGTH_RESUME_NOTE = """\
-Your previous reply hit the output token limit and was cut off
-mid-thought.  Resume DIRECTLY from where it stopped -- no apology, no
-recap, no re-statement of what you already wrote.  If much remains,
-break the remaining work into smaller pieces."""
+Your previous reply hit the output token limit and was cut off mid-
+thought.  Resume DIRECTLY from where it stopped -- no apology, no recap,
+no re-stating what you already wrote.  If you are still in the research
+phase, do NOT write long essays or write tool calls into prose: keep any
+remaining note to one short sentence and emit the next tool calls
+natively (batched in parallel) -- or stop calling tools if the work is
+done.  If much remains, break it into smaller pieces."""
 
 __all__ = [
     "Compactor",
@@ -805,9 +836,13 @@ class Compactor:
             if block:
                 parts.append(block)
         parts.append(
-            "Continue the research from where it left off -- do NOT re-run"
-            " searches or page reads whose results the summary already"
-            " records; their [n] citations stay valid."
+            "Continue the research from where it left off within your tier's"
+            " <depth> policy: do NOT re-run searches or page reads whose"
+            " results the summary or state block already records (their [n]"
+            " citations stay valid, and the duplicate guard remembers them)."
+            " Re-sync your ledger via record_findings and plan via update_plan"
+            " only where results above are not yet recorded, riding those"
+            " calls in parallel with new gathering calls."
         )
         parts.append("</compacted_context>")
         return {"role": "user", "content": "\n".join(parts)}

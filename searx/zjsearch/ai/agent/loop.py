@@ -92,15 +92,26 @@ what the client and the journal can branch on."""
 
 _LOOP_WARNING = """\
 <loop_warning>
-This round repeated the EXACT tool calls of the previous round (same
-tools, same arguments) -- the results will not change.  Change the
-approach: different keywords, another instrument, another facet -- or
-stop calling tools and let the writer answer from what is gathered.
+This round repeated the EXACT tool calls of the previous round (identical
+tools and arguments) -- re-running them will not return new evidence and
+repeating once more will END the research as loop_detected.  Do ONE of two
+things now: (1) change course with DIFFERENT calls in parallel -- new
+keywords or another language, search_more on an existing SERP, a specific
+page read via browse (if available), or evaluate on sources already in
+hand; or (2) close remaining ledger items cleanly (record_findings
+close_gaps with exact q text and honest close_as for unanswerable items,
+update_plan marking covered subtasks done) and end your turn with NO tool
+calls so the writer answers from what is gathered.
 </loop_warning>"""
 """The loop guard's ONE course correction (a user message, model-facing --
 NOT a ``steer`` event, which is the user's own channel)."""
 
-_LOOP_NOTE = "The research was cut short: the latest round repeated the previous round's tool calls exactly -- answer from what was gathered."
+_LOOP_NOTE = (
+    "The research was cut short by the loop guard because the latest round repeated"
+    " the previous round's tool calls verbatim.  Answer from the sources and tool"
+    " results already gathered (cited by [n]) and state any still-open point"
+    " plainly in one short clause without narrating the loop."
+)
 """The writer-facing research note when the loop guard ends the research."""
 
 _CONTROL_SLICE = 1.0
