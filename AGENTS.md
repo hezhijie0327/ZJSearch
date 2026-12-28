@@ -665,9 +665,12 @@ and boots `zjsearch.min.js`; React renders 100% of the interface.
     tags became findings-only (see the tag source below) -- the tiers differ in budget/decomposition/
     toolset/output-shape; the OUTPUT GRAMMAR is one (`spine.shape_ladder`:
     bold-lead opening, sections when facets warrant, lists/tables/
-    callouts by content, citations on load-bearing claims) and the tier
-    sets only the LENGTH budget (COMPACT/MODERATE/THOROUGH -- the AI
-    Overview consumes the speed rung verbatim); THE DELIVERABLE FLIP
+    callouts/diagrams by content, citations on load-bearing claims -- the
+    grammar names every structure EQUALLY to every tier) and the tier
+    sets only the DEPTH/coverage budget (COMPACT/MODERATE/THOROUGH --
+    no word counts anywhere, the model sizes by content; the overview
+    tier IS the speed rung, merged -- one compact budget normalizing
+    the route's "overview" mode); THE DELIVERABLE FLIP
     (tools/set_deliverable, EVERY tier's surface): the model commits the
     run's output shape (report/deck) mid-research and the write boundary
     resolves the winner in priority order -- reader template pick →
@@ -3457,9 +3460,16 @@ same fact still settles a duplicate instead of a second row.
   the SAME chain (InspectorMarkdown).  Mermaid-12's chart diagram is
   registered as `xychart` -- the old `xychart-beta` name is GONE and
   falls back to a code block.  Callout styles + themed `mark` live in
-  styles/base.css (token-driven, palette-flip and print safe).  Still
-  deliberately NOT taught/rendered: raw HTML (untrusted model output),
-  markdown images, PlantUML, Shiki.
+  styles/base.css (token-driven, palette-flip and print safe).  The
+  taught diagram set is the FULL mermaid v12 registration (21 types +
+  xychart) plus the `geojson`/`geojson-nobasemap` map fences -- the
+  chain renders more (stl, plantuml, marp embeds, legacy sequence/flow)
+  but those stay deliberately UNtaught: raw HTML renders escaped
+  (untrusted model output), markdown images are untaught, PlantUML
+  calls a PUBLIC rendering service (research content would leak), STL
+  has no research use case (teaching it invites invented payloads),
+  embedded slides belong to the deck shape, and the mermaid modern
+  syntax supersedes sequence/flow.
 - **SETTLE HALTS ARE MACHINE KEYS**: the server emits
   `stopped_by_user` / `wrap_grace_ended` (loop `_STOP_HALT`/`_WRAP_HALT`)
   and the client's the package `ai/render/halts` renders them through i18n
