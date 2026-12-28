@@ -4,11 +4,14 @@ applications (`API docs`_): reranked rows scored on relevance/authority/
 freshness over DeepSeek's index, with ``site:``/``lang:``/``after:`` search
 syntax honored inside the query.
 
-One endpoint serves both verticals: ``type=text`` web rows on the *general*
-category and ``type=text_to_image`` on the *images* category.  Image rows
-carry ``image.url`` / ``image.thumbnail_url`` -- temporary DeepSeek links
-(valid for 7 days, fetched directly without the API key) -- plus the source
-page they were found on.
+One endpoint serves both verticals, selected PER INSTANCE by
+:py:obj:`deepseek_type` (the doubao pattern -- one instance, one lane, one
+category, so a search that selects several categories never runs the engine
+twice): ``text`` answers web rows on the *general* category, ``image``
+answers ``type=text_to_image`` on the *images* category.  Image rows carry
+``image.url`` / ``image.thumbnail_url`` -- temporary DeepSeek links (valid
+for 7 days, fetched directly without the API key) -- plus the source page
+they were found on.
 
 .. _API docs: https://api-docs.deepseek.com/zh-cn/guides/search/
 
@@ -21,6 +24,14 @@ empty result sets are NOT billed).
   - name: deepseek
     engine: deepseek
     shortcut: ds
+    api_key: "sk-..."
+    disabled: false
+
+  - name: deepseek images
+    engine: deepseek
+    shortcut: dsimg
+    deepseek_type: image
+    categories: images
     api_key: "sk-..."
     disabled: false
 
@@ -40,6 +51,8 @@ if t.TYPE_CHECKING:
     from searx.extended_types import SXNG_Response
     from searx.search.processors import OnlineParams
 
+DseekType = t.Literal["text", "image"]
+
 about = {
     "website": "https://api-docs.deepseek.com",
     "wikidata_id": None,
@@ -49,7 +62,7 @@ about = {
     "results": "JSON",
 }
 
-categories = ["general", "images"]
+categories = ["general"]
 # the API has no pagination -- one call, up to `count` rows (cap 50)
 paging = False
 
@@ -59,6 +72,11 @@ results_per_page = 10
 """1-50 (the API's cap); billed per call, not per row, so pull more per
 call when the row flood is wanted."""
 
+deepseek_type: DseekType = "text"
+"""The lane of this instance -- ``text`` (web rows, the default) or ``image``
+(text-to-image search).  The image instance declares ``categories: images``
+in its settings entry (see the yaml above)."""
+
 time_range_support = True
 time_range_dict = {"day": 1, "week": 7, "month": 30, "year": 365}
 """``time_range`` rides the query syntax's ``after:`` operator (UTC date)."""
@@ -67,6 +85,8 @@ time_range_dict = {"day": 1, "week": 7, "month": 30, "year": 365}
 def setup(_engine_settings: dict[str, t.Any]):
     if not api_key:
         raise ValueError("missing api key (billed API -- create one on the DeepSeek platform)")
+    if deepseek_type not in t.get_args(DseekType):
+        raise ValueError(f"deepseek_type '{deepseek_type}' is not supported (one of: text, image)")
     if not 1 <= results_per_page <= 50:
         raise ValueError("results_per_page must be between 1 and 50")
 
@@ -74,7 +94,7 @@ def setup(_engine_settings: dict[str, t.Any]):
 def request(query: str, params: "OnlineParams"):
     body: dict[str, t.Any] = {"query": query, "count": results_per_page}
 
-    if params["category"] == "images":
+    if deepseek_type == "image":
         # the text-to-image lane -- the query rides verbatim (the search
         # syntax, ``after:`` included, is documented for the text type only)
         body["type"] = "text_to_image"
