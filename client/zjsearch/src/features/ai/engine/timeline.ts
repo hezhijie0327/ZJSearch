@@ -131,7 +131,9 @@ export function settle(core: Core, failed: { error: string } | null, stopped: bo
     a say-before-think turn and a delta-free close replay fold to the
     exact same steps order.  ``append`` is true for live deltas (append
     text to the entry's existing step) and false for close's whole-text
-    fallback (only fill a channel the deltas never built). */
+    reconciliation (insert a missing channel, or upgrade a PARTIAL prefix
+    built before a reattach to the close's complete text -- every model
+    character survives, complete live deltas stay a no-op). */
 function upsertEntryTextStep(
   steps: AiSearchStep[],
   kind: "think" | "intent",
@@ -145,11 +147,14 @@ function upsertEntryTextStep(
   const next = [...steps];
   const existingIdx = next.findIndex((step) => step.kind === kind && (step as { entry?: number }).entry === entryId);
   if (existingIdx >= 0) {
-    if (!append) {
-      return steps;
-    }
     const prev = next[existingIdx] as Extract<AiSearchStep, { kind: "think" | "intent" }>;
-    next[existingIdx] = { ...prev, text: prev.text + text } as AiSearchStep;
+    if (append) {
+      next[existingIdx] = { ...prev, text: prev.text + text } as AiSearchStep;
+    } else if (text.startsWith(prev.text) && text.length > prev.text.length) {
+      // partial live deltas from before a detach/reattach: the close's
+      // whole text is authoritative -- fill the missing tail, never drop it
+      next[existingIdx] = { ...prev, text } as AiSearchStep;
+    }
     return next;
   }
   const fresh = { kind, text, entry: entryId } as AiSearchStep;
@@ -812,16 +817,10 @@ export function applyEvent(
         // deltas ran
         const turn = Number(event.turn) || 0;
         return patchSub((sub) => {
-          const inner = [...sub.inner];
-          const spoke = inner.some(
-            (item) =>
-              (item.kind === "think" || item.kind === "intent") &&
-              (turn ? Number((item as { entry?: number }).entry) === turn : true),
-          );
-          if (!spoke) {
-            for (const [kind, text] of channels) {
-              if (text) inner.push({ kind, text, entry: turn || entryId });
-            }
+          let inner = [...sub.inner];
+          for (const [kind, text] of channels) {
+            if (!text) continue;
+            inner = upsertEntryTextStep(inner, kind, turn || entryId, text, false);
           }
           return { ...sub, inner, status: "done" };
         });
@@ -847,7 +846,8 @@ export function applyEvent(
         closeOut > 0 && closeGenMs > 0
           ? { ...(run.genByEntry ?? {}), [entryId]: { out: closeOut, ms: closeGenMs } }
           : run.genByEntry;
-      const base = answer && !run.answer ? { ...run, steps, answer } : { ...run, steps };
+      const base =
+        answer && (run.answer === "" || answer.startsWith(run.answer)) ? { ...run, steps, answer } : { ...run, steps };
       runs[lastIdx] = genByEntry ? { ...base, genByEntry } : base;
       return { ...core, runs };
     }
