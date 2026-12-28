@@ -15,7 +15,6 @@ import {
 } from "@hezhijie0327/zjdesign/ai";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
 import { scrollIntoViewAnimated } from "@hezhijie0327/zjdesign/hooks";
-import { BackToTop } from "@hezhijie0327/zjdesign/layout";
 import {
   Answers,
   CacheUrlProvider,
@@ -714,15 +713,6 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
     }
     scrollRunHeadIntoView(runsCount, listRef.current);
   });
-  // "jump to latest" on long threads (morphic's scroll-to-bottom): the
-  // AI pages share their bottom corner with the follow-up composer and the
-  // browser wait bar: the mobile jump pair docks above them via composer-h.
-  const composerLive = aiSearch.phase !== "idle" && aiSearch.phase !== "error";
-  const lastRun = aiSearch.runs[aiSearch.runs.length - 1];
-  const waitBarLive =
-    (lastRun?.browser ?? Object.values(lastRun?.browserSessions ?? {}).find((item) => item.img))?.waitLeft !==
-    undefined;
-
   const aiImages = useMemo(() => collectAiImages(allResults), [allResults]);
   // the knowledge base's recall for the AI Overview: computed once per
   // search (a click-time recall would stall the card's first paint on an
@@ -1334,7 +1324,6 @@ export function ResultsPage({ data }: { data: SearchPageData }) {
         </div>
       </main>
 
-      <BackToTop className={composerLive || waitBarLive ? "zjs-print-hide hidden lg:grid" : "zjs-print-hide"} />
       <HelpModal ai={aiMode} layout={settings.hotkeys} onClose={() => setHelpOpen(false)} open={helpOpen} />
     </Shell>
   );

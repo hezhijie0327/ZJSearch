@@ -73,7 +73,6 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AttachmentPreview } from "@/features/ai/engine/AttachmentPreview.tsx";
 import { centerScrollTop, flashCard } from "@/features/ai/engine/citationFlash.ts";
-import { MobileJumpFabs } from "@/features/ai/engine/MobileJumpFabs.tsx";
 /** Collapsed run-title preview: three lines of text-3xl/leading-tight
     (30px × 1.25 ≈ 37.5px).  Matches the boot ghost's `line-clamp-3` and the
     static skeleton's `.zjs-boot-ai-title` clamp so the handover never
@@ -1086,13 +1085,6 @@ function AiSearchRunSectionImpl({
                   markdown={run.answer}
                   scopeRef={answerBodyRef}
                 />
-                <AnswerToc
-                  className="bottom-[calc(var(--zjs-composer-h,0px)+1.75rem+env(safe-area-inset-bottom))] lg:hidden"
-                  markdown={run.answer}
-                  scopeRef={answerBodyRef}
-                  variant="floating"
-                />
-                <MobileJumpFabs />
               </>
             ) : null}
             {(() => {

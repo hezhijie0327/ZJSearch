@@ -109,6 +109,7 @@ export function SharePage({ data }: { data: SharePageData }) {
         ) : hasThread ? (
           <div
             className={`mt-4 space-y-8 lg:mt-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${SCROLLBAR_NONE}`}
+            data-zjs-scroller=""
             ref={scrollRef}
           >
             {aiSearch.runs.map((run, index) => (

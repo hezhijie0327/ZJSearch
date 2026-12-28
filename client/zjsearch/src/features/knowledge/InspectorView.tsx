@@ -7,7 +7,6 @@ import {
   AiSearchSources,
   type AiSourceMeta,
   type AiUsage,
-  AnswerToc,
   buildAnswerMarkdown,
   buildCitationMap,
   buildDeckMarkdown,
@@ -71,12 +70,10 @@ function snippetText(text: string): string {
 
 /** The knowledge inspector as THE ANSWER READING SURFACE (the research
     page's composition, replayed over stored records): the pane's question
-    heading leads, the answer column keeps the reading measure, and the
-    document's own furniture rides a sticky rail from lg -- the SAME rail
-    grammar AiSearchRunSection composes (AnswerToc / report outline for
-    navigation, AiSearchSources for the evidence, tag chips into the
-    graph).  Below lg the rail stacks after the column -- the research
-    page's stacked order.  The white SettingsCard shell is gone: the
+    heading leads, the answer column keeps the reading measure, the unified
+    drawer PageNavDock carries the heading outline, and the document's
+    evidence rides a stacked rail (AiSearchSources and tag chips into the
+    graph).  The white SettingsCard shell is gone: the
     reader sits directly on the drawer's paper ground (DESIGN.md §10 --
     paper is the content substrate), the renderers are the exact family
     answer pipeline. */
@@ -315,10 +312,9 @@ export function InspectorView({
   const answerScopeRef = useRef<HTMLDivElement | null>(null);
   const bodyColumnRef = useRef<HTMLDivElement>(null);
 
-  // ── the rail: the run page's furniture over the stored record ────────
-  // the outline text the navigation cards read: the report's own sections,
-  // otherwise the answer/full text itself (the family slug rule stamps
-  // ids inside every renderer, so AnswerToc jumps all of them)
+  // ── the rail: cited evidence over the stored record ──────────────────
+  // citation extraction text: the report joins its sections separately;
+  // plain answers/full text read their body source
   const outlineText = reportDoc ? "" : (bodyText ?? item.body);
   // the [n]s the answer document ACTUALLY cites (the rail's cited filter
   // reads them -- the report joins its sections first)
@@ -360,11 +356,7 @@ export function InspectorView({
   const { data: routeData, panel: routePanel } = useRouter();
   const sourceCacheUrl = (routeData ?? routePanel)?.globals.cache_url || undefined;
   const runNo = Number(item.id.split(":").pop()) || 1;
-  const hasToc = reportDoc ? !reportDoc.deck : outlineText.trim() !== "";
   const hasTags = item.tags.length > 0 && onOpenGraph !== undefined;
-  // the tags lead the pane itself (above the title), so they no longer
-  // count toward the furniture rail
-  const hasRail = hasToc || railSources.length > 0;
   // the report documents carry their own cover/H1 -- the pane heading
   // would print the title twice.  Archived documents ride markitdown and
   // almost always open with their own H1 too: when the stored body starts
@@ -374,12 +366,13 @@ export function InspectorView({
 
   return (
     <div className="animate-fade-in">
-      {/* the pane's tool row rides the drawer's scroll: sticky top-0 with a
-        bg apron (-mt-6/pt-6 covers the scroller's pt-4 + the page wrapper's
-        pt-2, -mx/px spans the gutters) — the back lane stays reachable while
-        the document scrolls, so the scroll reflex never lands on the
-        drawer's own X and closes the whole panel */}
-      <div className="sticky top-0 z-10 -mx-4 -mt-6 bg-bg px-4 pt-6 pb-3 sm:-mx-6 sm:px-6">
+      {/* the pane's tool row rides the drawer's scroll: sticky -top-4 cancels
+        the Drawer scroller's pt-4 so its opaque ground pins flush against the
+        drawer header (zero uncovered strip above it for scrolled titles to
+        peek through), and -mx-9/sm:-mx-11 with matching px cancels the full
+        scroller px-5 plus wrapper px-4/sm:px-6 gutters so text never leaks
+        beside the bar. The back lane stays reachable without landing on X. */}
+      <div className="sticky -top-4 z-10 -mx-9 -mt-4 bg-bg px-9 pt-4 pb-3 sm:-mx-11 sm:px-11">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <BackRow onClick={onBack} />
           <div className="flex items-center gap-1">
@@ -686,26 +679,19 @@ export function InspectorView({
             }
           />
         </div>
-        {hasRail ? (
-          // the document's furniture rail: sticky inside the drawer's own
-          // scroll from lg, stacked after the column below it
+        {railSources.length > 0 ? (
+          // evidence sources ride after the answer; the heading outline is
+          // handled by the drawer's single PageNavDock (mounted by OverlayProvider)
           <aside className={cn("mt-8 w-full border-t border-line/70 pt-6", SCROLLBAR_NONE)}>
             <div className="space-y-6">
-              {/* the outline rides the floating trigger at EVERY width: the
-                  drawer stacks its furniture below the answer now, so a card
-                  in that stack would sit after a full screen of report. The
-                  scope-driven collection covers report documents too. */}
-              <AnswerToc markdown={outlineText} scopeRef={answerScopeRef} variant="floating" />
-              {railSources.length > 0 ? (
-                <CacheUrlProvider cacheUrl={sourceCacheUrl}>
-                  <AiSearchSources
-                    cited={citedSet}
-                    expanded={sourcesExpanded}
-                    onToggleExpanded={setSourcesExpanded}
-                    sources={railSources}
-                  />
-                </CacheUrlProvider>
-              ) : null}
+              <CacheUrlProvider cacheUrl={sourceCacheUrl}>
+                <AiSearchSources
+                  cited={citedSet}
+                  expanded={sourcesExpanded}
+                  onToggleExpanded={setSourcesExpanded}
+                  sources={railSources}
+                />
+              </CacheUrlProvider>
             </div>
           </aside>
         ) : null}

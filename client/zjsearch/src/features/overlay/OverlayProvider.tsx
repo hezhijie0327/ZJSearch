@@ -15,6 +15,7 @@
 import { Drawer } from "@hezhijie0327/zjdesign";
 import { isModifiedClick } from "@hezhijie0327/zjdesign/ai";
 import { useDialogFocus, useExitPresence } from "@hezhijie0327/zjdesign/hooks";
+import { PageNavDock } from "@hezhijie0327/zjdesign/layout";
 import {
   createContext,
   type ReactNode,
@@ -300,6 +301,9 @@ export function OverlayProvider({ panels, children }: { panels: OverlayPanels; c
               </Suspense>
             ) : null}
           </div>
+          {/* one unified TOC + top/bottom capsule per open drawer: docks inside
+              the panel and follows the drawer's own scroll container */}
+          <PageNavDock />
         </Drawer>
       ) : null}
     </OverlayContext.Provider>

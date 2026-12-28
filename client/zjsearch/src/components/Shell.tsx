@@ -10,7 +10,7 @@ import {
   toast,
 } from "@hezhijie0327/zjdesign";
 import { Wordmark } from "@hezhijie0327/zjdesign/brand";
-import { Footer as PackageFooter } from "@hezhijie0327/zjdesign/layout";
+import { Footer as PackageFooter, PageNavDock, PageNavProvider } from "@hezhijie0327/zjdesign/layout";
 import { SCROLLBAR_NONE } from "@hezhijie0327/zjdesign/styles";
 import { Settings, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
@@ -199,11 +199,16 @@ export function Shell({
     );
   }
   return (
-    <div className="flex min-h-dvh flex-col">
-      {loading ? <ProgressBar /> : null}
-      {hideTopNav ? null : <TopNav globals={globals} />}
-      <div className="flex flex-1 flex-col">{children}</div>
-      {hideFooter ? <PackageFooter className="lg:hidden" /> : <PackageFooter />}
-    </div>
+    <PageNavProvider>
+      <div className="flex min-h-dvh flex-col">
+        {loading ? <ProgressBar /> : null}
+        {hideTopNav ? null : <TopNav globals={globals} />}
+        <div className="flex flex-1 flex-col">{children}</div>
+        {hideFooter ? <PackageFooter className="lg:hidden" /> : <PackageFooter />}
+      </div>
+      {/* ONE page-level TOC + top/bottom dock on every scrolling surface,
+          lifted above the floating composer via --zjs-composer-h */}
+      <PageNavDock style={{ bottom: "calc(var(--zjs-composer-h, 0px) + 1.75rem + env(safe-area-inset-bottom))" }} />
+    </PageNavProvider>
   );
 }
