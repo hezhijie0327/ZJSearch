@@ -366,6 +366,14 @@ class DispatchMixin(BrowserDispatchMixin, SubagentsMixin):  # pylint: disable=no
                 self.feed.append(feed_block)
                 self.feed_chars += len(feed_block)
                 for entry in entries:
+                    # the row-join keys a search's own results carry
+                    # (gather stamps the same pair) -- more_feed mints
+                    # placeholders, and without the real round/id the
+                    # client's result-strip join matches nothing: the
+                    # fresh [n]s render in the rail but the row can
+                    # never expand to show them
+                    entry["round"] = rnd
+                    entry["id"] = wire_id
                     entry["agent"] = getattr(self, "agent_key", "lead")
                     self.corpus.add(
                         f"{entry.get('title', '')}\n{entry.get('content', '')}",
