@@ -4,6 +4,12 @@ applications (`API docs`_): reranked rows scored on relevance/authority/
 freshness over DeepSeek's index, with ``site:``/``lang:``/``after:`` search
 syntax honored inside the query.
 
+One endpoint serves both verticals: ``type=text`` web rows on the *general*
+category and ``type=text_to_image`` on the *images* category.  Image rows
+carry ``image.url`` / ``image.thumbnail_url`` -- temporary DeepSeek links
+(valid for 7 days, fetched directly without the API key) -- plus the source
+page they were found on.
+
 .. _API docs: https://api-docs.deepseek.com/zh-cn/guides/search/
 
 The engine REQUIRES a paid API key (DeepSeek platform key); every successful
@@ -43,7 +49,7 @@ about = {
     "results": "JSON",
 }
 
-categories = ["general"]
+categories = ["general", "images"]
 # the API has no pagination -- one call, up to `count` rows (cap 50)
 paging = False
 
@@ -66,17 +72,20 @@ def setup(_engine_settings: dict[str, t.Any]):
 
 
 def request(query: str, params: "OnlineParams"):
-    body: dict[str, t.Any] = {
-        "query": query,
-        "count": results_per_page,
+    body: dict[str, t.Any] = {"query": query, "count": results_per_page}
+
+    if params["category"] == "images":
+        # the text-to-image lane -- the query rides verbatim (the search
+        # syntax, ``after:`` included, is documented for the text type only)
+        body["type"] = "text_to_image"
+    else:
         # billed the same per call, and the row content feeds the ranker /
         # AI reader where the full text beats a snippet
-        "need_content": True,
-    }
-    days = time_range_dict.get(params["time_range"])
-    if days:
-        after = (datetime.utcnow() - timedelta(days=days)).strftime("%Y-%m-%d")
-        body["query"] = f"{query} after:{after}"
+        body["need_content"] = True
+        days = time_range_dict.get(params["time_range"])
+        if days:
+            after = (datetime.utcnow() - timedelta(days=days)).strftime("%Y-%m-%d")
+            body["query"] = f"{query} after:{after}"
 
     params["url"] = f"{base_url}/v1/tools/search"
     params["method"] = "POST"
@@ -112,6 +121,9 @@ def response(resp: "SXNG_Response") -> EngineResults:
         err = json_resp["error"]
         raise SearxEngineAPIException(f"DeepSeek: {err.get('type') or 'error'} {err.get('message') or ''}".rstrip())
 
+    if json_resp.get("type") in ("text_to_image", "image_to_image"):
+        return _image_results(res, json_resp)
+
     for item in json_resp.get("results") or []:
         url = item.get("url")
         if not url:
@@ -123,6 +135,30 @@ def response(resp: "SXNG_Response") -> EngineResults:
                 # the fetched page content first (need_content), falling
                 # back to the card-oriented snippet / model summary
                 content=_trim(item.get("content") or item.get("snippet") or item.get("summary") or ""),
+                publishedDate=_published_date(item.get("date")),
+            )
+        )
+
+    return res
+
+
+def _image_results(res: EngineResults, json_resp: dict[str, t.Any]) -> EngineResults:
+    for item in json_resp.get("results") or []:
+        url = item.get("url")
+        image = item.get("image") or {}
+        # `image.url` is the temporary DeepSeek link (may be null), the
+        # original page's `originurl` the fallback (may be absent)
+        img_src = image.get("url") or image.get("originurl")
+        if not url or not img_src:
+            continue
+        res.add(
+            res.types.Image(
+                url=url,
+                title=item.get("title") or image.get("image_alt") or url,
+                content=_trim(item.get("snippet") or item.get("summary") or ""),
+                img_src=img_src,
+                thumbnail_src=image.get("thumbnail_url") or img_src,
+                source=item.get("site_name") or "",
                 publishedDate=_published_date(item.get("date")),
             )
         )
