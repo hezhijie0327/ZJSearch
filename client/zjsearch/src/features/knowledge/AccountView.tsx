@@ -14,6 +14,7 @@ import {
   Field,
   FormDialog,
   formatFilesize,
+  formatTokens,
   Input,
   SettingsCard,
   StatTile,
@@ -642,8 +643,9 @@ function UsageBreakdown({ usage }: { usage?: KnowledgeUsage | null }) {
                 key={label}
                 label={t(label)}
                 mono
+                title={`${value.toLocaleString()} ${t("me_usage_tokens")}`}
                 unit={t("me_usage_tokens")}
-                value={value.toLocaleString()}
+                value={formatTokens(value)}
               />
             ))}
           </dl>
@@ -659,8 +661,9 @@ function UsageBreakdown({ usage }: { usage?: KnowledgeUsage | null }) {
                   icon={<ArrowUp aria-hidden="true" className="size-3" />}
                   label={t("me_usage_input")}
                   mono
+                  title={`${item.tokens.toLocaleString()} ${t("me_usage_tokens")}`}
                   unit={t("me_usage_tokens")}
-                  value={item.tokens.toLocaleString()}
+                  value={formatTokens(item.tokens)}
                 />
               </dl>
             </div>
