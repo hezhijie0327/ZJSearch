@@ -23,7 +23,6 @@ from searx.zjsearch.store.core.rows import (
     _parse_json,
     _rows_by_ids,
     _run_json,
-    _sections_payload,
     _thread_json,
     now_ms,
 )
@@ -373,17 +372,8 @@ WHERE c.account_id = ? AND c.run_id = ? ORDER BY c.n""",
         (db.current_account(), latest["id"]) if latest else (db.current_account(), ""),
     )
     report = None
-    sections = None
-    section_think = None
-    if run:
-        sections_map = _parse_json(run["sections_json"], None)
-        if isinstance(sections_map, dict):
-            if isinstance(sections_map.get("texts"), dict):
-                sections = sections_map.get("texts")
-                section_think = sections_map.get("think")
-            else:
-                sections = sections_map
-        latest_report = _parse_json(latest["sections_json"], None) if latest else None
+    if latest:
+        latest_report = _parse_json(latest["sections_json"], None)
         if isinstance(latest_report, dict) and isinstance(latest_report.get("report"), dict):
             report = latest_report["report"]
     return {
@@ -393,8 +383,6 @@ WHERE c.account_id = ? AND c.run_id = ? ORDER BY c.n""",
         "status": str(latest["status"] or "") if latest else "",
         "answered": run is not None,
         "report": report,
-        "sections": sections,
-        "sectionThink": section_think,
         "sources": [
             {
                 "n": int(row["n"]),
@@ -837,7 +825,7 @@ def past_ref_counts(urls: list[str], limit: int = 512) -> dict[str, int]:
 
 def stored_run(run_id: str) -> dict[str, t.Any] | None:
     """The run's persisted state, for a CONTINUE attempt's seed: the
-    previous answer/sections/tags/plan/sources survive the resumed
+    previous answer/tags/plan/sources survive the resumed
     settle instead of flashing empty."""
     account = db.current_account()
     row = db.read_one("SELECT * FROM runs WHERE account_id = ? AND id = ?", (account, run_id))
@@ -875,8 +863,6 @@ def stored_run(run_id: str) -> dict[str, t.Any] | None:
     return {
         "answer": str(row["answer"] or ""),
         "status": str(row["status"] or ""),
-        "sections": stored.get("texts") if isinstance(stored.get("texts"), dict) else {},
-        "section_think": stored.get("think") if isinstance(stored.get("think"), dict) else {},
         "report": report,
         "tags": [str(tag) for tag in tags] if isinstance(tags, list) else [],
         "sources": sources,

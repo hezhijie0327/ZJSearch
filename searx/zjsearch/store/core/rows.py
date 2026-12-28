@@ -141,9 +141,3 @@ def _memories_by_ids(ids: list[str]) -> dict[str, t.Any]:
         f"SELECT * FROM memories WHERE account_id = ? AND id IN ({placeholders})", [db.current_account(), *ids]
     )
     return {str(row["id"]): row for row in rows}
-
-
-def _sections_payload(sections: t.Any, report: t.Any) -> dict[str, t.Any]:
-    if isinstance(sections, dict) and ("texts" in sections or "think" in sections):
-        return {"texts": sections.get("texts") or {}, "think": sections.get("think") or {}, "report": report}
-    return {"texts": sections or {}, "think": {}, "report": report}

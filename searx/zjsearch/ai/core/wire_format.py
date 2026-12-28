@@ -28,7 +28,6 @@ EVENTS: frozenset[str] = frozenset(
         "gallery",
         "outline",
         "artifact",
-        "section",
         "browser",
         "related",
         "title",

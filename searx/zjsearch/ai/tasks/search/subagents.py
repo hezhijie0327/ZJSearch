@@ -37,7 +37,6 @@ def _sub_display_rows(calls: list[dict[str, t.Any]]) -> list[dict[str, t.Any]]:
     return [display_item(idx, call) for idx, call in enumerate(calls, 1)]
 
 
-
 def subagents_auto_background_ms() -> int:
     """The delegation batch's foreground deadline (``zjsearch.subagents
     .auto_background_ms``, default 180_000) -- past it, still-running
@@ -141,6 +140,21 @@ class SubagentsMixin:
             return None
         return None
 
+    def _lead_pending_wrap(self) -> bool:
+        """Non-destructive observation of the run's wrap flag for the
+        subagent pump: a wrap never aborts in-flight turns, it asks every
+        running child loop to close out at its next round boundary."""
+        ctl = self.run_control
+        if ctl is None:
+            return False
+        try:
+            wrapping = getattr(ctl, "wrapping", None)
+            if callable(wrapping):
+                return bool(wrapping())
+            return bool(getattr(ctl, "_wrap", False))
+        except Exception:  # pylint: disable=broad-except
+            return False
+
     def _interleave(
         self,
         queues: "dict[int, queue.Queue[t.Any]]",
@@ -162,6 +176,7 @@ class SubagentsMixin:
         active = {seq: q for seq, q in queues.items()}
         closed: set[int] = set()
         stop_signalled = False
+        wrap_signalled = False
         while len(closed) < len(queues):
             if deadline is not None and time.monotonic() >= deadline:
                 open = {seq for seq in queues if seq not in closed}
@@ -171,6 +186,10 @@ class SubagentsMixin:
                 stop_signalled = True
                 for handle in handles.values():
                     handle.control.stop()
+            if not wrap_signalled and not stop_signalled and self._lead_pending_wrap():
+                wrap_signalled = True
+                for handle in handles.values():
+                    handle.control.wrap()
             progressed = False
             for seq, q in list(active.items()):
                 if seq in closed:
@@ -467,7 +486,12 @@ class SubagentsMixin:
                 self.pending_results.append({"handle": handle.key, "digest": digest})
 
         settle_pass()
-        while handle.pending_messages and handle.followups < FOLLOWUP_MAX and not self._lead_pending_interrupt():
+        while (
+            handle.pending_messages
+            and handle.followups < FOLLOWUP_MAX
+            and not self._lead_pending_interrupt()
+            and not self._lead_pending_wrap()
+        ):
             message = handle.pending_messages.pop(0)
             handle.control.reset()
             handle.stopped = False

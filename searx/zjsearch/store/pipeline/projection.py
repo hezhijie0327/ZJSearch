@@ -125,8 +125,6 @@ class RunProjection:
             if number > 0 and (item.get("url") or item.get("kind") in ("answer", "infobox")):
                 self.sources[number] = {**item, "n": number}
         self.answer_parts: list[str] = []
-        self.sections: dict[str, str] = {}
-        self.section_think: dict[str, str] = {}
         self.outline: dict[str, t.Any] | None = None
         self.plan: list[dict[str, t.Any]] = []
         self.findings: list[dict[str, t.Any]] = []
@@ -230,8 +228,6 @@ class RunProjection:
         self._answer_fallback = str(state.get("answer") or "")
         self.tags = list(state.get("tags") or [])
         self.plan = list(state.get("plan") or [])
-        self.sections = dict(state.get("sections") or {})
-        self.section_think = dict(state.get("section_think") or {})
         for source in state.get("sources") or []:
             number = int(source.get("n") or 0)
             if number > 0:
@@ -355,8 +351,6 @@ class RunProjection:
             self.answer_parts.append(delta)
             if self.write_entry is not None:
                 self._live_text(self.write_entry, "answer").append(delta)
-        elif kind == "section":
-            self._fold_section(event)
         elif kind == "outline":
             raw = event.get("sections")
             if isinstance(raw, list) and raw:
@@ -439,18 +433,6 @@ class RunProjection:
                 docs = [item for item in items if isinstance(item, dict) and str(item.get("text") or "").strip()]
                 if docs:
                     _defer(lambda: settle_service.archive_attachment_documents(self.thread_id, self.run_id, docs))
-
-    def _fold_section(self, event: dict[str, t.Any]) -> None:
-        section_id = str(event.get("id") or "")
-        delta = str(event.get("t") or "")
-        if not section_id or not delta:
-            return
-        if event.get("think") is True:
-            previous = self.section_think.get(section_id, "")
-            self.section_think[section_id] = delta if event.get("reset") is True else previous + delta
-            return
-        previous = self.sections.get(section_id, "")
-        self.sections[section_id] = delta if event.get("reset") is True else previous + delta
 
     def _fold_sources(self, event: dict[str, t.Any]) -> None:
         for item in event.get("items") or []:
@@ -636,15 +618,6 @@ class RunProjection:
     def _answer(self) -> str:
         if self.answer_parts:
             return "".join(self.answer_parts)
-        if self.outline and self.sections:
-            order = [
-                str(section.get("id") or "")
-                for section in self.outline.get("sections") or []
-                if isinstance(section, dict)
-            ]
-            return "\n\n".join(self.sections[key] for key in order if self.sections.get(key))
-        if self.sections:
-            return "\n\n".join(text for text in self.sections.values() if text)
         return self._answer_fallback
 
     def _settle(self) -> None:
@@ -656,12 +629,11 @@ class RunProjection:
         report = None
         if self.outline:
             raw_sections = [section for section in self.outline.get("sections") or [] if isinstance(section, dict)]
-            streamed = bool(self.sections)
             sections = []
             for section in raw_sections:
                 status = str(section.get("status") or "")
                 if status not in ("done", "failed"):
-                    status = "failed" if streamed else "done"
+                    status = "done" if self.status == "done" else "failed"
                 sections.append({**section, "status": status})
             report = {
                 "title": self.outline.get("title") or "",
@@ -694,7 +666,6 @@ class RunProjection:
             "answer": self._answer(),
             "usage": self.usage,
             "phases": self.stages,
-            "sections": {"texts": self.sections, "think": self.section_think},
             "report": report,
             "sources": [self.sources[number] for number in sorted(self.sources)],
             "tags": self.tags,

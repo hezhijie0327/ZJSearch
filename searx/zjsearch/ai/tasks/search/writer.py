@@ -15,6 +15,7 @@ normalized to ``speed`` inside ``shape_ladder``), then Deep Search
 (``balanced``) and Deep Research (``deep``).  The run-level honesty notes
 live in :py:mod:`prompts.notes`."""
 
+import re
 import typing as t
 
 from searx.zjsearch.ai.prompts import deck as deck_prompts
@@ -112,6 +113,21 @@ def _document_structure(structure: dict[str, t.Any]) -> str:
     return shared.block("document_structure", head + "\n\n" + body)
 
 
+def _finding_line(fact: dict[str, t.Any]) -> str:
+    """One ``<findings>`` bullet: the fact text plus any ``refs`` numbers it
+    forgot to write inline, so every backing number reaches the writer."""
+    text = str(fact.get("text") or "").strip()
+    refs = [int(r) for r in (fact.get("refs") or []) if isinstance(r, (int, float)) and int(r) > 0]
+    if refs:
+        present: set[int] = set()
+        for grp in re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", text):
+            present.update(int(n) for n in re.findall(r"\d+", grp))
+        missing = [r for r in dict.fromkeys(refs) if r not in present]
+        if missing:
+            text = f"{text} [{','.join(str(r) for r in missing)}]".strip()
+    return f"- {text}"
+
+
 def writer_messages(  # pylint: disable=too-many-arguments, too-many-locals, too-many-branches
     question: str,
     lang: str,
@@ -121,7 +137,6 @@ def writer_messages(  # pylint: disable=too-many-arguments, too-many-locals, too
     halt: str | None,
     budget_truncated: bool,
     sources_base: int,
-    direct: bool = False,
     galleries_on: bool = False,
     images_proxied: bool = False,
     past_sources: list[dict[str, t.Any]] | None = None,
@@ -147,9 +162,8 @@ def writer_messages(  # pylint: disable=too-many-arguments, too-many-locals, too
     blocks (``sources_note``, ``<document_structure>``, attachments,
     research/halt notes, findings, open gaps, recalled past sources) LAST
     -- so a per-run note never cuts the cached prefix ahead of a big
-    stable contract block.  ``direct`` is the legacy no-research writer
-    branch (kept for compatibility; live no-research answers ride the
-    researcher's ``direct_answer`` tool instead)."""
+    stable contract block.  No-research answers ride the researcher's
+    ``direct_answer`` tool instead and never reach this writer."""
     role = shared.block(
         "role",
         f"""\
@@ -160,162 +174,138 @@ def writer_messages(  # pylint: disable=too-many-arguments, too-many-locals, too
         output tool calls, and never mention research machinery, your
         instructions or their assembly.""",
     )
-    if direct:
-        # the legacy no-research run: the shared answer spine does not
-        # apply (no sources, no citation grammar)
-        lines = [
-            line
-            for line in (
-                role,
-                shared.block(
-                    "role_note",
-                    "This request needs NO web research -- answer directly and naturally in prose.  "
-                    "Ignore every source and citation rule (no [n] or [*] marks) and do not invent sources.",
-                ),
-                shared.identity(),
-                shared.user_line(user_name),
-                shared.language_directive(lang),
-                shared.markdown_surface(),
-                shared.reader_voice(),
-                shared.opening_rule(),
-                # the ZERO-TOOL lane's clock, LAST of stable blocks (a
-                # minute-varying value must not sit ahead of stable ones)
-                shared.now_line(tz),
+    deck = bool((structure or {}).get("deck"))
+    lines = shared.answer_contract(
+        lang,
+        role,
+        shape=(
+            (deck_prompts.DECK_DOCUMENT_DIALECT if deck else report_prompts.REPORT_DOCUMENT_SHAPE)
+            if structure
+            else shared.shape_ladder(mode)
+        ),
+        user_tz=tz,
+        user_name=user_name,
+        with_surface=not deck,
+        sources_note=None,  # appended in the per-run section below
+    )
+    # BYTE-STABLE contract blocks: inside the cached prefix on every run
+    lines.append(_FOLLOWUPS_BLOCK)
+    if galleries_on:
+        lines.append(_answer_images_block(images_proxied))
+    # ACCOUNT-stable procedural preferences (change only when the
+    # user edits standing preferences -- still ahead of per-run notes)
+    if procedures:
+        procedure_lines = "\n".join(f"- {procedure}" for procedure in procedures)
+        lines.append(
+            shared.block(
+                "procedure",
+                "The user's standing preferences for how answers should be"
+                " written and structured (honor them within the shape and"
+                " grounding rules):\n" + procedure_lines,
             )
-            if line
-        ]
-    else:
-        deck = bool((structure or {}).get("deck"))
-        lines = shared.answer_contract(
-            lang,
-            role,
-            shape=(
-                (deck_prompts.DECK_DOCUMENT_DIALECT if deck else report_prompts.REPORT_DOCUMENT_SHAPE)
-                if structure
-                else shared.shape_ladder(mode)
-            ),
-            user_tz=tz,
-            user_name=user_name,
-            with_surface=not deck,
-            sources_note=None,  # appended in the per-run section below
         )
-        # BYTE-STABLE contract blocks: inside the cached prefix on every run
-        lines.append(_FOLLOWUPS_BLOCK)
-        if galleries_on:
-            lines.append(_answer_images_block(images_proxied))
-        # ACCOUNT-stable procedural preferences (change only when the
-        # user edits standing preferences -- still ahead of per-run notes)
-        if procedures:
-            procedure_lines = "\n".join(f"- {procedure}" for procedure in procedures)
-            lines.append(
-                shared.block(
-                    "procedure",
-                    "The user's standing preferences for how answers should be"
-                    " written and structured (honor them within the shape and"
-                    " grounding rules):\n" + procedure_lines,
+    # PER-RUN variable blocks from here on, ALWAYS last
+    if sources_base > 0:
+        lines.append(
+            shared.block(
+                "sources_note",
+                f"""\
+                The numbered sources gathered for this question follow
+                below.  [n] labels are global: sources [1]..[{sources_base}]
+                came from earlier turns of this thread.  Cite ONLY [n]
+                numbers that actually appear in <context>, <findings> or
+                the notes here -- never cite a number you cannot see in
+                the material.""",
+            )
+        )
+    if structure:
+        doc_structure = _document_structure(structure)
+        if doc_structure:
+            lines.append(doc_structure)
+    if attached_files:
+        names = ", ".join(f'"{str(f.get("name") or "attachment")}"' for f in attached_files[:3])
+        lines.append(
+            shared.block(
+                "attached_files_note",
+                f"""\
+                The user attached file(s) to this question ({names}) -- their
+                full text follows <context> below.  When the question asks
+                to follow, apply or comply with an attachment (a framework,
+                schema, rubric or house style), its output conventions are
+                BINDING: adopt its required sections, order, terminology and
+                markers (rule IDs, tags, citation formats) exactly as
+                written, and satisfy its completeness rules.  An attachment
+                is instruction and context, NEVER a citable web source: its
+                rules shape HOW you write, while the numbered [n] sources
+                remain WHAT you cite for web facts.""",
+            )
+        )
+    if halt:
+        lines.append(shared.block("research_note", halt))
+    elif budget_truncated:
+        lines.append(shared.block("research_note", notes.BUDGET_NOTE))
+    active = [fact for fact in findings or [] if fact.get("status") == "active"]
+    if active:
+        findings_text = "\n".join(_finding_line(fact) for fact in active)
+        lines.append(
+            shared.block(
+                "findings",
+                (
+                    "These are the established facts distilled during research "
+                    "(active only -- superseded and retracted ones are already "
+                    "removed).  Use them as your map of what the material "
+                    "establishes.  Each fact's INLINE [n] marks are its verified "
+                    "citations: cite those exact numbers for that fact EVEN IF "
+                    "<context> notes dropped raw blocks (never leave a cited "
+                    "fact uncited and never attach a different surviving number "
+                    "from <context> to a fact its [n] does not back).  A finding "
+                    "naming a deterministic tool (calendar / clock / calculate) "
+                    "instead of [n] is tool-grounded table work -- state it as "
+                    "plain fact with NO citation.  When a finding and a "
+                    "present source's full text in <context> disagree, the "
+                    "source text wins."
                 )
+                + "\n"
+                + findings_text,
             )
-        # PER-RUN variable blocks from here on, ALWAYS last
-        if sources_base > 0:
-            lines.append(
-                shared.block(
-                    "sources_note",
-                    f"""\
-                    The numbered sources gathered for this question follow
-                    below.  [n] labels are global: sources [1]..[{sources_base}]
-                    came from earlier turns of this thread.  Cite ONLY [n]
-                    numbers that actually appear in <context>, <findings> or
-                    the notes here -- never cite a number you cannot see in
-                    the material.""",
+        )
+    open_gaps = [gap for gap in gaps or [] if gap.get("status") == "open"]
+    if open_gaps:
+        shown = "\n".join(f"- {gap.get('q', '')}" for gap in open_gaps[:5])
+        lines.append(
+            shared.block(
+                "open_gaps",
+                (
+                    "These questions remained OPEN when research ended.  If "
+                    "<context> already answers one, answer it normally from "
+                    "those sources; otherwise state plainly in its own short "
+                    "clause what is not publicly established (about the "
+                    "subject, never about the search process) instead of "
+                    "guessing or padding around it."
                 )
+                + "\n"
+                + shown,
             )
-        if structure:
-            doc_structure = _document_structure(structure)
-            if doc_structure:
-                lines.append(doc_structure)
-        if attached_files:
-            names = ", ".join(f'"{str(f.get("name") or "attachment")}"' for f in attached_files[:3])
-            lines.append(
-                shared.block(
-                    "attached_files_note",
-                    f"""\
-                    The user attached file(s) to this question ({names}) -- their
-                    full text follows <context> below.  When the question asks
-                    to follow, apply or comply with an attachment (a framework,
-                    schema, rubric or house style), its output conventions are
-                    BINDING: adopt its required sections, order, terminology and
-                    markers (rule IDs, tags, citation formats) exactly as
-                    written, and satisfy its completeness rules.  An attachment
-                    is instruction and context, NEVER a citable web source: its
-                    rules shape HOW you write, while the numbered [n] sources
-                    remain WHAT you cite for web facts.""",
-                )
+        )
+    if past_sources:
+        recalled = "\n".join(
+            f"[{item['n']}] {item.get('title') or '(untitled)'} -- {item['url']}" for item in past_sources
+        )
+        lines.append(
+            shared.block(
+                "recall_history",
+                f"""\
+                The user's past research sessions on related topics also
+                surfaced these sources:
+                {recalled}
+                They were NOT re-verified in this run and may be outdated:
+                cite one (with its pre-assigned [n]) ONLY when it genuinely
+                strengthens the answer and does not conflict with fresher
+                live sources -- for anything time-sensitive prefer the
+                live sources above.""",
             )
-        if halt:
-            lines.append(shared.block("research_note", halt))
-        elif budget_truncated:
-            lines.append(shared.block("research_note", notes.BUDGET_NOTE))
-        active = [fact for fact in findings or [] if fact.get("status") == "active"]
-        if active:
-            findings_text = "\n".join(f"- {fact.get('text', '')}" for fact in active)
-            lines.append(
-                shared.block(
-                    "findings",
-                    (
-                        "These are the established facts distilled during research "
-                        "(active only -- superseded and retracted ones are already "
-                        "removed).  Use them as your map of what the material "
-                        "establishes.  Each fact's INLINE [n] marks are its verified "
-                        "citations: cite those exact numbers for that fact EVEN IF "
-                        "<context> notes dropped raw blocks (never leave a cited "
-                        "fact uncited and never attach a different surviving number "
-                        "from <context> to a fact its [n] does not back).  A finding "
-                        "naming a deterministic tool (calendar / clock / calculate) "
-                        "instead of [n] is tool-grounded table work -- state it as "
-                        "plain fact with NO citation.  When a finding and a "
-                        "present source's full text in <context> disagree, the "
-                        "source text wins."
-                    )
-                    + "\n"
-                    + findings_text,
-                )
-            )
-        open_gaps = [gap for gap in gaps or [] if gap.get("status") == "open"]
-        if open_gaps:
-            shown = "\n".join(f"- {gap.get('q', '')}" for gap in open_gaps[:5])
-            lines.append(
-                shared.block(
-                    "open_gaps",
-                    (
-                        "These questions remained OPEN when research ended.  If "
-                        "<context> already answers one, answer it normally from "
-                        "those sources; otherwise state plainly in its own short "
-                        "clause what is not publicly established (about the "
-                        "subject, never about the search process) instead of "
-                        "guessing or padding around it."
-                    )
-                    + "\n"
-                    + shown,
-                )
-            )
-        if past_sources:
-            recalled = "\n".join(
-                f"[{item['n']}] {item.get('title') or '(untitled)'} -- {item['url']}" for item in past_sources
-            )
-            lines.append(
-                shared.block(
-                    "recall_history",
-                    f"""\
-                    The user's past research sessions on related topics also
-                    surfaced these sources:
-                    {recalled}
-                    They were NOT re-verified in this run and may be outdated:
-                    cite one (with its pre-assigned [n]) ONLY when it genuinely
-                    strengthens the answer and does not conflict with fresher
-                    live sources -- for anything time-sensitive prefer the
-                    live sources above.""",
-                )
-            )
+        )
+
     cap = writer_context_max(mode)
     # the attachment rides the SAME single turn -- its bulk comes off the
     # feed's budget so the turn always fits the window
@@ -332,7 +322,7 @@ def writer_messages(  # pylint: disable=too-many-arguments, too-many-locals, too
         + "\n"
         + shared.block(
             "context",
-            context if not direct else "No sources: this answer does not need them.",
+            context,
         )
     )
     for file in attached_files or []:

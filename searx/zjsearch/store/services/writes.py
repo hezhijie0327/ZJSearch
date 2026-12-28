@@ -25,7 +25,6 @@ from searx.zjsearch.store.core.rows import (
     _memory_json,
     _parse_json,
     _rows_by_ids,
-    _sections_payload,
     _thread_json,
     now_ms,
 )

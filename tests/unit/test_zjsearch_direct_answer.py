@@ -53,7 +53,7 @@ class DirectAnswerToolTest(unittest.TestCase):
     def test_spec_asks_for_the_answer(self):
         spec = direct_answer.direct_answer_spec()
         self.assertEqual((spec["name"], spec["inputSchema"]["required"]), ("direct_answer", ["answer"]))
-        self.assertIn("ALONE", spec["description"])
+        self.assertIn("ONLY call", spec["description"])
 
     def test_parse_takes_the_answer(self):
         self.assertEqual(

@@ -128,6 +128,7 @@ class ControlBox:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._stop = False
+        self._wrap = False
         self._preempt: str | None = None
         self._steers: "deque[tuple[str, dict | None]]" = deque()
         self._pending_template: dict | None = None
@@ -140,6 +141,17 @@ class ControlBox:
     def stopped(self) -> bool:
         with self._lock:
             return self._stop
+
+    def wrap(self) -> None:
+        """Non-destructive wrap flag on the shared ControlBox so in-flight
+        subagent pumps (which hold ``state.run_control``, this ControlBox)
+        can observe a wrap without calling the steer-draining directives()."""
+        with self._lock:
+            self._wrap = True
+
+    def wrapping(self) -> bool:
+        with self._lock:
+            return self._wrap
 
     def snapshot(self) -> dict[str, t.Any]:
         """Read-only view of the pending control plane (the reload
@@ -551,7 +563,10 @@ class RunHandle:
         out: list[dict[str, t.Any]] = []
         if self.control.stopped():
             return [{"action": "stop"}]
-        if self._wrap or self.grace_expired():
+        grace_wrap = self.grace_expired()
+        if grace_wrap:
+            self.control.wrap()
+        if self._wrap or self.control.wrapping() or grace_wrap:
             out.append({"action": "wrap"})
         steer = self.control.poll_steer()
         if steer[0]:
@@ -566,9 +581,12 @@ class RunHandle:
     def wrap(self) -> None:
         """The user's wrap-up: the run finishes its round, then
         walks into the writer with the material gathered -- the same
-        graceful exit the detach grace takes."""
+        graceful exit the detach grace takes.  Also sets the flag on the
+        shared ControlBox so running subagent loops/pumps wrap at their next
+        boundary instead of blocking the batch for minutes."""
         with self._lock:
             self._wrap = True
+        self.control.wrap()
 
     def interrupt(self) -> tuple[str, str] | None:
         """The loop's mid-turn observation (see :py:meth:`ControlBox.interrupt`)."""

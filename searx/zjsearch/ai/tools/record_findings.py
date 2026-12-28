@@ -50,12 +50,14 @@ close_gaps: q = EXACT verbatim q copied from the Open gaps list
 (case-insensitive exact string -- paraphrases do NOT close!), close_as =
 "answered by [7]" or honest "no public data exists" / "sources disagree,
 present both".  An honest close IS completion; never reopen a closed gap.
-Receipt counters ("ONE source" etc.) are mechanical hints that also count
-0-ref tool facts -- NEVER search for a second source for a calculate/calendar/
-clock fact or just to quiet a counter.
-supersedes/retracts take internal ids NOT printed in receipts: pass ONLY when
-known with certainty; otherwise write the corrected dated fact with inline [n]
-(near-duplicates merge refs/tags)."""
+Receipt counters ("ONE source") count ONLY web facts citing exactly one
+source -- never search a second source for 0-ref calculate/calendar/clock
+facts or just to quiet a counter.
+supersedes/retracts name an active fact's #id from the receipt's "Active fact
+ids" list below: to correct fact #12 write the new fact with inline [n] AND
+pass supersedes=12 in that SAME fact object (retracts=<id> withdraws without
+a replacement).  Pass ONLY ids printed in that list; never guess an id.
+Near-duplicate texts merge refs/tags automatically."""
 """The ledger doctrine -- injected into the system prompt's
 <tool_notes> whenever the tool is registered."""
 
@@ -112,8 +114,8 @@ rounds chase the gaps; the run ends when the ledger closes.""",
                                 "description": (
                                     "One self-contained fact in the question's language, under 400 chars, "
                                     "WITH its [n] citations inline, e.g. 'PEP 779 keeps it optional [21]' "
-                                    "-- the writer sees ONLY this text, never refs. Tool facts name the "
-                                    "tool ('calendar: ...') and omit [n]."
+                                    "-- put [n] in text itself so citations stay attached to the claim. "
+                                    "Tool facts name the tool ('calendar: ...') and omit [n]."
                                 ),
                             },
                             "refs": {
@@ -121,21 +123,21 @@ rounds chase the gaps; the run ends when the ledger closes.""",
                                 "items": {"type": "number"},
                                 "description": (
                                     "The SAME [n] numbers written inline in text, as numbers "
-                                    "(for the UI counter; omit for tool-grounded facts)."
+                                    "(for the UI counter and writer fallback; omit for tool facts)."
                                 ),
                             },
                             "supersedes": {
                                 "type": "number",
                                 "description": (
-                                    "Internal fact id this corrects -- ONLY if you know its exact id"
-                                    "(omit when unsure)."
+                                    "Fact #id (from the receipt's Active fact ids list) this new "
+                                    "fact corrects and replaces (omit when unsure)."
                                 ),
                             },
                             "retracts": {
                                 "type": "number",
                                 "description": (
-                                    "Internal fact id this withdraws -- ONLY if you know its exact id"
-                                    "(omit when unsure)."
+                                    "Fact #id (from the receipt's Active fact ids list) this "
+                                    "withdraws without a replacement (omit when unsure)."
                                 ),
                             },
                             "tags": {

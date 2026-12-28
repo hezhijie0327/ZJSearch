@@ -696,22 +696,29 @@ statuses are yours to update (resend the complete list to revise it)."""
                     valid_rows.append({**row, "refs": refs})
                 artifact["rows"] = valid_rows
                 self.artifacts.append(artifact)
+                ncols = len(artifact["columns"])
                 lines = [
                     "| " + " | ".join(artifact["columns"]) + " |",
-                    "|" + "---|" * len(artifact["columns"]),
+                    "|" + "---|" * ncols,
                 ]
                 for row in artifact["rows"]:
-                    cells = list(row["cells"]) + [""] * (len(artifact["columns"]) - len(row["cells"]))
+                    cells = (list(row["cells"]) + [""] * ncols)[:ncols]
                     cite = (" [" + ",".join(str(r) for r in row["refs"]) + "]") if row["refs"] else ""
-                    lines.append("| " + " | ".join(cells) + cite + " |")
-                self.corpus.add("\n".join(lines), ref_n=0, title=artifact["title"], kind="table")
+                    cells[-1] = f"{cells[-1]}{cite}".strip()
+                    lines.append("| " + " | ".join(cells) + " |")
+                table_md = "\n".join(lines)
+                self.corpus.add(table_md, ref_n=0, title=artifact["title"], kind="table")
+                note_part = f" ({artifact['note']})" if artifact.get("note") else ""
+                self.feed.append(
+                    f"Table matrix recorded -- {artifact['title']}{note_part}"
+                    " (verified figures with per-row [n] citations):\n" + table_md
+                )
                 feed_text = f"""\
 table {artifact['id']} recorded: {artifact['title']}
 ({len(artifact['rows'])} rows x {len(artifact['columns'])} columns).
-This artifact card renders on the run's timeline for the reader; its cells
-are NOT passed into the writer's context.  Make sure the load-bearing
-figures and comparisons are ALSO in record_findings / source feed so the
-writer can cite and write them."""
+The full table with its per-row [n] citations is now in the writer's
+context AND renders as a timeline card for the reader -- the writer
+will write and cite it directly from there."""
                 feeds[wire_id - 1] = feed_text
                 yield (
                     "call",
@@ -801,12 +808,12 @@ writer can cite and write them."""
                 feed_text = (
                     "ledger updated: "
                     + ", ".join(parts)
-                    + '.'
+                    + ".\n"
                     + self.ledger_echo()
                     + "\nThe writer reads active facts (web facts [n]-cited, tool facts"
-                    " naming their tool).  Close resolved gaps via close_gaps with"
-                    " exact q text verbatim; close work and stop once the ledger"
-                    " and plan are closed."
+                    " naming their tool).  Use Active fact ids #id for supersedes/retracts;"
+                    " close resolved gaps via close_gaps with exact q verbatim; close"
+                    " work and stop once the ledger and plan are closed."
                 )
                 feeds[wire_id - 1] = feed_text
                 yield (

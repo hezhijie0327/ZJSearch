@@ -22,7 +22,6 @@ from searx.zjsearch.store.core.rows import (
     _memory_json,
     _parse_json,
     _rows_by_ids,
-    _sections_payload,
     _thread_json,
     now_ms,
 )
@@ -52,7 +51,6 @@ def settle_run(payload: dict[str, t.Any]) -> None:
     plan = payload.get("plan") or []
     clarify = str(payload.get("clarify") or "")
     calls = payload.get("calls") or []
-    sections = payload.get("sections")
     report = payload.get("report")
     usage = payload.get("usage")
     cited_ns = set(_cited_numbers(answer))
@@ -81,7 +79,7 @@ def settle_run(payload: dict[str, t.Any]) -> None:
                 json.dumps(usage, ensure_ascii=False) if usage else None,
                 json.dumps(payload.get("phases") or [], ensure_ascii=False),
                 json.dumps(tags, ensure_ascii=False),
-                json.dumps(_sections_payload(sections, report), ensure_ascii=False),
+                json.dumps({"report": report}, ensure_ascii=False) if report else None,
                 started,
                 at,
             ),

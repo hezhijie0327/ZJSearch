@@ -890,7 +890,6 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                     # the overview tier rides the CITED contract (its [n] feed
                     # is the whole corpus, the shape ladder's compact rung
                     # sizes the answer)
-                    direct=False,
                     image_parts=image_parts or None,
                     attached_files=attached_files or None,
                     tz=user_tz,

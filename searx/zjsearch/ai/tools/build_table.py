@@ -4,11 +4,12 @@ surface.  While reading, the researcher solidifies scattered figures
 into ONE table artifact -- columns, rows, and the per-row ``refs`` (the
 registry [n]s) -- instead of leaving the numbers in prose for the
 writer to reassemble from memory.  The artifact rides the wire to the
-client (a real table with per-row citation chips) and enters the
-corresponding section's context as VERIFIED material: the writer cites
-and explains the table, it never rebuilds one.  ``refs`` are validated
-against the run's registry -- a number the researcher has not minted is
-rejected, same trust model as the gallery whitelist."""
+client (a real table with per-row citation chips) and is appended to
+the run's source feed so it enters the writer's ``<context>`` as
+VERIFIED material: the writer cites and explains the table, it never
+rebuilds one from memory.  ``refs`` are validated against the run's
+registry -- a number the researcher has not minted is rejected, same
+trust model as the gallery whitelist."""
 
 import typing as t
 
@@ -21,9 +22,11 @@ Records ONE matrix artifact card on the run's TIMELINE (2-8 essential columns, a
 most 30 short-cell rows, per-row refs of gathered [n]).  Use SPARINGLY on
 outline/report runs only; ordinary comparisons belong in the writer's markdown
 table.
-CRITICAL handoff limit: the artifact object is NOT sent to the writer -- the writer
-NEVER sees its cells.  NEVER omit a matrix's figures from record_findings or sources
-on its account; keep them in record_findings so the writer can write and cite them.
+Handoff: the full table with its per-row [n] citations enters the writer's
+<context> automatically AND renders as a card for the reader.  Put the [n]s of
+every row in refs (they are validated against the gathered registry; unminted
+numbers are dropped) so the writer can cite and explain the matrix.  Use
+record_findings for cross-row verdicts, not for copying the whole matrix.
 Can batch in parallel with gathering calls."""
 
 MAX_COLUMNS = 8
@@ -41,9 +44,9 @@ def build_table_spec() -> dict[str, t.Any]:
         "description": """\
 Record ONE structured comparison matrix as a table artifact card on the
 run's timeline (columns, rows of concise values, per-row [n] refs from
-sources already gathered).  Use sparingly on report/outline runs.  Note:
-the writer does NOT receive the artifact object -- keep the load-bearing
-figures in record_findings / source feed so the writer can write them.""",
+sources already gathered).  The table and its citations are passed into
+the writer's context and shown to the reader.  Use sparingly on
+report/outline runs.""",
         "annotations": {"readOnlyHint": True},
         "inputSchema": {
             "type": "object",

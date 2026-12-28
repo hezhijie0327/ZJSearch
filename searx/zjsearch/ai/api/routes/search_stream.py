@@ -37,7 +37,6 @@ _CONTENT_EVENTS = (
     "gallery",
     "outline",
     "artifact",
-    "section",
 )
 """The wire events that carry content (the attach endpoint's first
 subscription and the journal-free replay treat them alike)."""
@@ -398,7 +397,7 @@ def drive(  # pylint: disable=too-many-branches,too-many-locals
         for event in itertools.chain(held, events):
             kind = event.get("e")
             marks.note(event)
-            if kind == "answer" or (kind == "section" and not event.get("think")):
+            if kind == "answer":
                 answer_parts.append(str(event.get("t") or ""))
             elif kind == "ask":
                 awaiting = True

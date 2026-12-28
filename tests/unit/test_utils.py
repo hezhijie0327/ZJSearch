@@ -25,7 +25,7 @@ class TestUtils(SearxTestCase):
     def test_searxng_useragent(self):
         self.assertIsInstance(utils.searxng_useragent(), str)
         self.assertIsNotNone(utils.searxng_useragent())
-        self.assertTrue(utils.searxng_useragent().startswith('SearXNG'))
+        self.assertTrue(utils.searxng_useragent().startswith('ZJSearch'))
 
     def test_extract_text(self):
         html_str = """

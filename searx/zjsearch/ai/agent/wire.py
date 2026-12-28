@@ -126,22 +126,6 @@ bug and :py:func:`encode` refuses it):
                         ``pending | writing | done | failed`` alphabet
                         (failed = the section's stream died; the rewrite
                         lane re-streams it).
-``section``             ONE report section's markdown delta:
-                        ``{id, t}`` -- the client's per-section buffer
-                        appends; a delta carrying ``reset: true``
-                        REPLACES the buffer (the citation gate's
-                        rewrite, a CONTINUE's re-synthesis, the
-                        post-settle rewrite lane).  A dead section's
-                        gap placeholder rides ``failed: true``.  A delta
-                        carrying ``think: true`` is the section's
-                        REASONING stream instead of its body (the writer
-                        relays it so the pane never sits silent through
-                        the model's thinking turn); the client keeps it
-                        as the section's retained thinking disclosure,
-                        and it NEVER enters the answer/body buffers --
-                        reset is tracked per channel (the first think
-                        delta resets the think buffer, the first content
-                        delta resets the body).
 ``settle``              the terminal state: ``{status: done|awaiting|
                         error, finish, usage, model, halt,
                         halt_reason}``.  ``halt`` is human-facing prose
@@ -156,10 +140,7 @@ bug and :py:func:`encode` refuses it):
                         driver's phase marks).  After it, only
                         ``related`` / ``memory`` may follow (the
                         follow-up box must not wait for the related
-                        fallback completion) -- plus the ONE sanctioned
-                        exception, the section REWRITE lane's
-                        outline/section tail a settled report emits when
-                        a failed section re-streams.
+                        fallback completion).
 ======================  ===================================================
 """
 

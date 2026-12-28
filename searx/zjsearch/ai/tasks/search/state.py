@@ -48,31 +48,45 @@ are listed under ``dropped`` instead of archived)."""
 
 class ChildControl:
     """One subagent's inbound control plane: the stop flag the event
-    pump sets when the RUN's stop/preempt fires, read by the agent loop
+    pump sets when the RUN's stop/preempt fires, plus the non-destructive
+    wrap flag the pump sets when the RUN wraps -- read by the agent loop
     through the same duck-typed surface as the run host's ControlBox
     (``directives`` / ``interrupt`` / ``poll_steer`` / ``drain_steers``).
-    A resume RESETS the flag -- a follow-up re-engages the subagent even
-    if a previous batch was stopped early."""
+    A resume RESETS both flags -- a follow-up re-engages the subagent even
+    if a previous batch was stopped or wrapped early."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._stop = False
+        self._wrap = False
 
     def stop(self) -> None:
         with self._lock:
             self._stop = True
 
+    def wrap(self) -> None:
+        with self._lock:
+            self._wrap = True
+
     def reset(self) -> None:
         with self._lock:
             self._stop = False
+            self._wrap = False
 
     @property
     def stopped(self) -> bool:
         with self._lock:
             return self._stop
 
+    @property
+    def wrapping(self) -> bool:
+        with self._lock:
+            return self._wrap
+
     def directives(self) -> list[dict[str, str]]:
-        return [{"action": "stop"}] if self.stopped else []
+        if self.stopped:
+            return [{"action": "stop"}]
+        return [{"action": "wrap"}] if self.wrapping else []
 
     def interrupt(self) -> tuple[str, str] | None:
         return ("stop", "") if self.stopped else None
@@ -452,6 +466,11 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
         # open gaps; the loop ends when the ledger closes.
         self.facts: list[dict[str, t.Any]] = []
         self.gaps: list[dict[str, t.Any]] = []
+        # Fact ids use their OWN sequence (minted only when a new fact row
+        # is appended, never consumed by dedup merges or gaps) so the ids
+        # printed in ledger_echo name real active rows for supersedes /
+        # retracts; _ledger_seq numbers the gap rows.
+        self._fact_seq = 0
         self._ledger_seq = 0
         # THE DELIVERABLE FLIP (the set_deliverable tool's lane): the
         # route stashes its route-time outline (or None) plus the outline
@@ -593,7 +612,7 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
         messages = [
             {
                 "role": "user",
-                "content": f"<task_result subagent=\"{result['handle']}\">\n{result['digest']}\n</task_result>",
+                "content": f'<task_result subagent="{result["handle"]}">\n{result["digest"]}\n</task_result>',
             }
             for result in results
         ]
@@ -661,9 +680,8 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
         active = [fact for fact in self.facts if fact["status"] == "active"]
         exact_texts = {str(fact.get("text") or "").strip().lower(): fact for fact in active}
         for op in ops.get("facts") or []:
-            self._ledger_seq += 1
             fact = {
-                "id": self._ledger_seq,
+                "id": 0,
                 "text": str(op.get("text") or ""),
                 "refs": op.get("refs") or [],
                 "tags": [str(tag or "") for tag in (op.get("tags") or []) if str(tag or "")][:3],
@@ -679,7 +697,9 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
                 survivor = exact_texts[fact["text"].strip().lower()]
             else:
                 dup = conflict_scan.near_duplicate(
-                    fact["text"], [item["text"] for item in active], account=self.account
+                    fact["text"],
+                    [item["text"] for item in active],
+                    account=self.account,
                 )
                 if dup is not None:
                     survivor = active[dup]
@@ -692,6 +712,8 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
                 if merged_tags:
                     survivor["tags"] = merged_tags
                 continue
+            self._fact_seq += 1
+            fact["id"] = self._fact_seq
             self.facts.append(fact)
             by_id[fact["id"]] = fact
             active.append(fact)
@@ -733,20 +755,32 @@ class SearchesCore:  # pylint: disable=too-many-instance-attributes
         result before the next turn composes).  Conflict gaps lead (the
         contradiction is the most load-bearing open item -- it must be
         seen even in a crowded ledger) and the single-source counter is
-        the self-check mirror for the verification bar."""
+        the self-check mirror for the verification bar (only facts citing
+        exactly ONE source count; tool-grounded facts carry no refs and
+        never trip a web-source check).  Active fact #ids are printed so
+        supersedes / retracts can name them."""
         active_facts = [fact for fact in self.facts if fact["status"] == "active"]
         open_gaps = [gap for gap in self.gaps if gap["status"] == "open"]
-        open_gaps.sort(key=lambda gap: 0 if str(gap.get("q") or "").startswith("Resolve conflict:") else 1)
+        open_gaps.sort(key=lambda gap: (0 if str(gap.get("q") or "").startswith("Resolve conflict:") else 1))
         lines = [f"LEDGER: {len(active_facts)} active fact(s)."]
-        solo = sum(1 for fact in active_facts if len(fact.get("refs") or []) < 2)
-        if active_facts and solo:
+        cited_facts = [fact for fact in active_facts if fact.get("refs")]
+        solo = sum(1 for fact in cited_facts if len(fact.get("refs") or []) == 1)
+        if solo:
             lines.append(
-                f"{solo} of {len(active_facts)} rest on ONE source -- lean on"
+                f"{solo} of {len(cited_facts)} source-cited facts rest on ONE source -- lean on"
                 " those only after a second independent source or a"
                 " disconfirming search."
             )
+        if active_facts:
+            shown_facts = active_facts[-30:]
+            omitted = len(active_facts) - len(shown_facts)
+            head = (
+                f"Active fact ids (last {len(shown_facts)} of {len(active_facts)}):" if omitted else "Active fact ids:"
+            )
+            body = "\n".join(f"  #{fact['id']}: {str(fact.get('text') or '')[:90]}" for fact in shown_facts)
+            lines.append(head + "\n" + body)
         if open_gaps:
-            shown = "\n".join(f"  {index}. {gap['q']}" for index, gap in enumerate(open_gaps[:5], 1))
+            shown = "\n".join(f"  {index}. {gap['q']}" for index, gap in enumerate(open_gaps[:12], 1))
             lines.append(f"Open gaps ({len(open_gaps)}):\n{shown}")
         else:
             lines.append("Open gaps: none.")
