@@ -20,7 +20,12 @@ from searx.zjsearch import apikit
 from searx.zjsearch.auth import service as auth_service
 from searx.zjsearch.ai.prompts.notes import RESUME_NOTE, RESUME_NOTE_WRITE
 from searx.zjsearch.ai.prompts.researcher import initial_messages
-from searx.zjsearch.ai.runtime.profile import budget, enabled, overview_enabled, SEARCH_MODES
+from searx.zjsearch.ai.runtime.profile import (
+    budget,
+    enabled,
+    overview_enabled,
+    SEARCH_MODES,
+)
 from searx.zjsearch.ai.tasks.search.writer import writer_messages
 from searx.zjsearch.ai.api.routes.search_stream import (
     RunSource,
@@ -98,7 +103,9 @@ def _budget_extension_tail(
     of the base budget -- a tail-lights top-up, never a doubling."""
 
     def tail(executed_rounds: int) -> tuple[int, str]:
-        extra, reason = extend_budget_gate(cfg, question, executed_rounds, state.facts, state.gaps, account=account)
+        extra, reason = extend_budget_gate(
+            cfg, question, executed_rounds, state.facts, state.gaps, account=account
+        )
         return min(max(extra, 0), max(2, base_rounds // 6)), reason
 
     return tail
@@ -175,9 +182,14 @@ def _index_run(thread: str, run_key: str, question: str, mode: str) -> None:
     durable shadow -- a broken one degrades the reload matcher, it must
     never 500 the run itself."""
     try:
-        run_journal.journal().index_run(auth_service.current_account(), thread, run_key, question, mode)
+        run_journal.journal().index_run(
+            auth_service.current_account(), thread, run_key, question, mode
+        )
     except sqlite3.Error:
-        logger.warning("zjsearch ai search: journal index failed -- reload matcher degraded", exc_info=True)
+        logger.warning(
+            "zjsearch ai search: journal index failed -- reload matcher degraded",
+            exc_info=True,
+        )
 
 
 def _record_resume_address(thread: str, run_no: int, run_key: str) -> None:
@@ -244,7 +256,9 @@ def parse_resume(raw: t.Any, sources_base: int) -> dict[str, t.Any] | None:
         content = message.get("content")
         if isinstance(content, list):
             message["content"] = [
-                block for block in content if not (isinstance(block, dict) and block.get("type") == "thinking")
+                block
+                for block in content
+                if not (isinstance(block, dict) and block.get("type") == "thinking")
             ]
         messages.append(message)
     try:
@@ -269,7 +283,9 @@ def parse_resume(raw: t.Any, sources_base: int) -> dict[str, t.Any] | None:
             url = str(item.get("url") or "").strip()
             if n < 1 or n > sources_base or not url:
                 continue
-            sources.append({"n": n, "url": url[:500], "title": str(item.get("title") or "")[:300]})
+            sources.append(
+                {"n": n, "url": url[:500], "title": str(item.get("title") or "")[:300]}
+            )
     # the archived SUBAGENT registry (C1): the handles' identities,
     # briefs, conversations and ledgers -- the follow-up channel survives
     # a process border.  Each entry re-validates shallowly (shape only;
@@ -280,19 +296,33 @@ def parse_resume(raw: t.Any, sources_base: int) -> dict[str, t.Any] | None:
         for key, item in raw_subagents.items():
             if key == "dropped" or not isinstance(item, dict):
                 continue
-            if not (str(key).startswith("S") and len(key) <= 8 and isinstance(item.get("messages"), list)):
+            if not (
+                str(key).startswith("S")
+                and len(key) <= 8
+                and isinstance(item.get("messages"), list)
+            ):
                 continue
             archived_messages = [
-                dict(m) for m in item["messages"][:400] if isinstance(m, dict) and str(m.get("role") or "")
+                dict(m)
+                for m in item["messages"][:400]
+                if isinstance(m, dict) and str(m.get("role") or "")
             ]
             if not archived_messages:
                 continue
             subagents[str(key)] = {
                 "seq": item.get("seq") if isinstance(item.get("seq"), int) else 0,
-                "followups": (item.get("followups") if isinstance(item.get("followups"), int) else 0),
-                "parsed": (item.get("parsed") if isinstance(item.get("parsed"), dict) else {}),
+                "followups": (
+                    item.get("followups")
+                    if isinstance(item.get("followups"), int)
+                    else 0
+                ),
+                "parsed": (
+                    item.get("parsed") if isinstance(item.get("parsed"), dict) else {}
+                ),
                 "messages": archived_messages,
-                "facts": (item.get("facts") if isinstance(item.get("facts"), list) else []),
+                "facts": (
+                    item.get("facts") if isinstance(item.get("facts"), list) else []
+                ),
                 "gaps": item.get("gaps") if isinstance(item.get("gaps"), list) else [],
             }
     # the PENDING guide steers (D8): the previous attempt died with
@@ -353,7 +383,9 @@ def _resolve_uploads(raw: t.Any) -> list[t.Any]:
             # decoded cap is dropped like every other bad attachment (the
             # upload lane caps by bytes, base64 inflates 4/3)
             if len(str(item.get("data") or "")) > _INLINE_ATTACHMENT_MAX_CHARS:
-                logger.warning("zjsearch_ask_search: inline attachment dropped (over cap)")
+                logger.warning(
+                    "zjsearch_ask_search: inline attachment dropped (over cap)"
+                )
                 continue
             out.append(item)
             continue
@@ -366,7 +398,10 @@ def _resolve_uploads(raw: t.Any) -> list[t.Any]:
                     "kind": "image",
                     "mime": found["mime"],
                     "name": found["name"],
-                    "data": "data:" + found["mime"] + ";base64," + base64.b64encode(found["raw"]).decode("ascii"),
+                    "data": "data:"
+                    + found["mime"]
+                    + ";base64,"
+                    + base64.b64encode(found["raw"]).decode("ascii"),
                 }
             )
         else:
@@ -438,7 +473,11 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
             for item in raw_seeds[:32]:
                 if not isinstance(item, dict):
                     continue
-                kind = item.get("kind") if item.get("kind") in ("answer", "infobox") else None
+                kind = (
+                    item.get("kind")
+                    if item.get("kind") in ("answer", "infobox")
+                    else None
+                )
                 url = str(item.get("url") or "")[:500]
                 if not url and kind is None:
                     continue
@@ -458,10 +497,16 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                 }
                 if kind is not None:
                     seed["kind"] = kind
-                if isinstance(item.get("slot"), int) and not isinstance(item.get("slot"), bool):
+                if isinstance(item.get("slot"), int) and not isinstance(
+                    item.get("slot"), bool
+                ):
                     seed["slot"] = int(item["slot"])
                 if isinstance(item.get("engines"), list):
-                    seed["engines"] = [str(engine) for engine in item["engines"][:4] if str(engine).strip()]
+                    seed["engines"] = [
+                        str(engine)
+                        for engine in item["engines"][:4]
+                        if str(engine).strip()
+                    ]
                 if item.get("history") is True:
                     seed["history"] = True
                 overview_sources.append(seed)
@@ -499,7 +544,9 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
 
             bundle = store_reads.load_resume_bundle(resume_from)
         except Exception:  # pylint: disable=broad-exception-caught
-            logger.warning("zjsearch ai search: the store resume load failed", exc_info=True)
+            logger.warning(
+                "zjsearch ai search: the store resume load failed", exc_info=True
+            )
             bundle = None
         if bundle is not None:
             resume = parse_resume(
@@ -555,7 +602,9 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
     if replayed:
         # the resend of an admission the server already accepted: the SAME
         # run, never a second one
-        logger.info("zjsearch_ask_search: replayed admission for run %s", handle.key[:8])
+        logger.info(
+            "zjsearch_ask_search: replayed admission for run %s", handle.key[:8]
+        )
         return _admitted(handle)
     max_rounds = budget("max_rounds", mode, 2)
     account = ModelAccount()
@@ -665,7 +714,9 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
 
     def build(  # pylint: disable=too-many-branches,too-many-statements,too-many-locals
         degraded: bool,
-    ) -> tuple[t.Iterator[dict[str, t.Any]], SettleTail, list[dict[str, t.Any]] | None, t.Any]:
+    ) -> tuple[
+        t.Iterator[dict[str, t.Any]], SettleTail, list[dict[str, t.Any]] | None, t.Any
+    ]:
         """Build the run ON THE DRIVER THREAD (see :py:func:`drive`): the
         store recall, the attachment parsing, the projection, the tool
         surface, the loop and its settle tail.  A ``degraded`` build
@@ -693,7 +744,11 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                 if live_recall:
                     memory_rows = store_reads.list_memories(200)
                     user_memories = [
-                        {"id": str(row["id"]), "kind": str(row["kind"]), "content": str(row["content"])}
+                        {
+                            "id": str(row["id"]),
+                            "kind": str(row["kind"]),
+                            "content": str(row["content"]),
+                        }
                         for row in memory_rows
                         if str(row.get("state")) == "active" and not row.get("host")
                     ]
@@ -720,14 +775,30 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                     past_sources = past["sources"][:6]
                     prior_topics = past["topics"][:8]
                     recall_entries = [
-                        {"url": "", "title": str(file["title"]), "text": str(file["text"])} for file in past["files"]
+                        {
+                            "url": "",
+                            "title": str(file["title"]),
+                            "text": str(file["text"]),
+                        }
+                        for file in past["files"]
                     ]
             except Exception:  # pylint: disable=broad-exception-caught
-                logger.warning("zjsearch ai search: the store pre-context failed", exc_info=True)
+                logger.warning(
+                    "zjsearch ai search: the store pre-context failed", exc_info=True
+                )
                 live_recall = False
-                user_memories, site_notes, episodes, recall_entries, past_sources, prior_topics = [], [], [], [], [], []
+                (
+                    user_memories,
+                    site_notes,
+                    episodes,
+                    recall_entries,
+                    past_sources,
+                    prior_topics,
+                ) = [], [], [], [], [], []
         raw_attachments = _resolve_uploads(payload.get("attachments"))
-        image_parts, attached_files = ([], []) if degraded else uploads.parse_uploads(raw_attachments)
+        image_parts, attached_files = (
+            ([], []) if degraded else uploads.parse_uploads(raw_attachments)
+        )
         if not degraded:
             built["images"] = bool(image_parts)
         # the set_deliverable flip's outline completion reads the run's
@@ -761,7 +832,9 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
         # opens HERE on the driver thread, before the first turn, so even a run
         # that dies at its first token lands in the library whether or not the
         # browser comes back.
-        store_mode = "deck" if deck_requested else ("report" if report_requested else mode)
+        store_mode = (
+            "deck" if deck_requested else ("report" if report_requested else mode)
+        )
         projection = None
         if thread:
             try:
@@ -775,15 +848,24 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                     q,
                     store_mode,
                     started_at,
-                    attachments=raw_attachments if isinstance(raw_attachments, list) else None,
+                    attachments=raw_attachments
+                    if isinstance(raw_attachments, list)
+                    else None,
                     seed_sources=overview_sources if overview else None,
-                    clarify=clarifications if clarify_state == "answered" and resume is None else "",
+                    clarify=clarifications
+                    if clarify_state == "answered" and resume is None
+                    else "",
                     clarify_state=clarify_state if resume is None else "",
                     resumed=resume is not None,
                 )
             except Exception:  # pylint: disable=broad-exception-caught
-                logger.warning("zjsearch ai search: the store projection failed to open", exc_info=True)
-        state.apply_recall(user_memories, site_notes, recall_entries, live_recall, prior_topics)
+                logger.warning(
+                    "zjsearch ai search: the store projection failed to open",
+                    exc_info=True,
+                )
+        state.apply_recall(
+            user_memories, site_notes, recall_entries, live_recall, prior_topics
+        )
         past_ref: list[dict[str, t.Any]] = []
         # the run's availability gates: the tool surface assembly (below)
         # reads them -- the browser engine and a live recall
@@ -806,7 +888,7 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                     False,
                     sources_base,
                     # the overview tier rides the CITED contract (its [n] feed
-                    # is the whole corpus, the shape ladder's overview rung
+                    # is the whole corpus, the shape ladder's compact rung
                     # sizes the answer)
                     direct=False,
                     image_parts=image_parts or None,
@@ -823,11 +905,15 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
             # run_events AND folds into self.sources) and rides the driver's
             # preamble, before the loop's own stream.
             preamble: list[dict[str, t.Any]] = (
-                [{"e": "sources", "items": overview_sources}] if mode == "overview" and overview_sources else []
+                [{"e": "sources", "items": overview_sources}]
+                if mode == "overview" and overview_sources
+                else []
             )
             if attachment_event:
                 preamble.append(attachment_event)
-            tail = SettleTail(cfg, q, lang, account=account, clarifications=clarifications)
+            tail = SettleTail(
+                cfg, q, lang, account=account, clarifications=clarifications
+            )
             return events, tail, preamble or None, projection
 
         # the single write's document cells: the boundary's shape resolution
@@ -900,7 +986,10 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                             "id": f"s{i + 1}",
                             "title": str(s.get("title") or "").strip()[:120],
                             "brief": str(s.get("brief") or "").strip()[:300],
-                            "key_questions": [str(q).strip()[:200] for q in (s.get("key_questions") or [])][:3],
+                            "key_questions": [
+                                str(q).strip()[:200]
+                                for q in (s.get("key_questions") or [])
+                            ][:3],
                             "status": "pending",
                         }
                         for i, s in enumerate(template_pick.get("sections") or [])
@@ -918,7 +1007,11 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                 # landed at the flip (the TOC shows from the moment the model
                 # committed), so nothing is announced here
                 flip_outline = (flip or {}).get("outline")
-                deck = shape_pick if shape_pick is not None else bool((flip or {}).get("deck"))
+                deck = (
+                    shape_pick
+                    if shape_pick is not None
+                    else bool((flip or {}).get("deck"))
+                )
                 doc = {"deck": deck, "outline": flip_outline, "template": None}
             elif shape_pick is not None:
                 doc = {"deck": shape_pick, "outline": None, "template": None}
@@ -966,7 +1059,8 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                 procedures=[
                     str(m.get("content") or "")
                     for m in user_memories or []
-                    if m.get("kind") == "procedure" and str(m.get("content") or "").strip()
+                    if m.get("kind") == "procedure"
+                    and str(m.get("content") or "").strip()
                 ],
                 tz=user_tz,
                 user_name=user_name,
@@ -1032,7 +1126,9 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
             # died inside the writer -- the client marks it) skips the
             # re-research: the note forbids new gathering and steers straight
             # into the write.
-            resume_note = RESUME_NOTE_WRITE if resume.get("write_direct") else RESUME_NOTE
+            resume_note = (
+                RESUME_NOTE_WRITE if resume.get("write_direct") else RESUME_NOTE
+            )
             research_messages: list[dict[str, t.Any]] = [
                 *resume["messages"],
                 {"role": "user", "content": resume_note},
@@ -1054,16 +1150,27 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                     if store_config.configured():
                         thread_ledger = store_reads.thread_ledger(thread)
                 except Exception:  # pylint: disable=broad-except
-                    logger.warning("zjsearch_ask_search: the thread ledger read failed", exc_info=True)
+                    logger.warning(
+                        "zjsearch_ask_search: the thread ledger read failed",
+                        exc_info=True,
+                    )
             if thread_ledger is None:
                 thread_ledger_raw = (
-                    payload.get("thread_ledger") if isinstance(payload.get("thread_ledger"), dict) else None
+                    payload.get("thread_ledger")
+                    if isinstance(payload.get("thread_ledger"), dict)
+                    else None
                 )
                 if thread_ledger_raw:
-                    facts = [str(x).strip()[:300] for x in (thread_ledger_raw.get("facts") or []) if str(x).strip()][
-                        :40
-                    ]
-                    gaps = [str(x).strip()[:200] for x in (thread_ledger_raw.get("gaps") or []) if str(x).strip()][:12]
+                    facts = [
+                        str(x).strip()[:300]
+                        for x in (thread_ledger_raw.get("facts") or [])
+                        if str(x).strip()
+                    ][:40]
+                    gaps = [
+                        str(x).strip()[:200]
+                        for x in (thread_ledger_raw.get("gaps") or [])
+                        if str(x).strip()
+                    ][:12]
                     if facts or gaps:
                         thread_ledger = {"facts": facts, "gaps": gaps}
             research_messages = initial_messages(
@@ -1075,14 +1182,18 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
                 toolset=toolset,
                 max_rounds=max_rounds,
                 clarifications=clarifications if clarify_state == "answered" else "",
-                deliverable_hint="deck" if deck_requested else ("report" if report_requested else None),
+                deliverable_hint="deck"
+                if deck_requested
+                else ("report" if report_requested else None),
                 steerable=True,
                 user_memories=memory_cap.rank_memories(user_memories, q),
                 episodes=episodes or None,
                 image_parts=image_parts or None,
                 attached_files=attached_files or None,
                 thread_ledger=thread_ledger,
-                mcp_servers=(mcp.server_instructions() or None) if mcp.mcp_specs() else None,
+                mcp_servers=(mcp.server_instructions() or None)
+                if mcp.mcp_specs()
+                else None,
                 tool_notes=tool_notes or None,
                 user_tz=user_tz,
                 user_name=user_name,
@@ -1095,13 +1206,17 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
             executor=state.execute,
             post_round_injections=state.drain_image_injections,
             max_rounds=max_rounds,
-            round_progress=round_progress(state, budget("stall_rounds", mode, 2), budget("max_seconds", mode, 0)),
+            round_progress=round_progress(
+                state, budget("stall_rounds", mode, 2), budget("max_seconds", mode, 0)
+            ),
             extend_budget=_budget_extension_tail(cfg, q, state, max_rounds, account),
             continuation=continuation,
             ask_tool=ASK_USER_TOOL,
             ask_shape=_ask_shape,
             direct_answer_of=_direct_shape,
-            display=lambda calls: [display_item(idx, call) for idx, call in enumerate(calls, 1)],
+            display=lambda calls: [
+                display_item(idx, call) for idx, call in enumerate(calls, 1)
+            ],
             # THE SHAPE RESOLVER rides every run (all three tiers): a run whose
             # boundary claims no outline defers to the single write below --
             # speed's AI-Overview-feel answer is exactly that defer
@@ -1129,14 +1244,20 @@ def _search() -> flask.Response:  # pylint: disable=too-many-branches,too-many-s
             lang,
             account=state.account,
             judgments=state.judgments,
-            known_memories_fn=lambda: [
-                (m.get("id") or None, str(m.get("content") or ""), str(m.get("kind") or "fact"))
-                # the snapshot is the server store's active memory list (the
-                # live recall pull fills it); the extractor's dedup lens reads
-                # the same ids a supersession must name
-                for m in (user_memories or [])
-            ]
-            + [(None, c, "fact") for c in state.saved_memories],
+            known_memories_fn=lambda: (
+                [
+                    (
+                        m.get("id") or None,
+                        str(m.get("content") or ""),
+                        str(m.get("kind") or "fact"),
+                    )
+                    # the snapshot is the server store's active memory list (the
+                    # live recall pull fills it); the extractor's dedup lens reads
+                    # the same ids a supersession must name
+                    for m in (user_memories or [])
+                ]
+                + [(None, c, "fact") for c in state.saved_memories]
+            ),
             outline_title=str(outline["title"]) if outline else None,
             clarifications=clarifications,
         )
@@ -1167,7 +1288,9 @@ def install(app: flask.Flask) -> None:
     if not enabled():
         return
     if not llm_config.configured(llm_config.llm_cfg()):
-        logger.warning("zjsearch.feature.ai_search is enabled but the transport is missing -- AI search stays off")
+        logger.warning(
+            "zjsearch.feature.ai_search is enabled but the transport is missing -- AI search stays off"
+        )
         return
     package = sdk_registry.sdk_missing(llm_config.llm_cfg())
     if package is not None:

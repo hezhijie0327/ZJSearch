@@ -81,7 +81,6 @@ export const enSearch = {
   hero_greeting_ask_afternoon: "Good afternoon — what would you like to ask about?",
   hero_greeting_ask_evening: "Good evening — what would you like to ask about?",
   hero_greeting_ask_night: "Up late — what would you like to ask about?",
-  print_page: "Print / Save as PDF",
   attach_files: "Attach images or files",
   media_source_unavailable: "Media source unavailable",
   open_in_new_tab: "Open page",

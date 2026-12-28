@@ -83,7 +83,6 @@ export const zhSearch = {
   hero_greeting_ask_afternoon: "下午好，想问点什么？",
   hero_greeting_ask_evening: "晚上好，想问点什么？",
   hero_greeting_ask_night: "夜深了，想问点什么？",
-  print_page: "打印 / 存为 PDF",
   attach_files: "添加图片或文件",
   media_source_unavailable: "媒体源不可用",
   open_in_new_tab: "打开网页",
