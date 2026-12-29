@@ -290,6 +290,32 @@ engines:
     disabled: false
     timeout: 10.0
 
+  # Context.dev Search API (fork-native engine) -- agent-first web/news/
+  # scholar indexes; billed per 10-result block, keyless without a key and
+  # the deployment key goes into the git-ignored .local settings.  One lane
+  # per instance: web rides general, news rides news, scholar rides science
+  # (Paper rows); time_range rides the index date filter (unknown-date pages
+  # drop out -- news is the recency lane).
+  - name: contextdev
+    engine: contextdev
+    shortcut: ctx
+    disabled: false
+    timeout: 10.0
+  - name: contextdev news
+    engine: contextdev
+    shortcut: ctxn
+    contextdev_index: news
+    categories: news
+    disabled: false
+    timeout: 10.0
+  - name: contextdev scholar
+    engine: contextdev
+    shortcut: ctxs
+    contextdev_index: scholar
+    categories: science
+    disabled: false
+    timeout: 10.0
+
 # ── the LLM transport (zjsearch.llm) ─────────────────────────────────────
 # One transport serves BOTH AI features: the whole-page AI Overview
 # (features/results/AiSummary.tsx) and AI Search (features/results/aiSearch/).
