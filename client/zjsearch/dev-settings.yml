@@ -334,6 +334,34 @@ engines:
     disabled: false
     timeout: 10.0
 
+  # Context7 (fork-native engine) -- Upstash's indexed docs search for AI
+  # applications: one request returns ranked code/info snippets with
+  # source-page links.  Requires an API key (free tier 1,000 calls/month)
+  # which goes into the git-ignored .local settings.  context7.com is
+  # unreachable direct from this network -- the lane rides the alternate
+  # proxy like the yuanbao lanes.
+  - name: context7
+    engine: context7
+    shortcut: c7
+    disabled: false
+    timeout: 15.0
+    network:
+      proxies:
+        all://:
+          - http://192.168.20.23:7890
+
+  # grep.app (fork-native engine) -- literal-pattern code search over a
+  # million GitHub repos (the site's own keyless JSON API); every hit links
+  # the file on GitHub anchored at the snippet's first line, the matched
+  # code rides as the row content and the repo as the metadata chip.  The
+  # anonymous API rate-limits aggressively (429 -> the normal suspension
+  # ladder); one page per query.
+  - name: grepapp
+    engine: grep_app
+    shortcut: grep
+    disabled: false
+    timeout: 5.0
+
 # ── the LLM transport (zjsearch.llm) ─────────────────────────────────────
 # One transport serves BOTH AI features: the whole-page AI Overview
 # (features/results/AiSummary.tsx) and AI Search (features/results/aiSearch/).
