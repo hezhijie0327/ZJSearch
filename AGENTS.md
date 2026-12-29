@@ -144,44 +144,39 @@ Family-wide Markdown rules, shared verbatim across all ZJ projects:
 ## Project
 
 Fork of [SearXNG](https://github.com/searxng/searxng) (metasearch engine, Python/Flask + Jinja2).
-Current working branch: `zjsearch`. The purpose of this fork is the custom theme
-**ZJSearch** — a from-scratch React + TypeScript UI — alongside the upstream
-`simple` theme. The theme follows the family design contract **DESIGN.md**
-(ZJBlog repository): palette tokens and shared fragments are family-wide,
-so token retunes and new fragments update DESIGN.md first and both
-implementations together. Python changes are the exception, not the rule: only make them
-when the user explicitly asks (e.g. the structured `data` payloads that
-special-query answers carry for the theme — see
-`searx/result_types/answer.py` and the hash/self-info/time-zone plugins plus
-the random/statistics answerers).
+Branch: `zjsearch`. Purpose: custom theme **ZJSearch** — from-scratch React + TypeScript UI —
+alongside upstream `simple` theme. Theme follows family design contract **DESIGN.md** (ZJBlog
+repository): palette tokens and shared fragments family-wide — token retunes and new fragments
+update DESIGN.md first, then both implementations. Python changes are exception, not rule: only
+when user explicitly asks (e.g. structured `data` payloads special-query answers
+carry for theme — see `searx/result_types/answer.py`, hash/self-info/time-zone plugins,
+random/statistics answerers).
 
 **`searx/settings.yml` is upstream-frozen — NEVER edit it on this branch**
-(no zjsearch defaults block, no engine tweaks, not even comments): the
-theme ships zero settings defaults — configuration lives in the
-deployment's own settings file (`client/zjsearch/dev-settings.yml` for the
-dev instance) and code-side fallbacks. After a merge/rebase or a stray
-edit, force-restore it:
+(no zjsearch defaults block, no engine tweaks, not even comments): theme ships
+zero settings defaults; configuration lives in deployment's own settings file
+(`client/zjsearch/dev-settings.yml` for dev instance) and code-side fallbacks.
+After merge/rebase or stray edit, force-restore:
 `git checkout origin/master -- searx/settings.yml`.
 
 Licensing: every theme-authored file — client sources and tools,
-`searx/templates/zjsearch/`, and our python additions
-(`searx/plugins/stock_quote.py`, the `searx/zjsearch/` package, including all
-future additions) — carries
+`searx/templates/zjsearch/`, our python additions (`searx/plugins/stock_quote.py`,
+`searx/zjsearch/` package, future additions included) — carries
 `SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0`, matching
-`client/zjsearch/package.json`. Upstream files keep their original licenses;
-never copy an upstream SPDX header into a theme-authored file.
+`client/zjsearch/package.json`. Upstream files keep original licenses; never copy
+upstream SPDX header into theme-authored file.
 
 Key directories:
 
-- `searx/` — SearXNG core (webapp.py, search, engines). Avoid editing unless
-  the user directs it; templates under `searx/templates/zjsearch/` are fair game.
+- `searx/` — SearXNG core (webapp.py, search, engines). Avoid editing unless user directs;
+  templates under `searx/templates/zjsearch/` fair game.
 - `searx/templates/zjsearch/` — ZJSearch theme templates ("data shells").
-- `searx/templates/zjsearch/data/macros.html` — the server → client data contract.
+- `searx/templates/zjsearch/data/macros.html` — server → client data contract.
 - `client/zjsearch/` — React 19 + TS + Vite 8 + Tailwind v4 workspace for ZJSearch.
 - `client/simple/`, `searx/templates/simple/` — upstream theme, do not refactor.
-- `searx/static/themes/simple/` — built assets of the upstream theme (committed
-  to git, like upstream). `searx/static/themes/zjsearch/` is **git-ignored**
-  (`.gitignore`) — never commit ZJSearch build output.
+- `searx/static/themes/simple/` — upstream theme built assets (committed to git, like upstream).
+  `searx/static/themes/zjsearch/` is **git-ignored** (`.gitignore`) — never commit ZJSearch build
+  output.
 - `utils/lib_sxng_themes.sh`, `utils/lib_sxng_vite.sh` — make targets for themes.
 
 ## Commands
@@ -204,1391 +199,1324 @@ lockfile, untouched).
 - Local instance for theme work (default_theme: zjsearch, all search formats on):
   `SEARXNG_SETTINGS_PATH=$PWD/client/zjsearch/dev-settings.yml ./manage webapp.run`
 - First setup: `./manage pyenv.install` (Python venv in `./local/py3`).
-- PyPI access goes through the CERNET mirror in this environment —
-  append `-i https://mirrors.cernet.edu.cn/pypi/web/simple` to every
-  pip install (direct PyPI stalls/times out); the owner's standing
-  instruction, keep it in mind for dependency updates too.
-- One-time browser install for the built-in page reader (or a system
-  Chrome suffices, no download):
-  `./local/py3/bin/python -m searx.zjsearch.ai.browser.install`
-- No test infrastructure by design: `client/zjsearch` has no vitest/jest setup
-  and must not gain `*.test.*` files or test dependencies (user decision).
-  Quality gates are `make themes.zjsearch.lint` (biome + tsc + audit-cjk +
-  audit-deps — the import-graph coupling gate, AUDIT.md §8) and a successful
-  `make themes.zjsearch` build.
-- Theme changes require `make themes.zjsearch`; the browser caches assets for 30 s
-  (WhiteNoise), reload twice or wait after rebuilding. On Windows also RESTART the
-  dev server after every rebuild: the running instance answers the browser's
-  conditional requests with 304 against the pre-rebuild ETag (fresh
-  non-conditional requests do return the new bytes), so the page keeps executing
-  the stale bundle until the server restarts. Template edits need a restart too:
-  Jinja caches compiled templates (`debug: false` in `dev-settings.yml`), so
-  `searx/templates/zjsearch/**` changes only show after the instance restarts.
-- Deployment to another host: `client/zjsearch/make-patch.sh` (PowerShell twin
-  `make-patch.ps1`, keep both in sync) exports the whole theme delta vs master —
+- PyPI goes through CERNET mirror here — append
+  `-i https://mirrors.cernet.edu.cn/pypi/web/simple` to every pip install
+  (direct PyPI stalls/times out); owner's standing instruction, applies to
+  dependency updates too.
+- One-time browser install for built-in page reader (system Chrome suffices,
+  no download): `./local/py3/bin/python -m searx.zjsearch.ai.browser.install`
+- No test infrastructure by design: `client/zjsearch` has no vitest/jest setup,
+  must not gain `*.test.*` files or test dependencies (user decision). Quality
+  gates: `make themes.zjsearch.lint` (biome + tsc + audit-cjk + audit-deps —
+  import-graph coupling gate, AUDIT.md §8) plus successful `make themes.zjsearch`
+  build.
+- Theme changes require `make themes.zjsearch`; browser caches assets 30 s
+  (WhiteNoise) — reload twice or wait after rebuilding. On Windows also RESTART
+  dev server after every rebuild: running instance answers browser conditional
+  requests with 304 against pre-rebuild ETag (fresh non-conditional requests do
+  return new bytes), so page keeps executing stale bundle until restart.
+  Template edits need restart too: Jinja caches compiled templates (`debug:
+  false` in `dev-settings.yml`), so `searx/templates/zjsearch/**` changes show
+  only after restart.
+- Deploy to another host: `client/zjsearch/make-patch.sh` (PowerShell twin
+  `make-patch.ps1`, keep both in sync) exports whole theme delta vs master —
   client sources, ZJSearch templates AND every `searx/` python change except
-  `searx/static` — as an ignored `zjsearch-theme.patch` for `git apply` + `pnpm run
-  build` on the target. Templates and python must ship together: new templates
-  reading `answer.data` against old python only log jinja2 Undefined warnings and
-  render raw-text answers.  The reader's render engine ships IN the
-  Docker image: `client/zjsearch/Dockerfile` bakes the browser bundle
-  at build (installer + font trim + the runtime library set).
-  EVERY push to `zjsearch` triggers an image build -- batch commits
-  and push ONCE per unit of work (a push per commit rebuilds the
-  image N times for one change and races the layer cache).
+  `searx/static` — as ignored `zjsearch-theme.patch` for `git apply` + `pnpm run
+  build` on target. Templates and python must ship together: new templates
+  reading `answer.data` against old python only log jinja2 Undefined warnings,
+  render raw-text answers.  Reader's render engine ships IN Docker image:
+  `client/zjsearch/Dockerfile` bakes browser bundle at build (installer + font
+  trim + runtime library set).  EVERY push to `zjsearch` triggers image build --
+  batch commits, push ONCE per unit of work (push per commit rebuilds image N
+  times for one change, races layer cache).
 
 ## Architecture
 
-The server renders **no UI**. Every ZJSearch Jinja template is a thin shell that
-serializes the render context into `<script id="page-data" type="application/json">`
-and boots `zjsearch.min.js`; React renders 100% of the interface.
+Server renders **no UI**: every ZJSearch Jinja template is a thin shell serializing
+render context into `<script id="page-data" type="application/json">`, boots
+`zjsearch.min.js`; React renders 100% of interface.
 
-- THE ENTRYPOINT IS OURS (`searx/zjsearch/webapp.py`, the hijack): it
-  imports `searx.webapp` for the WHOLE infrastructure bootstrap
-  (settings/engines/plugins/limiter/valkey/jinja — zero re-implementation),
-  then clears the upstream url_map — the anonymous SearXNG API surface
-  simply does not exist — and declares the ZJSearch routes in full.
-  `searx/webapp.py` carries NO fork changes (running it directly yields
-  the pristine upstream app).  THE SURFACE IS CLOSED: paths are NOUNS and
-  the METHOD is the verb; every route below is one we actually serve.
+- THE ENTRYPOINT IS OURS (`searx/zjsearch/webapp.py`, the hijack): imports
+  `searx.webapp` for WHOLE infrastructure bootstrap
+  (settings/engines/plugins/limiter/valkey/jinja — zero re-implementation), then
+  clears upstream url_map (anonymous SearXNG API surface does not exist),
+  declares ZJSearch routes in full. `searx/webapp.py` carries NO fork changes
+  (running it directly yields pristine upstream app).  SURFACE CLOSED: paths are
+  NOUNS, METHOD is verb; every route below is served.
   - pages: `/` · `/search` · `/preferences` · `/stats` · `/knowledge` ·
     `/thread/<id>` · `/debug/{thread,overview,spend}` (opt-in:
-    `zjsearch.feature.debug.enabled: true`, default OFF — the QA
-    stages) · `/s/<token>` (the PUBLIC share lane, anonymous-accessible
-    via the auth public prefix: GET renders the read-only shell, POST
-    answers the thread's live replay payload — the token IS the
-    credential, robots-disallowed) · `/login/start` · `/login/callback` ·
-    `/logout` (POST only)
-    (there is NO `/login` page: the sign-in is the client's AuthGate
-    dialog)
+    `zjsearch.feature.debug.enabled: true`, default OFF — QA stages) ·
+    `/s/<token>` (PUBLIC share lane, anonymous-accessible via auth public
+    prefix: GET renders read-only shell, POST answers thread's live replay
+    payload — token IS credential, robots-disallowed) · `/login/start` ·
+    `/login/callback` · `/logout` (POST only)
+    (NO `/login` page: sign-in is client's AuthGate dialog)
   - documents: `/robots.txt` · `/manifest.json` · `/opensearch.xml` ·
     `/favicon.ico` · `/sw.js` · `/static/*` (WhiteNoise)
-  - `/api/v1`: `search` (the PROGRAMMATIC lane: `format=json|csv|rss`;
-    the HTML page is `/search`, the API answers 404 for `format=html`),
+  - `/api/v1`: `search` (PROGRAMMATIC lane: `format=json|csv|rss`;
+    HTML page is `/search`, API answers 404 for `format=html`),
     `suggest`, `config`, `engines` (descriptions),
     `me`, `keys` (+ `<id>` DELETE), `preferences` (GET/PATCH/DELETE),
     `accounts` (+ `<account>` DELETE, admin), `stats` (GET, + DELETE =
     admin reset), `favicon` (GET signed bytes / POST mint), `image`,
     `runs` (+ `<key>/{stream,control,keepalive,journal}`; control `state`
-    restores the pending steer/template/shape plane), `decision`,
+    restores pending steer/template/shape plane), `decision`,
     `embeddings`, `rerank`, `browser` (POST input / state rehydration),
     `files/upload`,
     `kb/{health,query,search,recall,ingest}` (+ `DELETE /kb/items`,
     `DELETE /kb`),
     `shares` (POST create / GET `?threadId=` list / `<id>` DELETE revoke;
-    the thread_shares table lives in the store DB — the share package
-    `searx/zjsearch/share/` owns the rows and the public `/s/<token>`
-    lane; delete_thread + db.reset cascade).
-  THE TWO DRAWER ADDRESSES (`/preferences`, `/stats`) SERVE THE APP
-  SHELL: their payload is the `/api/v1` twin (`page_payload.payload_of`
-  renders the upstream view once and lifts its `#page-data` out, so the
-  JSON and the retired HTML share ONE assembly path -- no mirrored
-  context to drift), and the client opens the drawer from the pathname
-  (`lib/panelApi.ts` maps the address to its endpoint; the router's boot
-  effect and `load()` both read it).  The preferences payload also
-  carries the account document and the resolved `ui_locale`.
-  `POST /api/v1/files/upload` is the attachment lane: every picked
-  attachment (images AND documents) uploads AT PICK TIME and comes back
-  as an opaque descriptor; the run POST carries only the ids and the
-  server builds the model payload from the stored bytes (a data URL for
-  an image, the converted markdown for a document).  Images are still
-  downscaled client-side before upload; unclaimed uploads are swept
-  after 24h, so there is no upload lifecycle for the client to manage.
-  RETIRED (do not reintroduce): `/info/*`,
-  `/healthz`, `/client<token>.css`, `/rss.xsl`, `/clear_cookies`,
+    thread_shares table lives in store DB — share package
+    `searx/zjsearch/share/` owns rows and public `/s/<token>` lane;
+    delete_thread + db.reset cascade).
+  THE TWO DRAWER ADDRESSES (`/preferences`, `/stats`) SERVE APP SHELL: payload
+  is `/api/v1` twin (`page_payload.payload_of` renders upstream view once, lifts
+  its `#page-data` out — JSON and retired HTML share ONE assembly path, no
+  mirrored context to drift); client opens drawer from pathname
+  (`lib/panelApi.ts` maps address to endpoint; router boot effect and `load()`
+  both read it).  Preferences payload also carries account document,
+  resolved `ui_locale`.  `POST /api/v1/files/upload` is attachment lane: every
+  picked attachment (images AND documents) uploads AT PICK TIME, returns opaque
+  descriptor; run POST carries only ids, server builds model payload from
+  stored bytes (data URL for image, converted markdown for document).  Images
+  still downscaled client-side before upload; unclaimed uploads swept after
+  24h — no upload lifecycle for client.  RETIRED (do not reintroduce):
+  `/info/*`, `/healthz`, `/client<token>.css`, `/rss.xsl`, `/clear_cookies`,
   `/favicon_proxy`, `/image`, `/engine_descriptions.json`,
-  `/autocompleter`, `/config`,
-  `/metrics`, `/stats/errors`, `/logo/*`, `/zjsearch/*` (the AI package
-  owns no routes: ZJSearch installs its transport through
-  `configureAiTransport`, see the client section).
-  THE PREFS DOCUMENT LIVES IN THE STORE (`searx/zjsearch/prefs.py`):
-  the upstream Preferences serializer still runs untouched, but the
-  preferences view's `Set-Cookie` output is HARVESTED into the account
-  row and STRIPPED from the response (`oidc` mode; the `anonymous`
-  deployment keeps cookies — one shared row would leak between
-  visitors).  `GET|PATCH|DELETE /api/v1/preferences` is the programmatic
-  twin; PATCH accepts the form grammar (`engine_*`/`plugin_*`/
-  `category_*`, absent booleans false) AND the cookie grammar.  The UI
-  LANGUAGE is NOT a deployment setting: `zjs_ui_locale()` resolves the
-  account's `ui_locale`, else the browser's `Accept-Language` — never
-  `ui.default_locale`.
-  THE ADMIN SURFACE (`searx/zjsearch/admin.py`) owns `GET /api/v1/stats`,
-  `DELETE /api/v1/stats` (ADMIN-only: `searx/zjsearch/engine_stats.py`
-  swaps upstream's in-memory metric storages for SQLite-backed ones in
-  the store DB — migration 0011 — so all users'/workers' requests
-  aggregate and survive a restart; the reset wipes the persisted rows and
-  re-creates the configured keys), `GET
-  /api/v1/accounts` and `DELETE /api/v1/accounts/<account>` (every
-  account wipeable, the shared anonymous one included).
-  THE ENTRYPOINT SERVES: `python -m searx.zjsearch.webapp` runs the
-  upstream dev runner against the hijacked app; the container's CMD is
-  granian (`requirements-server.txt`) — a module without a `__main__`
-  block starts, prints the banner and EXITS, which is a container
-  restart loop.  THE AUTH PACKAGE
-  (`searx/zjsearch/auth/`) owns the account contextvar that
-  `store/core/db.py::current_account()` resolves — `zjsearch.auth.mode`
-  is `anonymous` (one shared public account, today's behaviour) or
-  `oidc` (session cookie + `Authorization: Bearer zjsk_…` API keys,
-  FULL capability; the OIDC authorization-code flow is discovery-driven
-  and unauthenticated requests 302 to `/?auth=required` -- the client
-  pops the AuthGate dialog -- or answer 401 on the API).  Background executors (driver thread, projection defer queue,
-  tag worker) capture the account at submit time and restore it via
-  `auth.service.run_as` — a new out-of-request executor MUST do the
-  same or rows land on the shared account.
+  `/autocompleter`, `/config`, `/metrics`, `/stats/errors`, `/logo/*`,
+  `/zjsearch/*` (AI package owns no routes: ZJSearch installs transport through
+  `configureAiTransport`, see client section).  PREFS DOCUMENT LIVES IN STORE
+  (`searx/zjsearch/prefs.py`): upstream Preferences serializer still runs
+  untouched, but preferences view's `Set-Cookie` output is HARVESTED into
+  account row, STRIPPED from response (`oidc` mode; `anonymous` deployment
+  keeps cookies — one shared row would leak between visitors).
+  `GET|PATCH|DELETE /api/v1/preferences` is programmatic twin; PATCH accepts
+  form grammar (`engine_*`/`plugin_*`/`category_*`, absent booleans false) AND
+  cookie grammar.  UI LANGUAGE is NOT deployment setting: `zjs_ui_locale()`
+  resolves account's `ui_locale`, else browser's `Accept-Language` — never
+  `ui.default_locale`.  ADMIN SURFACE (`searx/zjsearch/admin.py`) owns
+  `GET /api/v1/stats`, `DELETE /api/v1/stats` (ADMIN-only:
+  `searx/zjsearch/engine_stats.py` swaps upstream's in-memory metric storages
+  for SQLite-backed ones in store DB — migration 0011 — so all users'/workers'
+  requests aggregate, survive restart; reset wipes persisted rows, re-creates
+  configured keys), `GET /api/v1/accounts`,
+  `DELETE /api/v1/accounts/<account>` (every account wipeable, shared
+  anonymous one included).  ENTRYPOINT SERVES: `python -m
+  searx.zjsearch.webapp` runs upstream dev runner against hijacked app;
+  container CMD is granian (`requirements-server.txt`) — module without
+  `__main__` block starts, prints banner, EXITS: container restart loop.  AUTH
+  PACKAGE (`searx/zjsearch/auth/`) owns account contextvar that
+  `store/core/db.py::current_account()` resolves — `zjsearch.auth.mode` is
+  `anonymous` (one shared public account, today's behaviour) or `oidc`
+  (session cookie + `Authorization: Bearer zjsk_…` API keys, FULL capability;
+  OIDC authorization-code flow discovery-driven, unauthenticated requests 302
+  to `/?auth=required` -- client pops AuthGate dialog -- or answer 401 on
+  API).  Background executors (driver thread, projection defer queue, tag
+  worker) capture account at submit time, restore via `auth.service.run_as` —
+  new out-of-request executor MUST do same or rows land on shared account.
 - Search HTML responses **stream** (`searx/zjsearch/search_page.py`,
-  the first-class `search` view of the hijacked entrypoint):
-  the head + static boot skeleton (`zjsearch/skeleton.html`,
-  inside `#app` via base.html's `app_skeleton` block) flush immediately and
-  the app **boots right away** into a pending payload (`#boot-data`,
-  `page_boot` macro, `pending: true` — `import()` from a classic inline
-  script evaluates before the document finishes parsing), so the header and
-  search box are interactive while the engines run. The late chunk emits the
-  real payload through `#page-data` (`results.html` reads search data only
-  through the lazy `streamed` runner — first property access triggers the
-  search) plus a notify script; `RouterProvider` consumes the pushed payload
-  (`window.__zjsPageData` / `zjs:page-data` event) and never re-fetches.
-  SPA navigations stream too: the router's `load()` consumes the response
-  body incrementally — the moment the early chunk's boot-data parses it
-  applies the pending payload, pushes history and paints the skeleton
-  (`extractBootPageData`; the classic search boots exactly like the AI
-  takeover instead of waiting for the engines), then the completed
-  `#page-data` settles the real data.
-  ResultsPage shows skeletons while `data.pending`.  THE STREAMING
-  ANSWER NEVER RENDERS HALF MARKDOWN and NEW TEXT FADES IN: the package's
-  `MarkdownAnswer` splits the text into top-level remark blocks (the
-  streamdown doctrine -- `@hezhijie0327/zjdesign/markdown`'s
-  `splitBlocks`/`holdBackTail`), mounts each under its stable
-  startOffset key inside an `animate-fade-up` wrapper (a new block fades
-  in once, frozen blocks never re-animate), and holds the open tail back
-  while `settled=false` -- the last unpaired ``` fence, the last unpaired
-  `$$` math block, a last line ending in an unterminated `[text](url`
-  link; `settled` always renders the full string.  The hold lives INSIDE
-  MarkdownAnswer (one place): callers pass the RAW stream text through
-  `citeToLinks` and never holdBackTail themselves -- never hold inside
-  the event fold, the reducer stays replay-deterministic
-  (scira's markdownJoinerTransform, in the renderer's own terms). Redirects (external
+  first-class `search` view of hijacked entrypoint): head + static boot
+  skeleton (`zjsearch/skeleton.html`, inside `#app` via base.html's
+  `app_skeleton` block) flush immediately, app **boots right away** into
+  pending payload (`#boot-data`, `page_boot` macro, `pending: true` —
+  `import()` from classic inline script evaluates before document finishes
+  parsing) — header and search box interactive while engines run. Late
+  chunk emits real payload through `#page-data` (`results.html` reads search
+  data only through lazy `streamed` runner — first property access triggers
+  search) plus notify script; `RouterProvider` consumes pushed payload
+  (`window.__zjsPageData` / `zjs:page-data` event), never re-fetches.  SPA
+  navigations stream too: router `load()` consumes response body incrementally
+  — moment early chunk's boot-data parses, applies pending payload, pushes
+  history, paints skeleton (`extractBootPageData`; classic search boots exactly
+  like AI takeover instead of waiting for engines), then completed
+  `#page-data` settles real data.  ResultsPage shows skeletons while
+  `data.pending`.  STREAMING ANSWER NEVER RENDERS HALF MARKDOWN, NEW TEXT
+  FADES IN: package's `MarkdownAnswer` splits text into top-level remark
+  blocks (streamdown doctrine --
+  `@hezhijie0327/zjdesign/markdown`'s `splitBlocks`/`holdBackTail`), mounts
+  each under stable startOffset key inside `animate-fade-up` wrapper (new
+  block fades in once, frozen blocks never re-animate), holds open tail back
+  while `settled=false` -- last unpaired ``` fence, last unpaired `$$` math
+  block, last line ending in unterminated `[text](url` link; `settled` always
+  renders full string.  Hold lives INSIDE MarkdownAnswer (one place): callers
+  pass RAW stream text through `citeToLinks`, never holdBackTail themselves --
+  never hold inside event fold, reducer stays replay-deterministic (scira's
+  markdownJoinerTransform, renderer's own terms).  Redirects (external
   bangs, instant-redirect) and mid-stream search errors arrive as late
   payloads (`page_redirect` / `page_error` macros → `globals.page:
-  "redirect"` / `"error"`, handled at boot in `main.tsx` or by the pending
-  consumer in the router; no-JS gets a `<meta http-equiv="refresh">` / error
-  text in the noscript block). Keep the `<!--zjs-shell-->` end marker in
-  results.html (end of the early chunk) — the server coalesces the shell
-  into one chunk at that marker. RSS/JSON/CSV, other themes, and parse
-  errors fall through to the upstream view unchanged. `_render_context` in
-  the module mirrors `webapp.render`'s context building — re-sync it if
-  upstream changes `render`.
-- THE FEATURE GATES: every AI product reads
-  `zjsearch.feature.<name>.enabled` (default TRUE) through
-  `llm.feature_enabled`, and its page-data capability is None unless the
-  flag is on AND `zjsearch.llm` is configured -- the client hides the
-  entry point off that None.  `ai_search=false` +
-  `ai_overview=false` is the GLOBAL AI OFF: the ask card degrades to the
-  classic search box alone, the results page drops the AI Overview card,
-  the thread/debug pages 404, and the knowledge-drawer button hides with
-  `ai_search` (the store capability hides it independently: no
-  `zjsearch.store` means no library entry AND a 404 page -- AI research
-  itself keeps running, just without persistence, recall, memory,
-  primers or the tag normalization).  Anything else degrades
-  fail-open server-side (decision -> chat fallback, rerank/embedding ->
-  BM25-only) and carries no UI entry to gate.
-- The AI stack (`searx/zjsearch/ai/`) is a layered package layout --
+  "redirect"` / `"error"`, handled at boot in `main.tsx` or by pending
+  consumer in router; no-JS gets `<meta http-equiv="refresh">` / error text in
+  noscript block).  Keep `<!--zjs-shell-->` end marker in results.html (end of
+  early chunk) — server coalesces shell into one chunk there.
+  RSS/JSON/CSV, other themes, parse errors fall through to upstream view
+  unchanged.  `_render_context` in module mirrors `webapp.render`'s context
+  building — re-sync it if upstream changes `render`.
+- FEATURE GATES: every AI product reads `zjsearch.feature.<name>.enabled`
+  (default TRUE) through `llm.feature_enabled`; page-data capability is None
+  unless flag on AND `zjsearch.llm` configured -- client hides entry point off
+  that None.  `ai_search=false` + `ai_overview=false` is GLOBAL AI OFF: ask
+  card degrades to classic search box alone, results page drops AI Overview
+  card, thread/debug pages 404, knowledge-drawer button hides with `ai_search`
+  (store capability hides it independently: no `zjsearch.store` means no
+  library entry AND a 404 page -- AI research keeps running, just without
+  persistence, recall, memory, primers or tag normalization).  Anything else
+  degrades fail-open server-side (decision -> chat fallback, rerank/embedding
+  -> BM25-only), carries no UI entry to gate.
+- AI stack (`searx/zjsearch/ai/`) is layered package layout --
   core / llm / browser / agent / prompts / tools / runtime / tasks / api;
-  the dependency direction is strictly downwards (api -> tasks -> runtime
-  -> tools -> agent -> llm -> core, with browser beside llm: tools ->
+  dependencies point strictly downwards (api -> tasks -> runtime
+  -> tools -> agent -> llm -> core, browser beside llm: tools ->
   browser -> core; prompts is material consumed by tasks and tools):
 
-  - **core/** — cross-cutting foundations with zero AI semantics: the
-    settings-block readers (`config`), the HMAC token gate (`security`),
-    the shared text guards (`text`), the ONE SSRF gate (`guard`), the
-    shared calendar primitives (`dates` — the fixed English weekday
-    table and the tolerant IANA resolve; `spine`'s `<today>`/`<now>`
-    blocks and the `calendar` tool both consume it, so the zone-fallback
-    and weekday doctrines never drift), the shared NDJSON stream
-    wrapper (`ndjson`) and the ONE document
-    converter (`convert` — markitdown behind a single
-    `to_markdown(data, extension)` call: the reader's HTML pass,
-    `web_reader`'s native PDF reads, and the uploaded attachments
-    PDF/Word/PPT/Excel all ride it; RAISE contract, the caller owns the
+  - **core/** — cross-cutting foundations, zero AI semantics:
+    settings-block readers (`config`), HMAC token gate (`security`),
+    shared text guards (`text`), ONE SSRF gate (`guard`),
+    shared calendar primitives (`dates` — fixed English weekday
+    table, tolerant IANA resolve; `spine`'s `<today>`/`<now>`
+    blocks and `calendar` tool both consume it, so zone-fallback
+    and weekday doctrines never drift), shared NDJSON stream wrapper
+    (`ndjson`), ONE document converter (`convert` — markitdown behind
+    single `to_markdown(data, extension)` call: reader's HTML pass,
+    `web_reader`'s native PDF reads, uploaded attachments
+    PDF/Word/PPT/Excel all ride it; RAISE contract, caller owns
     degradation).
-  - **browser/** — the built-in render engine: ONE Camoucat
-(formerly Camoucat -- rebranded upstream; the package, the CLI, the bundled
-    executable and the env vars all answer to camoucat/CAMOUCAT now, the
-    cache dir keeps the camoucat name)
-    (anti-detect Firefox) in a PERSISTENT context (the cookie store
-    survives runs — the login stages build on it), behind the reader's
-    rendered-HTML seam; `extract.py` is the RENDERED-PAGE EXTRACTION
-    (markitdown over the whole markup + the bs4 title/links pass — the
+  - **browser/** — built-in render engine: ONE Camoucat
+(formerly Camoucat -- rebranded upstream; package, CLI, bundled
+    executable, env vars all answer to camoucat/CAMOUCAT now,
+    cache dir keeps camoucat name) (anti-detect Firefox) in PERSISTENT
+    context (cookie store survives runs — login stages build on it),
+    behind reader's rendered-HTML seam; `extract.py` is RENDERED-PAGE
+    EXTRACTION (markitdown over whole markup + bs4 title/links pass —
     engine renders AND extracts; `tools.web_reader.extract` re-exports
-    it, tools→browser is the legal edge and `browser.session` must
-    never reach up into tools for it).  `config` reads the opt-in `zjsearch.browser`
+    it, tools→browser is legal edge, `browser.session` must never
+    reach up into tools for it).  `config` reads opt-in `zjsearch.browser`
     block (enabled/mode/profile/adblock/proxy/allow_hosts/budgets +
-    `params` -- a 1:1 passthrough into camoucat's launch_options whose
+    `params` -- 1:1 passthrough into camoucat's launch_options whose
     identity/security keys (os/block_webrtc/humanize/persistent_context/
     user_data_dir/headless/proxy/geoip/args/exclude_addons) are
-    code-owned and warn-drop) and
-    owns the availability gate (`ready()` — enabled AND the `camoucat`
-    package importable, warn-once otherwise); `gate` is the
-    REQUEST-level SSRF fence (`context.route("**/*")`: string checks
-    via the shared `core.guard` + resolve-and-demand-global-address per
-    host + the `allow_hosts` exemption both gates honor — Browser-use
-    semantics: NOTHING is rejected by resource type, every page loads
-    stylesheets/images/fonts/media normally because open renders and
-    read extracts and the two never conflict; a browser that starves
-    its own resources is itself a bot signal, and captchas need them);
-    `engine` lazy-launches
-    the persistent context (Camoucat: C++-level fingerprint coherence,
-    no CDP — the strongest open position against the login-walled,
-    JS-heavy pages the reader exists for; `block_webrtc` closes the one
-    un-routable leak; uBlock Origin rides along as a default addon =
-    the adblock, `adblock: false` excludes it; cert errors are accepted
-    at launch — `ignore_https_errors: True` is the engine default,
-    params restores strict validation — external trust sources are a
-    measured dead end for now, see the debugging note).  THE CONTEXT IS
-    PER ACCOUNT (2026-12, the multi-user cookie-isolation contract): the
-    cookie store IS an identity, so every account browses in its own
-    profile `<profile>/<sha256(account)[:16]>` and two users' site
-    logins can never see each other — the account is resolved on the
-    WORKER side and passed in explicitly (a loop task's contextvar is
-    the loop thread's, never the caller's).  THE LIVE-CONTEXT CAP:
-    `zjsearch.browser.max_contexts` (default 2) closes the
-    least-recently-used context WITHOUT live pages before a launch past
-    the cap -- one warm camoucat per account that ever browsed cannot
-    all stay warm, and the cap bounds memory without killing an active
-    browse session (the profile survives, the next action relaunches
-    the same store); the idle sweep stays the no-launch fallback.  THE
-    DRIVER IS ONE per process (a per-launch `async_playwright().start()`
-    LEAKED a node subprocess per relaunch) and the launch raises the
-    process's soft fd limit toward 8192 -- the browser child inherits
-    it, and two accounts browsing together died with "too many open
-    files" on the stock 256-1024 limits.  The identity OS is PINNED
-    `windows` in the launch kwargs (camoucat would otherwise randomize
-    all three OSes per launch; windows is the mainstream desktop claim
-    and a Linux fingerprint is itself a rarity flag) and the Docker
-    build leans on that exact pin to trim the font groups windows does
-    not read (~850 MB — the ~2GB font library is packed per SPOOF-OS
-    group, `fonts/groups.json` readBy; move the pin and the trim
-    together) and bridges every call
-    onto the shared network loop via `run_coroutine_threadsafe` (the
-    mcp tool's pattern); `install` is the build-time browser
-    downloader (`python -m searx.zjsearch.ai.browser.install` →
-    `camoucat fetch`) which also PREFETCHES the launch-time payloads
-    into the same cache — the fingerprint model, the GeoIP databases
-    and uBlock Origin — so a first launch needs none of them on the
-    network (all fail-open; the GeoIP db still ages on camoucat's own
-    re-check schedule).  The engine RENDERS AND EXTRACTS, nothing more:
-    a sign-in wall is the model's judgment on the returned content (the
-    web_reader spec says so), not an engine heuristic.  Display tiers
-    (`zjsearch.browser.mode`): `headless` default everywhere,
-    `virtual` (camoucat Xvfb) for display-less Linux servers,
-    `headed` (real window) on desktops — the strongest tier and the
-    login stage's interaction carrier.  `session` is the ONE interactive
-    page the ``browse`` tool drives (a serialized lane, the cookie store
-    shared with nothing else since the pooled one-shot read lane
-    retired): snapshot refs via injected
-    `data-zjs-ref` attributes (interactive elements FIRST, then sizeable
-    visible `img` elements — alt/src-basename named — so the aimed
-    screenshot has targets; the scan walks CHILD FRAMES too, their refs
-    prefixed `f1e5` under a `-- frame f1 host --` header — embedded
-    captcha/payment widgets are addressable), click/type/press that
-    return the FRESH
-    outline automatically when the action navigated (refs die on
-    navigation — the re-snapshot doctrine is automatic; a ref dead to a
-    plain re-render fails FAST with the recovery recipe), coordinate
-    primitives for widget interiors a ref cannot name (`click` with
-    x/y, `drag` from→to with mouse.move interpolation — the
-    slider-captcha primitive, humanize riding on top), `hover` (menus)
-    and `select` (native `<select>` — synthetic clicks never open the
-    native picker), native text
-    extraction over the live DOM (`read` — the reader's pipeline, the
-    reader's `max_chars` cap), and the raw input primitives the user's
-    Lightbox takeover forwards.  The session also carries a TAB STRIP
-    (`tab` op=new/switch/close/list — refs are PER-PAGE, a switch rides
-    the page's own fresh outline; the active page is the mirror's
-    frame), a TARGETED SCROLL (`scroll` with `text=` brings the first
-    matching region into view, the element's box riding the action
-    mark), a VIEWPORT SWITCH (`viewport` with free width/height — the
-    session page re-flows to the model-chosen window, e.g. a 440×956
-    phone shape, with no reload; sizes clamp to 240–16384 per side
-    (the platform itself clamps nothing — probe-verified — the usable
-    window is ours) and the ONLY fixed shape left is the 1920×1080
-    fallback — the launch default and the no-dimensions reset — the
-    fresh outline rides because the re-layout mints and kills
-    elements wholesale, later tabs inherit the size, and the pinned
-    `windows` identity does NOT move — a hard UA sniffer still sees
-    desktop) and the BATCHED
-    `multi` (up to 5 action objects executed in
-    order under one call, first failure stopping the batch — a latency
-    tool for mechanical chains, never for steps that need judgment
-    between them; the settlement carries per-step summaries —
-    action/status/label/url/title/chars, and a read step carries its
-    full document `text` — so the client renders each step like its
-    STANDALONE row: a real outbound link for the landing page and a
-    click-open reading pane per read step, folded by default per the
-    reading-pane doctrine; the read steps also join the client's
-    document archive exactly like standalone reads).  The click is GUARDED: a landing-point elementFromPoint
-    probe fails fast with the occluder's own description when an overlay
-    covers the target (no 15s actionability timeout), and a spawned
-    popup (target=_blank) is pulled into the tab set and activated with
-    its own outline.  `history` (op=back / forward / reload) mirrors the
-    takeover's history lane onto the tool surface.  `upload` attaches a
-    CAPTURED DOWNLOAD to the page (a form's file input by ref, or the
-    intercepted filechooser a click just opened) -- the ledger is the
-    ONLY file source, so the readable-documents gate holds in reverse
-    and a model-invented path never resolves (the round trip: page
-    offers a pdf → captured → `upload` puts it into the portal's form).
-    DOWNLOADS are gated
-    by the converter: only readable documents (pdf / office / text /
-    data, max 20 MB) are ever saved -- anything else is deleted unread
-    and the refusal is SPOKEN into the feed (`REJECTED download ...`) --
-    a capture is read back with `read` + `download=<filename>`, and the
-    read is once-then-destroyed (the bytes leave the disk the moment
-    they are converted); the ledger takes its own lock (the capture
-    tasks append from the event loop, the drains advance the cursor
-    from workers -- a two-statement drain could silently drop a
-    REJECTED line), the wait_user window drains its downloads into the
-    post-window feed, and every launch sweeps orphaned `zjs-dl-*` files
-    past 6h.  EVERY action that lands a fresh outline
-    registers the page into the [n] registry (open, click-through,
-    tab new/switch, popup alike) -- an explored page is citable even
-    when the model never ran an explicit open on it; a context-level
-    popup net (`adopt_page`) catches pages spawned OUTSIDE a click
-    (window.open during load, redirect scripts) and registers them the
-    same way (`_register_tab` is idempotent -- the net and the click
-    path may both reach a popup).  The snapshot + annotation scans
+    code-owned, warn-drop), owns availability gate (`ready()` — enabled
+    AND `camoucat` package importable, warn-once otherwise); `gate` is
+    REQUEST-level SSRF fence (`context.route("**/*")`: string checks via
+    shared `core.guard` + resolve-and-demand-global-address per host +
+    `allow_hosts` exemption both gates honor — Browser-use semantics:
+    NOTHING rejected by resource type, every page loads
+    stylesheets/images/fonts/media normally because open renders, read
+    extracts, two never conflict; browser starving own resources is
+    itself bot signal, captchas need them); `engine` lazy-launches
+    persistent context (Camoucat: C++-level fingerprint coherence,
+    no CDP — strongest open position against login-walled JS-heavy
+    pages reader exists for; `block_webrtc` closes one un-routable
+    leak; uBlock Origin rides along as default addon = adblock,
+    `adblock: false` excludes it; cert errors accepted at launch —
+    `ignore_https_errors: True` is engine default, params restores
+    strict validation — external trust sources measured dead end for
+    now, see debugging note).  CONTEXT IS PER ACCOUNT (2026-12,
+    multi-user cookie-isolation contract): cookie store IS an identity,
+    so every account browses in own profile
+    `<profile>/<sha256(account)[:16]>`, two users' site logins never
+    see each other — account resolved on WORKER side, passed in
+    explicitly (loop task's contextvar is loop thread's, never
+    caller's).  LIVE-CONTEXT CAP: `zjsearch.browser.max_contexts`
+    (default 2) closes least-recently-used context WITHOUT live pages
+    before launch past cap -- one warm camoucat per account that ever
+    browsed cannot all stay warm; cap bounds memory without killing
+    active browse session (profile survives, next action relaunches
+    same store); idle sweep stays no-launch fallback.  DRIVER IS ONE
+    per process (per-launch `async_playwright().start()` LEAKED node
+    subprocess per relaunch); launch raises process's soft fd limit
+    toward 8192 -- browser child inherits it, two accounts browsing
+    together died with "too many open files" on stock 256-1024 limits.
+    Identity OS PINNED `windows` in launch kwargs (camoucat would
+    otherwise randomize all three OSes per launch; windows is
+    mainstream desktop claim, Linux fingerprint is itself rarity
+    flag); Docker build leans on that exact pin to trim font groups
+    windows does not read (~850 MB — ~2GB font library packed per
+    SPOOF-OS group, `fonts/groups.json` readBy; move pin and trim
+    together), bridges every call onto shared network loop via
+    `run_coroutine_threadsafe` (mcp tool's pattern); `install` is
+    build-time browser downloader
+    (`python -m searx.zjsearch.ai.browser.install` → `camoucat fetch`),
+    also PREFETCHES launch-time payloads into same cache — fingerprint
+    model, GeoIP databases, uBlock Origin — so first launch needs none
+    on network (all fail-open; GeoIP db still ages on camoucat's own
+    re-check schedule).  Engine RENDERS AND EXTRACTS, nothing more:
+    sign-in wall is model's judgment on returned content (web_reader
+    spec says so), not engine heuristic.  Display tiers
+    (`zjsearch.browser.mode`): `headless` default everywhere, `virtual`
+    (camoucat Xvfb) for display-less Linux servers, `headed` (real
+    window) on desktops — strongest tier, login stage's interaction
+    carrier.  `session` is ONE interactive page ``browse`` tool drives
+    (serialized lane, cookie store shared with nothing else since
+    pooled one-shot read lane retired): snapshot refs via injected
+    `data-zjs-ref` attributes (interactive elements FIRST, then
+    sizeable visible `img` elements — alt/src-basename named — so aimed
+    screenshot has targets; scan walks CHILD FRAMES too, refs prefixed
+    `f1e5` under `-- frame f1 host --` header — embedded
+    captcha/payment widgets addressable), click/type/press returning
+    FRESH outline automatically when action navigated (refs die on
+    navigation — re-snapshot doctrine automatic; ref dead to plain
+    re-render fails FAST with recovery recipe), coordinate primitives
+    for widget interiors a ref cannot name (`click` with x/y, `drag`
+    from→to with mouse.move interpolation — slider-captcha primitive,
+    humanize riding on top), `hover` (menus), `select` (native
+    `<select>` — synthetic clicks never open native picker), native
+    text extraction over live DOM (`read` — reader's pipeline, reader's
+    `max_chars` cap), raw input primitives user's Lightbox takeover
+    forwards.  Session also carries TAB STRIP (`tab`
+    op=new/switch/close/list — refs PER-PAGE, switch rides page's own
+    fresh outline; active page is mirror's frame), TARGETED SCROLL
+    (`scroll` with `text=` brings first matching region into view,
+    element's box riding action mark), VIEWPORT SWITCH (`viewport` with
+    free width/height — session page re-flows to model-chosen window,
+    e.g. 440×956 phone shape, no reload; sizes clamp to 240–16384 per
+    side (platform itself clamps nothing — probe-verified — usable
+    window is ours), ONLY fixed shape left is 1920×1080 fallback —
+    launch default and no-dimensions reset — fresh outline rides
+    because re-layout mints and kills elements wholesale, later tabs
+    inherit size, pinned `windows` identity does NOT move — hard UA
+    sniffer still sees desktop), BATCHED `multi` (up to 5 action
+    objects executed in order under one call, first failure stopping
+    batch — latency tool for mechanical chains, never for steps needing
+    judgment between them; settlement carries per-step summaries —
+    action/status/label/url/title/chars, read step carries full
+    document `text` — so client renders each step like STANDALONE row:
+    real outbound link for landing page, click-open reading pane per
+    read step, folded by default per reading-pane doctrine; read steps
+    also join client's document archive exactly like standalone reads).
+    Click is GUARDED: landing-point elementFromPoint probe fails fast
+    with occluder's own description when overlay covers target (no 15s
+    actionability timeout); spawned popup (target=_blank) pulled into
+    tab set, activated with own outline.  `history` (op=back / forward /
+    reload) mirrors takeover's history lane onto tool surface.
+    `upload` attaches CAPTURED DOWNLOAD to page (form's file input by
+    ref, or intercepted filechooser a click just opened) -- ledger is
+    ONLY file source, so readable-documents gate holds in reverse,
+    model-invented path never resolves (round trip: page offers pdf →
+    captured → `upload` puts it into portal's form).  DOWNLOADS gated
+    by converter: only readable documents (pdf / office / text / data,
+    max 20 MB) ever saved -- anything else deleted unread, refusal
+    SPOKEN into feed (`REJECTED download ...`) -- capture read back
+    with `read` + `download=<filename>`, read once-then-destroyed
+    (bytes leave disk moment converted); ledger takes own lock (capture
+    tasks append from event loop, drains advance cursor from workers
+    -- two-statement drain could silently drop REJECTED line),
+    wait_user window drains downloads into post-window feed, every
+    launch sweeps orphaned `zjs-dl-*` files past 6h.  EVERY action
+    landing fresh outline registers page into [n] registry (open,
+    click-through, tab new/switch, popup alike) -- explored page
+    citable even when model never ran explicit open on it;
+    context-level popup net (`adopt_page`) catches pages spawned
+    OUTSIDE a click (window.open during load, redirect scripts),
+    registers them same way (`_register_tab` is idempotent -- net and
+    click path may both reach popup).  Snapshot + annotation scans
     PIERCE OPEN SHADOW ROOTS (web-component internals get refs;
-    Playwright's own CSS engine already pierced them -- only the first
-    3 child FRAMES are scanned, which the spec now states).  The
-    `screenshot`
-    action is AIMED:
-    without `ref` it is the whole viewport, with `ref` it captures ONE
-    element as a close-up (`locator.screenshot`, auto-scrolls; the
-    captcha/canvas/chart use — the crop IS what the model sees next
-    turn through the same user-message image injection both shapes
-    ride); every injected screenshot spends a per-run budget
-    (`_MAX_MODEL_SHOTS` 8, viewport + close-ups together) — past it the
-    settlement errors honestly instead of turning the context into an
-    image carousel.  THE BARCODE READER (`core/barcodes.py`, the ONE
-    zxing-cpp home — vision cannot read code pixels, so a QR's url
-    reaches the model only as decoded text) serves THREE channels: the
-    `decode` action reads codes on the session page the same three ways
-    as screenshot (ref close-up / x-y-w-h region / viewport — no image
-    injection, no shot budget); `decode_code` is the payload-only TOOL
-    over any public image url (fetches through inspect_image's gated
-    fetch, text-only result — registered beside inspect_image on
-    research_tier/has_images; named decode_CODE because 1D barcodes
-    EAN/DataMatrix/PDF417 ride the same call); the uploads parser
-    decodes PASTED images eagerly at parse time — the payload rides the
-    first turn as a `<decoded_barcodes>` text part with zero model
-    action.  zxing-cpp is an optional install: absent → honest feed
-    errors, nothing else changes.
-    The takeover's input forwarding mirrors the model's
-    surface (click / wheel / type / key / back / forward / reload plus
-    `drag` — the user's pointer gesture on the mirror maps to the same
+    Playwright's own CSS engine already pierced them -- only first 3
+    child FRAMES scanned, which spec now states).  `screenshot` action
+    is AIMED: without `ref` it is whole viewport, with `ref` captures
+    ONE element as close-up (`locator.screenshot`, auto-scrolls;
+    captcha/canvas/chart use — crop IS what model sees next turn
+    through same user-message image injection both shapes ride); every
+    injected screenshot spends per-run budget (`_MAX_MODEL_SHOTS` 8,
+    viewport + close-ups together) — past it settlement errors
+    honestly instead of turning context into image carousel.  BARCODE
+    READER (`core/barcodes.py`, ONE zxing-cpp home — vision cannot
+    read code pixels, so QR's url reaches model only as decoded text)
+    serves THREE channels: `decode` action reads codes on session page
+    same three ways as screenshot (ref close-up / x-y-w-h region /
+    viewport — no image injection, no shot budget); `decode_code` is
+    payload-only TOOL over any public image url (fetches through
+    inspect_image's gated fetch, text-only result — registered beside
+    inspect_image on research_tier/has_images; named decode_CODE
+    because 1D barcodes EAN/DataMatrix/PDF417 ride same call); uploads
+    parser decodes PASTED images eagerly at parse time — payload rides
+    first turn as `<decoded_barcodes>` text part, zero model action.
+    zxing-cpp optional install: absent → honest feed errors, nothing
+    else changes.  Takeover's input forwarding mirrors model's surface
+    (click / wheel / type / key / back / forward / reload plus `drag`
+    — user's pointer gesture on mirror maps to same
     down→interpolated-move→up primitive, so slider challenges are
-    human-solvable in the window too); the coordinate mapping reads the
-    FRAME's own capture dimensions, never a constant.  The open lane
-    runs the reader's
+    human-solvable in window too); coordinate mapping reads FRAME's
+    own capture dimensions, never constant.  Open lane runs reader's
     public-url gate itself (`file://` never reaches `context.route`).
-    The engine self-heals: a "closed"-flavored failure drops the
-    poisoned context and the next action relaunches; a launch failure
-    with a locked profile kills the stale holder of THIS profile and
-    retries once; an atexit hook closes the browser on clean exits
-    (granian workers skip it — the launch retry is the real net).
-    Tool packages importing this layer: `tools/browse` — the ONE
-    browser tool package (spec + session service + `read.py`, the read
-    SERVICE: knobs, guard, and the document conversion path — READING
-    IS BROWSER-USE (user decision): `read` is a session action over the
-    ACTIVE page (`open`/`tab new` first, then `read`; a multi chains
-    `[tab new A, read, tab new B, read]`), and DOCUMENT content is the
-    SEPARATE `fetch` action (pdf/office/data fetched direct and
-    converted — the browser never opens them — or
-    `fetch download=<name>` converts a captured download; a page url on
-    read errors with the fetch recipe — one verb, one semantics, split
-    2026-11).  The old pooled one-shot `read(url)`
-    lane (page_jobs, read cache, the read_gate injection decision, the
-    rerank feed trim) was REMOVED with it).
-  - **llm/** — the providers. `sdk/` holds ONE factory per SDK family
-    (openai with both chat wire shapes + embeddings, anthropic,
-    gemini, ark for the volcengine multimodal vectors), centrally
-    registered in `sdk.resolve()`; the stream
-    queue-bridge (`streaming.LlmStream`), the canonical finish/usage
-    contract (`usage`), the prompt-cache shaping (`caching`), the
-    tiered structured-output gate (`jsongate`), the embedding SERVICE
-    (`embed` — config + server-side call; the browser proxy is a thin
-    runtime route; `run_batch` carries a thread-safe cache-aside LRU,
-    (model, text) → vector, 256 entries, texts ≤1000 chars — the funnel
-    re-embeds the same snippet heads round after round and the repeats
-    cost dict lookups, a fully-cached batch reporting `usage: None`),
-    the rerank SERVICE (`rerank` — the `zjsearch.rerank` wires: `openai`
-    default over the `/rerank` industry convention — Cohere/Jina/
-    bigmodel/SiliconFlow; `dashscope` native TextReRank, with the
-    compatible-api's `/reranks` reachable via `path: /reranks`; the
-    browser's recall proxy is `POST /api/v1/rerank`, HMAC-gated
-    like the embed one), the decision SERVICE (`decision` — named
-    questions in one forward pass, `POST /api/v1/decision`
-    the browser proxy; the client's helper is `lib/decision.ts`,
-    helper-only by design until a consumer lands), the HMAC gate
-    (`security`) and the shared route prologue (`http`).  Adding a
-    provider = one module under `sdk/`
-    with a `factory()` + one line in `resolve()`.
-  - **agent/** — the provider-agnostic agent ENGINE. `loop.py` is
-    the phase machine (RESEARCH tool turns → WRITE turn; ask_user is a
-    first-class turn outcome) that YIELDS WIRE EVENTS; the settle's
-    usage tally lives in `tally.py`; `wire.py` is the
+    Engine self-heals: "closed"-flavored failure drops poisoned
+    context, next action relaunches; launch failure with locked profile
+    kills stale holder of THIS profile, retries once; atexit hook
+    closes browser on clean exits (granian workers skip it — launch
+    retry is real net).  Tool packages importing this layer:
+    `tools/browse` — ONE browser tool package (spec + session service +
+    `read.py`, read SERVICE: knobs, guard, document conversion path
+    — READING IS BROWSER-USE (user decision): `read` is session action
+    over ACTIVE page (`open`/`tab new` first, then `read`; a multi
+    chains `[tab new A, read, tab new B, read]`), DOCUMENT content is
+    SEPARATE `fetch` action (pdf/office/data fetched direct, converted
+    — browser never opens them — or `fetch download=<name>` converts
+    captured download; page url on read errors with fetch recipe — one
+    verb, one semantics, split 2026-11).  Old pooled one-shot
+    `read(url)` lane (page_jobs, read cache, read_gate injection
+    decision, rerank feed trim) REMOVED with it).
+  - **llm/** — providers. `sdk/` holds ONE factory per SDK family
+    (openai with both chat wire shapes + embeddings, anthropic, gemini,
+    ark for volcengine multimodal vectors), centrally registered in
+    `sdk.resolve()`; stream queue-bridge (`streaming.LlmStream`),
+    canonical finish/usage contract (`usage`), prompt-cache shaping
+    (`caching`), tiered structured-output gate (`jsongate`), embedding
+    SERVICE (`embed` — config + server-side call; browser proxy is
+    thin runtime route; `run_batch` carries thread-safe cache-aside
+    LRU, (model, text) → vector, 256 entries, texts ≤1000 chars —
+    funnel re-embeds same snippet heads round after round, repeats
+    cost dict lookups, fully-cached batch reports `usage: None`),
+    rerank SERVICE (`rerank` — `zjsearch.rerank` wires: `openai`
+    default over `/rerank` industry convention —
+    Cohere/Jina/bigmodel/SiliconFlow; `dashscope` native TextReRank,
+    compatible-api's `/reranks` reachable via `path: /reranks`;
+    browser's recall proxy is `POST /api/v1/rerank`, HMAC-gated like
+    embed one), decision SERVICE (`decision` — named questions in one
+    forward pass, `POST /api/v1/decision` browser proxy; client's
+    helper is `lib/decision.ts`, helper-only by design until consumer
+    lands), HMAC gate (`security`), shared route prologue (`http`).
+    Adding provider = one module under `sdk/` with `factory()` + one
+    line in `resolve()`.
+  - **agent/** — provider-agnostic agent ENGINE. `loop.py` is phase
+    machine (RESEARCH tool turns → WRITE turn; ask_user is first-class
+    turn outcome) that YIELDS WIRE EVENTS; settle's usage tally lives
+    in `tally.py`; `wire.py` is the
     CLOSED event set (open/think/say/calls/call/close/tasks/sources/
-    answer/ask/gallery/related/memory/ctx/tags/usage/settle — a
-    misspelled event raises; `ctx` is the storage-only resume
-    checkpoint, the CONTINUE contract below, and `attachment` is the
-    storage-only conversion receipt that lands an uploaded file's
-    extracted markdown in the knowledge base — the client ships bytes,
-    only the server's converter reads PDFs/Office); the encode + EVENTS
-    alphabet lives in the CORE leaf `core/wire_format.py` (agent.wire
-    re-exports — core.ndjson must not import the agent engine to get
-    the validation); `executor.py` is the
-    tool-executor contract (generator →
-    position-aligned `tool_results`); `echo/fences` carry the
-    cross-dialect reasoning echo payloads and the
-    stream fence splitter (openers precompiled — they matched per
-    streamed delta in the hottest loop).  Every delta carries its entry id and
-    channel — the client appends, it never reconstructs.
+    answer/ask/gallery/related/memory/ctx/tags/usage/settle —
+    misspelled event raises; `ctx` is storage-only resume checkpoint,
+    CONTINUE contract below; `attachment` is storage-only conversion
+    receipt landing uploaded file's extracted markdown in knowledge
+    base — client ships bytes, only server's converter reads
+    PDFs/Office); encode + EVENTS alphabet lives in CORE leaf
+    `core/wire_format.py` (agent.wire re-exports — core.ndjson must
+    not import agent engine to get validation); `executor.py` is
+    tool-executor contract (generator → position-aligned
+    `tool_results`); `echo/fences` carry cross-dialect reasoning echo
+    payloads and stream fence splitter (openers precompiled — matched
+    per streamed delta in hottest loop).  Every delta carries entry id
+    and channel — client appends, never reconstructs.
   - **runtime/ + tasks/** — `runtime/` hosts and bounds a run
-    (host/journal/profile); `tasks/` are the concrete products ON the
-    engine. AI Search (`tasks/search/`:
-    prompts/gates/tools/executor/route;
-    THREE tiers, three products on ONE loop -- Search (speed: the
-    AI-Overview feel, one round, the minimal toolset: search/calculate/
+    (host/journal/profile); `tasks/` are concrete products ON engine.
+    AI Search (`tasks/search/`: prompts/gates/tools/executor/route;
+    THREE tiers, three products on ONE loop -- Search (speed:
+    AI-Overview feel, one round, minimal toolset: search/calculate/
     calendar/ask_user/direct_answer/memory/record_findings/evaluate/
-    set_deliverable, inspect_image only when the request
-    carries images), Deep Search (balanced: the plan + ledger
-    machinery, the research tools, delegation), Deep Research
-    (deep: the widest round budget, decomposition, delegation) -- the findings LEDGER is on EVERY tier since the
-    tags became findings-only (see the tag source below) -- the tiers differ in budget/decomposition/
-    toolset/output-shape; the OUTPUT GRAMMAR is one (`spine.shape_ladder`:
-    bold-lead opening, sections when facets warrant, lists/tables/
-    callouts/diagrams by content, citations on load-bearing claims -- the
-    grammar names every structure EQUALLY to every tier) and the tier
-    sets only the DEPTH/coverage budget (COMPACT/MODERATE/THOROUGH --
-    no word counts anywhere, the model sizes by content; the overview
-    tier IS the speed rung, merged -- `shape_ladder("overview")` normalizes
-    to `"speed"` so both emit the BYTE-IDENTICAL `<shape>` block); THE DELIVERABLE FLIP
-    (tools/set_deliverable, EVERY tier's surface): the model commits the
-    run's output shape (report/deck) mid-research and the write boundary
-    resolves the winner in priority order -- reader template pick →
-    reader direct pick (no later template pending) → the tool's minted
-    skeleton → defer to the single write (`loop.run`'s
-    synthesizer may return None, the one defer verdict; a raised
-    exception still settles error); THE FLIP ANNOUNCES ITS OUTLINE AT
-    ONCE (2026-12): the handler mints the skeleton (fail-open: no
-    skeleton, no flip, an honest feed), emits the `outline` event right
-    there -- the reader sees the table of contents while the research
-    still runs, and the write boundary never announces it again -- and
-    the tool result lists the minted sections back to the model so its
-    remaining rounds aim at them.  A request's `report` / `deck` flags
-    are a HINT to the model, never a route-minted outline (no model call
-    before the first turn): a `<deliverable_hint>` block in the
-    researcher's run context asks for the commit in the first round, and
-    a flagged request still earns the table builder.  THE
-    DIRECT-ANSWER PICK runs the lane
-    backwards: the rail picker's pinned 直接回答 (direct answer) row rides the same
-    `action=shape` channel with `shape: "direct"` -- the endpoint
-    withdraws the pending template and shape and the boundary's direct
-    intent OUTRANKS the model's minted flip
-    (skeleton consumed and discarded, the run defers to the single
-    write, a canonical steer notice tells the researcher; the pick is
-    temporal on EVERY run -- a template picked after it announces its
-    own skeleton, a flip after it loses to the pending direct), and the
-    drained steer's meta reaches back state-side through
-    `handle.on_steer` (the search route's round-boundary hook) so the
-    remaining rounds see the withdrawal too: a CONTINUE's restored
-    outline clears (`state.route_outline`) and the model's
-    set_deliverable lane drops its dialect-only branch (guarded by
-    `ControlBox.peek_shape` for the pre-drain window) and mints like any
-    outline-less run.  The pick's steer
-    carries the STRUCTURED half (`meta={"shape": "direct"}` through the
-    ControlBox queue, spread onto the drained steer event) and that field
-    is what folds the client's `run.mode` BACK to the run's birth PLAIN
-    depth (`mode0`, captured at creation -- report/deck are formats on
-    the deep tier, the fold strips the format and the tier stands) -- the model's settled
-    set_deliverable row folds the mode forward, the reader's withdrawal
-    folds it back, both replay-stable off journaled events, so a
-    flip-then-revert run's settled record drops the structure card like
-    any never-shaped run's.  On a run that
-    already carries a restored outline the tool only moves the DIALECT
-    (the rail's own `set_shape` channel).  The client folds the settled
-    tool row into `run.mode`, which is the rail structure card's gate --
-    one fold lights the picker, the TOC and the DocumentView; the
-    picker's 直接回答 row is the card's birth face and its CURRENT
-    SELECTION display (the model's flip adopts the face only while the
-    reader picked nothing -- an explicit direct pick is sticky, a failed
-    confirm reverts with the 未送达 (not delivered) toast); the AI
-    Overview itself stays the loop's zero-tool single-write task (no
-    Searches state, nothing to hang the machinery on -- its speed rung
-    of shape_ladder is untouched); the executor splits into `registry` ([n]/dedup/gallery
-    whitelist), `coverage` (the task card's bidirectional-containment
-    tracker), `feed` (the writer's compact [n] block builder), `rank`
-    (the search_web RANKING CASCADE: engine order → BM25 via the shared
-    ranking core (`searx/zjsearch/ranking.py` — the tokenizer/RRF the
-    classic bm25_reranker plugin uses too) → the `zjsearch.rerank` endpoint
-    re-scoring the head-20 → embedding diversity pruning the
-    near-duplicate syndications — Bocha's cascade MINUS the decision
-    stage: the per-candidate 4-noul gate was removed with the
-    `sources_gate` feature, ranking stays mechanical and the decision
-    model's judgments live where the model invokes them; every stage
-    fails open, rerank rides searx's curl_cffi network layer with a
-    `zjsearch-rerank` network escape hatch, and its prompt tokens
-    accumulate into the settle's `usage.rerank` bucket.  EVERY rerank
-    leg is BOUNDED (the hung-gateway lesson: the openai leg built a
-    fresh sync client per call with the SDK's ~600s default INSIDE the
-    settlement drain — one slow rerank gateway stalled the round's
-    whole stream): both legs run on a 4-worker dispatch pool under a
-    20s budget, the client is cached per (base, key), and the OTHER
-    rerank spenders (the writer's context ordering, the corpus packs)
-    fold their tokens into the same bucket.  THE POOL IS THE
-    SETTLEMENT'S SHAPE (2026-11): the ranking cascade runs INSIDE each
-    search's pool job (`gather._rank_job`) — one batch's settlements
-    overlap their rerank/embed legs instead of paying them serially on
-    the driver — and the `mcp_*` calls are pool jobs too (the scan loop
-    used to await each inline, ≤90s per call); `ModelAccount.record`
-    takes a lock (workers fold spend concurrently).  THE LONG-READ
-    SPLIT: a source block that ALONE exceeds the writer's context cap
-    is split head-first at a line boundary (`context._fit_context` —
-    the eviction loop's whole-blocks rule could never trim it); the
-    corpus and the client's reading pane keep the FULL text.  The
-    cascade has
-    a CROSS-SEARCH MEMORY: diverse_order's embeds ride out of `_ranked`
-    keyed by returned position and `build_search_feed`'s dup_gate spends
-    them at the mint point — a fresh url whose vector clears
-    `features.diversity.cosine` (0.92) against any ALREADY-FED source
-    (`reg.fed_vectors`, LRU 64) is the same story syndicated elsewhere:
-    no line, no [n], the existing number joins the row's `dupes` — zero
-    extra embed calls per search, inert without embeddings) and the
-    Searches facade) and the AI OVERVIEW (`runs/overview.py` — the
-    FIXED QUICK TASK: one write turn over the client-assembled context,
-    zero separate design), plus `embed_route` and the thread page.  The
-    prompt layer is `ai/prompts/` — the ONE home of the product voice:
-    `spine.py` (the shared fragments + `block()` + `answer_contract` +
-    `shape_ladder` + `now_line` — the clock-bearing block the zero-tool
-    direct lane bakes at write time), `researcher.py` (the lead's opener, blocks keyed off
-    the run's registered `toolset` frozenset), `subagent.py` (the
-    delegation persona), `notes.py` (the run-level honesty notes),
-    `report.py`/`deck.py`/`extractor.py`; every prompt string is authored
-    as a triple-quoted document — never `("..." "...")` concatenation.
-    THE TWO TOOL-TEXT CHANNELS (the MCP instructions pattern for internal
-    tools): a tool's `description` carries the call semantics and rides
-    the tools array; its package's `INSTRUCTIONS` constant carries the
-    doctrine (search craft, the reading rhythm, the ledger semantics...)
-    and `tools.TOOL_INSTRUCTIONS` feeds the system prompt's
-    `<tool_notes>`, in registration order, byte-stable per toolset —
-    the researcher keeps only what SPANS tools (persona, method, tier
-    round policy, few-shot recipes).  The tool implementations are
-    self-contained packages under `ai/tools/` (one package per tool:
-    spec + sanitizer + service; `core/`, `prompts/`, `runs/`, `api/`
-    complete the layout).  THE CLOCK AND THE
-    CALENDAR (tools/clock.py + tools/calendar.py, EVERY tier + the
-    overview surface): the CLOCK is the instant only (no args — date,
-    HH:MM:SS, weekday, UTC offset, UTC, unix — split from the composite
-    calendar 2026-11 so a bare "what time is it" stops paying the
-    lunar/almanac block) and the CALENDAR is the lookup table — `date`
-    accepts the full
-    `YYYY-MM-DD`, loose `MM-DD` (current year) or a bare `DD`
-    (current month; the "25号是周几" (what weekday is the 25th) shape), `offset_days` covers the
-    relative forms ("next Wednesday" = read today's weekday, add N);
-    `find_suited` is the AUSPICIOUS-DAY SCAN (挑吉日 — pick an auspicious day — in one call: the
-    next 60 days whose 宜 (auspicious) lists name the activity, hit-capped at 10,
-    the row labels itself with the activity) — a per-day probe cannot
-    answer that shape; `list_terms` returns the almanac's full EMITTED
-    vocabulary (the union of the terms the per-day lists actually
-    produce, sampled over two years — richer and occasionally different
-    from the config's sort-order table), the discovery surface the
-    model reads before scanning;
-    every resolution is a deterministic `datetime`/`ZoneInfo` ladder
-    anchored to the USER'S zone, an explicit bad tz is a fixable
-    error, and the payload (mode-tagged now/date) rides the call event
-    for the row's value card.  EVERY payload also carries a LUNAR block
-    (cnlunar, table-driven 1900–2100): ganzhi year/month/day + zodiac +
-    the leap-aware lunar month/day, the day's solar term + the next
-    one, the traditional lunar festivals (a fixed (month, day) table —
-    the CJK audit's functional-data exemption — plus the statutory
-    feed; 除夕 (Lunar New Year's Eve) is computed as the eve of 正月初一 (lunar New Year's Day), never assumed from
-    the month length, and festivals never land in a leap month), the
-    folk observances, the traditional almanac (宜/忌 (auspicious/inauspicious),
-    吉凶神 (auspicious/inauspicious deities), 建除十二神 (the twelve Jianchu
-    officers) + 黄黑道 (yellow/black path days), 二十八宿 (the twenty-eight
-    lunar mansions), 纳音 (nayin, the sexagenary sound tones), 彭祖百忌
-    (Pengzu's hundred taboos), 吉神方位 (auspicious deity directions), 胎神
-    (the fetal deity), 月相 (moon phase) — the
-    row renders the almanac as LABELED CHIP ROWS (宜 ok-toned, 忌
-    danger-toned, the officer/mansions/nayin as mono chips) beside the
-    lunar line, AND the model quotes it for almanac questions — the
-    INSTRUCTIONS forbid researching external huangli APIs for fields
-    the payload already holds) and the STATUTORY WORKDAY verdict
-    (chinesecalendar: `off`/`workday`/`makeup` with the package's own
-    holiday name; `coverage_until` names the data's last announced
-    day).  BOTH calendar deps are OPTIONAL (absent install → the block
-    is omitted, never faked), and the STALE-DATA doctrine is taught in
-    INSTRUCTIONS: for a date past `coverage_until` (next year's
-    arrangement not yet announced/loaded) the model says so and falls
-    back to a web search — it never infers a holiday or a make-up
-    workday.  THE DATE/TIME DIVISION OF LABOR:
-    `<today>` stays DATE-ONLY on the researched tiers — byte-stable
-    across a same day's runs so the prompt-cache prefix survives — and
-    the CLOCK TOOL is the freshness channel for the instant (call-time
-    answer, market hours, mid-run re-checks) and the CALENDAR TOOL for
-    the date facets; the ZERO-TOOL direct lane bakes the
-    hour in instead (`spine.now_line` at write time), keeping its
-    zero-tool shape.  Weekday tables and the zone resolve live in ONE
-    place (`core/dates.py`), consumed by `spine` and the tool alike.
+    set_deliverable, inspect_image only when request carries images),
+    Deep Search (balanced: plan + ledger machinery, research tools,
+    delegation), Deep Research (deep: widest round budget,
+    decomposition, delegation) -- findings LEDGER on EVERY tier since
+    tags became findings-only (see tag source below) -- tiers differ
+    in budget/decomposition/toolset/output-shape; OUTPUT GRAMMAR is
+    one (`spine.shape_ladder`: bold-lead opening, sections when facets
+    warrant, lists/tables/callouts/diagrams by content, citations on
+    load-bearing claims -- grammar names every structure EQUALLY to
+    every tier); tier sets only DEPTH/coverage budget
+    (COMPACT/MODERATE/THOROUGH -- no word counts anywhere, model sizes
+    by content; overview tier IS speed rung, merged --
+    `shape_ladder("overview")` normalizes to `"speed"` so both emit
+    BYTE-IDENTICAL `<shape>` block); DELIVERABLE FLIP
+    (tools/set_deliverable, EVERY tier's surface): model commits run's
+    output shape (report/deck) mid-research, write boundary resolves
+    winner in priority order -- reader template pick → reader direct
+    pick (no later template pending) → tool's minted skeleton → defer
+    to single write (`loop.run`'s synthesizer may return None, the one
+    defer verdict; raised exception still settles error); FLIP ANNOUNCES
+    ITS OUTLINE AT ONCE (2026-12): handler mints skeleton (fail-open:
+    no skeleton, no flip, honest feed), emits `outline` event right
+    there -- reader sees table of contents while research still runs,
+    write boundary never announces it again -- tool result lists minted
+    sections back so remaining rounds aim at them.  Request's
+    `report` / `deck` flags are HINT to model, never route-minted
+    outline (no model call before first turn): `<deliverable_hint>`
+    block in researcher's run context asks for commit in first round;
+    flagged request still earns table builder.  DIRECT-ANSWER PICK
+    runs lane backwards: rail picker's pinned 直接回答 (direct answer)
+    row rides same `action=shape` channel with `shape: "direct"` --
+    endpoint withdraws pending template and shape, boundary's direct
+    intent OUTRANKS model's minted flip (skeleton consumed and
+    discarded, run defers to single write, canonical steer notice
+    tells researcher; pick is temporal on EVERY run -- template picked
+    after it announces own skeleton, flip after it loses to pending
+    direct); drained steer's meta reaches back state-side through
+    `handle.on_steer` (search route's round-boundary hook) so remaining
+    rounds see withdrawal too: CONTINUE's restored outline clears
+    (`state.route_outline`), model's set_deliverable lane drops
+    dialect-only branch (guarded by `ControlBox.peek_shape` for
+    pre-drain window), mints like any outline-less run.  Pick's steer
+    carries STRUCTURED half (`meta={"shape": "direct"}` through
+    ControlBox queue, spread onto drained steer event); that field
+    folds client's `run.mode` BACK to run's birth PLAIN depth
+    (`mode0`, captured at creation -- report/deck are formats on deep
+    tier, fold strips format, tier stands) -- model's settled
+    set_deliverable row folds mode forward, reader's withdrawal folds
+    it back, both replay-stable off journaled events, so
+    flip-then-revert run's settled record drops structure card like
+    any never-shaped run's.  On run already carrying restored outline,
+    tool only moves DIALECT (rail's own `set_shape` channel).  Client
+    folds settled tool row into `run.mode`, rail structure card's gate
+    -- one fold lights picker, TOC, DocumentView; picker's 直接回答
+    row is card's birth face and CURRENT SELECTION display (model's
+    flip adopts face only while reader picked nothing -- explicit
+    direct pick is sticky, failed confirm reverts with 未送达 (not
+    delivered) toast); AI Overview itself stays loop's zero-tool
+    single-write task (no Searches state, nothing to hang machinery on
+    -- its speed rung of shape_ladder untouched); executor splits into
+    `registry` ([n]/dedup/gallery whitelist), `coverage` (task card's
+    bidirectional-containment tracker), `feed` (writer's compact [n]
+    block builder), `rank` (search_web RANKING CASCADE: engine order →
+    BM25 via shared ranking core (`searx/zjsearch/ranking.py` —
+    tokenizer/RRF classic bm25_reranker plugin uses too) →
+    `zjsearch.rerank` endpoint re-scoring head-20 → embedding diversity
+    pruning near-duplicate syndications — Bocha's cascade MINUS
+    decision stage: per-candidate 4-noul gate removed with
+    `sources_gate` feature, ranking stays mechanical, decision model's
+    judgments live where model invokes them; every stage fails open,
+    rerank rides searx's curl_cffi network layer with
+    `zjsearch-rerank` network escape hatch, prompt tokens accumulate
+    into settle's `usage.rerank` bucket.  EVERY rerank leg is BOUNDED
+    (hung-gateway lesson: openai leg built fresh sync client per call
+    with SDK's ~600s default INSIDE settlement drain — one slow rerank
+    gateway stalled round's whole stream): both legs run on 4-worker
+    dispatch pool under 20s budget, client cached per (base, key);
+    OTHER rerank spenders (writer's context ordering, corpus packs)
+    fold tokens into same bucket.  POOL IS SETTLEMENT'S SHAPE
+    (2026-11): ranking cascade runs INSIDE each search's pool job
+    (`gather._rank_job`) — one batch's settlements overlap
+    rerank/embed legs instead of paying them serially on driver —
+    `mcp_*` calls are pool jobs too (scan loop used to await each
+    inline, ≤90s per call); `ModelAccount.record` takes lock (workers
+    fold spend concurrently).  LONG-READ SPLIT: source block that
+    ALONE exceeds writer's context cap split head-first at line
+    boundary (`context._fit_context` — eviction loop's whole-blocks
+    rule could never trim it); corpus and client's reading pane keep
+    FULL text.  Cascade has CROSS-SEARCH MEMORY: diverse_order's
+    embeds ride out of `_ranked` keyed by returned position,
+    `build_search_feed`'s dup_gate spends them at mint point — fresh
+    url whose vector clears `features.diversity.cosine` (0.92) against
+    any ALREADY-FED source (`reg.fed_vectors`, LRU 64) is same story
+    syndicated elsewhere: no line, no [n], existing number joins row's
+    `dupes` — zero extra embed calls per search, inert without
+    embeddings) and Searches facade) and AI OVERVIEW (`runs/overview.py`
+    — FIXED QUICK TASK: one write turn over client-assembled context,
+    zero separate design), plus `embed_route` and thread page.  Prompt
+    layer is `ai/prompts/` — ONE home of product voice: `spine.py`
+    (shared fragments + `block()` + `answer_contract` + `shape_ladder` +
+    `now_line` — clock-bearing block zero-tool direct lane bakes at
+    write time), `researcher.py` (lead's opener, blocks keyed off
+    run's registered `toolset` frozenset), `subagent.py` (delegation
+    persona), `notes.py` (run-level honesty notes),
+    `report.py`/`deck.py`/`extractor.py`; every prompt string authored
+    as triple-quoted document — never `("..." "...")` concatenation.
+    TWO TOOL-TEXT CHANNELS (MCP instructions pattern for internal
+    tools): tool's `description` carries call semantics, rides tools
+    array; package's `INSTRUCTIONS` constant carries doctrine (search
+    craft, reading rhythm, ledger semantics...);
+    `tools.TOOL_INSTRUCTIONS` feeds system prompt's `<tool_notes>`, in
+    registration order, byte-stable per toolset — researcher keeps
+    only what SPANS tools (persona, method, tier round policy,
+    few-shot recipes).  Tool implementations are self-contained
+    packages under `ai/tools/` (one package per tool: spec + sanitizer +
+    service; `core/`, `prompts/`, `runs/`, `api/` complete layout).
+    CLOCK AND CALENDAR (tools/clock.py + tools/calendar.py, EVERY tier +
+    overview surface): CLOCK is instant only (no args — date,
+    HH:MM:SS, weekday, UTC offset, UTC, unix — split from composite
+    calendar 2026-11 so bare "what time is it" stops paying
+    lunar/almanac block); CALENDAR is lookup table — `date` accepts
+    full `YYYY-MM-DD`, loose `MM-DD` (current year) or bare `DD`
+    (current month; the "25号是周几" (what weekday is the 25th) shape),
+    `offset_days` covers relative forms ("next Wednesday" = read
+    today's weekday, add N); `find_suited` is AUSPICIOUS-DAY SCAN
+    (挑吉日 — pick an auspicious day — in one call: next 60 days whose
+    宜 (auspicious) lists name activity, hit-capped at 10, row labels
+    itself with activity) — per-day probe cannot answer that shape;
+    `list_terms` returns almanac's full EMITTED vocabulary (union of
+    terms per-day lists actually produce, sampled over two years —
+    richer, occasionally different from config's sort-order table),
+    discovery surface model reads before scanning; every resolution is
+    deterministic `datetime`/`ZoneInfo` ladder anchored to USER'S
+    zone; explicit bad tz is fixable error; payload (mode-tagged
+    now/date) rides call event for row's value card.  EVERY payload
+    also carries LUNAR block (cnlunar, table-driven 1900–2100):
+    ganzhi year/month/day + zodiac + leap-aware lunar month/day, day's
+    solar term + next one, traditional lunar festivals (fixed (month,
+    day) table — CJK audit's functional-data exemption — plus
+    statutory feed; 除夕 (Lunar New Year's Eve) computed as eve of
+    正月初一 (lunar New Year's Day), never assumed from month length;
+    festivals never land in leap month), folk observances, traditional
+    almanac (宜/忌 (auspicious/inauspicious), 吉凶神
+    (auspicious/inauspicious deities), 建除十二神 (the twelve Jianchu
+    officers) + 黄黑道 (yellow/black path days), 二十八宿 (the
+    twenty-eight lunar mansions), 纳音 (nayin, the sexagenary sound
+    tones), 彭祖百忌 (Pengzu's hundred taboos), 吉神方位 (auspicious
+    deity directions), 胎神 (the fetal deity), 月相 (moon phase) — row
+    renders almanac as LABELED CHIP ROWS (宜 ok-toned, 忌 danger-toned,
+    officer/mansions/nayin as mono chips) beside lunar line, AND model
+    quotes it for almanac questions — INSTRUCTIONS forbid researching
+    external huangli APIs for fields payload already holds);
+    STATUTORY WORKDAY verdict (chinesecalendar:
+    `off`/`workday`/`makeup` with package's own holiday name;
+    `coverage_until` names data's last announced day).  BOTH calendar
+    deps OPTIONAL (absent install → block omitted, never faked);
+    STALE-DATA doctrine taught in INSTRUCTIONS: for date past
+    `coverage_until` (next year's arrangement not yet
+    announced/loaded) model says so, falls back to web search — never
+    infers holiday or make-up workday.  DATE/TIME DIVISION OF LABOR:
+    `<today>` stays DATE-ONLY on researched tiers — byte-stable across
+    same day's runs so prompt-cache prefix survives — CLOCK TOOL is
+    freshness channel for instant (call-time answer, market hours,
+    mid-run re-checks), CALENDAR TOOL for date facets; ZERO-TOOL
+    direct lane bakes hour in instead (`spine.now_line` at write
+    time), keeping zero-tool shape.  Weekday tables and zone resolve
+    live in ONE place (`core/dates.py`), consumed by `spine` and tool
+    alike.
   THE ARCHIVED SEARCH'S REST: `search_more(query, count)` rides every
   tier beside `search_web` -- each search_web archives its FULL ranked
-  list (8 most recent, keyed by the model's own query text) and the
-  tool mints fresh [n]s for the next unfed hits (registry, corpus,
-  coverage, the writer feed).  A promising-but-thin SERP deepens
-  instead of forcing a re-search with mutated keywords; unknown queries
-  and exhausted lists answer honestly.  The thread LEDGER is the
-  SERVER'S: reads.thread_ledger mirrors the client fold's gather over
-  the persisted findings events (the last snapshot per run, active
-  facts first, open gaps, one dedup, the 40/12 caps) and the run route
-  assembles it where the researcher prompt needs it -- the client's
-  uploaded thread_ledger field stays only as the legacy fallback, and a
-  fresh tab or a scheduled run sees the same context the submitting tab
-  had.
-  DEPLOYMENT-DERIVED SEARCH SURFACE: `search_web`'s `category` enum is
-  NOT a fixed list — `available_categories()` (tools/search_web.py)
-  derives it from `searx.engines` at spec-build time (every category ≥1
-  enabled-and-not-default-disabled engine serves; default-disabled
-  engines never ride category fan-out, so a category only they declare
-  is excluded), and `parse_call` validates against the same set — the
-  model sees exactly what the deployment serves (35 verticals on the
-  prod settings, not the 8 the old static tuple carried).  The ENGINES
-  behind the verticals are the `list_engines` tool (tools/list_engines.py):
-  ONE read-only inventory call (categories with engine counts + every
-  default-disabled engine with its bang shortcut; the row's expanded body
-  renders the STRUCTURED `inventory` payload as two directory grids —
-  category cells + bang cells, `paid` engines carry an accent API-billed
-  tag — engine count in the metric; the plain text stays feed-only).
-  It exists for the API-billed engines a deployment holds back (bocha/tavily/firecrawl/search1api/openfda ship
-  `disabled` by default): the bang doctrine in the search_web spec and
-  the researcher prompt is deliberately LOOSENED to "bang when the user
-  names an engine OR the inventory shows a fitting held-back one" —
-  verified live: the model quoted the rule, called list_engines first,
-  and ran an entire Tavily-named research through `!tvlyn`/`!tvly`
-  bangs discovered from the listing.  THE PAID GATE (bangs cost real
-  money): `paid_engines()` (tools/search_web.py) reads the settings'
-  per-engine `api_key` — the universal marker of the commercial engines
-  (64 on prod) — and `_search_plan` HOLDS a !bang naming one of them
-  until the user approves: the search settles as status `approval`
-  (the row reads 待用户确认 (awaiting user confirmation), the minus icon family) with a feed that
-  teaches the ONE ask_user confirmation ("bocha 按调用计费,是否允许?
-  " — bocha bills per call; allow?), the run parks `awaiting` on the ask, and the user's yes comes
-  back through the normal clarify round-trip; the model then re-runs
-  with `paid_ok: true` (a sanctioned search_web argument), which sets
-  the STICKY `state.paid_ok` — one confirmation covers the whole run.
-  Fail direction is SAFE: a process-restart resume rebuilds state and
-  re-asks; children inherit the lead's flag (they have no ask tool);
-  enabled-by-default paid engines ride ordinary category fan-out and
-  are NOT gated (only the bang is an explicit paid choice).  The
-  debug stage ships the whole loop as the 计费引擎确认 (paid-engine confirmation) scenario
-  (hold → ask → awaiting → clarifyTail paid_ok re-run), and the
-  长文提问 (long-text question) scenario replays a full pasted research brief through the
-  real fold — the QA surface for the clamped run title.
+  list (8 most recent, keyed by model's own query text); tool mints
+  fresh [n]s for next unfed hits (registry, corpus, coverage, writer
+  feed).  Promising-but-thin SERP deepens instead of forcing
+  re-search with mutated keywords; unknown queries and exhausted
+  lists answer honestly.  Thread LEDGER is SERVER'S:
+  reads.thread_ledger mirrors client fold's gather over persisted
+  findings events (last snapshot per run, active facts first, open
+  gaps, one dedup, the 40/12 caps); run route assembles it where
+  researcher prompt needs it -- client's uploaded thread_ledger field
+  stays only as legacy fallback; fresh tab or scheduled run sees same
+  context submitting tab had.
+  DEPLOYMENT-DERIVED SEARCH SURFACE: `search_web`'s `category` enum
+  is NOT fixed list — `available_categories()` (tools/search_web.py)
+  derives it from `searx.engines` at spec-build time (every category
+  ≥1 enabled-and-not-default-disabled engine serves; default-disabled
+  engines never ride category fan-out, so category only they declare
+  excluded); `parse_call` validates against same set — model sees
+  exactly what deployment serves (35 verticals on prod settings, not
+  the 8 old static tuple carried).  ENGINES behind verticals are
+  `list_engines` tool (tools/list_engines.py): ONE read-only
+  inventory call (categories with engine counts + every
+  default-disabled engine with bang shortcut; row's expanded body
+  renders STRUCTURED `inventory` payload as two directory grids —
+  category cells + bang cells, `paid` engines carry accent API-billed
+  tag — engine count in metric; plain text stays feed-only).  Exists
+  for API-billed engines a deployment holds back
+  (bocha/tavily/firecrawl/search1api/openfda ship `disabled` by
+  default): bang doctrine in search_web spec and researcher prompt
+  deliberately LOOSENED to "bang when user names an engine OR
+  inventory shows a fitting held-back one" —
+  verified live: model quoted rule, called list_engines first, ran
+  entire Tavily-named research through `!tvlyn`/`!tvly` bangs
+  discovered from listing.  PAID GATE (bangs cost real money):
+  `paid_engines()` (tools/search_web.py) reads settings' per-engine
+  `api_key` — universal marker of commercial engines (64 on prod) —
+  `_search_plan` HOLDS !bang naming one until user approves: search
+  settles as status `approval` (row reads 待用户确认 (awaiting user
+  confirmation), minus icon family) with feed teaching ONE ask_user
+  confirmation ("bocha 按调用计费,是否允许?" — bocha bills per call;
+  allow?), run parks `awaiting` on ask, user's yes returns through
+  normal clarify round-trip; model then re-runs with `paid_ok: true`
+  (sanctioned search_web argument), setting STICKY `state.paid_ok` —
+  one confirmation covers whole run.  Fail direction SAFE:
+  process-restart resume rebuilds state, re-asks; children inherit
+  lead's flag (they have no ask tool); enabled-by-default paid
+  engines ride ordinary category fan-out, NOT gated (only bang is
+  explicit paid choice).  Debug stage ships whole loop as 计费引擎确认
+  (paid-engine confirmation) scenario (hold → ask → awaiting →
+  clarifyTail paid_ok re-run); 长文提问 (long-text question) scenario
+  replays full pasted research brief through real fold — QA surface
+  for clamped run title.
 
-- The wire protocol v2 (NDJSON, one JSON object per line, NEVER ends
-  silently): events are TIMELINE OPERATIONS — `{"e":"open","id","kind":
-  research|write,"round"}` opens an entry; `think`/`say` deltas carry
-  that entry's id and ride the bridge's 100 ms batching window (the
-  turn's leading delta relays at once -- the time-to-first-token never
-  pays the window; a structural event pulled mid-window is held for the
-  next call, never dropped, never reordered); `calls` announces the
-  entry's batch; `call` settles
-  ONE call (`{id, call, status, n/chars/result/text/preview/label/
-  action/dupes}` — the web_reader settlement rides it too: `chars` +
-  `text` carry the reading pane and the reader-cache archive; `dupes`
-  rides a RE-search whose hits were all already-numbered (no new
-  `sources` emission): the known [n]s let the row still expand to what
-  it found; a reader read NEVER emits its own event kind, the closed
-  set has no `page` and a stale producer crashes the stream by design;
-  a search_web settlement additionally carries the AUTHORITATIVE
-  LANES -- `direct_answers` (the plugins' instant answers, the stock
-  quote's text form) and `infoboxes` (the engines' entity infoboxes,
-  title/content/url, content stripped to text) -- the same facts the
-  feed block hands the model ("Direct answers / Entity infoboxes" lead
-  lines), rendered by the row's answer box INSIDE the fold, leading
-  above the result strip: what the model receives, the reader sees
-  too, under the same fold discipline as every other lane; it also
-  carries `more_results` — the hits PAST the feed window (title/url/
-  netloc/favicon/content, no [n], never fed, never citable): the row's
-  result body lists them in ONE auto-fill ivory result grid beside the
-  fed cells (`ResultCellView`: title `<a>` + `Snippet` measured 2-line
-  full-summary expand + host/favicon + `[n]` chip on fed cells, never an
-  `<a>` wrapping a `<button>`); leading `direct_answers` render through
-  the shared `DirectAnswerCard` (`accent-soft` shell + engine chip +
-  `compact` `AnswerSurface` over ivory `ANSWER_CELL` cells), also used
-  by the rail's `kind:"answer"` source card).
-  SUBAGENT rows address by `turn` (`calls`/`call` carry it -- and since 2026-12 the child's `think` / `say` / `close` too: the fold keys a sub row's text items by the turn, and a delta-free replay rebuilds EACH turn's text off its own close; before the stamp a second turn's close read as a repeat of the first): the
-  delegation pump (`_interleave`) overwrites the child events' ids with
-  the sub row's permanent gid — which only ROUTES them into the row —
-  and keeps the child's per-turn entry id as `turn`, offset by the
-  handle's pass high-water mark (a follow-up's loop restarts its entry
-  ids at 1); a settlement lands on ONE batch (`turn`, in-round `call`),
-  never the same-position rows of every past round.  Child rows speak
-  the lead's full row vocabulary (the pump routes the lead's
+- Wire protocol v2 (NDJSON, one JSON object per line, NEVER ends
+  silently): events are TIMELINE OPERATIONS —
+  `{"e":"open","id","kind": research|write,"round"}` opens entry;
+  `think`/`say` deltas carry entry's id, ride bridge's 100 ms
+  batching window (turn's leading delta relays at once --
+  time-to-first-token never pays window; structural event pulled
+  mid-window held for next call, never dropped, never reordered);
+  `calls` announces entry's batch; `call` settles ONE call
+  (`{id, call, status, n/chars/result/text/preview/label/ action/dupes}`
+  — web_reader settlement rides it too: `chars` + `text` carry
+  reading pane and reader-cache archive; `dupes` rides RE-search
+  whose hits all already-numbered (no new `sources` emission): known
+  [n]s let row still expand to what it found; reader read NEVER emits
+  own event kind, closed set has no `page`, stale producer crashes
+  stream by design; search_web settlement additionally carries
+  AUTHORITATIVE LANES -- `direct_answers` (plugins' instant answers,
+  stock quote's text form) and `infoboxes` (engines' entity
+  infoboxes, title/content/url, content stripped to text) -- same
+  facts feed block hands model ("Direct answers / Entity infoboxes"
+  lead lines), rendered by row's answer box INSIDE fold, leading
+  above result strip: what model receives, reader sees too, under
+  same fold discipline as every other lane; also carries
+  `more_results` — hits PAST feed window
+  (title/url/netloc/favicon/content, no [n], never fed, never
+  citable): row's result body lists them in ONE auto-fill ivory
+  result grid beside fed cells (`ResultCellView`: title `<a>` +
+  `Snippet` measured 2-line full-summary expand + host/favicon +
+  `[n]` chip on fed cells, never `<a>` wrapping `<button>`); leading
+  `direct_answers` render through shared `DirectAnswerCard`
+  (`accent-soft` shell + engine chip + `compact` `AnswerSurface` over
+  ivory `ANSWER_CELL` cells), also used by rail's `kind:"answer"`
+  source card).  SUBAGENT rows address by `turn` (`calls`/`call`
+  carry it -- since 2026-12 child's `think` / `say` / `close` too:
+  fold keys sub row's text items by turn, delta-free replay rebuilds
+  EACH turn's text off own close; before stamp a second turn's close
+  read as repeat of first): delegation pump (`_interleave`)
+  overwrites child events' ids with sub row's permanent gid — only
+  ROUTES them into row — keeps child's per-turn entry id as `turn`,
+  offset by handle's pass high-water mark (follow-up's loop restarts
+  entry ids at 1); settlement lands on ONE batch (`turn`, in-round
+  `call`), never same-position rows of every past round.  Child rows
+  speak lead's full row vocabulary (pump routes lead's
   `display_item` builder into every child loop — `_noop_display`'s
   `q:""` stubs are for loops with no display, not for subagents).
-  The `browse` settlement rides the same event: `page`
-  {url,title} (where the action left the session), `img` (the action's
-  frame jpeg — the screenshot's deliberate shot or the mirror frame),
-  `shot` (true on the screenshot settlement: the stream consumer keeps
-  a shot-marked img in the event log — the ZCode tool-result pattern,
-  the row shows the image in replays — while mirror frames are
-  stripped), `snapshot`+`n` (the fresh outline + element count
-  for open/snapshot/a click-through navigation), `steps` (the multi
-  batch's per-step summaries; a read step's `text` is the wire-only
-  document the step pane renders and archives) and `text`/`chars`
-  for the read action (the clean content, archived under `url`).
-  The `calendar` settlement rides `calendar` (the mode-tagged now/date
-  payload plus the lunar block — ganzhi/zodiac, solar terms,
-  festivals, the statutory workday verdict with its `coverage_until`,
-  the almanac riding for the model — the row renders the value card,
-  the weekday localized through the theme's `weekday_*` catalog keys,
-  the ISO dates left bare).  The
-  session's pages JOIN the [n] registry (open mints the identity,
-  read/wait_user register the full text — the writer cites what the
-  model drove; coverage + entries ride along; about:blank mints
-  nothing).  The `browser` mirror event ends the wait window with one
-  frame WITHOUT `wait_left`: the countdown and the mobile wait bar
-  retire at the window's end, not at the next model action); `plan` is the task card's AUTHORITATIVE snapshot;
-  `findings` is the FINDINGS LEDGER's authoritative snapshot (the researcher's
-  own distillation of what the sources established — same
-  snapshot-replace semantics as `plan`); `sources` the global [n] registry (each
-  item carries `turn` — the producing batch's turn entry id, the row
-  join's PRIMARY key alongside the `agent` discriminator, since a
-  first-pass child's turn numbers share the lead's entry-id space —
-  and `agent` ("lead" or the delegation's S-key) + `round`/`id` back
-  the fallback triple for replays predating the stamp, where absent
-  reads as "lead"); `answer` deltas are the writer's
-  OWN buffer (narration never mixes in); `ask` is the ask_user tool's
-  question round-trip (the run parks awaiting; one schema on every
-  tier); `outline` lands at the set_deliverable flip (it carries the
-  `entry` that minted it) or at a boundary-claimed pick; `settle` declares the
+  `browse` settlement rides same event: `page` {url,title} (where
+  action left session), `img` (action's frame jpeg — screenshot's
+  deliberate shot or mirror frame), `shot` (true on screenshot
+  settlement: stream consumer keeps shot-marked img in event log —
+  ZCode tool-result pattern, row shows image in replays — mirror
+  frames stripped), `snapshot`+`n` (fresh outline + element count for
+  open/snapshot/click-through navigation), `steps` (multi batch's
+  per-step summaries; read step's `text` is wire-only document step
+  pane renders and archives), `text`/`chars` for read action (clean
+  content, archived under `url`).  `calendar` settlement rides
+  `calendar` (mode-tagged now/date payload plus lunar block —
+  ganzhi/zodiac, solar terms, festivals, statutory workday verdict
+  with `coverage_until`, almanac riding for model — row renders value
+  card, weekday localized through theme's `weekday_*` catalog keys,
+  ISO dates left bare).  Session's pages JOIN [n] registry (open
+  mints identity, read/wait_user register full text — writer cites
+  what model drove; coverage + entries ride along; about:blank mints
+  nothing).  `browser` mirror event ends wait window with one frame
+  WITHOUT `wait_left`: countdown and mobile wait bar retire at
+  window's end, not at next model action); `plan` is task card's
+  AUTHORITATIVE snapshot; `findings` is FINDINGS LEDGER's
+  authoritative snapshot (researcher's own distillation of what
+  sources established — same snapshot-replace semantics as `plan`);
+  `sources` global [n] registry (each item carries `turn` —
+  producing batch's turn entry id, row join's PRIMARY key alongside
+  `agent` discriminator, since first-pass child's turn numbers share
+  lead's entry-id space — and `agent` ("lead" or delegation's S-key) +
+  `round`/`id` back fallback triple for replays predating stamp,
+  where absent reads as "lead"); `answer` deltas are writer's OWN
+  buffer (narration never mixes in); `ask` is ask_user tool's
+  question round-trip (run parks awaiting; one schema on every
+  tier); `outline` lands at set_deliverable flip (carries `entry`
+  that minted it) or at boundary-claimed pick; `settle` declares
   terminal state (`status: done|awaiting|error` + finish/usage/model/
-  halt + halt_reason -- the CLOSED machine key naming WHY a guard ended
-  the research early: `stalled | time_budget | round_budget |
-  loop_detected`; the client's halts.ts renders it through i18n beside
-  the run footer).  A research run's settle also carries `timing`
-  `{startup_ms, research_ms, write_ms}` — the driver's phase marks, the
-  run's latency budget riding the settle itself (each entry's `close`
-  likewise carries `ms` and, when the entry spoke, `first_ms`).  THE
-  TOK/S PAIR: the `close` also carries `tok` (the entry's turns'
-  canonical usage sum `{in, out, cached?, thoughts?}`) and `gen_ms`
-  (the summed generation windows -- first delta to stream end, per
-  turn; tool rounds sit OUTSIDE every window; writer `close` folds usage
-  too, `_write_attempt` calls `fold_turn_usage`), so the client renders
-  the run footer's tokens-per-second (and the AI Overview footer) off
-  the SAME canonical payloads the Tally absorbs: the fold sums lead
-  entries' `tok.out` and `gen_ms` into `run.genByEntry` (keyed by entry
-  id, replay-idempotent) and `tokensPerSecond` divides their sums -- the
-  compaction summary's spend rides the settle only, it has no entry,
-  invisible generation is not a speed metric.
-  DURABLE BOUNDARY (2026-12): every `close` also carries the entry's
-  WHOLE text — `think` / `say` on a research entry, `answer` on the write
-  entry, each channel listed in the order it first spoke — and the text
-  DELTAS are LIVE-ONLY: the store's `run_events` and the run journal log
-  the run's STRUCTURE (a speed run is 30-40 rows, a balanced run a few
-  hundred; they used to be 99 percent deltas, and the journal's
-  20,000-row cap truncated the settle), the `close` row is the text's
-  record, and a driver death mid-entry makes the projection write the
-  missing `close` with the partial text.  The client's fold builds a
-  text step (or takes the write entry's answer) from the close ONLY when
-  the deltas built none — a no-op on a live stream, and a legacy log that
-  still carries deltas reads as before; the debug stage's `replay`
-  scenario is the delta-free shape.  A tab still running a pre-boundary
-  bundle shows no text for runs stored after the upgrade until it
-  reloads: an accepted one-reload deploy window, no compat bridge.
-  `decisions` batches the run's DECISION RESULTS (the model's own
-  evaluate tool -- no framework pass judges any more) once per round — the rail's 决策结果 (decision results) card
-  renders them click-through; every decision speaks the ONE
-  NAMED-VERDICT-MAP protocol (`answers: {name: choice|score|noul}` +
-  `record_questions: [{name, instructions}]` — the evaluate tool's entry
-  included; bare numbers normalize to noul), so the client's one generic
+  halt + halt_reason -- CLOSED machine key naming WHY guard ended
+  research early: `stalled | time_budget | round_budget |
+  loop_detected`; client's halts.ts renders it through i18n beside
+  run footer).  Research run's settle also carries `timing`
+  `{startup_ms, research_ms, write_ms}` — driver's phase marks, run's
+  latency budget riding settle itself (each entry's `close` likewise
+  carries `ms` and, when entry spoke, `first_ms`).  TOK/S PAIR:
+  `close` also carries `tok` (entry's turns' canonical usage sum
+  `{in, out, cached?, thoughts?}`) and `gen_ms` (summed generation
+  windows -- first delta to stream end, per turn; tool rounds sit
+  OUTSIDE every window; writer `close` folds usage too,
+  `_write_attempt` calls `fold_turn_usage`), so client renders run
+  footer's tokens-per-second (and AI Overview footer) off SAME
+  canonical payloads Tally absorbs: fold sums lead entries' `tok.out`
+  and `gen_ms` into `run.genByEntry` (keyed by entry id,
+  replay-idempotent), `tokensPerSecond` divides their sums --
+  compaction summary's spend rides settle only, has no entry,
+  invisible generation is not speed metric.  DURABLE BOUNDARY
+  (2026-12): every `close` also carries entry's WHOLE text — `think`
+  / `say` on research entry, `answer` on write entry, each channel
+  listed in order it first spoke — text DELTAS are LIVE-ONLY: store's
+  `run_events` and run journal log run's STRUCTURE (speed run is
+  30-40 rows, balanced run a few hundred; used to be 99 percent
+  deltas, journal's 20,000-row cap truncated settle), `close` row is
+  text's record, driver death mid-entry makes projection write
+  missing `close` with partial text.  Client fold builds text step
+  (or takes write entry's answer) from close ONLY when deltas built
+  none — no-op on live stream; legacy log still carrying deltas reads
+  as before; debug stage's `replay` scenario is delta-free shape.
+  Tab still running pre-boundary bundle shows no text for runs stored
+  after upgrade until reload: accepted one-reload deploy window, no
+  compat bridge.  `decisions` batches run's DECISION RESULTS (model's
+  own evaluate tool -- no framework pass judges any more) once per
+  round — rail's 决策结果 (decision results) card renders them
+  click-through; every decision speaks ONE NAMED-VERDICT-MAP protocol
+  (`answers: {name: choice|score|noul}` +
+  `record_questions: [{name, instructions}]` — evaluate tool's entry
+  included; bare numbers normalize to noul), so client's one generic
   renderer covers every present and future purpose with zero
-  per-purpose branches, and the in-card question line only appears when
-  a row's label fell back to its raw key; `phase` moves the
-  规划→检索→撰写 (plan→search→write) spine (the closed stage set has no `audit` -- the
-  post-write citation audit and the pre-write evidence check were both
-  REMOVED: a framework verdict that arrives after the research can only
-  badge, never fix, and the researcher verifies what it leans on through
-  the evaluate tool before it stops).  After the settle only
-  `related`/`memory`/`tags`/`usage` may follow (the late set — the
-  follow-up box unlocks on settle, not on them).  A stream that dies
-  before its first content event answers 502 (the route PRIMES the
-  stream before responding).  The route's streaming machinery (the
-  Ndjson writer, the settle-tail replay gate, the clarify drain) lives
-  beside it in `search_stream.py`.  Every subscription drain emits a
-  `{"e":"hb"}` transport frame after 15 s of quiet (`RunHandle.heartbeat`
-  -- NOT a timeline op: it never passes the closed wire set, the journal
-  or the projection, and a replay never sees it; the client's fold
-  ignores the unknown kind and its seq watermark skips the seq-less
-  line while the watchdog counts it as liveness) and `touch()` rides
-  it -- an attached reader keeps the detach grace alive exactly like
-  the POST keepalive, which stays as the proof for a tab whose socket
-  died.
+  per-purpose branches; in-card question line only appears when row's
+  label fell back to raw key; `phase` moves 规划→检索→撰写
+  (plan→search→write) spine (closed stage set has no `audit` --
+  post-write citation audit and pre-write evidence check both
+  REMOVED: framework verdict arriving after research can only badge,
+  never fix; researcher verifies what it leans on through evaluate
+  tool before stopping).  After settle only
+  `related`/`memory`/`tags`/`usage` may follow (late set — follow-up
+  box unlocks on settle, not on them).  Stream dying before first
+  content event answers 502 (route PRIMES stream before responding).
+  Route's streaming machinery (Ndjson writer, settle-tail replay
+  gate, clarify drain) lives beside it in `search_stream.py`.  Every
+  subscription drain emits `{"e":"hb"}` transport frame after 15 s of
+  quiet (`RunHandle.heartbeat` -- NOT timeline op: never passes
+  closed wire set, journal or projection, replay never sees it;
+  client fold ignores unknown kind, its seq watermark skips seq-less
+  line while watchdog counts it as liveness), `touch()` rides it --
+  attached reader keeps detach grace alive exactly like POST
+  keepalive, which stays as proof for tab whose socket died.
 
-- The client mirror is `features/ai/engine/useAiSearch.ts`: a
-  dumb renderer over the timeline ops — steps mirror entries one-to-one
-  (a research entry = its think segment + intent line + call rows), the
-  answer buffer is its own field, and `settle` IS the terminal state
-  (the old answerFrom/pending/thinkOpen reconstruction heuristics died
-  with the old protocol).  提交即 POST (submit-is-POST): the two pre-send store reads
-  (the attachment inheritance and the metadata recall) race
-  `RECALL_BUDGET_MS` (1.2s, `withBudget`) — a cold store's boot degrades
-  to a metadata-less POST (every field's absence is tolerated) instead
-  of holding the submit hostage, the boot keeps running for the run's
-  own recording, and the raced work is never cancelled (pgPromise
-  memoizes; the next submit finds the store warm).  The clarify
-  round-trip seeds a `clarify`
-  step (the confirmed direction) at the answered run's timeline head;
-  the task card is STATUS-ONLY (pending dot / active ping / done check
-  / `missed` warning — a subtask that never gathered a source is NOT
-  flipped to done), and the research box is OPEN through the research
-  phase and FOLDS the moment the writer takes over (`phase: write` —
-  the answer/report becomes the focus, the record is one click away;
-  an explicit user toggle always wins; the write-turn spinner lines /
-  the report document carry the silence).
+- Client mirror is `features/ai/engine/useAiSearch.ts`: dumb renderer
+  over timeline ops — steps mirror entries one-to-one (research entry
+  = its think segment + intent line + call rows), answer buffer is
+  own field, `settle` IS terminal state (old
+  answerFrom/pending/thinkOpen reconstruction heuristics died with
+  old protocol).  提交即 POST (submit-is-POST): two pre-send store
+  reads (attachment inheritance, metadata recall) race
+  `RECALL_BUDGET_MS` (1.2s, `withBudget`) — cold store's boot
+  degrades to metadata-less POST (every field's absence tolerated)
+  instead of holding submit hostage; boot keeps running for run's own
+  recording; raced work never cancelled (pgPromise memoizes; next
+  submit finds store warm).  Clarify round-trip seeds `clarify` step
+  (confirmed direction) at answered run's timeline head; task card is
+  STATUS-ONLY (pending dot / active ping / done check / `missed`
+  warning — subtask that never gathered a source is NOT flipped to
+  done); research box OPEN through research phase, FOLDS moment
+  writer takes over (`phase: write` — answer/report becomes focus,
+  record one click away; explicit user toggle always wins;
+  write-turn spinner lines / report document carry silence).
 
-- The AI run's RIGHT RAIL is one uniform surface (five sections plus
-  the browser session's TRANSIENT card pinned FIRST while it lives and
-  the OUTPUT STRUCTURE card standing through EVERY run's whole life —
-  the shape picker during research on all three tiers since the
-  deliverable flip; every settled record keeps the card as the run's
-  FORMAT RECORD: a shaped run wears its identity face (active structure
-  with section rows when an outline landed, the bare identity
-  otherwise), a plain run wears the direct-answer face — the section is
-  never a hole,
-  one section language — icon+title+count header, 13px body rows, cap-
-  and-expand): 浏览器实况 (browser live — the browse mirror: live frames, the
-  takeover entry, the mobile wait bar; unmounts at the settle) →
-  已确认方向 (confirmed directions — the clarify archive) → 调研计划 (research plan — task card,
-  plan order, never capped) → 研究发现 (research findings — findings + 未决缺口 (open gaps)
-  read as colored DOTS, closed ones as checks; facts render inline [n]
-  marks as accent chip BUTTONS; the gaps card's 继续调研 (continue research) chip launches a
-  follow-up run on the open gaps -- `composeGapsFollowup` in ledger.ts
-  builds the message, both hosts thread `onGapsFollowup`, the follow-up
-  POST's thread_ledger handoff carries the questions) → 来源 (source cards) → 决策结果
-  (decisions, diagnostics sink last).  Every list reads NEWEST-FIRST and
-  caps at 4 rows (`useCapExpand` state owned by the run section so a
-  citation click can force it open).  The aside is a FIXED-HEIGHT
-  internal scroller on lg (`lg:h-[calc(100vh-3.5rem)] overflow-y-auto`)
-  — NOT max-h: flex children never shrink below content, a capped box
-  just clips its paint and the bottom sat unreachable under the floating
-  composer; the composer itself is confined to the answer column at lg
-  (`lg:me-[22rem] xl:me-[26rem]`) so it never covers the rail.  The
-  citation-locate chain ([n] chip → expand caps → scroll the rail's own
-  scrollTop → `data-ai-flash`) runs on `setTimeout`, NEVER on
-  requestAnimationFrame — a starved/jammed compositor (occluded tab, the
-  in-app webview, where rAF verifiably never fires) must not break the
-  jump (same doctrine as Collapse's 120ms fallback).
+- AI run's RIGHT RAIL is one uniform surface (five sections plus
+  browser session's TRANSIENT card pinned FIRST while it lives,
+  OUTPUT STRUCTURE card standing through EVERY run's whole life —
+  shape picker during research on all three tiers since deliverable
+  flip; every settled record keeps card as run's FORMAT RECORD:
+  shaped run wears its identity face (active structure with section
+  rows when outline landed, bare identity otherwise), plain run wears
+  direct-answer face — section never a hole, one section language —
+  icon+title+count header, 13px body rows, cap-and-expand): 浏览器实况
+  (browser live — browse mirror: live frames, takeover entry, mobile
+  wait bar; unmounts at settle) → 已确认方向 (confirmed directions —
+  clarify archive) → 调研计划 (research plan — task card, plan order,
+  never capped) → 研究发现 (research findings — findings + 未决缺口
+  (open gaps) read as colored DOTS, closed ones as checks; facts
+  render inline [n] marks as accent chip BUTTONS; gaps card's 继续调研
+  (continue research) chip launches follow-up run on open gaps --
+  `composeGapsFollowup` in ledger.ts builds message, both hosts
+  thread `onGapsFollowup`, follow-up POST's thread_ledger handoff
+  carries questions) → 来源 (source cards) → 决策结果 (decisions,
+  diagnostics sink last).  Every list reads NEWEST-FIRST, caps at 4
+  rows (`useCapExpand` state owned by run section so citation click
+  can force it open).  Aside is FIXED-HEIGHT internal scroller on lg
+  (`lg:h-[calc(100vh-3.5rem)] overflow-y-auto`) — NOT max-h: flex
+  children never shrink below content, capped box just clips paint,
+  bottom sat unreachable under floating composer; composer confined
+  to answer column at lg (`lg:me-[22rem] xl:me-[26rem]`) so it never
+  covers rail.  Citation-locate chain ([n] chip → expand caps →
+  scroll rail's own scrollTop → `data-ai-flash`) runs on
+  `setTimeout`, NEVER on requestAnimationFrame — starved/jammed
+  compositor (occluded tab, in-app webview, where rAF verifiably
+  never fires) must not break jump (same doctrine as Collapse's
+  120ms fallback).
 
-- The AI Overview client (the package `./ai` overview card) consumes the
-  SAME NDJSON timeline (the hook adapts it into the card's raw-text
-  rendering contract: `<think>` markers + the tail meta sentinel are
-  synthesized client-side from the `think`/`answer`/`settle` events).
+- AI Overview client (package `./ai` overview card) consumes SAME
+  NDJSON timeline (hook adapts it into card's raw-text rendering
+  contract: `<think>` markers + tail meta sentinel synthesized
+  client-side from `think`/`answer`/`settle` events).
 
-- The boot skeleton (`zjsearch/skeleton.html` + the `.zjs-boot` block in
-  `src/styles/boot.css`) is a **geometry mirror of the real results page**, not an
-  invented loading screen — it only covers the JS-boot window (server flush →
-  module executes) and must share every layout decision with `ResultsPage`:
-  the slim header strip rides the family page frame (`--frame-measure`, the
-  package tokens — `.zjs-boot-top` mirrors `.zjs-results-header-row`) while
-  the results shell keeps its 80rem measure; BOTH search shapes render it
-  as one 3.5rem row (brand at `text-xl sm:text-2xl` for `classic`,
-  `text-lg sm:text-xl` for `ai`, + ghost HeaderActions circles).  The
-  classic query pill (`shadow-card`, the column's full width — the
-  answers lane's and the result rows' own measure) heads the results
-  column
-  above the tab row — `.is-classic .zjs-boot-q`, with the real pill's own
-  `mt-2` gap — and `.is-classic .zjs-boot-shell` uses the results main's
-  `px-4` + the column's `pt-4` so the ghost pill/tabs land on the real
-  coordinates; the ghost category-tab (first tab amber-underlined) +
-  filter + meta + suggestion rows carry the real ink's one-rem content-line
-  inset (`margin-inline-start: 1rem`), and the ghost action circles sit at
-  the real cluster's gaps; the ghost TopNav is 57px tall like the real
-  header; card bars in the
-  exact `ResultSkeleton` rhythm (url / mt-1 title / mt-1.5 snippet ×2 / mt-2
-  engines pill), right rail reserved width-only (20rem at lg, 24rem at xl).
-  The skeleton is SHAPE-KEYED — `boot_shape` (set by each template before
-  the include; the streamed search resolves it from `ai_mode`) selects one
-  geometry family per page surface, each mirroring its LOADED page:
-  `classic` (the results shape above), `ai` (the AI takeover — the slim
-  strip header, run title in real query text, CLAMPED to three lines
-  exactly like the loaded run section, process row, the THREE-segment
-  phase strip, the OPEN research box holding only the planning note, and
-  the sources rail
-  as ONE column of four 188px cells at every width — AiSearchSources-
-  Skeleton's exact footprint, starting level with the research column at
-  lg like the real run section's flex row), `thread` (TopNav bar header +
-  the same run ghost with a holding-bar title, in the thread's own
-  48/68/72rem measure), `doc` (the debug overview's reading column),
-  `hero` (the centered greeting + ask card — also what the four drawer
-  pages' addresses boot into: `/knowledge`, `/preferences`,
-  `/stats` and `/info/…` resolve to HOME + the open drawer, so their
-  templates set `boot_shape = 'hero'`; the drawer itself slides in when
-  React mounts and its own `PanelSkeleton` covers the chunk load) and
-  `note` (the 404's nav-less centered notice).  The AI run
-  starts from the BOOT payload (the
-  start gate ignores `pending` — the server skipped the classic fan-out),
-  so the research begins during the boot round-trip.  THREAD PAGES ARE
-  KEYED BY THREAD (and the share page by token): a thread→thread
-  navigation swaps the payload on the SAME route -- without the key the
-  takeover instance survived and its once-per-page resume never
-  re-fired (the reader stayed on the old thread under the new url);
-  the remount replays the resume the boot path runs.  The three-way swap
-  static skeleton → React pending → real results must never shift layout:
-  change `skeleton.html`, the `.zjs-boot` CSS and the mirroring client
-  pieces together in one change, and re-verify at mobile / lg / xl
-  widths (a no-JS preview of the streamed early chunk up to
-  `<!--zjs-shell-->` with the scripts stripped — stylesheet relinked to a
-  live instance — keeps the skeleton on screen).
-- SKELETON COVERAGE IS UNIVERSAL: every surface a user can reach renders
-  its OWN real shape while it loads — never a blank pane, a lone spinner,
-  or (worst) a dishonest empty state.  The mechanics: the geometry lives
-  ONLY in boot.css's standalone `.zjs-boot*` classes, and three renderers
-  assemble them — the server shell (`skeleton.html`, the direct-visit
-  boot), `components/BootGhosts.tsx` (the TSX building blocks), and the
-  two client assemblers: `PageFallback` in app.tsx (the lazy chunks' ghost
-  — results / thread / debug — incl. the AI takeover via
-  `globals.ai_mode`, plus the payload-less boot and the hero ghost under a
-  drawer page whose home page is still loading) and the drawer's
-  `PanelSkeleton` (shape from the panel URL
-  while the fetch runs, from the payload for the chunk load).  The
-  in-flight views join the contract: the knowledge page's
-  directory/search/memory views take `loading` (null store data renders
-  `BootRowsCard` ghosts, never the final empty state — the kind listings
-  and the tag graph carry their own), the run inspector's answer body
-  ghosts while the evt log loads, and the AI thread page's async resume
-  rides `ThreadGhost` (BootRunBody).  A new surface ships with its ghost
-  in the same change; a load state that renders an empty
-  message while data is still in flight is a bug.
+- Boot skeleton (`zjsearch/skeleton.html` + `.zjs-boot` block in
+  `src/styles/boot.css`) is **geometry mirror of the real results page**, not
+  invented loading screen — covers only JS-boot window
+  (server flush → module executes), must share every layout decision
+  with `ResultsPage`: slim header strip rides family page frame
+  (`--frame-measure`, package tokens — `.zjs-boot-top` mirrors
+  `.zjs-results-header-row`), results shell keeps its 80rem measure;
+  BOTH search shapes render it as one 3.5rem row (brand at `text-xl
+  sm:text-2xl` for `classic`, `text-lg sm:text-xl` for `ai`, + ghost
+  HeaderActions circles).  Classic query pill (`shadow-card`,
+  column's full width — answers lane's and result rows' own measure)
+  heads results column above tab row — `.is-classic .zjs-boot-q`,
+  with real pill's own `mt-2` gap — and `.is-classic .zjs-boot-shell`
+  uses results main's `px-4` + column's `pt-4` so ghost pill/tabs
+  land on real coordinates; ghost category-tab (first tab
+  amber-underlined) + filter + meta + suggestion rows carry real
+  ink's one-rem content-line inset (`margin-inline-start: 1rem`);
+  ghost action circles sit at real cluster's gaps; ghost TopNav 57px
+  tall like real header; card bars in exact `ResultSkeleton` rhythm
+  (url / mt-1 title / mt-1.5 snippet ×2 / mt-2 engines pill), right
+  rail reserved width-only (20rem at lg, 24rem at xl).  Skeleton is
+  SHAPE-KEYED — `boot_shape` (set by each template before include;
+  streamed search resolves it from `ai_mode`) selects one geometry
+  family per page surface, each mirroring its LOADED page: `classic`
+  (results shape above); `ai` (AI takeover — slim strip header, run
+  title in real query text, CLAMPED to three lines exactly like
+  loaded run section, process row, THREE-segment phase strip, OPEN
+  research box holding only planning note, sources rail as ONE column
+  of four 188px cells at every width — AiSearchSources-Skeleton's
+  exact footprint, starting level with research column at lg like
+  real run section's flex row); `thread` (TopNav bar header + same
+  run ghost with holding-bar title, in thread's own 48/68/72rem
+  measure); `doc` (debug overview's reading column); `hero` (centered
+  greeting + ask card — also what four drawer pages' addresses boot
+  into: `/knowledge`, `/preferences`, `/stats` and `/info/…` resolve
+  to HOME + open drawer, so their templates set `boot_shape = 'hero'`;
+  drawer itself slides in when React mounts, its own `PanelSkeleton`
+  covers chunk load); `note` (404's nav-less centered notice).  AI
+  run starts from BOOT payload (start gate ignores `pending` — server
+  skipped classic fan-out), so research begins during boot
+  round-trip.  THREAD PAGES ARE KEYED BY THREAD (share page by
+  token): thread→thread navigation swaps payload on SAME route --
+  without key takeover instance survived, its once-per-page resume
+  never re-fired (reader stayed on old thread under new url); remount
+  replays resume boot path runs.  Three-way swap static skeleton →
+  React pending → real results must never shift layout: change
+  `skeleton.html`, `.zjs-boot` CSS and mirroring client pieces
+  together in one change, re-verify at mobile / lg / xl widths
+  (no-JS preview of streamed early chunk up to `<!--zjs-shell-->`
+  with scripts stripped — stylesheet relinked to live instance —
+  keeps skeleton on screen).
+- SKELETON COVERAGE IS UNIVERSAL: every reachable surface renders its
+  OWN real shape while loading — never blank pane, lone spinner, or
+  (worst) dishonest empty state.  Mechanics: geometry lives ONLY in
+  boot.css's standalone `.zjs-boot*` classes; three renderers
+  assemble them — server shell (`skeleton.html`, direct-visit boot),
+  `components/BootGhosts.tsx` (TSX building blocks), two client
+  assemblers: `PageFallback` in app.tsx (lazy chunks' ghost — results
+  / thread / debug — incl. AI takeover via `globals.ai_mode`, plus
+  payload-less boot and hero ghost under drawer page whose home page
+  is still loading) and drawer's `PanelSkeleton` (shape from panel
+  URL while fetch runs, from payload for chunk load).  In-flight
+  views join contract: knowledge page's directory/search/memory views
+  take `loading` (null store data renders `BootRowsCard` ghosts,
+  never final empty state — kind listings and tag graph carry their
+  own); run inspector's answer body ghosts while evt log loads; AI
+  thread page's async resume rides `ThreadGhost` (BootRunBody).  New
+  surface ships with its ghost in same change; load state rendering
+  empty message while data still in flight is a bug.
 
-- The data contract lives in `searx/templates/zjsearch/data/macros.html` and is
+- Data contract lives in `searx/templates/zjsearch/data/macros.html`,
   mirrored by TS types in `client/zjsearch/src/lib/types.ts`. **Keep both in sync.**
-- Macros apply server filters during serialization: `image_proxify`, `favicon_url`,
-  `get_pretty_url`, query highlighting (`title_html`/`content_html` are escaped
-  HTML — render with `dangerouslySetInnerHTML`).
-- Client-side navigation (`src/lib/router.tsx`) fetches the same URLs and extracts
-  the embedded page-data JSON from the HTML response; on network failure it falls
-  back to a full page load. Search parameter encode/decode + the shared page
-  fetch live in `src/lib/searchParams.ts` (GET URL, POST form body and the
-  infinite-scroll pager all derive from one entry list).
-- Client settings come from the base64 `client_settings` attribute on the module
-  script tag (`get_client_settings()` in webapp.py). Note: its `theme_static_path`
-  is hardcoded to the simple theme; ZJSearch resolves its own assets from the
-  theme root and does not use that field.
-- i18n is theme-owned: `client/zjsearch/src/lib/i18n/instance.ts` is the runtime (context,
-  `useT()`, locale fallback) and `src/lib/i18n/` composes domain wordbooks from
-  `en/<domain>.ts` (`en<Domain>`) and `zh/<domain>.ts` (`zh<Domain>`) via `en.ts`
-  and `zh-CN.ts` — `en.ts` is the source and defines the `StringKey` union, `zh-CN.ts`
-  must implement it fully; every other locale falls back to English.  The
-  AI reply language follows the SAME two-language rule server-side
-  (`language_directive` in `searx/zjsearch/ai/prompts/spine.py` mirrors
-  `themeLocaleTag`): zh* → Simplified Chinese, everything else (incl.
-  zh-Hant) → English.  Add new
-  keys to the matching `en/<domain>.ts` module first (then `zh/<domain>.ts`; create a new
-  domain pair + barrel spread entry if none fits — not in the barrels), render via `useT()` /
-  `t("key")` — unknown keys are compile errors. `t(key, params)` interpolates
-  `{name}` placeholders (the DESIGN.md §10 family API). Adding a language = one new
-  catalog file + one entry in `CATALOGS` / `themeLocaleTag()`.
-- Knowledge/Preferences/Stats/About are DRAWER PAGES — the slide-in drawer
-  (`src/features/overlay/OverlayProvider.tsx`) is their ONE shell; they have
-  no standalone page design (retired 2026-12: the page components render the
-  panel only — no `embedded` branch, no page headings, no page-route branch
-  in `Pages`).  Opened from the header the panel fetches page-data and the
-  URL stays unchanged.  OPENED BY ITS OWN ADDRESS the router resolves the
-  URL to home + the drawer: the payload rides `router.panel` (never the page
-  route), the home page is fetched under it, and the address bar keeps the
-  drawer URL (reload and bookmarks reopen it) until the drawer closes —
-  `releasePanel` then hands the home page the `/` address (replaceState, no
-  refetch, no remount); back/forward away from under it withdraws the panel
-  and the drawer goes with it.  Which
-  payload opens as which panel is injected by `app.tsx` (`renderPage`) — the
-  overlay module never imports pages (keeps lib→page cycles impossible).
-  Internal links inside a panel are browsed within the panel (click-capture in
-  OverlayProvider.tsx). The sanctioned cross-cutting surfaces are TWO: the
-  overlay context — `features/overlay`'s `useOverlay()` may be consumed from
+- Macros apply server filters during serialization: `image_proxify`,
+  `favicon_url`, `get_pretty_url`, query highlighting
+  (`title_html`/`content_html` are escaped HTML — render with
+  `dangerouslySetInnerHTML`).
+- Client-side navigation (`src/lib/router.tsx`) fetches same URLs,
+  extracts embedded page-data JSON from HTML response; on network
+  failure falls back to full page load.  Search parameter
+  encode/decode + shared page fetch live in `src/lib/searchParams.ts`
+  (GET URL, POST form body, infinite-scroll pager all derive from one
+  entry list).
+- Client settings come from base64 `client_settings` attribute on
+  module script tag (`get_client_settings()` in webapp.py).  Its
+  `theme_static_path` is hardcoded to simple theme; ZJSearch resolves
+  own assets from theme root, does not use that field.
+- i18n is theme-owned: `client/zjsearch/src/lib/i18n/instance.ts` is
+  runtime (context, `useT()`, locale fallback); `src/lib/i18n/`
+  composes domain wordbooks from `en/<domain>.ts` (`en<Domain>`) and
+  `zh/<domain>.ts` (`zh<Domain>`) via `en.ts` and `zh-CN.ts` —
+  `en.ts` is source, defines `StringKey` union; `zh-CN.ts` must
+  implement it fully; every other locale falls back to English.  AI
+  reply language follows SAME two-language rule server-side
+  (`language_directive` in `searx/zjsearch/ai/prompts/spine.py`
+  mirrors `themeLocaleTag`): zh* → Simplified Chinese, everything
+  else (incl. zh-Hant) → English.  Add new keys to matching
+  `en/<domain>.ts` module first (then `zh/<domain>.ts`; create new
+  domain pair + barrel spread entry if none fits — not in barrels),
+  render via `useT()` / `t("key")` — unknown keys are compile errors.
+  `t(key, params)` interpolates `{name}` placeholders (DESIGN.md §10
+  family API).  Adding a language = one new catalog file + one entry
+  in `CATALOGS` / `themeLocaleTag()`.
+- Knowledge/Preferences/Stats/About are DRAWER PAGES — slide-in
+  drawer (`src/features/overlay/OverlayProvider.tsx`) is their ONE
+  shell; no standalone page design (retired 2026-12: page components
+  render panel only — no `embedded` branch, no page headings, no
+  page-route branch in `Pages`).  Opened from header: panel fetches
+  page-data, URL stays unchanged.  OPENED BY ITS OWN ADDRESS: router
+  resolves URL to home + drawer; payload rides `router.panel` (never
+  page route), home page fetched under it, address bar keeps drawer
+  URL (reload and bookmarks reopen it) until drawer closes —
+  `releasePanel` then hands home page `/` address (replaceState, no
+  refetch, no remount); back/forward away withdraws panel, drawer
+  goes with it.  Which payload opens as which panel injected by
+  `app.tsx` (`renderPage`) — overlay module never imports pages
+  (keeps lib→page cycles impossible).  Internal links inside panel
+  browsed within panel (click-capture in OverlayProvider.tsx).
+  Sanctioned cross-cutting surfaces are TWO: overlay context —
+  `features/overlay`'s `useOverlay()` may be consumed from
   `components/` (Shell header actions, footer) and other features
-  (DebugPanels) — a context provider consumed via hooks is the accepted
-  decoupling (do not thread `openOverlay` callbacks through props) — and the
-  the package `@hezhijie0327/zjdesign/ai` presentation domain (the ONE AI answer/document
-  surface: overview card, `MarkdownAnswer`, `ThinkScroll`, run footer,
-  galleries, attachment lightbox, halt labels, the deck/report document
-  views), consumed downward by `features/results` and `features/knowledge`
-  alike; a renderer with a second implementation is the bug it prevents.
+  (DebugPanels) — context provider consumed via hooks is accepted
+  decoupling (do not thread `openOverlay` callbacks through props) —
+  and package `@hezhijie0327/zjdesign/ai` presentation domain (ONE AI
+  answer/document surface: overview card, `MarkdownAnswer`,
+  `ThinkScroll`, run footer, galleries, attachment lightbox, halt
+  labels, deck/report document views), consumed downward by
+  `features/results` and `features/knowledge` alike; renderer with
+  second implementation is bug it prevents.
 
 ## v1 API error contract (and AI stream failures)
 
-Every `/api/v1` failure answers the ONE JSON shape `{"error": "<code_name>",
-"message": "<caller-facing detail>"}` (`apikit.api_error` / the HTTPException
-handler; the `/api/` 404 handler preserves an abort's `description` in
-`message`).  AI stream routes share it too: a run that dies before the loop
-has spoken answers 502 JSON
+Every `/api/v1` failure answers ONE JSON shape
+`{"error": "<code_name>", "message": "<caller-facing detail>"}`
+(`apikit.api_error` / HTTPException handler; `/api/` 404 handler
+preserves abort's `description` in `message`).  AI stream routes
+share it too: run dying before loop has spoken answers 502 JSON
 `{"error": "upstream_error", "message": "AI upstream error: <reason>"}`
-(`ai/api/http.py::upstream_error_response`, `jsongate.reason_of` caps at 500);
-missing `q`/`context`, unknown runs and unknown journals abort with explicit
-descriptions.
+(`ai/api/http.py::upstream_error_response`, `jsongate.reason_of` caps
+at 500); missing `q`/`context`, unknown runs, unknown journals abort
+with explicit descriptions.
 
-- TWO-PHASE ADMISSION (2026-12): `POST /api/v1/runs` only admits the run --
-  the request thread parses and authorizes the body, mints the run key and
-  answers `202 {"run_key": ...}` (the key rides the `X-Zjs-Run-Id` header
-  too); nothing slow or model-bound sits behind it (measured 3-5 ms).  The
-  driver thread builds the run (the store recall, the attachment
-  conversion, the projection, the tool surface, the loop) and publishes
-  into the handle; the client's stream is the ATTACH ENDPOINT's first
-  subscription (`POST /api/v1/runs/<run_key>/stream {tk, run_key,
-  after_seq: 0}`), primed there -- the 502 contract lives on that
-  endpoint.  Every run goes through the run host, the AI Overview
-  included (its handle is short-lived: `linger=False`, the grace as its
-  terminal TTL); there is no request-thread stream any more.  The driver
-  publishes nothing before the loop has spoken and rebuilds a run that
-  carried images ONCE without them under the same run key when the
-  transport rejected it (the first research entry closing without
-  `first_ms` is the signal).  `request_id` in the body is the
-  idempotency key: a resend of an admission the server already accepted
-  (the 202 never arrived) returns the SAME live run; the admission map
-  is process-local.  `Searches` is built on the request thread (its
-  search workers clone that request context) and the driver fills the
-  knowledge context through `state.apply_recall`.
+- TWO-PHASE ADMISSION (2026-12): `POST /api/v1/runs` only admits run
+  -- request thread parses and authorizes body, mints run key,
+  answers `202 {"run_key": ...}` (key rides `X-Zjs-Run-Id` header
+  too); nothing slow or model-bound sits behind it (measured 3-5 ms).
+  Driver thread builds run (store recall, attachment conversion,
+  projection, tool surface, loop), publishes into handle; client's
+  stream is ATTACH ENDPOINT's first subscription
+  (`POST /api/v1/runs/<run_key>/stream {tk, run_key, after_seq: 0}`),
+  primed there -- 502 contract lives on that endpoint.  Every run
+  goes through run host, AI Overview included (its handle
+  short-lived: `linger=False`, grace as its terminal TTL); no
+  request-thread stream any more.  Driver publishes nothing before
+  loop has spoken; rebuilds run that carried images ONCE without
+  them under same run key when transport rejected it (first research
+  entry closing without `first_ms` is signal).  `request_id` in body
+  is idempotency key: resend of admission server already accepted
+  (202 never arrived) returns SAME live run; admission map is
+  process-local.  `Searches` built on request thread (its search
+  workers clone that request context); driver fills knowledge
+  context through `state.apply_recall`.
 
-- A failure AFTER the NDJSON stream opens cannot change the HTTP status: it
-  rides the `settle` wire event.  The agent loop preserves the provider /
-  transport error (e.g. `APIStatusError: {"code":"DataInspectionFailed",...}`)
-  in `settle.halt` (`_clean_error` truncates to 600 chars; research-turn
-  `died` errors ride `carried_error`), instead of replacing it with the old
-  generic `the model returned no answer text` / `the AI stream was cut before
-  any content`.  The v1 route/run-host forwards the event unchanged and the
-  projection records the real error in `schedule_runs.detail_json`.
-  `halt_reason` remains the closed machine-key set for guard halts.
-  THE SURFACE FENCES (2026-12 audit): the run POST's `thread` id must
-  match the minted uuid shape (`[A-Za-z0-9_-]+` -- anything else
-  degrades to a fresh conversation) because it joins the on-disk
-  attachment paths; inline (no-id) attachment entries ride the same
-  ~20 MB envelope the files/upload route enforces and the attachment
-  writer re-validates both ids and drops oversized bytes; the run
-  journal's `run_index` carries the owning account (a lightweight
-  ALTER) and the thread-addressed replay filters on the CALLER's
-  identity -- the journal was the one accountless surface;
-  `MAX_CONTENT_LENGTH` (128 MB) bounds every JSON/multipart body and
-  the shared AI prologue clamps q/context; the SSRF gate re-runs PER
-  REDIRECT HOP (`core.guard.gated_hops`, 4-hop budget) on the three
-  fetched lanes (images / decision assets / documents) -- curl's
-  auto-redirect would carry a public url that 302s to an intranet
-  address straight through the gate; the embed backfill drains EVERY
-  account's pending set (the in-thread contextvar resolution chased
-  the shared account forever on oidc).
-- The client renders every failure through `errorMessage(error, fallback)` in
-  `lib/http.ts` (`HttpError` / `WireStreamError` → `HTTP <status>: <api
-  message>`; JSON bodies unwrap `message` → `error` → text, 500-char cap).
-  Every displayed error site (AI failure boxes, drawer/router loads,
-  schedule/template/memory/account/preferences/stats mutations and attachment
-  uploads) uses it.  Memory/delete/reset calls return Promises and toast
-  success only after the API resolves; failures toast the API message.  Do not
-  reintroduce generic `save failed` toasts, plain-text API errors, or swallow
-  mutation rejections.
+- Failure AFTER NDJSON stream opens cannot change HTTP status: rides
+  `settle` wire event.  Agent loop preserves provider / transport
+  error (e.g. `APIStatusError: {"code":"DataInspectionFailed",...}`)
+  in `settle.halt` (`_clean_error` truncates to 600 chars;
+  research-turn `died` errors ride `carried_error`) instead of
+  replacing it with old generic `the model returned no answer text` /
+  `the AI stream was cut before any content`.  v1 route/run-host
+  forwards event unchanged; projection records real error in
+  `schedule_runs.detail_json`.  `halt_reason` remains closed
+  machine-key set for guard halts.  SURFACE FENCES (2026-12 audit):
+  run POST's `thread` id must match minted uuid shape
+  (`[A-Za-z0-9_-]+` -- anything else degrades to fresh conversation)
+  because it joins on-disk attachment paths; inline (no-id)
+  attachment entries ride same ~20 MB envelope files/upload route
+  enforces; attachment writer re-validates both ids, drops oversized
+  bytes; run journal's `run_index` carries owning account
+  (lightweight ALTER); thread-addressed replay filters on CALLER's
+  identity -- journal was one accountless surface;
+  `MAX_CONTENT_LENGTH` (128 MB) bounds every JSON/multipart body;
+  shared AI prologue clamps q/context; SSRF gate re-runs PER REDIRECT
+  HOP (`core.guard.gated_hops`, 4-hop budget) on three fetched lanes
+  (images / decision assets / documents) -- curl's auto-redirect
+  would carry public url that 302s to intranet address straight
+  through gate; embed backfill drains EVERY account's pending set
+  (in-thread contextvar resolution chased shared account forever on
+  oidc).
+- Client renders every failure through `errorMessage(error, fallback)`
+  in `lib/http.ts` (`HttpError` / `WireStreamError` →
+  `HTTP <status>: <api message>`; JSON bodies unwrap `message` →
+  `error` → text, 500-char cap).  Every displayed error site (AI
+  failure boxes, drawer/router loads,
+  schedule/template/memory/account/preferences/stats mutations,
+  attachment uploads) uses it.  Memory/delete/reset calls return
+  Promises, toast success only after API resolves; failures toast
+  API message.  Never reintroduce generic `save failed` toasts,
+  plain-text API errors, or swallow mutation rejections.
 
 ## Scheduled tasks (cron) — `searx/zjsearch/schedule/`
 
-Server-side cron scheduler for unattended AI research runs.  The ONE task kind
-is an AI research prompt; web-page monitoring is a prompt scenario the model
-runs with its own browse/read tools (no separate watch job, no snapshots/diffs).
+Server-side cron scheduler for unattended AI research runs.  ONE task
+kind is AI research prompt; web-page monitoring is prompt scenario
+model runs with own browse/read tools (no separate watch job, no
+snapshots/diffs).
 
 - Storage: `store/migrations/0007_schedules.sql` — `schedules`
-  (`account_id, id, name, kind='ai', enabled, cron, timezone, spec_json` with
-  `{q, mode, lang}`, `next_run_at, last_run_at, last_status`), `schedule_runs`
-  (`trigger cron|manual, scheduled_for, started_at, finished_at, status
-  running|done|awaiting|error|skipped, thread_id, run_id, summary,
-  detail_json`).  Both tables are in `db.reset` (account reset / admin wipe).
-- `cron.py`: stdlib 5-field parser (lists/ranges/steps, 0/7 = Sunday, Vixie
-  DOM/DOW OR rule) + `zoneinfo` next-run (`next_after`/`next_runs`; DST
-  resolves through real wall-time epochs, nonexistent times skipped).
-  `config.py`: optional `zjsearch.schedule` block, defaults `enabled: true`,
-  `max_workers: 4`, `max_per_account: 20`, `misfire_grace_seconds: 3600`,
-  `run_history_keep: 30`; `available()` = store configured + schedule enabled
+  (`account_id, id, name, kind='ai', enabled, cron, timezone, spec_json`
+  with `{q, mode, lang}`, `next_run_at, last_run_at, last_status`),
+  `schedule_runs` (`trigger cron|manual, scheduled_for, started_at,
+  finished_at, status running|done|awaiting|error|skipped, thread_id,
+  run_id, summary, detail_json`).  Both tables in `db.reset` (account
+  reset / admin wipe).
+- `cron.py`: stdlib 5-field parser (lists/ranges/steps, 0/7 = Sunday,
+  Vixie DOM/DOW OR rule) + `zoneinfo` next-run (`next_after`/`next_runs`;
+  DST resolves through real wall-time epochs, nonexistent times
+  skipped).  `config.py`: optional `zjsearch.schedule` block, defaults
+  `enabled: true`, `max_workers: 4`, `max_per_account: 20`,
+  `misfire_grace_seconds: 3600`, `run_history_keep: 30`; `available()` =
+  store configured + schedule enabled
   + AI search configured/SDK importable.
-- `worker.py`: single daemon tick thread started from `schedule.install(app)`
-  (idempotent).  `repo.claim_due` advances `next_run_at` with a conditional
-  UPDATE inside `write_tx` (CAS); a missed occurrence past the grace window
-  records `skipped`; a task with an active `running` run records `skipped`
-  instead of stacking; jobs run on daemon threads bounded by a
-  `BoundedSemaphore(max_workers)` (saturation → skipped) under
-  `auth_service.run_as(account, ...)`; `trigger_now` answers 409 while a run
-  is active; boot marks leftover `running` rows `error`; `finish_run` prunes
-  history to the keep limit.
-- `runner.py`: builds the same `POST /api/v1/runs` body a browser sends — new
-  `uuid4` thread + `run_no: 1` per trigger (every run is a FRESH standard AI
-  thread, never reusing the previous one), stored composer mode mapped to
-  `mode`/`report`/`deck` (`report`/`deck` → `mode: "deep"` + flag),
-  `clarify_state: "skipped"`, `live_recall: true`, task timezone; the prompt is
-  passed verbatim (no `{date}` placeholder — the researcher prompt carries the
-  date).  It invokes the route in-process via a Flask test client with the
-  account's session cookie (OIDC) + `security.issue_token()`; it admits the run (the route's 202),
-  then reads the NDJSON off the attach endpoint to settle; `RunProjection` writes threads/runs/run_events, so
-  `/thread/<id>` (live during execution), Me→研究 and the knowledge base work
-  unchanged; `awaiting` (ask_user / paid-engine gate) is recorded and linked
-  for manual continuation.
-- API (`schedule/api/routes.py`, HMAC token gate): `GET/POST /api/v1/schedules`,
-  `PATCH/DELETE /api/v1/schedules/<id>`, `GET/POST /api/v1/schedules/<id>/runs`
-  (history / run now), `POST /api/v1/schedules/preview` (cron/timezone
-  validation + next 3 runs).  `capability()` adds
-  `schedule: {tk, modes}` to page-data `globals` via `ai/_capabilities` + the
-  macros; hidden when unavailable.
+- `worker.py`: single daemon tick thread started from
+  `schedule.install(app)` (idempotent).  `repo.claim_due` advances
+  `next_run_at` with conditional UPDATE inside `write_tx` (CAS);
+  missed occurrence past grace window records `skipped`; task with
+  active `running` run records `skipped` instead of stacking; jobs run
+  on daemon threads bounded by `BoundedSemaphore(max_workers)`
+  (saturation → skipped) under `auth_service.run_as(account, ...)`;
+  `trigger_now` answers 409 while run active; boot marks leftover
+  `running` rows `error`; `finish_run` prunes history to keep limit.
+- `runner.py`: builds same `POST /api/v1/runs` body a browser sends —
+  new `uuid4` thread + `run_no: 1` per trigger (every run is FRESH
+  standard AI thread, never reusing previous one), stored composer mode
+  mapped to `mode`/`report`/`deck` (`report`/`deck` → `mode: "deep"` +
+  flag), `clarify_state: "skipped"`, `live_recall: true`, task
+  timezone; prompt passed verbatim (no `{date}` placeholder —
+  researcher prompt carries date).  Invokes route in-process via Flask
+  test client with account's session cookie (OIDC) +
+  `security.issue_token()`; admits run (route's 202), then reads
+  NDJSON off attach endpoint to settle; `RunProjection` writes
+  threads/runs/run_events, so `/thread/<id>` (live during execution),
+  Me→研究 and knowledge base work unchanged; `awaiting` (ask_user /
+  paid-engine gate) recorded, linked for manual continuation.
+- API (`schedule/api/routes.py`, HMAC token gate): `GET/POST
+  /api/v1/schedules`, `PATCH/DELETE /api/v1/schedules/<id>`, `GET/POST
+  /api/v1/schedules/<id>/runs` (history / run now), `POST
+  /api/v1/schedules/preview` (cron/timezone validation + next 3
+  runs).  `capability()` adds `schedule: {tk, modes}` to page-data
+  `globals` via `ai/_capabilities` + macros; hidden when unavailable.
 - Client: Me → 定时任务 tab (`features/schedules/SchedulesSection.tsx`,
   `ScheduleFormDialog.tsx`, `SchedulePicker.tsx`, `cronPresets.ts`,
-  `lib/schedules.ts`).  Row: mode gear + cron/timezone eyebrow, serif name
-  (click opens edit), one-line prompt, state chips (status / next / history
-  toggle), latest result link, compact timeline history; right side = enabled
-  Switch + play/edit/delete icons.  Create/edit share ONE `FormDialog`: name,
-  prompt, compact `Segmented` 3-tier research depth beside the schedule
-  frequency, interval/time paired with the timezone, cron presets or custom
-  cron with live next-run preview; timezone is an IANA Dropdown; the enabled
-  switch lives on the row (not in the form).  The time field uses ZJDesign's
-  `TimePicker` (published in `@hezhijie0327/zjdesign` 0.6.0 after `DatePicker`);
-  research depth stores the composer wire mode (`report`/`deck` map to the deep
-  tier's output shapes).  Threads produced by a scheduled run carry a
-  「定时任务」 chip in Me→研究 (`reads.list_threads` derives `scheduled` from
+  `lib/schedules.ts`).  Row: mode gear + cron/timezone eyebrow, serif
+  name (click opens edit), one-line prompt, state chips (status /
+  next / history toggle), latest result link, compact timeline
+  history; right side = enabled Switch + play/edit/delete icons.
+  Create/edit share ONE `FormDialog`: name, prompt, compact
+  `Segmented` 3-tier research depth beside schedule frequency,
+  interval/time paired with timezone, cron presets or custom cron
+  with live next-run preview; timezone is IANA Dropdown; enabled
+  switch lives on row (not in form).  Time field uses ZJDesign's
+  `TimePicker` (published in `@hezhijie0327/zjdesign` 0.6.0 after
+  `DatePicker`); research depth stores composer wire mode
+  (`report`/`deck` map to deep tier's output shapes).  Threads
+  produced by scheduled run carry 「定时任务」 chip in Me→研究
+  (`reads.list_threads` derives `scheduled` from
   `schedule_runs.thread_id`).
-- THE MEMORY SURFACE is persona-scoped and write-disciplined (2026-12
-  overhaul).  THE CONTRACT: facts = ABOUT THE USER (identity, standing
-  interests, ongoing projects) or, host-bound, source notes; procedures =
-  user preferences or host-bound site recipes; lessons = search angles that
-  worked.  The `gap` kind is RETIRED (open questions live in the findings
-  ledger + the 继续调研 follow-up) -- migration `0010_memories_drop_gap.sql`
-  deletes the stored rows.  ALL THREE write paths teach user-only facts and
-  never world conclusions (the answer and the knowledge base hold those):
-  the tool spec/INSTRUCTIONS (`ai/tools/memory.py`), the extractor prompt
-  (`ai/prompts/extractor.py` -- "a persona extractor, not a notebook"), and
-  the projection (the post-settle findings-gap → memory loop was removed).
-  The researcher's memory snapshot block injects only the persona kinds,
-  RANKED BY RELEVANCE (the Mem0 retrieval-first doctrine): the route passes
-  `memory_cap.rank_memories(user_memories, q)` -- the rows whose content
-  keyword-matches the run's question, capped at 8 (`SNAPSHOT_CAP`); an
-  irrelevant persona is prompt noise, the long tail stays reachable through
-  the memory tool's search (which reads the full live pull).  Rows are
-  TAGGED AT WRITE TIME (the Mem0 metadata doctrine): every save event the
-  extractor mints carries the exchange's concept tags (`event["tags"]`),
-  the memory tool accepts 1-4 `tags` per save, and the projection persists
-  them -- the persona graph's lens, no consolidation pass needed.  AI
-  Dreaming (idle-time store consolidation: worker/executor/整理 button)
-  was explored and REMOVED -- the persona store stays small through
-  write-path discipline (the per-save near-dup funnel + the extractor's
-  0-3/0-2 caps + the 50-row snapshot cap), the GitHub dreaming
-  implementations (Letta sleep-time-compute, mnemo-cortex, MemOS) all target
-  raw-conversation memory accumulation we do not have, and an idle LLM pass
-  over a ≤50-row store is over-engineering.  Do not reintroduce it.  The
-  Me→记忆 tab is ONE surface, the library view's shape (2026-12; the
-  时间线/画像 view switch was explored and removed): the ALWAYS-VISIBLE
-  persona graph card above the card list -- a click filters the rows
-  in place; tags ride the add/edit form and arrive on model saves.  A
-  time-axis card (day buckets, click-to-filter) and a kind-count chip
-  row were explored and removed as clutter.  THE TAG-GRAPH LENS IS THE
-  PACKAGE'S (`@hezhijie0327/zjdesign` ≥ 0.7.0): `TagGraphCard` (the
-  resident collapsible card -- canvas force sim, constellation layout,
-  sleep gate, the selected tag's one-hop neighbor panel) + `coTagGraph`
-  (the client-side builder over any `{tags}` rows) live in the design
-  system, and all three drawer tabs wear it -- 资料 over the server
-  aggregation (`graphSnapshot`), 记忆 over the memory rows, 研究 over
-  the thread directory's tags (`listThreadTags`, click filters
-  `visibleThreads`); the app-local `TagGraphView` was deleted with the
-  extraction.
+- MEMORY SURFACE is persona-scoped, write-disciplined (2026-12
+  overhaul).  CONTRACT: facts = ABOUT THE USER (identity, standing
+  interests, ongoing projects) or, host-bound, source notes;
+  procedures = user preferences or host-bound site recipes; lessons =
+  search angles that worked.  `gap` kind RETIRED (open questions live
+  in findings ledger + 继续调研 follow-up) -- migration
+  `0010_memories_drop_gap.sql` deletes stored rows.  ALL THREE write
+  paths teach user-only facts, never world conclusions (answer and
+  knowledge base hold those): tool spec/INSTRUCTIONS
+  (`ai/tools/memory.py`), extractor prompt (`ai/prompts/extractor.py`
+  -- "a persona extractor, not a notebook"), projection (post-settle
+  findings-gap → memory loop removed).  Researcher's memory snapshot
+  block injects only persona kinds, RANKED BY RELEVANCE (Mem0
+  retrieval-first doctrine): route passes
+  `memory_cap.rank_memories(user_memories, q)` -- rows whose content
+  keyword-matches run's question, capped at 8 (`SNAPSHOT_CAP`);
+  irrelevant persona is prompt noise, long tail stays reachable
+  through memory tool's search (reads full live pull).  Rows TAGGED
+  AT WRITE TIME (Mem0 metadata doctrine): every save event extractor
+  mints carries exchange's concept tags (`event["tags"]`); memory
+  tool accepts 1-4 `tags` per save; projection persists them --
+  persona graph's lens, no consolidation pass needed.  AI Dreaming
+  (idle-time store consolidation: worker/executor/整理 button)
+  explored and REMOVED -- persona store stays small through
+  write-path discipline (per-save near-dup funnel + extractor's
+  0-3/0-2 caps + 50-row snapshot cap); GitHub dreaming
+  implementations (Letta sleep-time-compute, mnemo-cortex, MemOS) all
+  target raw-conversation memory accumulation we do not have; idle
+  LLM pass over ≤50-row store is over-engineering.  Do not
+  reintroduce it.  Me→记忆 tab is ONE surface, library view's shape
+  (2026-12; 时间线/画像 view switch explored and removed):
+  ALWAYS-VISIBLE persona graph card above card list -- click filters
+  rows in place; tags ride add/edit form, arrive on model saves.
+  Time-axis card (day buckets, click-to-filter) and kind-count chip
+  row explored and removed as clutter.  TAG-GRAPH LENS IS THE
+  PACKAGE'S (`@hezhijie0327/zjdesign` ≥ 0.7.0): `TagGraphCard`
+  (resident collapsible card -- canvas force sim, constellation
+  layout, sleep gate, selected tag's one-hop neighbor panel) +
+  `coTagGraph` (client-side builder over any `{tags}` rows) live in
+  design system; all three drawer tabs wear it -- 资料 over server
+  aggregation (`graphSnapshot`), 记忆 over memory rows, 研究 over
+  thread directory's tags (`listThreadTags`, click filters
+  `visibleThreads`); app-local `TagGraphView` deleted with extraction.
 
 ## Client code organization (keep it this way)
 
-Four layers, dependencies point strictly downwards; imports use the `@/`
-alias (`tsconfig.paths` + vite `resolve.alias`), never deep relative paths:
+Four layers, dependencies point strictly downwards; imports use `@/`
+alias (`tsconfig.paths` + vite `resolve.alias`), never deep relative
+paths:
 
-- `src/lib/` — foundations: `types.ts` (server contract), `pageData.ts`,
-  `searchParams.ts`, `router.tsx`, `i18n/`, `categories.ts`, `cookies.ts`,
-  `settings.ts`, `theme.ts`, `format.ts`, `link.ts`, `motion.ts`
-  (the old `weekdays.ts` getDay→`weekday_*` table retired 2026-12: its
-  last consumers moved on and the catalogs keep the language).
-  Never imports from `components/` / `features/` / `pages/`.
+- `src/lib/` — foundations: `types.ts` (server contract),
+  `pageData.ts`, `searchParams.ts`, `router.tsx`, `i18n/`,
+  `categories.ts`, `cookies.ts`, `settings.ts`, `theme.ts`,
+  `format.ts`, `link.ts`, `motion.ts` (old `weekdays.ts`
+  getDay→`weekday_*` table retired 2026-12: last consumers moved on,
+  catalogs keep language).  Never imports from `components/` /
+  `features/` / `pages/`.
 - `src/components/` — UI shared across pages (Shell, Link, SearchBox,
   SearchControls, Dropdown, CopyButton, HelpModal, Brand, CategoryIcon,
   ClampReveal, Collapse, CapList, SettingParts, Tape, …).
-- `src/features/<domain>/` — cohesive feature modules with colocated views,
-  pure logic and hooks: `overlay/` (drawer, panels injected by app.tsx),
-  `ai/render/` (the ONE shared AI answer/document surface — the sanctioned
-  cross-cutting domain noted above), `results/` (layout.ts detection,
-  ResultsView, MixedFlow, CardList, ResultRow, cards/, answers/, image/,
-  grids, infobox/debug/suggestions; the AI Overview contract lives in
-  `ai/render/aiOverview.ts`).  Pure logic modules belong in
-  `lib/` (`calculator.ts`), not under features/.
-  PLACEMENT DOCTRINE (ZJBlog DESIGN.md §12): `components/` is cross-page
-  ONLY — a component with a single page consumer folds into that page's
-  file (the [classic|AI] switch lives INSIDE AskCard — its only renderers
-  are the two ask-card hosts); `features/<domain>/` owns
+- `src/features/<domain>/` — cohesive feature modules with colocated
+  views, pure logic, hooks: `overlay/` (drawer, panels injected by
+  app.tsx), `ai/render/` (ONE shared AI answer/document surface —
+  sanctioned cross-cutting domain noted above), `results/` (layout.ts
+  detection, ResultsView, MixedFlow, CardList, ResultRow, cards/,
+  answers/, image/, grids, infobox/debug/suggestions; AI Overview
+  contract lives in `ai/render/aiOverview.ts`).  Pure logic modules
+  belong in `lib/` (`calculator.ts`), not under features/.
+  PLACEMENT DOCTRINE (ZJBlog DESIGN.md §12): `components/` is
+  cross-page ONLY — component with single page consumer folds into
+  that page's file ([classic|AI] switch lives INSIDE AskCard — its
+  only renderers are two ask-card hosts); `features/<domain>/` owns
   real domains; lib modules are lowercase topics; named exports only,
-  zero `export default`; no barrel files.  Legacy-compat shapes are
-  deleted with their era, not carried — no old-name mapping survives a
-  rename (old stored threads degrade to the fallback row view).
-  SPLIT BY MODIFIABLE UNIT, never by line count: one file = one
-  responsibility a change can touch alone — a 400-line file carrying
-  three responsibilities splits; a 900-line single-purpose renderer
-  stays.  A multi-component family file (the `*Parts.tsx` pattern) is
-  legitimate ONLY while its members always change together.  Page-private
-  pieces sit in sibling files next to the page (`pages/results/`,
-  `pages/preferences/`), not inside the page root.  Names are precise:
-  a file/function/variable names its responsibility (`wireNormalizers`,
-  `runStream`, `mirrorParts`), never an abbreviation or a word the
-  codebase already uses for something else (`cap` meant clamp — the
-  capitalise helper is `capitalize`).
+  zero `export default`; no barrel files.  Legacy-compat shapes
+  deleted with their era, not carried — no old-name mapping survives
+  rename (old stored threads degrade to fallback row view).  SPLIT BY
+  MODIFIABLE UNIT, never by line count: one file = one responsibility
+  a change can touch alone — 400-line file carrying three
+  responsibilities splits; 900-line single-purpose renderer stays.
+  Multi-component family file (`*Parts.tsx` pattern) legitimate ONLY
+  while members always change together.  Page-private pieces sit in
+  sibling files next to page (`pages/results/`, `pages/preferences/`),
+  not inside page root.  Names precise: file/function/variable names
+  its responsibility (`wireNormalizers`, `runStream`, `mirrorParts`),
+  never abbreviation or word codebase already uses for something else
+  (`cap` meant clamp — capitalise helper is `capitalize`).
 - `src/pages/` — thin route composition roots (state + event handlers +
-  layout wiring); page-private pieces sit next to the page
+  layout wiring); page-private pieces sit next to page
   (`preferences/` → PreferencesPage + `usePreferencesForm` + `tabs/`).
 
 - Knowledge drawer list tabs (资料, 研究, 记忆, 模板, 定时任务) paginate
-  client-side at a fixed six rows via `lib/paging.ts` (`KNOWLEDGE_PAGE_SIZE`,
-  `usePaged` + the package `Pagination` — never `CompactPager`, 1-based
-  `page`/`pageCount` mapped from 0-based `usePaged` state; the page clamps
-  when the list shrinks and resets on query/filter changes).  Keep any
-  new list tab on the same constant/pager (`MePage` reading list too).
+  client-side at fixed six rows via `lib/paging.ts`
+  (`KNOWLEDGE_PAGE_SIZE`, `usePaged` + package `Pagination` — never
+  `CompactPager`, 1-based `page`/`pageCount` mapped from 0-based
+  `usePaged` state; page clamps when list shrinks, resets on
+  query/filter changes).  Keep any new list tab on same
+  constant/pager (`MePage` reading list too).
 
 Naming: components PascalCase (one primary export per file), hooks
-`useXxx.ts`, pure logic camelCase `.ts`, locale catalogs named by their
-BCP-47 tag. Export only what other modules need.
+`useXxx.ts`, pure logic camelCase `.ts`, locale catalogs named by
+BCP-47 tag.  Export only what other modules need.
 
 ## Conventions
 
 - **Commit messages follow Conventional Commits** — `feat:`, `fix:`,
-  `chore:`, `docs:` (an optional scope is fine: `feat(zjsearch): …`).
-  NEVER copy the upstream SearXNG bracket style (`[feat] …`, `[fix] …`)
-  that dominates this repository's history: upstream's convention is not
-  ours, and agents inferring the style from `git log` will get it wrong.
-  Multi-line messages go through `git commit -F <file>` (backticks in a
-  shell-quoted `-m` fire command substitution).  Batch commits and push
-  ONCE per unit of work — every push to `zjsearch` rebuilds the image.
-- Jinja macros need `with context` imports to see render variables; Jinja macro
-  output is Markup (never escaped), and `|tojson` is the only safe way to embed
-  dynamic values — hand-built JSON must place `, ` separators **between** items,
-  never before a closing brace.
-- **Static-root publishing contract**: the served bundle URLs live at the
+  `chore:`, `docs:` (optional scope fine: `feat(zjsearch): …`).
+  NEVER copy upstream SearXNG bracket style (`[feat] …`, `[fix] …`)
+  dominating this repo's history: upstream convention is not ours;
+  agents inferring style from `git log` get it wrong.  Multi-line
+  messages go through `git commit -F <file>` (backticks in
+  shell-quoted `-m` fire command substitution).  Batch commits, push
+  ONCE per unit of work — every push to `zjsearch` rebuilds image.
+- Jinja macros need `with context` imports to see render variables;
+  macro output is Markup (never escaped); `|tojson` only safe way to
+  embed dynamic values — hand-built JSON must place `, ` separators
+  **between** items, never before closing brace.
+- **Static-root publishing contract**: served bundle URLs live at
   static root (`/static/zjsearch.min.js`) because `webapp.custom_url_for`
-  only maps filenames that exist in `searx/static/`. `tools/assets.ts`
-  closeBundle publishes EVERY root-level `zjsearch*.min.{js,css}` artifact
-  plus `assets/` (KaTeX fonts and any other Vite asset) and `chunk/` there.
-  There is NO worker artifact any more: the knowledge store moved to the
-  server (`searx/zjsearch/knowledge/`, SQLite + zvec), so no WASM/FS
-  bundles ship with the frontend. `dist/chunk/` stays: it is a junction
-  target on the Windows local flow.
-- The streamed search page fails SAFE: a late-chunk serialization error
-  (a malformed result field reaching a macro) makes `searx.zjsearch.stream`
-  emit a recovery `page_error` payload whose message is SANITIZED (a
-  fixed/generic string -- `str(exc)` would publish template paths and
-  internal messages to an anonymous client; the client falls back to its
-  own generic line when the message is empty) (a leading `</script>` closes a
-  script the failure may have left open; the client prefers the LAST
-  parseable `#page-data`, see `parseEmbeddedPageData`). Never let a
-  streamed response end silently after the shell — the client would hang
-  pending forever.
-- **`#page-data` payloads are SINGLE-USE** and this is load-bearing for
-  SPA searches: `main.tsx` removes the document's `#page-data` when the
-  boot payload was consumed directly (not pending), and the router's
-  pending-consumer removes every element it has read.  Why: the element
-  lives in the ORIGINAL document forever during SPA navigation — when a
-  new search's pending boot payload applies, the consumer's "late chunk
-  may already sit in the DOM" check would find the STALE element and
-  re-apply the OLD page over the fresh navigation.  The symptom (before
-  this contract existed) was exactly "SPA search looks broken": a search
-  from the homepage flipped the view back to the homepage for the whole
-  engine round (results popped in late with no skeleton), a re-search
-  from the results page kept showing the previous query's results, and
-  back/forward restored mismatched content.  The same router path also
-  routes fetched `page_redirect` / `page_error` payloads like the boot
-  path does (the boot path always did; `load()` gained it in the same
-  fix).
-- Theme style light/dark uses the `simple_style` cookie; `black` is OLED black
-  (html gets both `dark` and `black` classes). Auto = no cookie + system setting.
-  The `dark`/`black` classes are rendered SERVER-SIDE into the `<html>` tag
-  (`base.html` reads the preference), so the streamed boot skeleton paints in
-  the user's palette with zero JavaScript — optimizers that defer inline
-  scripts (e.g. Cloudflare Rocket Loader) must not flash a light skeleton;
-  all zjsearch inline scripts carry `data-cfasync="false"` for the same
-  reason. The inline head script in `base.html` (also exempted) syncs auto
-  mode and live toggles and is mirrored by `applyThemeStyle()` in
-  `client/zjsearch/src/lib/theme.ts` — keep both in sync.
+  only maps filenames existing in `searx/static/`. `tools/assets.ts`
+  closeBundle publishes EVERY root-level `zjsearch*.min.{js,css}`
+  artifact plus `assets/` (KaTeX fonts, any other Vite asset) and
+  `chunk/` there.  NO worker artifact any more: knowledge store moved
+  to server (`searx/zjsearch/knowledge/`, SQLite + zvec), so no
+  WASM/FS bundles ship with frontend. `dist/chunk/` stays: junction
+  target on Windows local flow.
+- Streamed search page fails SAFE: late-chunk serialization error
+  (malformed result field reaching a macro) makes
+  `searx.zjsearch.stream` emit recovery `page_error` payload whose
+  message is SANITIZED (fixed/generic string -- `str(exc)` would
+  publish template paths, internal messages to anonymous client;
+  client falls back to own generic line when message empty) (leading
+  `</script>` closes script failure may have left open; client
+  prefers LAST parseable `#page-data`, see `parseEmbeddedPageData`).
+  Never let streamed response end silently after shell — client
+  would hang pending forever.
+- **`#page-data` payloads are SINGLE-USE** — load-bearing for SPA
+  searches: `main.tsx` removes document's `#page-data` when boot
+  payload consumed directly (not pending); router's pending-consumer
+  removes every element it has read.  Why: element lives in ORIGINAL
+  document forever during SPA navigation — when new search's pending
+  boot payload applies, consumer's "late chunk may already sit in
+  the DOM" check would find STALE element, re-apply OLD page over
+  fresh navigation.  Symptom (before contract existed) was exactly
+  "SPA search looks broken": search from homepage flipped view back
+  to homepage for whole engine round (results popped in late with no
+  skeleton), re-search from results page kept showing previous
+  query's results, back/forward restored mismatched content.  Same
+  router path also routes fetched `page_redirect` / `page_error`
+  payloads like boot path does (boot path always did; `load()` gained
+  it in same fix).
+- Theme style light/dark uses `simple_style` cookie; `black` is OLED
+  black (html gets both `dark` and `black` classes).  Auto = no cookie +
+  system setting.  `dark`/`black` classes rendered SERVER-SIDE into
+  `<html>` tag (`base.html` reads preference), so streamed boot
+  skeleton paints in user's palette with zero JavaScript — optimizers
+  deferring inline scripts (e.g. Cloudflare Rocket Loader) must not
+  flash light skeleton; all zjsearch inline scripts carry
+  `data-cfasync="false"` for same reason.  Inline head script in
+  `base.html` (also exempted) syncs auto mode, live toggles, mirrored
+  by `applyThemeStyle()` in `client/zjsearch/src/lib/theme.ts` — keep
+  both in sync.
 - `POST /preferences` form semantics (upstream `Preferences.parse_form`):
-  absent booleans are false; absent `category_*` clears the category
+  absent booleans false; absent `category_*` clears category
   selection; **`engine_<name>__<category>` and `plugin_<id>` are REVERSED —
-  a posted key marks that engine/plugin as *disabled***, and every omitted
-  key is re-enabled (a save must always post the complete disabled set);
-  other absent key/value settings are left unchanged. The preferences UI
-  auto-saves (debounced) with these semantics — no save button, and the
-  initial mount must NOT post (it would flip engines/plugins).  Saves go
-  through `fetchText` (`lib/http.ts`), so a failed POST shows the red
-  "save failed" toast instead of a false 「已保存」 (Saved), and the next change
-  re-fires the debounced save.
-- Results hotkeys (default / vim, see `src/features/hotkeys.ts`) must not fire
-  while focus is in text inputs; hash-only changes (`#image-viewer`) are ignored
-  by the router's popstate handler.
-- The search box autocomplete follows the Google interaction contract
-  (SearchBox): ArrowDown/Up walk the suggestions PLUS one extra slot — the
-  typed query itself — so navigating past the ends restores what the user
-  typed; a selected suggestion is written INTO the input with its untyped
-  suffix selected (continued typing replaces it), Enter submits the
-  displayed text, Escape restores the typed query and closes. The
-  debounced fetch keys on the typed baseline, so navigation never
-  re-fetches, and `event.nativeEvent.isComposing` short-circuits the whole
-  handler — IME composition (pinyin candidates) owns Enter and the arrows.
-  On the NATIVE input the suffix selection rides the input's own
-  selection range with a transparent `::selection` background (it sits on
-  the input UNCONDITIONALLY — the site's global accent ::selection would
-  otherwise paint the fallback path with a tan block).  On the Lexical
-  ask surface the same contract rides the editor's one-shot
-  `selectTailFrom` import contract (ZJDesign's ExternalSync: the
-  programmatic import REPLACES the root — `$convertFromMarkdownString`
-  inserts without a clear — and selects the tail), and the combobox keys
-  (arrows/Escape/committing Enter) are captured BEFORE Lexical sees them;
-  the editor's OnChange echo of the programmatic import must not clear
-  the suggestion selection — the host's `onChange` gates on
-  `value === query`.  The dropdown itself is surface-gated: the homepage
-  hero and the results page's pill keep it, and the AI hero disables it
-  (`disableAutocomplete` — an ask is not a keyword query).
-  THE THEME'S OWN AUTOCOMPLETE is `GET /zjsearch/suggest?q=…`
-  (`searx/zjsearch/suggestions/`): the client asks it FIRST and falls
-  back to the stock `/autocompleter` only when it fails (an old python, a
-  partial deploy), so the box never goes silent.  The package splits the
-  PROVIDER layer (`providers/`: one module per provider family behind the
-  row contract `{text, title?, subtitle?, img?}` — Google answers rich
-  entities from its `client=gws-wiz` payload via `providers/google.py`
+  posted key marks that engine/plugin as *disabled***, every omitted
+  key re-enabled (save must always post complete disabled set); other
+  absent key/value settings left unchanged.  Preferences UI
+  auto-saves (debounced) with these semantics — no save button;
+  initial mount must NOT post (would flip engines/plugins).  Saves go
+  through `fetchText` (`lib/http.ts`), so failed POST shows red
+  "save failed" toast instead of false 「已保存」 (Saved); next change
+  re-fires debounced save.
+- Results hotkeys (default / vim, see `src/features/hotkeys.ts`) must
+  not fire while focus is in text inputs; hash-only changes
+  (`#image-viewer`) ignored by router's popstate handler.
+- Search box autocomplete follows Google interaction contract
+  (SearchBox): ArrowDown/Up walk suggestions PLUS one extra slot —
+  typed query itself — so navigating past ends restores what user
+  typed; selected suggestion written INTO input with untyped suffix
+  selected (continued typing replaces it), Enter submits displayed
+  text, Escape restores typed query and closes.  Debounced fetch keys
+  on typed baseline, so navigation never re-fetches;
+  `event.nativeEvent.isComposing` short-circuits whole handler — IME
+  composition (pinyin candidates) owns Enter and arrows.  On NATIVE
+  input, suffix selection rides input's own selection range with
+  transparent `::selection` background (sits on input UNCONDITIONALLY
+  — site's global accent ::selection would otherwise paint fallback
+  path with tan block).  On Lexical ask surface, same contract rides
+  editor's one-shot `selectTailFrom` import contract (ZJDesign's
+  ExternalSync: programmatic import REPLACES root —
+  `$convertFromMarkdownString` inserts without a clear — and selects
+  tail); combobox keys (arrows/Escape/committing Enter) captured
+  BEFORE Lexical sees them; editor's OnChange echo of programmatic
+  import must not clear suggestion selection — host's `onChange`
+  gates on `value === query`.  Dropdown itself surface-gated:
+  homepage hero and results page's pill keep it; AI hero disables it
+  (`disableAutocomplete` — ask is not keyword query).  THEME'S OWN
+  AUTOCOMPLETE is `GET /zjsearch/suggest?q=…`
+  (`searx/zjsearch/suggestions/`): client asks it FIRST, falls back
+  to stock `/autocompleter` only when it fails (old python, partial
+  deploy), so box never goes silent.  Package splits PROVIDER layer
+  (`providers/`: one module per provider family behind row contract
+  `{text, title?, subtitle?, img?}` — Google answers rich entities
+  from its `client=gws-wiz` payload via `providers/google.py`
   (`zh`/`zi`/`zs` → title/kind/thumbnail), Brave from its `rich=true`
-  suggest shape via `providers/brave.py` (`q`/`name`/`desc`/`img`) and
-  Bing from its `ext` fields via `providers/bing.py` (`ext.des`/`ext.t`/
-  `ext.im`, the request riding curl_cffi impersonation — a plain client
-  gets Bing's 204), Wikipedia from its REST search (`providers/
-  wikipedia.py`: page title + description + thumbnail, the wiki host
-  picked through the stock backend's locale traits — it SHADOWS the stock
-  `wikipedia` backend) and Toutiao from its keyword API
-  (`providers/toutiao.py`), Sina (`providers/sina.py`) and Bilibili
+  suggest shape via `providers/brave.py` (`q`/`name`/`desc`/`img`),
+  Bing from its `ext` fields via `providers/bing.py`
+  (`ext.des`/`ext.t`/`ext.im`, request riding curl_cffi impersonation
+  — plain client gets Bing's 204), Wikipedia from its REST search
+  (`providers/
+  wikipedia.py`: page title + description + thumbnail,
+  wiki host picked through stock backend's locale traits — SHADOWS
+  stock `wikipedia` backend), Toutiao from its keyword API
+  (`providers/toutiao.py`), Sina (`providers/sina.py`), Bilibili
   (`providers/bilibili.py`, plain rows); every other stock
   `searx.autocomplete` backend — sogou, baidu, duckduckgo, … — rides
-  `providers/classic.py` unchanged) from the
-  LOGIC (`service.py`: the `zjsearch.suggestions` block, the ASYNC
-  fan-out on a shared provider pool with a `timeout` budget — a slow
-  provider is left behind —, the
-  case-insensitive dedupe/merge where the richer row wins, the BM25 + RRF
-  ranking through `searx/zjsearch/ranking.py` (not configurable: every
-  answer rides the same recipe) and the `top` cap; `route.py` is the thin
-  HTTP shell).  THE RESPONSE IS A STREAM (`stream=1`, NDJSON): one
-  `batch` per provider the moment it answers (the merged rows so far —
-  the first paint is the FASTEST provider, not the slowest; a batch whose
-  rows all dedupe away is skipped), then the BM25 `ranked` list, then
-  `done`.  The client renders the batches progressively and HOLDS them
-  back while the keyboard walk is active (the row under the caret must
-  not change identity; the hold flushes on the wrap), and a mount with a
-  server-provided query spends no fan-out until the box opens.  The plain
-  JSON answer stays for non-stream callers; a failed stream falls back to
-  the stock `/autocompleter` (plain rows).  The thumbnails are SIGNED
-  through `image_proxy` by the service (the raw gstatic host never
-  reaches the client while the preference is on; it passes through only
-  when the preference is off).
-  Config (deployment settings, the AI blocks' shape)::
+  `providers/classic.py` unchanged) from LOGIC (`service.py`:
+  `zjsearch.suggestions` block, ASYNC fan-out on shared provider pool
+  with `timeout` budget — slow provider left behind —,
+  case-insensitive dedupe/merge where richer row wins, BM25 + RRF
+  ranking through `searx/zjsearch/ranking.py` (not configurable:
+  every answer rides same recipe), `top` cap; `route.py` is thin HTTP
+  shell).  RESPONSE IS A STREAM (`stream=1`, NDJSON): one `batch` per
+  provider the moment it answers (merged rows so far — first paint is
+  FASTEST provider, not slowest; batch whose rows all dedupe away
+  skipped), then BM25 `ranked` list, then `done`.  Client renders
+  batches progressively, HOLDS them back while keyboard walk active
+  (row under caret must not change identity; hold flushes on wrap);
+  mount with server-provided query spends no fan-out until box opens.
+  Plain JSON answer stays for non-stream callers; failed stream falls
+  back to stock `/autocompleter` (plain rows).  Thumbnails are SIGNED
+  through `image_proxy` by service (raw gstatic host never reaches
+  client while preference is on; passes through only when preference
+  is off).  Config (deployment settings, the AI blocks' shape)::
 
       zjsearch:
         suggestions:
@@ -1597,2593 +1525,2540 @@ BCP-47 tag. Export only what other modules need.
           min: 0                            # chars before the providers fire
           # timeout: 1.2                    # fan-out budget (seconds)
 
-  With no `providers` the endpoint answers the user's own `autocomplete`
-  preference (the classic single backend, plain rows).  `min` (default 0
-  — answer from the first character) REPLACES the stock
-  `autocomplete_min` floor for the theme: the server enforces it, and the
-  boot script carries the value as the `suggest_min` attribute (a Jinja
-  GLOBAL, not a context processor — the streamed shell renders raw
-  Jinja), so the client does not fetch below it either.
-- THE ASK CARDS ARE `features/ai/engine/AskCard.tsx` (the homepage hero
-  — the landing ask; the results page answers with the app bar's query
-  pill, the Google shape):
-  tape + glass card, `SearchBox variant="bare"` on top, the bottom row
-  carrying the [classic|AI] switch, the mode's own control (research
-  depth for AI, the options toggle for classic), the attachment picker
-  (AI) and the send edge: the SPLIT SendButton only in AI mode (the
-  Enter/Shift+Enter picker is meaningful only where the composer has
-  newlines), a single accent send pill in classic mode — a single-line
-  input has no newline to trade against Enter.  CLASSIC = a single-line native input
-  (`plain`): no toolbar, no markdown lifting, no line breaks — the
-  toolbar and realtime MD rendering belong to the AI ask only.  AI = the
-  Lexical composer (toolbar + realtime markdown, `maxHeight` 12rem
-  then internal scroll — a pasted multi-KB research brief stays
-  readable).  Enter submits, Shift+Enter is a NEWLINE on the AI surface
-  while idle and the PREEMPT-steer lane while a run streams (plain Enter
-  = boundary steer), and `isComposing` always short-circuits Enter.  The
-  results header is ONE slim strip for both modes: brand + actions,
-  riding the family page frame (`.zjs-results-header-row` →
-  `--frame-measure`, the package tokens) while the results column keeps
-  its 80rem measure (`.zjs-results-main`) — a wider text line is not more
-  information.  The classic query pill heads the RESULTS COLUMN (above
-  the category tabs, the column's full width — the answers lane and the
-  result rows' own measure, so every box shares the left AND right edge)
-  and scrolls away with them; the ask-card's focus language (accent border +
-  soft ring) stays, the trailing edge carries ONLY the clear X (Google's
-  shape — no submit circle; Enter submits), and the [classic|AI] switch
-  is RETIRED from the pill:
-  the AI hop is the suggestion panel's last row (`{query} - Ask AI` +
-  the Option/Alt+Enter hint, `onAskAi`) and the same shortcut on the
-  input.  The ask-card keeps its own [classic|AI] switch (the composer
-  shape flips with it).
-  The pill's AI row is the panel's FIXED footer (the dropdown's scroll
-  lives on the list only), and it holds the panel open on its own when a
-  query has zero suggestions (the ask-AI affordance is always reachable
-  once the box is focused and typed into).
-  THE RESULTS COLUMN HAS ONE CONTENT LINE (the Google alignment): the
-  result rows' `p-4` sets it — the pill's text (`ps-4`), the category tab
-  triggers, the filter triggers, the meta row (DebugPanels, `ps-4`) and
-  the related-searches row (SuggestionsBox, `ps-4`) all put their ink on
-  that line, and the answer cards' accent frame hugs its inner surface
-  panel (`.zjs-answer-lane`'s `padding-inline: 0` override in
-  behaviors.css) so the answer text lands on it too instead of one
-  padding deeper.  Boxes keep the column edge; only the ink shares the
-  line — a new row/panel in the column must carry the same 1rem inset.
-  The results-page pill keeps the homepage's autocomplete contract (the
-  dropdown opens under the pill, over the tabs — the Google shape).  From `sm` up the strip is sticky; below `sm`
-  it scrolls away with the page (a sticky strip eats a phone's results;
-  the AI strip stays sticky at every width).  The ask-AI row (or the
-  Option/Alt+Enter shortcut) hops the query into the takeover at the
-  balanced depth (the pill stays the single-line shape).  The takeover's
-  composer lives in its run column, not the strip.
-  The run TITLE answers the same
-  long-prompt problem on the display side: `AiSearchRunSection` clamps
-  it through ClampReveal at `RUN_TITLE_PREVIEW_PX` (113px = three lines
-  of text-3xl/leading-tight) behind the expand chip, mirrored by the
-  boot ghost's `line-clamp-3` and the skeleton's `.zjs-boot-ai-title`
-  `-webkit-line-clamp: 3` so the three-way swap never shifts;
-  `pageTitle` (router.tsx) caps the tab title at the first line / 80
-  chars.
-- Bangs: category bangs (`!movies`), engine bangs (`!imdb`, one per engine
-  `shortcut`) and external DDG bangs (`!!w`, redirect off-site — the SPA
-  fetch fails cross-origin and falls back to a full page load, which is the
-  desired behaviour).  Engine bangs run with selected category `"none"`, so
-  `detectResultsLayout()` (the package `./results`) derives the
-  presentation category from the results' common category (bangCategory) —
-  that is how `!imdb` lands on the movies PosterGrid.  Movies =
-  tmdb/imdb/moviepilot/rottentomatoes/senscritique; tmdb is disabled
-  upstream, dev-settings.yml enables it.  Dictionary bangs (`!dictionaries`
-  / `!define`) render DictionaryCard word entries; wordnik definitions
-  additionally arrive as a translations answer.
-- POST method preference (`globals.method === "POST"`): the app drops SPA
-  navigation entirely and mirrors the upstream form flow — searches are real
-  hidden-form POST submissions (`router.search()`), other links become
-  native `location.assign`, and infinite-scroll page fetches POST the
-  params in the body (via `fetchSearchPage` in `src/lib/searchParams.ts`).
-  Reason: the POST results URL is
-  a query-less `/search`, so no SPA popstate could ever restore a search
-  page from it; the browser's own history + bfcache takes over.  The
-  sidebar Search-URL box (POST only) shows the shareable URL rebuilt from
-  the page payload via `buildSearchUrl`.
-- Respect `prefers-reduced-motion`: the `styles/behaviors.css` guard covers CSS
-  transitions/animations, but it cannot reach JS-initiated scrolling — and
-  native `behavior: "smooth"` is NOT a safe primitive anyway: webviews built
-  with smooth scrolling disabled (embedded browsers, some in-app engines)
-  SILENTLY DROP every smooth scroll (`scrollTo`, `scrollIntoView`, CSS
-  `scroll-behavior` alike no-op — the scroll never happens at all; this
-  broke citation jumps, hotkeys and BackToTop in the ZCode in-app browser).
-  Every programmatic scroll goes through `animateScroll` /
-  `scrollIntoViewAnimated` (`the package motion`), which tween instant
-  scrolls per frame (works everywhere, one easing/duration across browsers,
-  cancels on user wheel/touch/key input, instant under reduced motion).
-  Never call `scrollIntoView`/`scrollTo` with `behavior: "smooth"` in theme
-  code (the module also exports `reducedMotion()` for durations).
-  RTL uses Tailwind logical properties (`ps-`, `me-`, `start-`, `end-`)
-  against a single stylesheet; `translate-x` is NOT logical — pair it with
-  the `rtl:` variant when direction matters (see the Switch knob).
-- Text/ink tiers are contrast-audited: every ink token must keep ≥4.5:1
-  against every surface it sits on in its palette (worst case is usually
-  `surface-2`); do not lighten `ink-3` or use `accent-strong` as text on
-  light surfaces (it is a fill/border accent, light-mode text accent is
-  `accent` — `#8c6800`, AA for the 12-13px chips it colours). Text on an
-  `accent-strong` fill is ALWAYS `accent-contrast`, including the
-  hover states of dark media chips (`hover:bg-accent-strong
-  hover:text-accent-contrast`) — `hover:text-ink` breaks in dark/black.
-- Modal dialogs (overlay drawer, image lightbox, help modal) mount through
-  `useDialogFocus` (`the package `hooks/useDialogFocus``): focus moves to the element
-  marked `data-dialog-close` on open, Tab is trapped inside, focus returns
-  to the trigger on close. A dialog rendered by an always-mounted provider
-  (the overlay drawer) must pass its open flag as the hook's `active`
-  argument — the ref alone never re-runs the effect. Escape stays with each
-  dialog's own handler.
-- All HTTP calls go through `lib/http.ts` (`fetchText`/`fetchJson` with the
-  uniform `HTTP <status>` error); don't hand-roll `resp.ok` guards.
-  Recurring Tailwind mega-strings live as constants in `lib/styles.ts`
-  (`SCROLLBAR_NONE`, `META_ROW`, `CHIP`, `ICON_BTN`) — import,
-  don't re-type. One-shot floating feedback (copy/save confirmations) goes
-  through the package `toast()` (tone: accent/ok/danger) — never
-  render such confirmations in flow (layout shift); from React use
-  `useCopyToast()` (`lib/clipboard.ts`) which pairs the clipboard write with
-  the green 「已复制」 (Copied) toast.
+  Without `providers` endpoint, answers follow user's own `autocomplete`
+  preference (classic single backend, plain rows).  `min` (default 0 —
+  answer from first character) REPLACES stock `autocomplete_min` floor
+  for theme: server enforces it; boot script carries value as
+  `suggest_min` attribute (Jinja GLOBAL, not context processor —
+  streamed shell renders raw Jinja), client never fetches below it.
+- ASK CARDS ARE `features/ai/engine/AskCard.tsx` (homepage hero —
+  landing ask; results page answers with app bar's query pill,
+  Google shape): tape + glass card, `SearchBox variant="bare"` on
+  top, bottom row carrying [classic|AI] switch, mode's own control
+  (research depth for AI, options toggle for classic), attachment
+  picker (AI), send edge: SPLIT SendButton only in AI mode
+  (Enter/Shift+Enter picker meaningful only where composer has
+  newlines), single accent send pill in classic — single-line
+  input has no newline to trade against Enter.  CLASSIC = single-line
+  native input (`plain`): no toolbar, no markdown lifting, no line
+  breaks — toolbar and realtime MD rendering belong to AI ask only.
+  AI = Lexical composer (toolbar + realtime markdown, `maxHeight`
+  12rem then internal scroll — pasted multi-KB research brief stays
+  readable).  Enter submits; Shift+Enter is NEWLINE on AI surface
+  while idle, PREEMPT-steer lane while run streams (plain Enter =
+  boundary steer); `isComposing` always short-circuits Enter.
+  Results header is ONE slim strip for both modes: brand + actions,
+  riding family page frame (`.zjs-results-header-row` →
+  `--frame-measure`, package tokens); results column keeps its
+  80rem measure (`.zjs-results-main`) — wider text line is not more
+  information.  Classic query pill heads RESULTS COLUMN (above
+  category tabs, column's full width — answers lane and result rows'
+  own measure, so every box shares left AND right edge), scrolls
+  away with them; focus language (accent border + soft ring) stays;
+  trailing edge carries ONLY clear X (Google's shape —
+  no submit circle; Enter submits); [classic|AI] switch RETIRED from
+  pill: AI hop is suggestion panel's last row (`{query} - Ask AI` +
+  Option/Alt+Enter hint, `onAskAi`), same shortcut on input.
+  Ask-card keeps own [classic|AI] switch (composer shape flips).
+  Pill's AI row is panel's FIXED footer (dropdown's scroll
+  lives on list only), holds panel open on own when query has zero
+  suggestions (ask-AI affordance always reachable once box focused
+  and typed into).  RESULTS COLUMN HAS ONE CONTENT LINE (Google
+  alignment): result rows' `p-4` sets it — pill's text (`ps-4`),
+  category tab triggers, filter triggers, meta row (DebugPanels,
+  `ps-4`), related-searches row (SuggestionsBox, `ps-4`) all put ink
+  on that line; answer cards' accent frame hugs inner surface panel
+  (`.zjs-answer-lane`'s `padding-inline: 0` override in
+  behaviors.css) so answer text lands there too, not one padding
+  deeper.  Boxes keep column edge; only ink shares line —
+  new row/panel must carry same 1rem inset.  Results-page
+  pill keeps homepage's autocomplete contract (dropdown opens under
+  pill, over tabs — Google shape).  From `sm` up strip sticky;
+  below `sm` it scrolls away with page (sticky strip eats phone's
+  results; AI strip stays sticky at every width).  Ask-AI row (or
+  Option/Alt+Enter shortcut) hops query into takeover at balanced
+  depth (pill stays single-line).  Takeover's composer lives
+  in run column, not strip.  Run TITLE answers same long-prompt
+  problem on display side: `AiSearchRunSection` clamps it through
+  ClampReveal at `RUN_TITLE_PREVIEW_PX` (113px = three lines of
+  text-3xl/leading-tight) behind expand chip, mirrored by boot
+  ghost's `line-clamp-3` and skeleton's `.zjs-boot-ai-title`
+  `-webkit-line-clamp: 3` so three-way swap never shifts;
+  `pageTitle` (router.tsx) caps tab title at first line / 80 chars.
+- Bangs: category bangs (`!movies`), engine bangs (`!imdb`, one per
+  engine `shortcut`), external DDG bangs (`!!w`, redirect off-site —
+  SPA fetch fails cross-origin, falls back to full page load,
+  desired behaviour).  Engine bangs run with selected category
+  `"none"`, so `detectResultsLayout()` (package `./results`) derives
+  presentation category from results' common category (bangCategory)
+  — how `!imdb` lands on movies PosterGrid.  Movies =
+  tmdb/imdb/moviepilot/rottentomatoes/senscritique; tmdb disabled
+  upstream, dev-settings.yml enables it.  Dictionary bangs
+  (`!dictionaries` / `!define`) render DictionaryCard word entries;
+  wordnik definitions also arrive as translations answer.
+- POST method preference (`globals.method === "POST"`): app drops
+  SPA navigation entirely, mirrors upstream form flow — searches are
+  real hidden-form POST submissions (`router.search()`), other links
+  become native `location.assign`, infinite-scroll fetches POST
+  params in body (via `fetchSearchPage` in `src/lib/searchParams.ts`).
+  Reason: POST results URL is query-less `/search` — no SPA
+  popstate could restore search page from it; browser's own
+  history + bfcache takes over.  Sidebar Search-URL box (POST only)
+  shows shareable URL rebuilt from page payload via `buildSearchUrl`.
+- Respect `prefers-reduced-motion`: `styles/behaviors.css` guard
+  covers CSS transitions/animations, not JS-initiated scrolling —
+  native `behavior: "smooth"` is NOT safe primitive: webviews
+  built with smooth scrolling disabled (embedded browsers, some
+  in-app engines) SILENTLY DROP every smooth scroll (`scrollTo`,
+  `scrollIntoView`, CSS `scroll-behavior` alike no-op —
+  scroll never happens; broke citation jumps, hotkeys, BackToTop in
+  ZCode in-app browser).  Every programmatic scroll goes through
+  `animateScroll` / `scrollIntoViewAnimated` (`the package motion`),
+  tweening instant scrolls per frame (works everywhere, one
+  easing/duration across browsers, cancels on user wheel/touch/key
+  input, instant under reduced motion).  Never call
+  `scrollIntoView`/`scrollTo` with `behavior: "smooth"` in theme
+  code (module exports `reducedMotion()` for durations).  RTL
+  uses Tailwind logical properties (`ps-`, `me-`, `start-`, `end-`)
+  against single stylesheet; `translate-x` is NOT logical — pair
+  with `rtl:` variant when direction matters (see Switch knob).
+- Text/ink tiers are contrast-audited: every ink token must keep
+  ≥4.5:1 against every surface it sits on in palette (worst case
+  usually `surface-2`); do not lighten `ink-3` or use
+  `accent-strong` as text on light surfaces (fill/border accent;
+  light-mode text accent is `accent` — `#8c6800`, AA for 12-13px
+  chips).  Text on `accent-strong` fill ALWAYS `accent-contrast`,
+  including dark media chips' hover states
+  (`hover:bg-accent-strong hover:text-accent-contrast`) —
+  `hover:text-ink` breaks in dark/black.
+- Modal dialogs (overlay drawer, image lightbox, help modal) mount
+  via `useDialogFocus` (`the package `hooks/useDialogFocus``):
+  focus moves to element marked `data-dialog-close` on open, Tab
+  trapped inside, returns to trigger on close.  Always-mounted
+  provider's dialog (overlay drawer) must pass open flag
+  as hook's `active` argument — ref alone never re-runs
+  effect.  Escape stays with each dialog's own handler.
+- All HTTP calls go through `lib/http.ts` (`fetchText`/`fetchJson`
+  with uniform `HTTP <status>` error); don't hand-roll `resp.ok`
+  guards.  Recurring Tailwind mega-strings live as constants in
+  `lib/styles.ts` (`SCROLLBAR_NONE`, `META_ROW`, `CHIP`, `ICON_BTN`)
+  — import, don't re-type.  One-shot floating feedback (copy/save
+  confirmations) goes through package `toast()` (tone:
+  accent/ok/danger) — never render such confirmations in flow
+  (layout shift); from React use `useCopyToast()`
+  (`lib/clipboard.ts`) pairing clipboard write with green 「已复制」
+  (Copied) toast.
 - Jinja inline-`if` output is AUTOESCAPED: `{{ ' class="centered"' if cond }}`
-  emitted `class=&#34;centered&#34;` (a broken literal-quote class token that
-  silently disabled centered alignment). Conditional HTML fragments in
-  templates must use `{% if %}` blocks, never inline-`if` string literals.
-- Plain-str python functions interpolated inside the data macros are AUTOESCAPED (macros.html is a .html template) — `image_proxify(url)` emitted `&amp;h=` into the JSON page-data, nothing decodes that back, and EVERY proxied image 400'd (`amp;h` is not the signature param). Macro calls themselves are immune (their output is Markup) and `X|tojson` filters the raw value before any escaping — the dangerous shape is a bare `{{ plain_str_fn() }}` inside a macro. Anything URL-shaped or structured that enters the JSON payload from a plain-str function needs `|safe` (tojson handles the script-tag escaping; `noscript.html` / `opensearch_response_rss.xml` are genuine HTML/XML contexts where autoescaping stays correct).
-- Text result cards (`TextResultCard`) hug their natural content height
-  (NO `min-h-[14rem]` floor — compact like the `资料` knowledge rows so short
-  snippets leave no dead gap before the footer, `p-3`):
-  meta info (plus Product price) rides ONE single-line horizontal swipe
-  row (`META_ROW_SWIPE` with `·` separators), and the secondary chip row
-  (Paper PDF/HTML/DOI/tags, package links/tags, metadata `Tag size="xs"`,
-  media download, torrent file) renders as its OWN FoldedChips row above
-  the engines row — it folds its overflow behind `+N` (never clips or
-  scrolls sideways). The card itself never hides content behind a
-  show-more: `查看更多` belongs to `Snippet` (the 2-line clamp) only.
-  Card thumbnails/previews are vertically centered (`items-center`).
-  Result rows are separated by 12px (`space-y-3` / `gap-3`; boot skeleton
-  `.zjs-boot-cards` gap 0.75rem). `ResultSkeleton` and the server boot
-  skeleton (`.zjs-boot-card` natural height, `padding: 0.75rem`, engines
-  pill `margin-top: 6px`, `skeleton.html`) mirror the same compact
-  rhythm. Text cards pass `Snippet` default `clampLines=2` with
-  `reserveSpace={false}` — never a forced 3–4 line `min-height` and never
-  a reserved empty toggle slot.  `Snippet` (ClampReveal) renders
-  the 2-line clamp with the ellipsis, gates the expand toggle AND its row on ACTUAL
-  overflow (`reserveSpace={false}`, measured, re-checked on reflow), and animates the height
-  (max-height pin -> ease -> cap lifted / re-clamped at the end,
-  ClampReveal mechanics); the toggle is ONE in-flow row BELOW the preview,
-  expand and collapse on the SAME left-aligned seat (ClampReveal's
-  language — the old floating end-of-line seat read as a different
-  control from the collapse toggle).  Grid tiles follow the same rule at
-  tile scale: ONE media aspect per family (images crop to 7:5 — the mixed
-  strip's 10.5rem cell and the full image page share the ratio), the title
-  takes its 2-line slot, the meta row its `min-h-5`, and every OPTIONAL
-  content row is a reserved slot (poster synopsis, product price and
-  shipping box, package link row, app blurb) so a row's cells all share
-  one height — single-category pages and the mixed strips render the same
-  collections, so a size rule lives in the collection, never in the strip.
-  All text cards share the
-  margin language `mt-1` (title, meta) / `mt-1.5` (snippet, tags) /
-  `mt-2` (engines row); PackageCard follows it too — version/license
-  live in the meta row, no redundant package_name, secondary links fold
-  into the engines row as muted chips (`EnginesLine`'s `leading` slot).
-- The empty `searx/templates/<name>/` directory alone registers a theme in the
-  UI — never leave a half-created theme dir behind.
-- Stacking contexts: entrance animations (`animate-fade-up`, fill-mode `both`)
-  leave a residual `transform` on their wrapper, which makes every animated
-  sibling a stacking context — a `z-30` dropdown inside one of them loses
-  against DOM-later siblings (this once let the category tabs and the hotkeys
-  hint paint over the homepage autocomplete). Wrappers that contain an overlay
-  (autocomplete dropdown, menus) need an explicit raised level such as
-  `relative z-10`.
-- Async results must not outlive their query: every fetch that outlives a
-  render cycle captures `href` at start and bails in `.then`/`.catch` when
-  the router moved on (the infinite-scroll pager once pasted query-A page 2
-  into query B's cleared list). Map boot-up checks a `cancelled` flag after
-  every `await` (a close during `import("ol/…")` leaked an undisposed map).
-- Lists whose entries swap wholesale between queries (answers, infoboxes)
-  key by CONTENT identity (`answerKey` in Answers.tsx, `infobox.title`) —
-  index keys let stateful children inherit a previous query's state (a
-  weather card kept its expanded-sources state across a new search).
-- Empty/final states share one composition language — icon in an
-  `accent-soft` disc (`size-14` + `size-7` glyph), heading, one muted
-  line, ONE action (`NoResults`, the 404 screen). No bare-text
-  bullet lists, no dead instructions (a 「use the previous-page button」
-  sentence became a real pill). Both sit on the FAMILY PAPER GROUND
-  (DESIGN.md §7, the ZJBlog signature): a torn-edge `.paper-note`
-  (`styles/paper.css`) pinned by two `Tape` corners — the tape is a
-  SIBLING of the clipped note (a child would be cut by the torn edge),
-  the micro-tilt rides the wrapper and is fixed, never random; the
-  action is a `PAPER_STRIP` (`styles.ts` + the same paper.css).
-- The image lightbox zoom is keyboard-reachable: `+`/`-` step the wheel
-  zoom (same 0.5×–5× window), `0` resets; the percentage readout joins the
-  top-bar meta row while zoomed. The top bar hosts the image details
-  (resolution / type / filesize / source / format links) as a permanent
-  inline row that wraps on narrow viewports — same data at every width, no
-  toggle, no breakpoint; keep that symmetry.
-- Stock charts share one projection (`makeScale` in Stock.tsx): overlays
-  (prev-close dashed line, crosshair, hover dot, price tag) and the SVG
-  polylines must agree on the vertical mapping — extra values (previous
-  close) join the domain so reference lines never disagree with the line
-  they reference.
+  emitted `class=&#34;centered&#34;` (broken literal-quote class
+  token silently disabling centered alignment).  Conditional HTML
+  fragments in templates must use `{% if %}` blocks, never
+  inline-`if` string literals.
+- Plain-str python functions interpolated inside data macros are
+  AUTOESCAPED (macros.html is a .html template) —
+  `image_proxify(url)` emitted `&amp;h=` into JSON page-data; nothing
+  decodes that back; EVERY proxied image 400'd (`amp;h` is not
+  signature param).  Macro calls immune (output is Markup);
+  `X|tojson` filters raw value before escaping —
+  dangerous shape is bare `{{ plain_str_fn() }}` inside macro.
+  Anything URL-shaped or structured entering JSON payload from
+  plain-str function needs `|safe` (tojson handles script-tag
+  escaping; `noscript.html` / `opensearch_response_rss.xml` are
+  genuine HTML/XML contexts, autoescaping stays correct).
+- Text result cards (`TextResultCard`) hug natural content height
+  (NO `min-h-[14rem]` floor — compact like `资料` knowledge rows,
+  short snippets leave no dead gap before footer, `p-3`): meta info
+  (plus Product price) rides ONE single-line horizontal swipe row
+  (`META_ROW_SWIPE` with `·` separators); secondary chip row (Paper
+  PDF/HTML/DOI/tags, package links/tags, metadata `Tag size="xs"`,
+  media download, torrent file) renders as OWN FoldedChips row above
+  engines row — folds overflow behind `+N` (never clips or scrolls
+  sideways).  Card never hides content behind show-more: `查看更多`
+  belongs to `Snippet` (2-line clamp) only.  Card thumbnails/previews
+  vertically centered (`items-center`).  Result rows separated by
+  12px (`space-y-3` / `gap-3`; boot skeleton `.zjs-boot-cards` gap
+  0.75rem).  `ResultSkeleton` and server boot skeleton
+  (`.zjs-boot-card` natural height, `padding: 0.75rem`, engines pill
+  `margin-top: 6px`, `skeleton.html`) mirror same compact rhythm.
+  Text cards pass `Snippet` default `clampLines=2` with
+  `reserveSpace={false}` — never forced 3–4 line `min-height`, never
+  reserved empty toggle slot.  `Snippet` (ClampReveal) renders 2-line
+  clamp with ellipsis, gates expand toggle AND its row on ACTUAL
+  overflow (`reserveSpace={false}`, measured, re-checked on reflow),
+  animates height (max-height pin -> ease -> cap lifted / re-clamped
+  at end, ClampReveal mechanics); toggle is ONE in-flow row BELOW
+  preview, expand and collapse on SAME left-aligned seat
+  (ClampReveal's language — old floating end-of-line seat read as
+  different control).  Grid tiles follow same rule at tile scale:
+  ONE media aspect per family (images crop to 7:5 — mixed strip's
+  10.5rem cell and full image page share ratio), title takes 2-line
+  slot, meta row its `min-h-5`, every OPTIONAL content row reserved
+  slot (poster synopsis, product price and shipping box, package
+  link row, app blurb) so row's cells share one height —
+  single-category pages and mixed strips render same collections;
+  size rule lives in collection, never in strip.  All text cards
+  share margin language `mt-1` (title, meta) / `mt-1.5`
+  (snippet, tags) / `mt-2` (engines row); PackageCard follows
+  too — version/license live in meta row, no redundant
+  package_name, secondary links fold into engines row as muted chips
+  (`EnginesLine`'s `leading` slot).
+- Empty `searx/templates/<name>/` directory alone registers theme in
+  UI — never leave half-created theme dir behind.
+- Stacking contexts: entrance animations (`animate-fade-up`,
+  fill-mode `both`) leave residual `transform` on wrapper, making
+  every animated sibling a stacking context — `z-30` dropdown inside
+  one loses against DOM-later siblings (once let category tabs and
+  hotkeys hint paint over homepage autocomplete).  Overlay-containing
+  wrappers (autocomplete dropdown, menus) need explicit raised level
+  such as `relative z-10`.
+- Async results must not outlive their query: every fetch outliving
+  a render cycle captures `href` at start, bails in
+  `.then`/`.catch` when router moved on (infinite-scroll pager once
+  pasted query-A page 2 into query B's cleared list).  Map boot-up
+  checks `cancelled` flag after every `await` (close during
+  `import("ol/…")` leaked undisposed map).
+- Lists whose entries swap wholesale between queries (answers,
+  infoboxes) key by CONTENT identity (`answerKey` in Answers.tsx,
+  `infobox.title`) — index keys let stateful children inherit
+  previous query's state (weather card kept expanded-sources state
+  across new search).
+- Empty/final states share one composition language — icon in
+  `accent-soft` disc (`size-14` + `size-7` glyph), heading, one
+  muted line, ONE action (`NoResults`, 404 screen).  No bare-text
+  bullet lists, no dead instructions (「use the previous-page
+  button」 sentence became real pill).  Both sit on FAMILY PAPER
+  GROUND (DESIGN.md §7, ZJBlog signature): torn-edge `.paper-note`
+  (`styles/paper.css`) pinned by two `Tape` corners — tape is
+  SIBLING of clipped note (child would be cut by torn edge);
+  micro-tilt rides wrapper, fixed, never random; action is
+  `PAPER_STRIP` (`styles.ts` + same paper.css).
+- Image lightbox zoom is keyboard-reachable: `+`/`-` step wheel zoom
+  (same 0.5×–5× window), `0` resets; percentage readout joins
+  top-bar meta row while zoomed.  Top bar hosts image details
+  (resolution / type / filesize / source / format links) as
+  permanent inline row wrapping on narrow viewports — same data at
+  every width, no toggle, no breakpoint; keep that symmetry.
+- Stock charts share one projection (`makeScale` in Stock.tsx):
+  overlays (prev-close dashed line, crosshair, hover dot, price tag)
+  and SVG polylines must agree on vertical mapping — extra values
+  (previous close) join domain so reference lines never disagree
+  with line they reference.
 
 ## Debugging notes (theme QA)
 
-- A page that "stopped updating" in an occluded/backgrounded pane may be
-  perfectly healthy: the browser throttles the tab's timers (the run's
-  已调研 (researched) clock freezes), the keepalive WORKER keeps holding the server
-  run, and the visibility-attach replays the missed tail on return.
-  Trust the DOM truth and the run host, not the frozen paint.  THE
-  CLIENT-SIDE RECOVERY LADDER (2026-10-13, `runStream.ts`'s consumer —
-  -- all lanes share one fold against the hook-level seq watermark): the
-  stream WATCHDOG aborts a silent stream and reattaches — the ceiling
-  (170s) sits ABOVE every server-side quiet bound (loop 135s/125s,
-  synthesizer 150s) so a healthy run never trips it, the idle clock ARMS
-  AT THE ATTACH'S RESPONSE-HEADER TIME (2026-12: the admission answers
-  202 at once and hands over the run key, but the attach's headers wait
-  for the run's first proof -- the store recall, the attachment
-  conversion and the model's first token can legally sit minutes silent;
-  the server's own prime deadline is 300s; aborting before the headers
-  would kill a healthy run, leaving no reattach
-  path at all), a FRESH keepalive
-  beat is the half-open verdict (the beat opens a NEW connection: it
-  succeeding while the stream sits silent proves only the stream's TCP
-  path died), the watchdog stands down during an open wait_user window
-  (the mirror frame's `wait_left`) UNDER A 10-MINUTE CAP (a half-open
-  socket inside the window can never deliver the retiring frame — the
-  stand-down would last forever; past the cap the reattach ladder
-  proves the run), and without beat verdicts (worker
-  refused) only the 300s fallback applies.  The REATTACH LADDER covers
-  the host's whole detach grace (~5min, 404 breaks immediately) — a
-  blip recovers IN PLACE instead of settling locally while the server
-  is still writing.  The failed box's 继续 (Continue) ATTACH-PROBES FIRST
-  (`client.reattach` fold: failure marks revert, stage spine STAYS —
-  no phase events re-fire on an attach): the handle replays its buffer
-  and the run finishes in place (a mid-write death completes the very
-  report it was writing); only a 404 (server restart, swept TTL) or a
-  failed probe falls through to the ctx-replay restart.  THE RUN-TO-
-  COMPLETION DEFAULT + THE JOURNAL (2026-10-14): EVERY research run
-  registers its host handle as `linger` — the detach grace NEVER wraps
-  a run (a closed tab means "collect later", not "wrap up"; the
-  stall/runaway guards still bound it, and only the explicit stop/收尾 (wrap up)
-  directives end it early).  EVERY research run also journals:
-  `RunHandle.publish` shadows each slimmed replay line into a local
-  SQLite table (`searx/zjsearch/ai/runtime/journal.py`,
-  `%TEMP%/sxng_zjs_run_journal.db`, 72h TTL + a newest-512-runs rank
-  sweep) — the durable answer to "the run settled while nobody was
-  attached", serving windows the in-memory buffers cannot (past the 1h
-  terminal TTL, across process restarts).  The journal writes through a
-  WRITER THREAD (2026-12): `append` only queues the line, one
-  `executemany` transaction per drain, the hourly sweep runs on the same
-  thread and `tail`/`drop` flush first — the driver's publish path no
-  longer pays a commit per wire line.  TEXT DELTAS never reach the
-  journal (`host.EPHEMERAL`, the durable boundary): a run's rows are its
-  structure through the settle, the row cap counts the rows committed
-  per run (the wire `seq` is no longer the row ordinal), and `drop` and
-  the sweep free a run's count with its rows.  THE REBUILD MOVES GENERATION
-  (live-500 lesson, same day): a schema bump's stale file is not merely
-  deleted and reopened at the same path — SQLiteAppl's connections are
-  THREAD-LOCAL caches keyed by db url, so the probe that raised the
-  version mismatch leaves every touched thread a live session on the
-  ORPHANED inode, and a same-path rebuild answers through exactly such
-  a session (stale properties re-read, `init`'s set-before-verify flag
-  poisoned, `no such table: run_index` 500s for the process's whole
-  life).  `_open_or_rebuild` therefore reopens at a `.N`-suffixed
-  generation path, forcing every thread to reconnect to the fresh file
-  (its first connect creates the full schema), and every journal
-  consumer FAILS OPEN — the submission route's `index_run` only degrades
-  the reload matcher, the replay route answers 404 — a broken shadow
-  must never 500 the run itself.  `POST
-  /api/v1/runs/<run_key>/journal {tk, after_seq}` replays the stored
-  lines as NDJSON (the settle rides inside).  THE RELOAD RECOVERY:
-  `resume()` detects an unfinished last run, and — the run key is
-  persisted out-of-log (kind `runhost`) and the evt rows now KEEP the
-  wire `seq` (the dedup watermark) — probes the live host first
-  (attach), falls through to the journal on 404, and only then accepts
-  the interrupted state; pre-2026-10 rows (seq stripped) and awaiting
-  runs (the clarify card never survives a reload) are excluded.  Two jam
-  FEEDERS were removed from the theme itself (2026-10-13): the tag
-  graph's force loop now SLEEPS at equilibrium (wake on pointer/wheel/
-  resize/visibility; parks on document.hidden) instead of stepping +
-  redrawing at ~35fps forever, and the task card's animate-ping runs
-  only while the run streams -- a settled page must carry ZERO
-  perpetual animations (occluded webviews' compositors starve on them;
-  `document.getAnimations()` is the audit, a held one-shot fill-mode
-  entrance fade is fine, a looping keyframe is not).
+- Page that "stopped updating" in occluded/backgrounded pane may be
+  perfectly healthy: browser throttles tab's timers (run's 已调研
+  (researched) clock freezes), keepalive WORKER keeps holding server
+  run, visibility-attach replays missed tail on return.  Trust DOM
+  truth and run host, not frozen paint.  CLIENT-SIDE RECOVERY LADDER
+  (2026-10-13, `runStream.ts`'s consumer -- all lanes share one fold
+  against hook-level seq watermark): stream WATCHDOG aborts silent
+  stream, reattaches — ceiling (170s) sits ABOVE every server-side
+  quiet bound (loop 135s/125s, synthesizer 150s) so healthy run
+  never trips it; idle clock ARMS AT ATTACH'S RESPONSE-HEADER TIME
+  (2026-12: admission answers 202 at once, hands over run key, but
+  attach's headers wait for run's first proof -- store recall,
+  attachment conversion, model's first token can legally sit minutes
+  silent; server's own prime deadline is 300s; aborting before
+  headers would kill healthy run, leaving no reattach path at all);
+  FRESH keepalive beat is half-open verdict (beat opens NEW
+  connection: succeeding while stream sits silent proves only
+  stream's TCP path died); watchdog stands down during open
+  wait_user window (mirror frame's `wait_left`) UNDER A 10-MINUTE
+  CAP (half-open socket inside window can never deliver retiring
+  frame — stand-down would last forever; past cap reattach ladder
+  proves run); without beat verdicts (worker refused) only 300s
+  fallback applies.  REATTACH LADDER covers host's whole detach
+  grace (~5min, 404 breaks immediately) — blip recovers IN PLACE
+  instead of settling locally while server still writing.  Failed
+  box's 继续 (Continue) ATTACH-PROBES FIRST (`client.reattach` fold:
+  failure marks revert, stage spine STAYS — no phase events re-fire
+  on attach): handle replays buffer, run finishes in place
+  (mid-write death completes very report it was writing); only 404
+  (server restart, swept TTL) or failed probe falls through to
+  ctx-replay restart.  RUN-TO-COMPLETION DEFAULT + JOURNAL
+  (2026-10-14): EVERY research run registers host handle as
+  `linger` — detach grace NEVER wraps run (closed tab means
+  "collect later", not "wrap up"; stall/runaway guards still bound
+  it; only explicit stop/收尾 (wrap up) directives end it early).
+  EVERY research run also journals: `RunHandle.publish` shadows each
+  slimmed replay line into local SQLite table
+  (`searx/zjsearch/ai/runtime/journal.py`,
+  `%TEMP%/sxng_zjs_run_journal.db`, 72h TTL + newest-512-runs rank
+  sweep) — durable answer to "run settled while nobody was
+  attached", serving windows in-memory buffers cannot (past 1h
+  terminal TTL, across process restarts).  Journal writes through
+  WRITER THREAD (2026-12): `append` only queues line, one
+  `executemany` transaction per drain, hourly sweep runs on same
+  thread, `tail`/`drop` flush first — driver's publish path no
+  longer pays commit per wire line.  TEXT DELTAS never reach journal
+  (`host.EPHEMERAL`, durable boundary): run's rows are its structure
+  through settle, row cap counts rows committed per run (wire `seq`
+  no longer row ordinal), `drop` and sweep free run's count with its
+  rows.  REBUILD MOVES GENERATION (live-500 lesson, same day):
+  schema bump's stale file not merely deleted and reopened at same
+  path — SQLiteAppl's connections are THREAD-LOCAL caches keyed by
+  db url, so probe that raised version mismatch leaves every touched
+  thread a live session on ORPHANED inode; same-path rebuild answers
+  through exactly such session (stale properties re-read, `init`'s
+  set-before-verify flag poisoned, `no such table: run_index` 500s
+  for process's whole life).  `_open_or_rebuild` therefore reopens
+  at `.N`-suffixed generation path, forcing every thread to
+  reconnect to fresh file (its first connect creates full schema);
+  every journal consumer FAILS OPEN — submission route's
+  `index_run` only degrades reload matcher, replay route answers
+  404 — broken shadow must never 500 run itself.  `POST
+  /api/v1/runs/<run_key>/journal {tk, after_seq}` replays stored
+  lines as NDJSON (settle rides inside).  RELOAD RECOVERY:
+  `resume()` detects unfinished last run; — run key persisted
+  out-of-log (kind `runhost`), evt rows now KEEP wire `seq` (dedup
+  watermark) — probes live host first (attach), falls through to
+  journal on 404, only then accepts interrupted state; pre-2026-10
+  rows (seq stripped) and awaiting runs (clarify card never survives
+  reload) excluded.  Two jam FEEDERS removed from theme itself
+  (2026-10-13): tag graph's force loop now SLEEPS at equilibrium
+  (wake on pointer/wheel/resize/visibility; parks on
+  document.hidden) instead of stepping + redrawing at ~35fps
+  forever; task card's animate-ping runs only while run streams --
+  settled page must carry ZERO perpetual animations (occluded
+  webviews' compositors starve on them; `document.getAnimations()`
+  is audit, held one-shot fill-mode entrance fade fine, looping
+  keyframe not).
 
-- After `make themes.zjsearch` the browser answers conditional requests
-  with a cached asset for up to 30 s (WhiteNoise) and may keep executing
-  the stale bundle — wait the 30 s out or reload twice before concluding a
-  change "didn't work". Template edits additionally need an instance
-  restart (Jinja caches compiled templates).  THE IMMUTABLE CARVE-OUT:
-  the content-hashed static assets get `max-age=31536000, immutable` from
-  `searx/zjsearch/static_cache.py` — a WSGI wrapper around the WhiteNoise
-  chain installed through the theme hook (webapp.py itself stays
-  untouched, upstream-conflict-free); a rebuild changes their URL, so
-  staleness can never apply to them.  The 30 s rule concerns the hashless
-  entry bundles (`zjsearch.min.js/css`, `chunk/zjs-results.min.js` — its
-  stable name is the streamed results shell's pre-warm URL, which is
-  exactly why `chunk/` can never blanket-immutable) and the unhashed
-  fonts.
-- A CSS transition FROZEN at its start value (computed
-  `grid-template-rows: 0px` while the inline style says `1fr`, a
-  `CSSTransition` stuck `playState: "running"`) is the JAM, not a theme
-  bug: the occluded/jammed pane never renders the transition's first
-  frame.  Trust the DOM truth (`aria-expanded`, the inline style, the
-  content being present) — Collapse's 120 ms timeout fallback has
-  already committed the end state; only the paint is missing.  Close and
-  reopen the pane and re-measure (a jammed probe validates this before
-  any "broken animation" conclusion).
-- In-app-browser screenshots can serve a STALE compositor frame: a page
-  whose DOM says "visible, opacity 1" may still capture blank right after
-  load/animation. Nudge the compositor (`scrollBy(0, 1)`) and wait before
-  capturing, and when captures start timing out repeatedly the backend is
-  jammed — close and reopen the tab, don't retry into the jam.
-- To find a phantom "still loading" state, ask the page, not the eye:
-  `document.getAnimations().filter(a => a.playState === "running")` names
-  the exact spinner still running (this caught the infinite-scroll
-  sentinel spinning while idle). Conversely, a permanently-running CSS
-  animation can also stall screenshot pipelines that wait for paint idle.
-- The in-app browser can FREEZE its rendering pipeline while the page's JS
-  keeps running: `requestAnimationFrame` never fires, transitions don't
-  run (they snap), timers clamp to ~1s, screenshots serve stale frames.
-  Symptoms look exactly like product bugs — rAF-driven animations "missing"
-  (the user-reported 「0 结果消息无动画」 (zero-results message has no animation) was this), Collapse panels stuck at
-  0fr, mid-transition screenshots. Probe before concluding:
-  `await new Promise(r => requestAnimationFrame(r))` with a 1.5s timeout —
-  if rAF loses, recover with a fresh tab and re-measure; measurements taken
-  inside a jam are void (this audit's first transition test "proved" a
-  healthy animation broken).
-- A search page stuck on the static boot skeleton (React never mounted,
-  no reload loop) means the results chunk's dynamic import never settled —
-  check `performance.getEntriesByType("resource")` for a 404 on a
-  `zjsearch*.min.css` / chunk asset (see the static-root publishing
-  contract above) BEFORE touching animation code. A visible-but-stuck
-  toggle/panel after mount is a different bug class.
-- A rebuild while an instance is RUNNING can serve the new chunk
-  TRUNCATED at the old file's byte length (the static handler caches the
-  size at boot — byte-verified: the served zjs-results.min.js was the new
-  build minus its trailing bytes). The module parse fails, boot dies with
-  `#page-data` unconsumed and NO 404 in the resource table. `curl` the
-  chunk and `cmp` it against disk; if they differ, RESTART the instance —
-  the restart-after-rebuild rule is not Windows-only.
-- THE PRINT-JAM SIGNATURE (2026-10-14, live-diagnosed in the ZCode
-  in-app browser): `window.print()` is a SYNCHRONOUS API — it blocks the
-  calling renderer until the dialog is dismissed, and the print
-  contract's flow (paper mounts → print() rides right after) is
-  human-centric by design. In an automation/unattended webview nobody dismisses
-  the dialog, so the tab freezes forever.  The knowledge store no
-  longer lives in the browser (server-side SQLite + zvec), so the old
-  PGlite election-lock cascade is gone; the renderer freeze itself
-  remains. Recovery: kill the orphaned renderer — close/reopen the whole
-  browser pane (a tab.close() cannot finish: the blocked main thread
-  never runs its unload). `navigator.locks.request(name, {steal: true})`
-  from a live tab only flips leadership between workers; the orphan's
-  worker re-wins. Verify the store with the
-  `window.__zjsKnowledge.pgQuery` probe (localhost only) —
-  `Promise.race` it against a timeout to see 「lock-wait」 without
-  hanging the probe channel.  THE BLAST RADIUS IS NOW BOUNDED
-  (lib/pg.ts's boot budget, same day): the REAL boot races a 25s
-  ceiling (the worker lane keeps its own 10s race) and a budget loss —
-  or any boot failure — DEGRADES the session to an in-memory store
-  (`pgIsDegraded()` / `__zjsKnowledge.degraded()`, loud console warn,
-  schema included) instead of wedging every page forever; a failed boot
-  also no longer memoizes its rejection (the next store call retries
-  the real boot).  The degraded session is sticky per page — reload
-  after the orphan dies to get the real store back.
+- After `make themes.zjsearch` browser answers conditional requests
+  with cached asset up to 30 s (WhiteNoise), may keep executing
+  stale bundle — wait 30 s out or reload twice before concluding
+  change "didn't work".  Template edits additionally need instance
+  restart (Jinja caches compiled templates).  IMMUTABLE CARVE-OUT:
+  content-hashed static assets get `max-age=31536000, immutable`
+  from `searx/zjsearch/static_cache.py` — WSGI wrapper around
+  WhiteNoise chain installed through theme hook (webapp.py itself
+  stays untouched, upstream-conflict-free); rebuild changes their
+  URL, so staleness can never apply to them.  30 s rule concerns
+  hashless entry bundles (`zjsearch.min.js/css`,
+  `chunk/zjs-results.min.js` — its stable name is streamed results
+  shell's pre-warm URL, exactly why `chunk/` can never
+  blanket-immutable) and unhashed fonts.
+- CSS transition FROZEN at start value (computed
+  `grid-template-rows: 0px` while inline style says `1fr`,
+  `CSSTransition` stuck `playState: "running"`) is JAM, not theme
+  bug: occluded/jammed pane never renders transition's first frame.
+  Trust DOM truth (`aria-expanded`, inline style, content being
+  present) — Collapse's 120 ms timeout fallback has already
+  committed end state; only paint missing.  Close and reopen pane,
+  re-measure (jammed probe validates this before any "broken
+  animation" conclusion).
+- In-app-browser screenshots can serve STALE compositor frame: page
+  whose DOM says "visible, opacity 1" may still capture blank right
+  after load/animation.  Nudge compositor (`scrollBy(0, 1)`), wait
+  before capturing; when captures start timing out repeatedly
+  backend is jammed — close and reopen tab, don't retry into jam.
+- To find phantom "still loading" state, ask page, not eye:
+  `document.getAnimations().filter(a => a.playState === "running")`
+  names exact spinner still running (caught infinite-scroll sentinel
+  spinning while idle).  Conversely, permanently-running CSS
+  animation can also stall screenshot pipelines waiting for paint
+  idle.
+- In-app browser can FREEZE rendering pipeline while page's JS keeps
+  running: `requestAnimationFrame` never fires, transitions don't
+  run (they snap), timers clamp to ~1s, screenshots serve stale
+  frames.  Symptoms look exactly like product bugs — rAF-driven
+  animations "missing" (user-reported 「0 结果消息无动画」
+  (zero-results message has no animation) was this), Collapse panels
+  stuck at 0fr, mid-transition screenshots.  Probe before
+  concluding: `await new Promise(r => requestAnimationFrame(r))`
+  with 1.5s timeout — if rAF loses, recover with fresh tab,
+  re-measure; measurements taken inside jam are void (this audit's
+  first transition test "proved" healthy animation broken).
+- Search page stuck on static boot skeleton (React never mounted,
+  no reload loop) means results chunk's dynamic import never
+  settled — check `performance.getEntriesByType("resource")` for 404
+  on `zjsearch*.min.css` / chunk asset (see static-root publishing
+  contract above) BEFORE touching animation code.  Visible-but-stuck
+  toggle/panel after mount is different bug class.
+- Rebuild while instance RUNNING can serve new chunk TRUNCATED at
+  old file's byte length (static handler caches size at boot —
+  byte-verified: served zjs-results.min.js was new build minus
+  trailing bytes).  Module parse fails, boot dies with
+  `#page-data` unconsumed, NO 404 in resource table.  `curl` chunk,
+  `cmp` against disk; if they differ, RESTART instance —
+  restart-after-rebuild rule is not Windows-only.
+- PRINT-JAM SIGNATURE (2026-10-14, live-diagnosed in ZCode in-app
+  browser): `window.print()` is SYNCHRONOUS API — blocks calling
+  renderer until dialog dismissed; print contract's flow (paper
+  mounts → print() rides right after) is human-centric by design.
+  In automation/unattended webview nobody dismisses dialog, so tab
+  freezes forever.  Knowledge store no longer lives in browser
+  (server-side SQLite + zvec), so old PGlite election-lock cascade
+  gone; renderer freeze itself remains.  Recovery: kill orphaned
+  renderer — close/reopen whole browser pane (tab.close() cannot
+  finish: blocked main thread never runs unload).
+  `navigator.locks.request(name, {steal: true})` from live tab only
+  flips leadership between workers; orphan's worker re-wins.
+  Verify store with `window.__zjsKnowledge.pgQuery` probe (localhost
+  only) — `Promise.race` it against timeout to see 「lock-wait」
+  without hanging probe channel.  BLAST RADIUS NOW BOUNDED
+  (lib/pg.ts's boot budget, same day): REAL boot races 25s ceiling
+  (worker lane keeps own 10s race); budget loss — or any boot
+  failure — DEGRADES session to in-memory store (`pgIsDegraded()` /
+  `__zjsKnowledge.degraded()`, loud console warn, schema included)
+  instead of wedging every page forever; failed boot no longer
+  memoizes rejection (next store call retries real boot).  Degraded
+  session sticky per page — reload after orphan dies to get real
+  store back.
 
-- THE WINDOWS TEST INSTANCE + LIVE AI-ROUTE TESTING (2026-10-16, the
-  absorption-batch session's environment recipes -- the fallback when
-  WSL is unavailable is a NATIVE WINDOWS venv, and the setup has four
+- WINDOWS TEST INSTANCE + LIVE AI-ROUTE TESTING (2026-10-16,
+  absorption-batch session's environment recipes -- fallback when
+  WSL unavailable is NATIVE WINDOWS venv; setup has four
   non-obvious steps).  (1) `python -m venv local/py3-win`
   (git-ignored) + `pip install -i
   https://mirrors.cernet.edu.cn/pypi/web/simple -r requirements.txt`
-  -- granian is NOT in requirements.txt, add `-r
-  requirements-server.txt`.  (2) upstream `searx/valkeydb.py` imports
-  `pwd` at module level (a unix-only stdlib module), so
-  `import searx.webapp` dies on Windows: drop a tiny stub `pwd.py`
+  -- granian NOT in requirements.txt, add `-r
+  requirements-server.txt`.  (2) upstream `searx/valkeydb.py`
+  imports `pwd` at module level (unix-only stdlib module), so
+  `import searx.webapp` dies on Windows: drop tiny stub `pwd.py`
   into `local/py3-win/Lib/site-packages` (attributes raise if ever
-  touched) -- zero repo footprint, rebase-safe, and safe because the
-  valkey path is only reached with a redis.url unix socket that no
-  test deployment sets.  (3) granian MUST boot with `--interface
-  wsgi` -- its default RSGI scope has no `.get`, so
-  `searx/zjsearch/static_cache.py`'s WSGI wrapper crashes EVERY
-  request with `AttributeError: 'RSGIHTTPScope' object has no
-  attribute 'get'`: `SEARXNG_SETTINGS_PATH=$PWD/client/zjsearch/
+  touched) -- zero repo footprint, rebase-safe; safe because valkey
+  path only reached with redis.url unix socket no test deployment
+  sets.  (3) granian MUST boot with `--interface wsgi` -- default
+  RSGI scope has no `.get`, so `searx/zjsearch/static_cache.py`'s
+  WSGI wrapper crashes EVERY request with `AttributeError:
+  'RSGIHTTPScope' object has no attribute 'get'`:
+  `SEARXNG_SETTINGS_PATH=$PWD/client/zjsearch/
   prod-settings.yml SEARXNG_SECRET=... local/py3-win/Scripts/granian
   --interface wsgi --host 127.0.0.1 --port 8888 searx.webapp:app`.
-  (3b) THE STALE-WORKER TRAP (2026-12, the cache-rate debugging
-  session's costliest hour): killing the granian MAIN process does NOT
-  kill its worker -- the worker is a SEPARATE `Python314\python.exe -c
-  "from multiprocessing.spawn import spawn_main..."` process that
-  KEEPS LISTENING on the port and keeps serving the code it loaded at
-  its own start.  Every `taskkill` of the visible PID, every code
-  change + restart, every "the fix didn't work" conclusion was the OLD
-  worker answering.  Verify code freshness via process COMMAND LINES
-  (`Get-CimInstance Win32_Process -Filter "Name='python.exe'"` -- kill
-  BOTH the `py3-win\Scripts\python.exe` parent AND every
-  `spawn_main` child), or netstat's LISTENING PID before trusting any
-  before/after measurement.  A bare python script driving `searx
+  (3b) STALE-WORKER TRAP (2026-12, cache-rate debugging session's
+  costliest hour): killing granian MAIN process does NOT kill
+  worker -- worker is SEPARATE `Python314\python.exe -c "from
+  multiprocessing.spawn import spawn_main..."` process that KEEPS
+  LISTENING on port, keeps serving code it loaded at own start.
+  Every `taskkill` of visible PID, every code change + restart,
+  every "fix didn't work" conclusion was OLD worker answering.
+  Verify code freshness via process COMMAND LINES
+  (`Get-CimInstance Win32_Process -Filter "Name='python.exe'"` --
+  kill BOTH `py3-win\Scripts\python.exe` parent AND every
+  `spawn_main` child) or netstat's LISTENING PID before trusting
+  any before/after measurement.  Bare python script driving `searx
   .webapp` in-process (test_client, waitress) silently exits when
-  SEARXNG_SETTINGS_PATH is missing -- `webapp.init()` sees the default
-  settings' `ultrasecretkey` and `sys.exit(1)`s, the traceback drowned
-  in a piped tail.
-  (4) THE SILENT 403 RECIPE: a POST to the AI routes that 403s with
-  no app log is almost always the HMAC token gate seeing NO tk --
-  `curl -d` with inline Chinese from Git Bash sends mojibake,
+  SEARXNG_SETTINGS_PATH missing -- `webapp.init()` sees default
+  settings' `ultrasecretkey`, `sys.exit(1)`s, traceback drowned in
+  piped tail.  (4) SILENT 403 RECIPE: POST to AI routes 403ing with
+  no app log almost always HMAC token gate seeing NO tk -- `curl
+  -d` with inline Chinese from Git Bash sends mojibake,
   `get_json(silent=True)` returns None, `payload.get("tk")` comes
-  back empty; test POSTs from a python client (urllib) or a body
-  file.  The `ERROR:searx.botdetection: X-Forwarded-For nor
-  X-Real-IP...` line is just ProxyFix (webapp.py) logging once --
-  harmless, not the limiter (prod-settings runs `limiter: false`).
-  The token rides the homepage page-data (`"tk": "ts.sig"`), a pure
-  timestamp HMAC with an hour TTL.  To split app-layer from
-  transport-layer in one step: POST the route through
-  `app.test_client()` in-process -- a 200 with NDJSON means the app
-  is fine, look at the server layer.  OBSERVING A LIVE RUN over the
-  wire needs no browser: POST
-  `/api/v1/runs {tk, q, lang, mode}` and read the NDJSON --
-  `settle`'s `halt_reason`, the `ctx` snapshots (grep for
-  `<mcp_servers>`), the `call` settlements' `n` (zero-result
-  behavior).  THE WSL VENV TRAP (same session, learned the hard
-  way): `./manage webapp.run` on a `local/py3` whose
-  `requirements.sha256` is missing WIPES the venv and then dies
-  (`python3.14-venv`/ensurepip absent, sudo needed); recover without
-  sudo via `python3 -m venv --without-pip local/py3` +
-  `get-pip.py` (bootstrap.pypa.io, pass `-i` the CERNET mirror).
-  TWO TOOLING NOTES from the same session: pure lib-module smoke
-  tests need NO test infra (the no-vitest rule stands) --
+  back empty; test POSTs from python client (urllib) or body file.
+  `ERROR:searx.botdetection: X-Forwarded-For nor X-Real-IP...` line
+  is just ProxyFix (webapp.py) logging once -- harmless, not
+  limiter (prod-settings runs `limiter: false`).  Token rides
+  homepage page-data (`"tk": "ts.sig"`), pure timestamp HMAC with
+  hour TTL.  To split app-layer from transport-layer in one step:
+  POST route through `app.test_client()` in-process -- 200 with
+  NDJSON means app fine, look at server layer.  OBSERVING A LIVE
+  RUN over wire needs no browser: POST
+  `/api/v1/runs {tk, q, lang, mode}`, read NDJSON -- `settle`'s
+  `halt_reason`, `ctx` snapshots (grep for `<mcp_servers>`), `call`
+  settlements' `n` (zero-result behavior).  WSL VENV TRAP (same
+  session, learned hard way): `./manage webapp.run` on `local/py3`
+  whose `requirements.sha256` missing WIPES venv, then dies
+  (`python3.14-venv`/ensurepip absent, sudo needed); recover
+  without sudo via `python3 -m venv --without-pip local/py3` +
+  `get-pip.py` (bootstrap.pypa.io, pass `-i` CERNET mirror).  TWO
+  TOOLING NOTES from same session: pure lib-module smoke tests need
+  NO test infra (no-vitest rule stands) --
   `client/zjsearch/node_modules/.bin/rolldown src/lib/x.ts --format
   esm --file <tmp>/x.mjs` then `node -e "import('<tmp>/x.mjs')"`
-  (rolldown ships with vite); and the GIT BASH HEREDOC GOTCHA that
-  corrupted generated files twice -- backslash sequences inside
-  heredoc bodies get mangled through the harness (a newline-escape
-  literal arrives as a real newline) and backticks inside a
-  double-quoted `git commit -m` fire command substitution, so write
-  generated files with a python script and pass multi-line/backtick
-  commit messages via `git commit -F file`.
+  (rolldown ships with vite); GIT BASH HEREDOC GOTCHA corrupted
+  generated files twice -- backslash sequences inside heredoc
+  bodies get mangled through harness (newline-escape literal
+  arrives as real newline), backticks inside double-quoted
+  `git commit -m` fire command substitution; write generated files
+  with python script, pass multi-line/backtick commit messages via
+  `git commit -F file`.
 
 ## zjsearch UI design system
 
-A consistent control/typography language is enforced across all pages —
-reuse these tokens instead of inventing sizes. The string catalog lives in
-`client/zjsearch/src/lib/i18n/`; strings are looked up by key with
+Consistent control/typography language enforced across all pages —
+reuse these tokens instead of inventing sizes.  String catalog lives
+in `client/zjsearch/src/lib/i18n/`; strings looked up by key with
 `t("key")`.
 
-Type scale — one size per text role (synced to ZJBlog DESIGN.md §4, the
+Type scale — one size per text role (synced to ZJBlog DESIGN.md §4,
 2026-10 sitewide ladder audit):
 
-- 12px `text-xs`: meta/captions — engine chips, pretty URLs, answers meta,
-  mono chrome (URL preview, license `<pre>`, document overlays), footer.
-  THE INFORMATION FLOOR: everything carrying text sits ≥12px; the only
-  sub-12 exemptions are `aria-hidden` decorations and the SVG chart
-  labels (see below).
-- 13px `text-[13px]`: interactive controls & compact descriptions — category
-  tabs, dropdown triggers AND option rows, pills, suggestions (autocomplete
-  and results-strip alike), help dialog copy, preference section tabs,
-  pagination. If it clicks, it is 13px — EXCEPT the torn-strip ACTION
-  buttons: `PAPER_STRIP` is `text-sm` (the §5 family fragment merged
-  button text into text-sm on the blog side; same name, same semantics).
-- 14px `text-sm`: body text (card snippets — capped so widescreen list lines
-  stay readable: side-thumbnail cards cap the whole text block at `max-w-2xl`
-  and pin the thumbnail to the row end with `ms-auto`; a row WITHOUT a
-  thumbnail drops the cap — the image slot folds back into the text block,
-  an empty reserved slot reads as a layout bug; text-only cards cap
-  the snippet itself at `max-w-prose`), infobox abstract, settings row
-  titles.
-- 16px `text-base`: result titles (list/news/product/video grids all share
-  the `Title`/h3 token) and ALL search inputs (hero included).
-- **The FLUID long-form reading scale** (DESIGN.md §4 — 中文衬线长文 (Chinese serif long-form), the
-  2026-10 family revision of the blog's `.prose` prescription): the root
-  classes `.zjs-prose` / `.prose-basic` carry
-  `clamp(1rem, 0.97rem + 0.14vw, 1.0625rem)` at leading 1.8 — **16px @320
-  viewport → capped 17px @≥1067** (a flat 17px runs heavy on phones;
-  continuous scaling replaces breakpoint jumps).  Every AI editorial
-  content root rides it — thread answers, the report document, the
-  knowledge inspector's stored answers, the info/about pages — while the
-  AI Overview rides `.zjs-prose-overview`, the SAME recipe on the
-  results column's body tier: the 17px band scaled by 14/17
-  (`clamp(0.8235rem, 0.7988rem + 0.1153vw, 0.875rem)`), so the two
-  roots keep their desktop ratio at every width (the tier RELATIONSHIP
-  is the invariant, not the 14px number).
-  The MD element recipe rides em of this root: headings follow the blog's
-  six-step chain (desktop-cap measured 34/25.5/21.3/19.1/17/14.9 — h1 2em
-  extrabold, h2 1.5em, h3 1.25em, h4 1.125em, h5 1em w600, h6 0.875em
-  w600), tables/inline code/pre sit at 0.875em — all proportional to the
-  root, hierarchy never moves.  Absolute px notes do NOT follow (the
-  postmark's internal mono, chart labels).  Paper pins the root at the
-  desktop cap (print.css — a print vw is the page box, an accidental
-  size).
-- 20px `text-xl`: infobox title (serif — the family editorial track applied to
-  the one knowledge heading); 24px `text-2xl`: page headings; section
-  headings in between are `text-base`/`text-lg` `font-semibold`. The
-  knowledge thread-directory rows take the blog's LIST-READING prescription
-  (`text-xl sm:text-2xl` serif titles — the PostList row language at full
-  size); kind/search filtered rows stay on the archive tier (`text-base`).
-- Brand marks: hero `text-6xl/7xl font-black`, header/results wordmark
-  `text-xl sm:text-2xl font-semibold` (responsive — mobile drops a tier
-  for nav-bar density, §4 品牌字标 (brand wordmark)), both `font-serif` (registered
-  DESIGN.md §4 variant: result titles and UI section headings stay sans
-  for scan density). The wordmark period is a geometric gold dot
-  (`bg-accent-strong` fill, `size-[0.25em]` so it scales with the
-  responsive mark, aria-hidden — echoes the favicon's brand period, §2.2)
-  — INERT on every surface including the hero (the hover-reveal "Powered
-  by SearXNG" flourish was removed as noise; About lives in the header
-  actions).
-- Responsive principle (§4): body and meta sizes are CONSTANT across
-  breakpoints (never smaller on mobile); display headings up-step one tier
-  at `sm:`; the wordmark is the one REVERSE case (drops a tier on mobile).
-- Thumbnail corner badges / floating overlay chips: 12px `font-medium`
-  (`text-xs`, same floor as every meta caption).  The 2026-10 size audit
-  folded the old 11px badge tier into `text-xs` — ~40 meta captions had
-  drifted to 11px across the run rail, tiles and charts, and one 12px
-  floor beats a scattered exception tier (badges stay distinct via
-  ground/position/weight, not 1px of size).  The remaining sub-12px text:
-  the SVG chart labels (weather/stock, 10–11px, drawn to the chart's
-  scale) and the report postmark's internal mono (10/8px, blog-matched).
-  "If it clicks, it is 13px" has NO sub-12 exceptions left: the results
-  meta toggles and `EnginesLine` chips keep their sanctioned 12px with
-  the 24px `min-h-6` box, everything else interactive grew to 13px.
-- Answer values are tiered: `text-4xl` calculate/stat heroes, `text-xl`
-  time/translation heroes, `text-sm font-mono` copyable values (hash/ip) —
-  always with `break-all` on unbreakable payloads.
+- 12px `text-xs`: meta/captions — engine chips, pretty URLs, answers
+  meta, mono chrome (URL preview, license `<pre>`, document
+  overlays), footer.  INFORMATION FLOOR: everything carrying text
+  sits ≥12px; only sub-12 exemptions are `aria-hidden` decorations,
+  SVG chart labels (see below).
+- 13px `text-[13px]`: interactive controls & compact descriptions —
+  category tabs, dropdown triggers AND option rows, pills,
+  suggestions (autocomplete and results-strip alike), help dialog
+  copy, preference section tabs, pagination.  If it clicks, it is
+  13px — EXCEPT torn-strip ACTION buttons: `PAPER_STRIP` is
+  `text-sm` (§5 family fragment merged button text into text-sm on
+  blog side; same name, same semantics).
+- 14px `text-sm`: body text (card snippets — capped so widescreen
+  list lines stay readable: side-thumbnail cards cap whole text
+  block at `max-w-2xl`, pin thumbnail to row end with `ms-auto`; row
+  WITHOUT thumbnail drops cap — image slot folds back into text
+  block, empty reserved slot reads as layout bug; text-only cards
+  cap snippet itself at `max-w-prose`), infobox abstract, settings
+  row titles.
+- 16px `text-base`: result titles (list/news/product/video grids all
+  share `Title`/h3 token), ALL search inputs (hero included).
+- **The FLUID long-form reading scale** (DESIGN.md §4 — 中文衬线长文
+  (Chinese serif long-form), 2026-10 family revision of blog's
+  `.prose` prescription): root classes `.zjs-prose` / `.prose-basic`
+  carry `clamp(1rem, 0.97rem + 0.14vw, 1.0625rem)` at leading 1.8 —
+  **16px @320 viewport → capped 17px @≥1067** (flat 17px runs heavy
+  on phones; continuous scaling replaces breakpoint jumps).  Every
+  AI editorial content root rides it — thread answers, report
+  document, knowledge inspector's stored answers, info/about pages;
+  AI Overview rides `.zjs-prose-overview`, SAME recipe on results
+  column's body tier: 17px band scaled by 14/17
+  (`clamp(0.8235rem, 0.7988rem + 0.1153vw, 0.875rem)`), so two roots
+  keep desktop ratio at every width (tier RELATIONSHIP is invariant,
+  not 14px number).  MD element recipe rides em of this root:
+  headings follow blog's six-step chain (desktop-cap measured
+  34/25.5/21.3/19.1/17/14.9 — h1 2em extrabold, h2 1.5em, h3
+  1.25em, h4 1.125em, h5 1em w600, h6 0.875em w600),
+  tables/inline code/pre sit at 0.875em — all proportional to root,
+  hierarchy never moves.  Absolute px notes do NOT follow
+  (postmark's internal mono, chart labels).  Paper pins root at
+  desktop cap (print.css — print vw is page box, accidental size).
+- 20px `text-xl`: infobox title (serif — family editorial track
+  applied to one knowledge heading); 24px `text-2xl`: page headings;
+  section headings between are `text-base`/`text-lg`
+  `font-semibold`.  Knowledge thread-directory rows take blog's
+  LIST-READING prescription (`text-xl sm:text-2xl` serif titles —
+  PostList row language at full size); kind/search filtered rows
+  stay on archive tier (`text-base`).
+- Brand marks: hero `text-6xl/7xl font-black`, header/results
+  wordmark `text-xl sm:text-2xl font-semibold` (responsive — mobile
+  drops tier for nav-bar density, §4 品牌字标 (brand wordmark)),
+  both `font-serif` (registered DESIGN.md §4 variant: result titles
+  and UI section headings stay sans for scan density).  Wordmark
+  period is geometric gold dot (`bg-accent-strong` fill,
+  `size-[0.25em]` so it scales with responsive mark, aria-hidden —
+  echoes favicon's brand period, §2.2) — INERT on every surface
+  including hero (hover-reveal "Powered by SearXNG" flourish
+  removed as noise; About lives in header actions).
+- Responsive principle (§4): body and meta sizes CONSTANT across
+  breakpoints (never smaller on mobile); display headings up-step
+  one tier at `sm:`; wordmark is one REVERSE case (drops tier on
+  mobile).
+- Thumbnail corner badges / floating overlay chips: 12px
+  `font-medium` (`text-xs`, same floor as every meta caption).
+  2026-10 size audit folded old 11px badge tier into `text-xs` —
+  ~40 meta captions had drifted to 11px across run rail, tiles,
+  charts; one 12px floor beats scattered exception tier (badges
+  stay distinct via ground/position/weight, not 1px of size).
+  Remaining sub-12px text: SVG chart labels (weather/stock,
+  10–11px, drawn to chart's scale), report postmark's internal mono
+  (10/8px, blog-matched).  "If it clicks, it is 13px" has NO
+  sub-12 exceptions left: results meta toggles and `EnginesLine`
+  chips keep sanctioned 12px with 24px `min-h-6` box, everything
+  else interactive grew to 13px.
+- Answer values are tiered: `text-4xl` calculate/stat heroes,
+  `text-xl` time/translation heroes, `text-sm font-mono` copyable
+  values (hash/ip) — always with `break-all` on unbreakable
+  payloads.
 
 Weights: `font-extrabold` brand only, `font-semibold` headings,
 `font-medium` emphasis/selected states; body stays regular.
 
 i18n CASING LADDER (judged BY ROLE, never uniformly): interactive
-controls (buttons, toggles, segment options) are Capitalized in en;
+controls (buttons, toggles, segment options) Capitalized in en;
 meta/status vocabulary (statuses, relations, counts, gerund running…
-states) is deliberately lowercase sentence-fragments; body TITLE lines
-are sentences.  zh punctuation is full-width (，。：；？！), ellipsis
-is `…` (never `...`), the interpunct separator is `·` everywhere.
-Key parity + placeholder parity between en.ts and zh-CN.ts are exact
-(a scripted sweep is the audit — the two catalogs carry the same key set
-with zero mismatches; the count is deliberately not pinned here, it moves
-with every key that lands).
+states) deliberately lowercase sentence-fragments; body TITLE lines
+are sentences.  zh punctuation full-width (，。：；？！), ellipsis is
+`…` (never `...`), interpunct separator is `·` everywhere.  Key
+parity + placeholder parity between en.ts and zh-CN.ts exact
+(scripted sweep is audit — two catalogs carry same key set with zero
+mismatches; count deliberately not pinned here, it moves with every
+key that lands).
 
-THINK vs CONTENT (the AI timeline's one visual rule): machine-produced
-material — reasoning streams, web_reader reading panes, MCP payloads,
-raw-args debug — sits on the boxed machine-voice ground (`READ_PANE` /
-`HOVER_CHIP` in `lib/styles.ts`: surface-2/50 rounded, 12px ink-3/ink-2);
-the ANSWER sits on the plain ground in the family EDITORIAL voice (the
-§4 fluid long-form scale, the ZJBlog prose rhythm — `MD` in
-the package markdown pipeline is the one
-shared element recipe, consumed by `MarkdownAnswer`, the report
-`DocumentView` and the knowledge `InspectorMarkdown`; amber quote bars,
-hairline tables, accent inline code).  A web_reader row
-folds to ONE LINE like a search row — the reading pane (scroll-capped in
-`CallContent`) opens on click beside the debug panes; an always-open pane
-shoved the whole timeline around (reversed doctrine: the fold came back).
-EVERY tool row splits RENDERED result from DEBUG material: the chevron
-reveals the rendered result (result cards / reading pane / plan items /
-ask spec / recorded facts), the BUG chip beside it reveals the debug
-panes (raw arguments + the model's receipt — the timing lives ON the row
-in a fixed-width column so all rows align); every fold plays through
-`Collapse`, and the rail's cap-and-expand lists reveal their older tail
-inside one too (the 展开更多/收起 reveal is a height animation, not a swap).
-In-card action ghosts are the 28px/14px `CHIP_BTN` tier (`ICON_BTN`'s
-36px stays chrome-level); hover-revealed corner chips must ALSO reveal
-on `focus-within` (keyboard users tab to invisible controls otherwise).
-Every modal carries the full dialog contract (`useDialogFocus` +
-`aria-modal` + Escape semantics + a fading scrim) — the clarify card
-blocks the run and learned this the hard way.
+THINK vs CONTENT (AI timeline's one visual rule): machine-produced
+material — reasoning streams, web_reader reading panes, MCP
+payloads, raw-args debug — sits on boxed machine-voice ground
+(`READ_PANE` / `HOVER_CHIP` in `lib/styles.ts`: surface-2/50
+rounded, 12px ink-3/ink-2); ANSWER sits on plain ground in family
+EDITORIAL voice (§4 fluid long-form scale, ZJBlog prose rhythm —
+`MD` in package markdown pipeline is one shared element recipe,
+consumed by `MarkdownAnswer`, report `DocumentView`, knowledge
+`InspectorMarkdown`; amber quote bars, hairline tables, accent
+inline code).  Web_reader row folds to ONE LINE like search row —
+reading pane (scroll-capped in `CallContent`) opens on click beside
+debug panes; always-open pane shoved whole timeline around
+(reversed doctrine: fold came back).  EVERY tool row splits
+RENDERED result from DEBUG material: chevron reveals rendered
+result (result cards / reading pane / plan items / ask spec /
+recorded facts), BUG chip beside it reveals debug panes (raw
+arguments + model's receipt — timing lives ON row in fixed-width
+column so all rows align); every fold plays through `Collapse`;
+rail's cap-and-expand lists reveal older tail inside one too
+(展开更多/收起 reveal is height animation, not swap).  In-card
+action ghosts are 28px/14px `CHIP_BTN` tier (`ICON_BTN`'s 36px
+stays chrome-level); hover-revealed corner chips must ALSO reveal
+on `focus-within` (keyboard users tab to invisible controls
+otherwise).  Every modal carries full dialog contract
+(`useDialogFocus` + `aria-modal` + Escape semantics + fading
+scrim) — clarify card blocks run, learned this hard way.
 
 Motion & disclosure:
 
 - JS-toggled collapse/expand goes through `components/Collapse.tsx`
-  (grid-template-rows 0fr→1fr transition, smooth in both directions,
-  reduced-motion handled by the global guard). Folded content is
-  `inert` + `aria-hidden`. Pass `unmountAfterHide` when folded children
-  must not stay alive (iframes keep playing, hotkey targets poll the DOM —
-  media embeds and category blocks unmount; the cheap meta strips stay
-  mounted). An AUTO-OPENED disclosure (the zero-results engines panel)
-  passes `animateOnMount` so the reveal PLAYS — without it an initially-
-  open Collapse paints at 1fr and pops in fully expanded (the user reads
-  this as "no animation"). Apply the spacing margin CONDITIONALLY on the
-  Collapse wrapper
-  (`open ? "mt-2" : ""`) — a static margin under a folded panel reads as a
-  stray gap. Triggers keep `aria-expanded` + the rotating chevron. The
-  open path mounts at 0fr and expands on the next frames with a 120 ms
-  timeout FALLBACK — a starved rAF (occluded tab, jammed compositor)
-  must never leave a panel at 0fr forever. Native
-  `<details>` disclosures get the same height animation via the
-  `::details-content` progressive enhancement in `styles/behaviors.css` (unsupported
-  browsers keep the chevron rotation alone).
-- Every interactive element has a complete hover/press transition — when
-  adding a chip/pill, take the shared constants (below) instead of
-  hand-rolling, or the transition language drifts (this exact drift was
+  (grid-template-rows 0fr→1fr transition, smooth both directions,
+  reduced-motion handled by global guard).  Folded content is
+  `inert` + `aria-hidden`.  Pass `unmountAfterHide` when folded
+  children must not stay alive (iframes keep playing, hotkey
+  targets poll DOM — media embeds and category blocks unmount;
+  cheap meta strips stay mounted).  AUTO-OPENED disclosure
+  (zero-results engines panel) passes `animateOnMount` so reveal
+  PLAYS — without it initially-open Collapse paints at 1fr, pops in
+  fully expanded (user reads this as "no animation").  Apply
+  spacing margin CONDITIONALLY on Collapse wrapper
+  (`open ? "mt-2" : ""`) — static margin under folded panel reads
+  as stray gap.  Triggers keep `aria-expanded` + rotating chevron.
+  Open path mounts at 0fr, expands on next frames with 120 ms
+  timeout FALLBACK — starved rAF (occluded tab, jammed compositor)
+  must never leave panel at 0fr forever.  Native `<details>`
+  disclosures get same height animation via `::details-content`
+  progressive enhancement in `styles/behaviors.css` (unsupported
+  browsers keep chevron rotation alone).
+- Every interactive element has complete hover/press transition —
+  when adding chip/pill, take shared constants (below) instead of
+  hand-rolling, or transition language drifts (this exact drift was
   audited and fixed once across Weather/MapCard/PaperCard).
-- Global state flips must not snap: the theme color tokens are registered
-  `@property <color>` custom properties with one transition on `<html>` —
-  a `.dark`/`.black` flip cross-fades the whole palette through the
-  variables themselves. Do NOT add per-element / universal-selector
-  transitions for global toggles: the per-frame full-document recalc
-  stutters in patches on heavy pages (tried, removed). During a real
-  palette flip `applyThemeStyle` also opens the ~350ms
-  `html.zjs-palette-anim` stand-down window — elements with their own
-  `transition-colors` (chips, pills, switches) would otherwise chase the
-  interpolating tokens on their private 150ms timer and visibly lag the
-  page, so their transitions stand down while it runs. Browsers without
-  `@property` snap instantly; the reduced-motion guard collapses both.
+- Global state flips must not snap: theme color tokens registered
+  `@property <color>` custom properties with one transition on
+  `<html>` — `.dark`/`.black` flip cross-fades whole palette
+  through variables themselves.  Do NOT add per-element /
+  universal-selector transitions for global toggles: per-frame
+  full-document recalc stutters in patches on heavy pages (tried,
+  removed).  During real palette flip `applyThemeStyle` also opens
+  ~350ms `html.zjs-palette-anim` stand-down window — elements with
+  own `transition-colors` (chips, pills, switches) would otherwise
+  chase interpolating tokens on private 150ms timer, visibly lag
+  page; so transitions stand down while it runs.  Browsers without
+  `@property` snap instantly; reduced-motion guard collapses both.
   Keep new global toggles in this language.
-- Content appears with a fade, never pops: lazy thumbnails/images fade in
-  on load (`TileThumb` / `Thumb` carry the opacity toggle internally, the
-  image masonry does the same) while `eager` first-four images paint
-  immediately (LCP); list rows beyond the first 12 (infinite-scroll
-  appends) run `animate-fade-in`, and the preferences tab panel fades on
-  every tab switch (`key={tab}` remount). Dismissals play an exit animation
-  through `useExitPresence` (`the package `hooks/useExitPresence``): the surface
-  stays mounted for its `-out` animation with `closing` → `inert` +
-  short-circuited handlers (the lightbox must not take a second
-  `history.back()` mid-fade); the unmount timer is the doc-mandated timeout
-  fallback; reduced motion unmounts instantly; dialogs pass `active={!closing}`
-  to `useDialogFocus` so focus returns at close-initiation, not at unmount.
-  Content swaps (tab panels, pagination) are covered by the enter animation.
+- Content appears with fade, never pops: lazy thumbnails/images
+  fade in on load (`TileThumb` / `Thumb` carry opacity toggle
+  internally, image masonry does same) while `eager` first-four
+  images paint immediately (LCP); list rows beyond first 12
+  (infinite-scroll appends) run `animate-fade-in`; preferences tab
+  panel fades on every tab switch (`key={tab}` remount).  Dismissals
+  play exit animation through `useExitPresence` (`the package
+  `hooks/useExitPresence``): surface stays mounted for its `-out`
+  animation with `closing` → `inert` + short-circuited handlers
+  (lightbox must not take second `history.back()` mid-fade);
+  unmount timer is doc-mandated timeout fallback; reduced motion
+  unmounts instantly; dialogs pass `active={!closing}` to
+  `useDialogFocus` so focus returns at close-initiation, not
+  unmount.  Content swaps (tab panels, pagination) covered by enter
+  animation.
 
 Shared style & logic tokens (import, never re-type):
 
 - Panel furniture (`Card`, `SectionLabel`, `SettingRow`, `SettingsCard`,
-  `Pagination`) ships from `@hezhijie0327/zjdesign` — shared by every
-  slide-in panel (preferences, knowledge, stats); tune panel styling in
-  ZJDesign, never per page.
-- `CapList` (the package) is the CAP-AND-EXPAND LIST: head items + the
-  older tail inside a Collapse (height animation).  Default
-  `variant="more"` renders the family `CapMoreButton` (展开更多/收起);
-  `variant="count"` renders the inline `CapChip` (+N).  The cap STATE
-  stays the caller's where a citation click
-  must force the list open (pass `expanded`+`onToggle`), `reverse`
-  renders newest-first without the caller slicing, and `renderItem`
-  receives the item's ORIGINAL index (a keyed/open-state identity).
-- `@hezhijie0327/zjdesign/ai`'s `calls/bodyParts.tsx` is the TOOL-ROW BODY
-  furniture (ivory card stock + hairline, the result-card standard) --
-  REUSE-FIRST: a new list-shaped tool body composes these instead of
-  re-typing grounds (six views had hand-rolled the same structures
-  before this was extracted).  `BodyRow` (one item card on the body
-  ground -- items are objects, never lines on a slab), `CopyValue`
-  (full-precision mono value + copy chip -- the hash/ip vocabulary) and
-  `DirectoryGrid` (the name [+ count] inventory grid: list_engines'
-  categories, the calendar's almanac terms -- ONE grid language for
-  every inventory).  Per-mode vocabulary rides the VIEW (each mode its
-  own verb label/pending/body caption -- see the §7.9 identity ladder);
-  per-item grounds ride THESE.
+  `Pagination`) from `@hezhijie0327/zjdesign`, shared by every slide-in
+  panel (preferences, knowledge, stats); styling tuned in ZJDesign,
+  never per page.
+- `CapList` (package): CAP-AND-EXPAND LIST — head items + older tail
+  inside Collapse (height animation).  `variant="more"` → family
+  `CapMoreButton` (展开更多/收起); `variant="count"` → inline `CapChip`
+  (+N).  Cap STATE stays caller's where citation click must force list
+  open (pass `expanded`+`onToggle`); `reverse` renders newest-first, no
+  caller slicing; `renderItem` gets item's ORIGINAL index
+  (keyed/open-state identity).
+- `@hezhijie0327/zjdesign/ai`'s `calls/bodyParts.tsx`: TOOL-ROW BODY
+  furniture (ivory card stock + hairline, result-card standard) --
+  REUSE-FIRST: new list-shaped tool body composes these, not re-typed
+  grounds.  `BodyRow` (item card on body ground -- items are objects,
+  never lines on slab), `CopyValue` (full-precision mono value + copy
+  chip -- hash/ip vocabulary), `DirectoryGrid` (name [+ count]
+  inventory grid: list_engines' categories, calendar's almanac terms
+  -- ONE grid language for every inventory).  Per-mode vocabulary
+  rides VIEW (each mode owns verb label/pending/body caption -- see
+  §7.9 identity ladder); per-item grounds ride THESE.
 - `lib/styles.ts`: `CHIP` (transition-colors baked in), `MONO_CHIP`,
   `CHIP_HOVER` (`hover:text-ink`), `CODE_CHIP` (square code token),
-  `SEGMENT` / `SEGMENT_ACTIVE` / `SEGMENT_IDLE` (segmented-control rows:
-  preference tabs, info tabs, theme-style picker), plus the existing
+  `SEGMENT` / `SEGMENT_ACTIVE` / `SEGMENT_IDLE` (segmented-control
+  rows: preference tabs, info tabs, theme-style picker), plus
   `ICON_BTN`, `META_ROW`, `TILE_BADGE`, `DISABLED`.
-- The FAMILY PAPER LANGUAGE (DESIGN.md §7, shared with ZJBlog) lives in
-  `styles/paper.css` (`.paper-note` torn note ground, `.paper-strip` torn
-  button ground, `.marker-strip` keyword marker, `.paper-chapter` hand-drawn
-  separator, `.hollow-text` ghost outline text, `.paper-postmark` round
-  filing stamp) + the `PAPER_STRIP` / `TAPE`
-  fragments in `lib/styles.ts`, the package `paper/Tape` and the
-  the package `EmptyState` notice-paper empty state (its optional
-  `headingTag="h1"` serves pages whose ONLY heading lives on the note).
-  Consumers: the
-  empty states + 404 + the thread-not-found page (NoResults and
-  `AiThreadPage` consume `PaperEmpty`; the 404 keeps its
-  own h1 hand-rolled), the search-failure notice, the knowledge empty
-  states, the hero greeting's leading hello (marker strip), the hero's
-  hand-drawn arrow AND the ask-card's pinned-note dress (top-edge tape +
-  arrow on the untilted wrapper — the card itself sits STRAIGHT: the old
-  micro-tilt + `focus-within:rotate-0` straighten read as a glitch on
-  every focus and were removed; focus only warms the border, the card
-  never moves),
-  the mixed-search category blocks
-  (chapter separators), the clarify archive and the report TOC slip
-  (pinned notes in the run), the clarify GATE itself (AskCard: a blank
-  `.paper-note--blank` slip — the ruled ground is static-list-only, the
-  question rows scroll — pinned by two tapes, dialog semantics on the
-  note, the confirm action the one gold `PAPER_STRIP`), the classic
-  results' two content cards (the AI Overview card and the infobox: one
-  tape corner, the cards sit STRAIGHT — content surfaces leave the
-  micro-tilt to the notice papers, the owner's call 2026-12; the clarify
-  archive's confirmed-direction note follows the same straight rule; the
-  tape `zjs-print-hide` — print keeps the box, loses the tape), the
-  report's filing postmark
-  (`.paper-postmark`
-  at the DocumentView tail on settle: local YYYY-MM-DD + i18n label, real
-  meta so NOT aria-hidden, in flow so it prints with the paper; the
-  inspector's stored reports stamp with the row's `updated`), and the
-  knowledge rows at large (the blog
-  PostList row language: serif titles, mono dates — the directory row's
-  ghost hollow-date watermark was RETIRED: the row's top-right corner is
-  action territory (pin/rename/delete), the whitespace-only physics
-  disqualified the decoration there, and the blog's PostList only carries
-  it because its rows have no corner actions; memory/graph/admin keep
-  their own anatomies on purpose).  Physics are contract: decorations only
-  in whitespace, `aria-hidden` + `pointer-events-none`, drop-shadow (never
-  box-shadow — clip-path cuts it), tape as a SIBLING of the clipped
-  element, deterministic micro-tilts (never random).
-  RESTRAINT IS THE OTHER HALF OF THE CONTRACT (ZJBlog papers only its
-  collage, pinned cards and notices — its nav/footer/TOC stay plain):
-  result cards and titles (the §4 registered sans exception),
-  dropdowns / autocomplete / toasts / pagination / BackToTop (chrome), the
-  preferences and stats panel furniture (SettingParts owns it) stay on the
-  box language; film-number perforated numerals were considered and
-  rejected (noise at 11px — the TOC slip's mono numerals suffice).
-- Formatting helpers (`round1`, `capitalize`, `formatScore`, `formatDate`,
-  `formatClock`, `formatFilesize`, `formatDuration`, `formatMs`, `imageAlt`,
-  `setDateFormatLocale`) ship from `@hezhijie0327/zjdesign`. `lib/i18n.ts`:
-  `languageOptions(locales, t, suffix?)` — the one builder for every
-  language picker (results filter row + preferences general tab); `App`
-  wraps in package `LocaleProvider`, and `Shell.tsx`'s `LanguageButton`
-  maps client `"zh-CN"` → SearXNG's `"zh-Hans-CN"` on `POST /preferences`.
-  Top-right `HeaderActions` stays slim (Theme, Language, Knowledge,
-  Preferences + conditional `InstallAppButton`); Engine Stats and About
-  live at the bottom of `PreferencesPage`.
-- `Meter`, `CopyButton`, `ClickToCopy`, `NotFound` (404 + thread-not-found),
-  `Footer`, `BackToTop`, `Wordmark`, `ClampReveal`, `Collapse`, `Modal`,
-  `Table`, `LightboxViewer`, and `TipTapEditor` all ship from
-  `@hezhijie0327/zjdesign`; `useCopyToast` (`lib/clipboard.ts`) rides
-  package `copyText`.
+- FAMILY PAPER LANGUAGE (DESIGN.md §7, shared with ZJBlog):
+  `styles/paper.css` (`.paper-note` torn note ground, `.paper-strip`
+  torn button ground, `.marker-strip` keyword marker, `.paper-chapter`
+  hand-drawn separator, `.hollow-text` ghost outline text,
+  `.paper-postmark` round filing stamp) + `PAPER_STRIP` / `TAPE`
+  fragments in `lib/styles.ts`, package `paper/Tape`, package
+  `EmptyState` notice-paper empty state (optional `headingTag="h1"`
+  for pages whose ONLY heading lives on note).  Consumers: empty
+  states + 404 + thread-not-found page (NoResults and `AiThreadPage`
+  consume `PaperEmpty`; 404 keeps hand-rolled h1), search-failure
+  notice, knowledge empty states, hero greeting hello (marker strip),
+  hero's hand-drawn arrow AND ask-card pinned-note dress (top-edge
+  tape + arrow on untilted wrapper — card sits STRAIGHT: micro-tilt +
+  `focus-within:rotate-0` straighten glitched every focus, removed;
+  focus warms border only, card never moves), mixed-search category
+  blocks (chapter separators), clarify archive and report TOC slip
+  (pinned notes in run), clarify GATE itself (AskCard: blank
+  `.paper-note--blank` slip — ruled ground static-list-only, question
+  rows scroll — pinned by two tapes, dialog semantics on note,
+  confirm action the one gold `PAPER_STRIP`), classic results' two
+  content cards (AI Overview card, infobox: one tape corner, cards
+  sit STRAIGHT — content surfaces leave micro-tilt to notice papers,
+  owner's call 2026-12; clarify archive's confirmed-direction note
+  same straight rule; tape `zjs-print-hide` — print keeps box, loses
+  tape), report's filing postmark (`.paper-postmark` at DocumentView
+  tail on settle: local YYYY-MM-DD + i18n label, real meta so NOT
+  aria-hidden, prints with paper; inspector's stored reports stamp
+  with row's `updated`), and knowledge rows at large (blog PostList
+  row language: serif titles, mono dates — directory row's ghost
+  hollow-date watermark RETIRED: top-right corner is action territory
+  (pin/rename/delete), whitespace-only physics disqualified
+  decoration; blog's PostList carries it only because its rows lack
+  corner actions; memory/graph/admin keep own anatomies).  Physics
+  are contract: decorations only in whitespace, `aria-hidden` +
+  `pointer-events-none`, drop-shadow (never box-shadow — clip-path
+  cuts it), tape as SIBLING of clipped element, deterministic
+  micro-tilts (never random).  RESTRAINT IS OTHER HALF (ZJBlog papers
+  only its collage, pinned cards, notices — nav/footer/TOC stay
+  plain): result cards and titles (the §4 registered sans exception),
+  dropdowns / autocomplete / toasts / pagination / BackToTop
+  (chrome), preferences and stats panel furniture (SettingParts owns
+  it) stay on box language; film-number perforated numerals
+  considered and rejected (noise at 11px — TOC slip's mono numerals
+  suffice).
+- Formatting helpers (`round1`, `capitalize`, `formatScore`,
+  `formatDate`, `formatClock`, `formatFilesize`, `formatDuration`,
+  `formatMs`, `imageAlt`, `setDateFormatLocale`) ship from
+  `@hezhijie0327/zjdesign`. `lib/i18n.ts`:
+  `languageOptions(locales, t, suffix?)` — one builder for every
+  language picker (results filter row + preferences general tab);
+  `App` wraps in `LocaleProvider`; `Shell.tsx`'s `LanguageButton`
+  maps client `"zh-CN"` → SearXNG's `"zh-Hans-CN"` on
+  `POST /preferences`.  Top-right `HeaderActions` stays slim
+  (Theme, Language, Knowledge, Preferences + conditional
+  `InstallAppButton`); Engine Stats and About live at
+  `PreferencesPage` bottom.
+- `Meter`, `CopyButton`, `ClickToCopy`, `NotFound` (404 +
+  thread-not-found), `Footer`, `BackToTop`, `Wordmark`, `ClampReveal`,
+  `Collapse`, `Modal`, `Table`, `LightboxViewer`, `TipTapEditor` ship
+  from `@hezhijie0327/zjdesign`; `useCopyToast` (`lib/clipboard.ts`)
+  rides `copyText`.
 - Capped **vertical** lists everywhere (`DecisionsCard`, `FindingsCard`,
-  `GapsCard`, `AiSearchSources`, `CapList` default `variant="more"`, tool-body
-  tails) share ONE family disclosure (`CapMoreButton` — the 展开更多 /
-  收起 outline pill, `aria-expanded` included, below a `Collapse` tail).
-  Inline horizontal chip-count rows (`EnginesLine`, paper/package tags,
-  weather sources) keep `CapChip` (`+N`) with `useCapExpand`.
-- Clamp-and-reveal (long content shown as a fixed preview + gradient +
-  full-width expand pill: infobox abstract, AI overview) goes through
-  the package `ClampReveal` — it owns the ResizeObserver measurement
-  (+1 sub-pixel guard), the max-height dance (expand animates to the
-  measured height then lifts the cap so late growth never sits under a
-  stale one; collapse re-applies the cap before easing down), the gradient
-  scrim and the toggle. Pass `active={false}` while content streams.
-- Thumbnail load state is the package `useImgFallback` (12s grace, tileParts.tsx): 12s hung-request
-  grace, shared by grid tiles and the image masonry; the first four cells
-  of a page are `eager` + fetchPriority high (page-global index via
-  `indexOffset`).
-- Tile anatomy extras live in the package's `./results` tile parts:
-  `TileCloseAction` (the 28px dark close chip over playing media — every
-  grid/card uses it, never re-type the button), `TileMeta` +
-  `TileMetaAuthor/Views/Date` (the fixed-height meta footer row). The
-  compact `EnginesLine` in tiles never overflows the tile: the lead engine
-  chip truncates, and the cached chip renders icon-only there.
+  `GapsCard`, `AiSearchSources`, `CapList` default `variant="more"`,
+  tool-body tails) share ONE family disclosure (`CapMoreButton` —
+  展开更多 / 收起 outline pill, `aria-expanded` included, below
+  `Collapse` tail).  Inline horizontal chip-count rows (`EnginesLine`,
+  paper/package tags, weather sources) keep `CapChip` (`+N`) with
+  `useCapExpand`.
+- Clamp-and-reveal (fixed preview + gradient + full-width expand pill:
+  infobox abstract, AI overview) uses package `ClampReveal` — owns
+  ResizeObserver measurement (+1 sub-pixel guard), max-height dance
+  (expand animates to measured height, then lifts cap so late growth
+  never sits under stale one; collapse re-applies cap before easing
+  down), gradient scrim, toggle.  Pass `active={false}` while content
+  streams.
+- Thumbnail load state is package `useImgFallback` (12s grace,
+  tileParts.tsx): 12s hung-request grace shared by grid tiles and
+  image masonry; first four page cells `eager` + fetchPriority high
+  (page-global index via `indexOffset`).
+- Tile anatomy extras in package's `./results` tile parts:
+  `TileCloseAction` (28px dark close chip over playing media — every
+  grid/card uses it, never re-type button), `TileMeta` +
+  `TileMetaAuthor/Views/Date` (fixed-height meta footer row).  Compact
+  `EnginesLine` in tiles never overflows: lead engine chip truncates,
+  cached chip icon-only there.
 
 Controls:
 
 - Circular ghost icon buttons: 36px (`size-9`) with 18px icons
-  (`size-4.5` — the canonical 18px token; don't use `size-[18px]`) —
-  header actions, drawer/help closes, search clear. The search submit is
-  the accent-filled circle, also 36px. BackToTop is the one floating
-  exception (40px), icon-chip closes over media sit at 28px with 14px
-  icons.
-- Tab-style buttons (category tabs, filter triggers, preference section
-  tabs): `px-4 py-2 text-[13px]`, leading icon 14px.
+  (`size-4.5` — canonical 18px token; don't use `size-[18px]`) —
+  header actions, drawer/help closes, search clear.  Search submit:
+  accent-filled circle, also 36px.  BackToTop: one floating exception
+  (40px); icon-chip closes over media sit at 28px with 14px icons.
+- Tab-style buttons (category tabs, filter triggers, preference
+  section tabs): `px-4 py-2 text-[13px]`, leading icon 14px.
 - Pills/chips (choices, enable/disable, suggestions): `px-3 py-1.5
-  text-[13px]` rounded-full; tiny meta chips use the `CHIP` constant
-  (`px-2 py-0.5 min-h-6` — the 24px floor keeps Lighthouse's target-size
-  audit green), mono tokens (IPs, digests, language pairs) the
-  `MONO_CHIP` variant; category chips carry `CategoryIcon`; selection =
+  text-[13px]` rounded-full; tiny meta chips use `CHIP` constant
+  (`px-2 py-0.5 min-h-6` — 24px floor keeps Lighthouse's target-size
+  audit green), mono tokens (IPs, digests, language pairs) `MONO_CHIP`
+  variant; category chips carry `CategoryIcon`; selection =
   `border-accent-strong bg-accent-soft font-medium text-accent`.  Two
-  sanctioned 12px-interactive exceptions stay: the results meta line
-  toggles and the `EnginesLine` `+N` / `cached` chips — they live inside
-  12px meta rows and would break the row rhythm at 13px (both still carry
-  the 24px `min-h-6` box).
+  sanctioned 12px-interactive exceptions stay: results meta line
+  toggles and `EnginesLine` `+N` / `cached` chips — inside 12px meta
+  rows, would break row rhythm at 13px (both still carry 24px
+  `min-h-6` box).
 - Boxed form selects (preferences): `h-9 text-[13px]`.
-- Category selection uses the tab language (icon + label, selected =
+- Category selection uses tab language (icon + label, selected =
   accent text + amber underline) everywhere — results-page tabs, hero
-  grid, preferences default-categories and engine tabs all render the
-  the package `TabButton` atom (results rows wrap it in `CategoryTabs`).  Other choices (options, toggles) keep the bordered
-  chip language.
+  grid, preferences default-categories, engine tabs all render
+  `TabButton` atom (results rows wrap it in `CategoryTabs`).
+  Other choices (options, toggles) keep bordered chip language.
 - Icon size tiers: 18px `size-4.5` round-button icons, 14px `size-3.5`
-  tab/pill leading icons and disclosure chevrons, 12px `size-3` meta-row
-  icons, 20px `size-5` large round buttons; same concept = same icon
-  (Search submits, X dismisses, Check confirms copy, ExternalLink for
-  outbound links, ChevronDown discloses — `<details>` summaries use the
-  `group-open:rotate-180` chevron, never the browser marker).
+  tab/pill leading icons and disclosure chevrons, 12px `size-3`
+  meta-row icons, 20px `size-5` large round buttons; same concept =
+  same icon (Search submits, X dismisses, Check confirms copy,
+  ExternalLink for outbound links, ChevronDown discloses —
+  `<details>` summaries use `group-open:rotate-180` chevron, never
+  browser marker).
 
-Instant answers (the package `./results` answers, one module per kind) are tiered
-(the split lives in `Answers.tsx` — `isCarded()`):
+Instant answers (package `./results` answers, one module per kind)
+tiered (split in `Answers.tsx` — `isCarded()`):
 
-- Answers without a source url (calculate, time, ip, hash, random, stats,
-  tor) render uncarded in the results column — gray lead-in expression,
-  value at 4xl, `border-b` divider (Google-style).  The client-side
-  calculate (`CalculatorAnswer`) follows the same language.
-- Rich widgets keep the accent card: weather, translations AND the
-  interactive unit/currency converter — `UnitConverterAnswer` renders its
-  own single accent card (never nest it inside another), with borderless
-  `bg-surface` panels and bare (unboxed) unit dropdowns inside.
-- The sidebar hosts knowledge (infobox) and diagnostics only — never
+- No source url (calculate, time, ip, hash, random, stats, tor):
+  uncarded in results column — gray lead-in expression, value at 4xl,
+  `border-b` divider (Google-style).  Client-side calculate
+  (`CalculatorAnswer`) follows same language.
+- Rich widgets keep accent card: weather, translations AND interactive
+  unit/currency converter — `UnitConverterAnswer` renders own single
+  accent card (never nest inside another), borderless `bg-surface`
+  panels, bare (unboxed) unit dropdowns inside.
+- Sidebar hosts knowledge (infobox) and diagnostics only — never
   answers.
 
-Category-specific result presentations (single-category intent pages, see
-`detectResultsLayout` in the package `./results`, rendered by the host `ResultsPage` through `ResultsView`) — each category gets the layout that fits
-its content, all sharing one visual language:
+Category-specific result presentations (single-category intent pages,
+see `detectResultsLayout` in package `./results`, rendered by host
+`ResultsPage` via `ResultsView`) — each category gets layout fitting
+content, all sharing one visual language:
 
-- images → masonry `ImageGrid`; videos → `VideoGrid`; music → `MusicGrid`;
-  files (torrents) → `FilesGrid`; science → scholarly `PaperCard` list;
-  products → `ProductGrid`. Bang-limited searches route the same way via
-  `only_template` (`paper`, `torrent`).
-- Media grids share one tile anatomy, enforced by the shared scaffold in
-  the package `./results` tile parts — every grid cell renders through `TileCell`
-  (hotkey contract: `data-hotkey-index` + `selected` ring), titles through
-  `TileTitle`, tile-centered actions (play / magnet / download) through
-  `TileCenterAction`, corner badges through `TileBadge` (`TILE_BADGE` in
-  `lib/styles.ts`): square/16:9 rounded tile, badges bottom (duration /
-  filesize bottom-right, favicon bottom-left), title + one compact meta row
-  below, so results hotkeys walk grids like lists.  ProductGrid and
-  AppsGrid are part of this contract.  Engine
-  attribution is unified in EVERY view as `EnginesLine` — `[score pill]
-  [first engine] [+N]`, expanding inline on demand (score: tabular pill,
-  one decimal, from the page-data `score` field; `TileEngines` in the
-  grids is a thin delegate, pinned to the tile bottom via flex-column +
-  mt-auto; the image lightbox renders the same row as dark chips).
-- Playable media uses a centered play button on the tile (hover-revealed
-  emphasis); while playing, a close button sits top-right. Music tiles with
-  a raw `audio_src` swap to a custom mini player (dimmed cover, big
-  play/pause, seek bar) and fall back to the `iframe_src` embed on stream
-  error; videos play their embed inside the tile.
-- FilesGrid has no cover art: the tile shows a type icon + detected file
-  extension, the filesize takes the badge slot, seed/leech health reads as
-  colored ↑↓ counts, and the magnet link is an accent circle button.
-- Mixed searches render through the package `./results` `MixedFlow` — ONE
-  relevance flow in the server's merged order, with grid-shaped verticals
+- images → masonry `ImageGrid`; videos → `VideoGrid`; music →
+  `MusicGrid`; files (torrents) → `FilesGrid`; science → scholarly
+  `PaperCard` list; products → `ProductGrid`.  Bang-limited searches
+  route same way via `only_template` (`paper`, `torrent`).
+- Media grids share one tile anatomy via shared scaffold in package
+  `./results` tile parts — every grid cell renders through `TileCell`
+  (hotkey contract: `data-hotkey-index` + `selected` ring), titles
+  through `TileTitle`, tile-centered actions (play / magnet /
+  download) through `TileCenterAction`, corner badges through
+  `TileBadge` (`TILE_BADGE` in `lib/styles.ts`): square/16:9 rounded
+  tile, badges bottom (duration / filesize bottom-right, favicon
+  bottom-left), title + one compact meta row below, so results hotkeys
+  walk grids like lists.  ProductGrid and AppsGrid join this contract.
+  Engine attribution unified in EVERY view as `EnginesLine` —
+  `[score pill]
+  [first engine] [+N]`, expanding inline on demand (score: tabular
+  pill, one decimal, page-data `score` field; `TileEngines` in grids
+  is thin delegate, pinned to tile bottom via flex-column + mt-auto;
+  image lightbox renders same row as dark chips).
+- Playable media: centered play button on tile (hover-revealed
+  emphasis); while playing, close button sits top-right.  Music tiles
+  with raw `audio_src` swap to custom mini player (dimmed cover, big
+  play/pause, seek bar), fall back to `iframe_src` embed on stream
+  error; videos play embed inside tile.
+- FilesGrid has no cover art: tile shows type icon + detected file
+  extension, filesize takes badge slot, seed/leech health reads as
+  colored ↑↓ counts, magnet link is accent circle button.
+- Mixed searches render through package `./results` `MixedFlow` — ONE
+  relevance flow in server's merged order; grid-shaped verticals
   (`STRIP_CATEGORIES`: images, videos, music, files, movies, packages,
-  apps, products) lifted into one-row horizontal strips AT the position of
-  their first hit.  Each strip has a proper header (`CategoryIcon` +
-  localized `cat_<id>` label + mono count + the family outline
-  `查看更多`/`收起` chip) and expanding swaps its single-scroller strip
-  for the category's own full grid (never a stripped-down preview grid).
-  Non-grid text results stay as `ResultCard` rows in payload order
-  (`flex-col gap-3` plus extra strip breathing room); classic
-  `CardList` pages (`list`/`dictionary`/`science`) use `space-y-3` (12px)
-  between cards so cards and dashed cited outlines never touch.  Single-
-  category intent pages keep a plain relevance-ordered `CardList`.
-  Infinite scroll appends into the same flow (`InfiniteScrollSentinel`
-  from the package `./results`: one always-mounted observer wrapper
-  across states — `idle` renders a compact manual `加载更多结果` outline
-  pill alongside in-view auto-fetch, `loading` a labeled `LoaderCircle`
-  row, `error` an `ALERT_DANGER` retry card, `hasMore={false}` the
-  `已加载全部结果` hairline end marker).  `CompactPager` is retired from
-  all theme lists (inline `+N` chip expansion stays on `CapChip`).
-  Non-infinite classic pages render the package `Pagination`
-  (`variant="labeled"`, real `<a>` links in GET mode).
+  apps, products) lift into one-row horizontal strips at first-hit
+  position.  Strip header: `CategoryIcon` + localized `cat_<id>`
+  label + mono count + family outline `查看更多`/`收起` chip;
+  expanding swaps single-scroller strip for category's own full grid
+  (never stripped-down preview grid).  Non-grid text results stay
+  `ResultCard` rows in payload order (`flex-col gap-3` + strip
+  breathing room); classic `CardList` pages
+  (`list`/`dictionary`/`science`) use `space-y-3` (12px) between cards
+  so cards and dashed cited outlines never touch.  Single-category
+  intent pages keep plain relevance-ordered `CardList`.  Infinite
+  scroll appends into same flow (`InfiniteScrollSentinel` from package
+  `./results`: one always-mounted observer wrapper across states —
+  `idle` renders compact manual `加载更多结果` outline pill alongside
+  in-view auto-fetch, `loading` labeled `LoaderCircle` row, `error`
+  `ALERT_DANGER` retry card, `hasMore={false}` the `已加载全部结果`
+  hairline end marker).  `CompactPager` retired from all theme lists
+  (inline `+N` chip expansion stays on `CapChip`).  Non-infinite
+  classic pages render package `Pagination` (`variant="labeled"`, real
+  `<a>` links in GET mode).
 
-Results right rail (desktop): the infobox scrolls inside its own area
-(`min-h-0 flex-1 overflow-y-auto`); the rail wrapper renders only while it
-can ever get content — always during the streamed boot (width reservation
-matches the static skeleton so the swap never shifts) and afterwards only
-with content (infoboxes present or POST mode), at which point an absent
-rail frees the column and the container-query grids widen into it. A
-rail-free **card-list** page (`list`/`dictionary`/`science`) is the one
-exception: borderless rows capped at the reading measure cannot use the
-freed width, so the column takes
-`lg:max-w-[calc(100%-22rem)] xl:max-w-[calc(100%-26rem)]` — exactly the
-width the reserved rail would leave, keeping the boot swap gapless and
-the page shaped (no formless right void). The
-sidebar itself grows on wide screens (`lg:w-80
-xl:w-96`) instead of giving everything to the text column. Grid density
-is container-query driven: the results column is an `@container` and
-every grid steps its columns by container width (`@[24rem]`/`@[40rem]`/
-`@[46rem]`/`@[54rem]`/`@5xl` per grid, tuned so tiles stay ~180–320px) —
-widescreen gains a column, and an
-empty rail automatically widens the grids. Never convert these back to
-`sm:`/`xl:` viewport breakpoints (a viewport breakpoint cannot see the
-column a grid actually gets — the rail's presence changes it).
-Diagnostics (`DebugPanels`) live in the
-results meta line on both desktop and mobile: the line reads 「找到 N 条
-相关结果 · 耗时 X.X 秒 ▾」 (Found N results · took X.X seconds ▾) and clicking it expands a single engine-timing
-table (`table-fixed` so the `w-24` name truncation works) through the
-shared `Collapse` (both strips animate) — unresponsive
-engines share the same grid (AlertTriangle + red error label + empty
-bar, seconds column aligned).  With ZERO results the page is
-empty-state-FIRST: the NoResults hero leads the column and the meta line
-+ engine-messages panel follow as supporting detail; the engines toggle
-reads 「来自搜索引擎的消息」 (Messages from search engines) (never 「耗时 0 秒」 (took 0 seconds) when nothing was
-found) and starts expanded with `animateOnMount`.  Infinite scroll never engages on a zero-result page (the
-empty state is final — no phantom loader hunting page 2), and the
-`InfiniteScrollSentinel` shows its labeled loading row only while
-loading (idle = quiet load-more pill, error = retry card, done = end marker).  The export chips in the results strip (RSS/JSON/CSV) download
-the results currently on screen client-side (`downloadResults` in
-`lib/exporters.ts`): with infinite scroll the merged list (payload page +
-appended pages) only exists in the browser, so a plain click must never
-re-run the search — the chips keep their `GET /search?format=…` hrefs for
-modified clicks / feed readers, and formats without a client-side builder
-fall through to the server URL.  The exported structures mirror the upstream
-serializers so a download and a curl of the same query are interchangeable:
-JSON emits the `get_json_response` keys with results in the upstream
-result-dict shape (base keys always present, `parsed_url` as the 6-element
-ParseResult array, singular `engine`, ISO `publishedDate`, compact encoding;
-theme-only fields like title_html are dropped) and answers in the msgspec
-`to_builtins` shape — which is why the legacy/stock answer payload carries
-`engine` (see `_answer_data` in macros.html).  RSS mirrors
-`zjsearch/opensearch_response_rss.xml` line by line.  CSV keeps the upstream
-columns but fills the answer rows gracefully (the server CSV crashes on
-answers: `parsed_url` is null there).  MARKDOWN is the one client-only
-export (no server format endpoint): an MD chip after the server formats.
-EXPORTS ARE COPY + PDF, NOTHING DOWNLOADS: the AI Overview card and the
-AI Search thread/actions rows carry regenerate + copy and NOTHING else —
-复制为 Markdown (Copy as Markdown) and 📄 (PDF) live on the knowledge page's records (the
-inspector's header), ZJBlog's action pair VERBATIM (the CopyMarkdownButton
-pattern: `Copy` glyph swapping to `Check` for 1.6s as the feedback — no
-toast — and the `Printer` glyph; there is NO markdown FILE download
-anywhere, the `download*Markdown` exporters are gone).  The builders stay:
+Results right rail (desktop): infobox scrolls inside own area
+(`min-h-0 flex-1 overflow-y-auto`); rail wrapper renders only when
+content possible — always during streamed boot (width reservation
+matches static skeleton so swap never shifts), afterwards only with
+content (infoboxes present or POST mode): absent rail frees column,
+container-query grids widen into it.  Rail-free **card-list** page
+(`list`/`dictionary`/`science`) is the one exception: borderless rows
+capped at reading measure cannot use freed width, so column takes
+`lg:max-w-[calc(100%-22rem)] xl:max-w-[calc(100%-26rem)]` — exactly
+reserved-rail width: boot swap gapless, page shaped.  Sidebar grows
+on wide screens
+(`lg:w-80 xl:w-96`) — widescreen goes to sidebar, not text column.
+Grid density container-query driven: results column is `@container`,
+every grid steps columns by container width
+(`@[24rem]`/`@[40rem]`/`@[46rem]`/`@[54rem]`/`@5xl` per grid, tuned so
+tiles stay ~180–320px) — widescreen gains column, empty rail widens
+grids automatically.  Never
+convert back to `sm:`/`xl:` viewport
+breakpoints (viewport breakpoint cannot see column a grid gets — rail's presence changes it).
+Diagnostics (`DebugPanels`) live in results meta line on desktop and
+mobile: line reads 「找到 N 条
+相关结果 · 耗时 X.X 秒 ▾」 (Found N results · took X.X seconds ▾);
+click expands single engine-timing table (`table-fixed` so
+`w-24` name truncation works) through shared `Collapse` (both strips
+animate) — unresponsive engines share same grid (AlertTriangle + red
+error label + empty bar, seconds column aligned).  ZERO results =
+empty-state-FIRST page: NoResults hero leads column, meta line
++ engine-messages panel follow as supporting detail; engines toggle
+reads 「来自搜索引擎的消息」 (Messages from search engines) (never 「耗时 0 秒」 (took 0 seconds) when nothing
+found), starts expanded with `animateOnMount`.  Infinite scroll
+never engages on zero-result page (empty state final — no phantom
+loader hunting page 2); `InfiniteScrollSentinel` shows labeled loading
+row only while loading (idle = quiet load-more pill, error = retry
+card, done = end marker).  Export chips in results strip
+(RSS/JSON/CSV) download on-screen results client-side
+(`downloadResults` in `lib/exporters.ts`): infinite-scroll merged list
+(payload page + appended pages) exists only in browser, plain click
+must never re-run search — chips keep `GET /search?format=…` hrefs
+for modified clicks / feed readers; formats without client-side
+builder fall through to server URL.  Exported structures mirror
+upstream serializers: download and curl of same query
+interchangeable.  JSON emits `get_json_response` keys, results in
+upstream result-dict shape (base keys always present, `parsed_url` as
+6-element ParseResult array, singular `engine`, ISO `publishedDate`,
+compact encoding; theme-only fields like title_html dropped), answers
+in msgspec `to_builtins` shape — why legacy/stock answer payload
+carries `engine` (see `_answer_data` in macros.html).  RSS mirrors
+`zjsearch/opensearch_response_rss.xml` line by line.  CSV keeps
+upstream columns, fills answer rows gracefully (server CSV crashes on
+answers: `parsed_url` null there).  MARKDOWN: one client-only export
+(no server format endpoint), an MD chip after server formats.
+EXPORTS ARE COPY + PDF, NOTHING DOWNLOADS: AI Overview card and AI
+Search thread/actions rows carry regenerate + copy and NOTHING else —
+复制为 Markdown (Copy as Markdown) and 📄 (PDF) live on knowledge page's records (inspector's header),
+ZJBlog's action pair VERBATIM (CopyMarkdownButton pattern: `Copy` glyph
+swapping to `Check` for 1.6s as feedback — no toast — and `Printer`
+glyph; NO markdown FILE download anywhere, `download*Markdown`
+exporters gone).  Builders stay:
 `buildAnswerMarkdown`/`buildReportMarkdown`/`buildDeckMarkdown` build ONE
-document shape each, consumed by the copy.  THE CITATION NUMBERING SPLIT
-(2026-10-14, revised from the 2026-10-13 document-local renumbering):
-the RUN PAGE's surfaces (the answer, DocumentView, DeckView) now speak
-GLOBAL -- the rail's #n source cards sit right beside them, and a body
-chip that reads [6] against a rail card #38 was the mismatch users
-can't reconcile; the chips render the run's registry numbers 1:1 via an
-IDENTITY map over the known sources (empty map == the old undefined:
-verbatim global chips, no tail rows; phantom [n]s stay unlinked;
-streaming can never renumber chips mid-read), the click hands the rail
-its registry number directly.  The 🖨 PRINT of a run page is
-SELF-CONTAINED: the clone's chips renumber to [1..N] in first-citation
-order (`applyLocalCiteNumbers` over `buildCitationMap` of the
-document's own texts) and the tail rows follow the SAME document-local
-map -- the paper reads [1]..[N] top-to-bottom exactly like a human
-report, decoupled from the screen's global chips.  The
-document-local [1..N] FIRST-CITATION renumbering (`buildCitationMap` +
-`citeToLinks(text, map)` + `renumberCitations` + `citedSourceRows`)
-stays with the SELF-CONTAINED surfaces -- the knowledge inspector's
-stored answers, the markdown exports, and the run page's paper --
-where the reader has no rail to match against.  The exported markdown
-LINKS its cites: `renumberCitations(text, map, anchor)` emits
-`[n](#引用来源)`-style jumps (引用来源 = "cited sources") to the tail's `## ` heading (every renderer
-that slugs headings follows; thread exports keep plain per-run
-renumbering -- repeated headings would slug unpredictably).  GROUPS SPLIT
-AT RENDER: a multi-number citation `[1,2]` rewrites to adjacent single
-`#ref-n` links (`[1](#ref-1)[2](#ref-2)`, citations.ts), each rendered by
-the `a` branch as its own `CitationChip` -- ONE click jumps straight to
-that source (no group hover pill: members stayed one hover-panel row away
-and the panel's chip-blur timer could unmount it before a slow click's
-mouseup).  The print path (`applyLocalCiteNumbers`) maps each single chip
-to its local number, so every chip on the paper lands on its OWN tail row.  The
-paper's chips become REAL ANCHORS and the tail rows carry
-`id="ref-N"` -- the browser's print-to-PDF preserves same-document
-fragment links as internal PDF jumps (a [n] on the paper jumps to its
-tail row).  The stored event log
-keeps global numbers (replays/continue unaffected).  Framework rule
-IDs ([META-04], the attachment frameworks' binding markers) render as
-inline-code badges -- deliberate marks, not broken citations; they join
-no tail and take no click.  PDF is
-the browser's own dialog, not a jsPDF
-dependency (CJK font embedding would torpedo the no-webfont budget): the
-📄 action calls the package `./print`'s
-`printDocument({title, fileTag, heading, source, sources, closeLabel})` -- the shared
-pipeline (wordmark, injected heading, cloned rendered content with chrome
-stripped, numbered sources at the tail, dark-mermaid light re-renders,
-filename via `document.title`, the close chip carrying the i18n
-`print_close` label).  THE PAPER IS THE VIEW: the sheet mounts
-visible immediately (`.zjs-print-preview` -- white ground, 210mm measure,
-close chip, Escape), `window.print()` rides right after the mount, a real
-browser's dialog opens OVER the paper, and `afterprint` never tears it
-down -- the user dismisses the paper themselves (embedded webviews cannot
-open the dialog at all, and theirs fires a PHANTOM afterprint at
-unpredictable times; measured ~1s and ~9s -- never race it).  The dialog
-wake itself races a 400ms timer against the double rAF (rAF starves in
-occluded/jammed panes -- the same doctrine as Collapse's fallback;
-ZJBlog's `startPrintPreview` ships the identical pair, DESIGN.md §5.3).
-`styles/print.css` is print-only by
-construction (`@media print` + selectors that match nothing on screen) and
-PAPER IS ALWAYS LIGHT ON A PURE-WHITE GROUND: the color tokens are
-`@property`-registered, so `initial` restores the light palette from
-tokens.css (one source of truth), `--bg` is pinned `#ffffff` in the dark
-force AND the print-view root paints pure `#ffffff` — never the light
-theme's warm off-white (against the white @page margins it reads as a
-yellow sheet); `.zjs-print-hide` marks the chrome that must never print,
-clamps expand, Collapse panels print open, reading measures widen.  The
-one component with colors BAKED into the DOM is mermaid: blocks carry
-`data-zjs-mermaid` and `printDocument` renders its own NEUTRAL copies
-off-screen (global mermaid config restored after) — the live page never
-re-renders, so nothing flashes.  Suggestions render as a single-row
-chip strip
-under the results meta line (`SuggestionsBox`, all breakpoints): chips
-are single-line truncated, the row pages via ‹ › ghost arrows that stay
-persistent (disabled at the ends and when the row fits, so flipping state
-never shifts the chips; uncapped — paging handles any count, honors
-`prefers-reduced-motion`); the right rail never hosts suggestions.
+document shape each, consumed by copy.  THE CITATION NUMBERING SPLIT
+(2026-10-14, revised from 2026-10-13 document-local renumbering):
+RUN PAGE's surfaces (answer, DocumentView, DeckView) now speak
+GLOBAL -- rail's #n source cards sit beside them; body chip [6]
+against rail card #38 was mismatch users can't reconcile.  Chips
+render run's registry numbers 1:1 via IDENTITY map over known sources
+(empty map == old undefined: verbatim global chips, no tail rows;
+phantom [n]s stay unlinked; streaming can never renumber chips
+mid-read); click hands rail its registry number directly.  🖨 PRINT of
+run page is SELF-CONTAINED: clone's chips renumber to [1..N] in
+first-citation order (`applyLocalCiteNumbers` over `buildCitationMap`
+of document's own texts), tail rows follow SAME document-local map --
+paper reads [1]..[N] top-to-bottom like human report, decoupled from screen chips.  Document-local [1..N] FIRST-CITATION
+renumbering (`buildCitationMap` + `citeToLinks(text, map)` +
+`renumberCitations` + `citedSourceRows`) stays with SELF-CONTAINED
+surfaces -- knowledge inspector's stored answers, markdown exports,
+run page's paper -- where reader has no rail to match against.
+Exported markdown LINKS its cites: `renumberCitations(text, map,
+anchor)` emits `[n](#引用来源)`-style jumps (引用来源 = "cited sources") to tail's `## ` heading (every renderer
+slugging headings follows; thread exports keep plain per-run
+renumbering -- repeated headings would slug unpredictably).  GROUPS
+SPLIT AT RENDER: multi-number citation `[1,2]` rewrites to adjacent
+single `#ref-n` links (`[1](#ref-1)[2](#ref-2)`, citations.ts), each
+rendered by `a` branch as own `CitationChip` -- ONE click jumps
+straight to source (no group hover pill: members stayed one
+hover-panel row away, panel's chip-blur timer could unmount it before
+slow click's mouseup).  Print path (`applyLocalCiteNumbers`) maps
+each chip to local number — every paper chip lands on its OWN tail
+row.  Paper's chips become REAL ANCHORS, tail rows carry
+`id="ref-N"` -- browser's print-to-PDF preserves same-document
+fragment links as internal PDF jumps (a [n] on paper jumps to its
+tail row).  Stored event log keeps global numbers (replays/continue
+unaffected).  Framework rule IDs ([META-04], attachment frameworks'
+binding markers) render as inline-code badges -- deliberate marks,
+not broken citations; join no tail, take no click.  PDF is browser's
+own dialog, not jsPDF dependency (CJK font embedding would torpedo
+no-webfont budget): 📄 action calls package `./print`'s
+`printDocument({title, fileTag, heading, source, sources, closeLabel})`
+-- shared pipeline (wordmark, injected heading, cloned rendered
+content, chrome stripped, numbered sources at tail, dark-mermaid
+light re-renders, filename via `document.title`, close chip carrying
+i18n `print_close` label).  THE PAPER IS THE VIEW: sheet mounts
+visible immediately (`.zjs-print-preview` -- white ground, 210mm
+measure, close chip, Escape), `window.print()` rides right after
+mount, browser dialog opens OVER paper, `afterprint` never tears it
+down -- user dismisses paper themselves (embedded webviews cannot
+open dialog at all; theirs fires PHANTOM afterprint at unpredictable
+times, measured ~1s and ~9s -- never race it).  Dialog wake races
+400ms timer against double rAF (rAF starves in occluded/jammed panes
+-- same doctrine as Collapse's fallback; ZJBlog's
+`startPrintPreview` ships identical pair, DESIGN.md §5.3).
+`styles/print.css` print-only by construction (`@media print` +
+selectors matching nothing on screen) and PAPER ALWAYS LIGHT ON
+PURE-WHITE GROUND: color tokens `@property`-registered, `initial`
+restores light palette from tokens.css, `--bg`
+pinned `#ffffff` in dark force AND print-view root paints pure
+`#ffffff` — never light theme's warm off-white (against white @page
+margins reads as yellow sheet); `.zjs-print-hide` marks chrome that
+must never print, clamps expand, Collapse panels print open, reading
+measures widen.  One component with colors BAKED into DOM: mermaid.
+Blocks carry `data-zjs-mermaid`, `printDocument` renders own NEUTRAL
+copies off-screen (global mermaid config restored after) — live page
+never re-renders, nothing flashes.  Suggestions render as single-row
+chip strip under results meta line (`SuggestionsBox`, all
+breakpoints): chips single-line truncated, row pages via ‹ › ghost
+arrows staying persistent (disabled at ends and when row fits, so
+flipping state never shifts chips; uncapped — paging handles any
+count, honors `prefers-reduced-motion`); right rail never hosts
+suggestions.
 
-Query-term highlighting (`.highlight` in `styles/base.css`) is a tinted
-background only — color marks the term, no bold.
+Query-term highlighting (`.highlight` in `styles/base.css`): tinted
+background only — color marks term, no bold.
 
 ## PWA layer (standalone adaptation)
 
-The installable-app layer: `.zjs-appbar` (Shell TopNav + the results
-page's two header variants) pins the top bar (`sticky top-0 z-50
-h-14`, the ZJBlog Navigation's frosted recipe -- `bg-bg/80
-backdrop-blur-md`, `border-line/80`; z-50 matches the overlay drawer,
-DOM-later wins).  `viewport-fit=cover` + the `zjs-appbar` top inset and
-the body bottom inset keep standalone clear of the notch / home
-indicator; jump targets carry `scroll-margin-top` (base.css, read by
-`scrollIntoViewAnimated`); the bar hides on paper.  `theme-color` is
-rendered per `simple_style` server-side and follows the live palette
-flip in `applyThemeStyle`.  The manifest override lives at
+Installable-app layer: `.zjs-appbar` (Shell TopNav + results page's
+two header variants) pins top bar (`sticky top-0 z-50
+h-14`, ZJBlog Navigation's frosted recipe -- `bg-bg/80
+backdrop-blur-md`, `border-line/80`; z-50 matches overlay drawer,
+DOM-later wins).  `viewport-fit=cover` + `zjs-appbar` top inset and
+body bottom inset keep standalone clear of notch / home indicator;
+jump targets carry `scroll-margin-top` (base.css, read by
+`scrollIntoViewAnimated`); bar hides on paper.  `theme-color`
+rendered per `simple_style` server-side, follows live palette flip in
+`applyThemeStyle`.  Manifest override at
 `searx/templates/zjsearch/manifest.json` (upstream `/manifest.json`
-resolves per theme -- no python change); icons reuse the theme's
-favicon.svg (any + maskable) and apple-touch-icon.png.  The service
-worker (`searx/zjsearch/pwa.py`, served at the scope root `/sw.js`) is
-DELIBERATELY cache-free: a pass-through with an offline fallback for
-navigations -- static caching through a SW would outlive WhiteNoise's
-30-second staleness window and revive stale bundles; caching policy is
-a later, explicit opt-in.  Touch devices hold every editable control at
-16px (the iOS focus-zoom floor; desktop keeps the designed sizes).
+resolves per theme -- no python change); icons reuse theme's
+favicon.svg (any + maskable) and apple-touch-icon.png.  Service
+worker (`searx/zjsearch/pwa.py`, served at scope root `/sw.js`) is
+DELIBERATELY cache-free: pass-through with offline fallback for
+navigations -- static caching through SW would outlive WhiteNoise's
+30-second staleness window, revive stale bundles; caching policy a
+later, explicit opt-in.  Touch devices hold every editable control at
+16px (iOS focus-zoom floor; desktop keeps designed sizes).
 
 ## NoJS / RSS surface (same brand, own tokens)
 
-`noscript.html` + the `.zjs-noscript` block in `styles/noscript.css`, and
-the RSS document (`/api/v1/search?format=rss` →
-`opensearch_response_rss.xml`; the retired `/rss.xsl` and its dedicated
-rss.css are gone) are the JavaScript-free faces of the theme (basic
-search, results, pagination).  Rules:
+`noscript.html` + `.zjs-noscript` block in `styles/noscript.css`, and
+RSS document (`/api/v1/search?format=rss` →
+`opensearch_response_rss.xml`; retired `/rss.xsl` and its dedicated
+rss.css gone) are JavaScript-free faces of theme (basic search,
+results, pagination).  Rules:
 
-- Their palettes mirror the app tokens exactly (light `--accent #8c6800`,
-  `--ink-3 #716c61`; dark tokens match `.dark`) — the earlier lighter
-  amber/grey variants are gone; keep them in sync when retuning tokens.
-  Dark mode there is `prefers-color-scheme` plus the server-rendered
-  `html.light/.dark/.black` classes (base.html) — explicit preference beats
-  the system, no JS involved.
-- Radii follow the app scale (cards 16px = rounded-2xl), the wordmark is
-  1.25rem/600 serif like the header brand, and the brand dot is `.dot`
-  (accent), not an ad-hoc class.
-- Strings are English-only by design: the no-JS templates have no i18n
-  mechanism (adding per-server-locale template variants doesn't scale);
-  the React surface owns localisation for every JS locale.  Never wire
-  searxng's gettext catalogs into zjsearch chrome, on the server side
+- Palettes mirror app tokens exactly (light `--accent #8c6800`,
+  `--ink-3 #716c61`; dark tokens match `.dark`) — earlier lighter
+  amber/grey variants gone; keep in sync when retuning tokens.
+  Dark mode: `prefers-color-scheme` plus server-rendered
+  `html.light/.dark/.black` classes (base.html) — explicit preference
+  beats system, no JS involved.
+- Radii follow app scale (cards 16px = rounded-2xl), wordmark
+  1.25rem/600 serif like header brand, brand dot is `.dot` (accent),
+  not ad-hoc class.
+- Strings English-only by design: no-JS templates have no i18n
+  mechanism (per-server-locale template variants don't scale);
+  React surface owns localisation for every JS locale.  Never wire
+  searxng's gettext catalogs into zjsearch chrome, server side
   either.
 
 ## MCP tool servers (streamable HTTP)
 
-`zjsearch.mcp` bridges external MCP servers into the agent's tool surface —
-a LIST of single-key mappings, the server name mapping to its connection
-(`url` required; `header` carries whatever auth the server wants, merged
-verbatim onto the request).  Streamable HTTP ONLY (stdio/SSE are out of
-scope).  The official `mcp` SDK (MIT, theme requirements section) drives
-the wire; each operation runs inside ONE self-contained connection (open →
-initialize → act → close, a single loop task — the SDK's anyio task groups
-cannot survive the next `run_coroutine_threadsafe` task, so sessions are
-deliberately NOT cached).  Tools are namespaced `mcp_<server>_<tool>`;
-their schemas reach the model ONLY through the `search_tools` discovery
-tool (see below), never injected into the tools array raw.
-Executor dispatch is the `mcp_` prefix branch: blocking on the shared
-loop's result with a 90s budget, the timeline row renders the server-scoped
-tool name with a Plug icon.  Unconfigured = silence (no specs, no
-sessions); a dead endpoint contributes nothing (one server failing must
-not take the run down).  The external long tail is ALWAYS progressive
-disclosure (the Agent Skills injection pattern): the run registers ONE
-`search_tools` discovery tool over the MCP servers' index — never the
-raw schemas.  The INTERNAL niche tools (list_engines/recall_history/
-inspect_image on the research tiers; `evaluate` on EVERY research tier
-including speed — the model-initiated half of the Decisions card, riding
-the chat fallback) do NOT ride the
-index: the set is small, bounded and deployment-independent, so they
-register INLINE beside the core instruments (`tasks/search/surface.py`
-— `build_tool_surface`, the one pure assembly the flags feed and the
-smoke scripts print; Search keeps its AI-Overview minimal set).  The
-model keyword-searches `search_tools`, receives the matched tools'
-COMPLETE parameter schemas (an MCP row carries the server's
-`instructions`), and calls them by name next turn; a keyword miss with
-embeddings configured falls back to ONE bounded semantic pass (cosine
-floor, fail-open to the directories), and a miss returns the servers'
-directory for re-querying.  The every-round instruments stay inline:
-the discovery round trip is a tax only the rarely-needed tools pay —
-and an inline spec is a fraction of that tax under the prefix cache.
-One uniform shape however small the surface (a 3-tool server pays the
-same single search round trip), and no schema rides a run that never
-needed it.  THE SERVER
-INSTRUCTIONS ride for free: `_with_session` hands the specs pass the
-initialize result, whose `instructions` land in the module store (400
-chars each, zero extra round trips) and surface twice -- a bounded
-`<mcp_servers>` block in the researcher's `<run_context>` (per-process
-variable material, never the cached system prompt) and the discovery
-tool's payloads (match rows carry `instructions`, the no-match
-inventory lists each server's guidance head).  This is the same
-three-layer idea as LobeHub's skills (`activateSkill`: name+summary
-first, full instructions on activation, references on demand) — any
-future skills system must follow it too.  The amap E2E: 15 tools listed, real geo/weather
-calls answered.  KEYS live in the config file (never env) and NEVER enter
-git — dev-settings.yml carries them locally only.
+`zjsearch.mcp` bridges external MCP servers into agent's tool surface
+— LIST of single-key mappings, server name maps to its connection
+(`url` required; `header` carries whatever auth server wants, merged
+verbatim onto request).  Streamable HTTP ONLY (stdio/SSE out of
+scope).  Official `mcp` SDK (MIT, theme requirements section) drives
+wire; each operation runs inside ONE self-contained connection (open →
+initialize → act → close, single loop task — SDK's anyio task groups
+cannot survive next `run_coroutine_threadsafe` task, so sessions
+deliberately NOT cached).  Tools namespaced `mcp_<server>_<tool>`;
+schemas reach model ONLY through `search_tools` discovery tool (see
+below), never injected into tools array raw.  Executor dispatch is
+`mcp_` prefix branch: blocking on shared loop's result with 90s
+budget, timeline row renders server-scoped tool name with Plug icon.
+Unconfigured = silence (no specs, no sessions); dead endpoint
+contributes nothing (one server failing must not take run down).
+External long tail is ALWAYS progressive disclosure (Agent Skills
+injection pattern): run registers ONE `search_tools` discovery tool
+over MCP servers' index — never raw schemas.  INTERNAL niche tools
+(list_engines/recall_history/inspect_image on research tiers;
+`evaluate` on EVERY research tier including speed — model-initiated
+half of Decisions card, riding chat fallback) do NOT ride index:
+small, bounded, deployment-independent, so they register INLINE
+beside core instruments (`tasks/search/surface.py` —
+`build_tool_surface`, the one pure assembly flags feed and smoke
+scripts print; Search keeps AI-Overview minimal set).  Model
+keyword-searches `search_tools`, receives matched tools' COMPLETE
+parameter schemas (MCP row carries server's `instructions`), calls
+them by name next turn; keyword miss with embeddings configured falls
+back to ONE bounded semantic pass (cosine floor, fail-open to
+directories), miss returns servers' directory for re-querying.
+Every-round instruments stay inline: discovery round trip is tax
+only rarely-needed tools pay — inline spec a fraction of that tax
+under prefix cache.  One uniform shape however small surface (3-tool
+server pays same single search round trip); no schema rides run that
+never needed it.  THE SERVER INSTRUCTIONS ride for free:
+`_with_session` hands specs pass initialize result, whose
+`instructions` land in module store (400 chars each, zero extra round
+trips) and surface twice -- bounded `<mcp_servers>` block in
+researcher's `<run_context>` (per-process variable material, never
+cached system prompt) and discovery tool's payloads (match rows carry
+`instructions`, no-match inventory lists each server's guidance
+head).  Same three-layer idea as LobeHub's skills (`activateSkill`:
+name+summary first, full instructions on activation, references on
+demand) — any future skills system must follow it too.  amap E2E: 15
+tools listed, real geo/weather calls answered.  KEYS live in config
+file (never env), NEVER enter git — dev-settings.yml carries them
+locally only.
 
 ## Task decomposition (quality/goal) and the GOAL LOOP
 
-quality/goal decompose: the model writes a LIVING task list
-(`update_plan` — as many subtasks as the question needs, no hard cap,
-with pending/active/done statuses; the
-client renders it as the TASK CARD above the timeline: three-state rows
-+ a done/total counter; `Coverage` marks a subtask done only when real
-source titles matched — a subtask that never gathered a source is NOT
-flipped to done).
+quality/goal decompose: model writes LIVING task list
+(`update_plan` — as many subtasks as question needs, no hard cap,
+pending/active/done statuses; client renders it as TASK CARD above
+timeline: three-state rows
++ done/total counter; `Coverage` marks
+subtask done only when real source titles matched — subtask that
+never gathered source NOT flipped to done).
 
-SUBAGENTS (`delegate_research`): delegation is open on the balanced and
-deep tiers and closed on speed (2026-12: the tier the user picked is the
-ceiling and no probe grades the question -- the four-field brief + batch
-cap + the shared registry make delegation safe), and `<research_policy>`
-states the round budget.  THE CHILD IS A WHOLE RESEARCHER: its toolset
-carries `record_findings_spec()` (THE LEDGER IS ITS DIGEST — the delegation
-contract promises facts + gaps, and `_sub_digest` builds exactly those
-from `child.facts`/`child.gaps`; a child without the tool returned a
-bare 「来源 N 条已入册」 (N sources registered) and its report was discarded) and `evaluate` under
-the lead's decision gate; its SPEND joins the run's account
-(`_promote_child` merges the child's spend-ledger deltas — rerank /
-decision / embedding / gates — its judgments tagged `sub:` —
-un-promoted, four subagents were dark matter on the model-stats card).
-The digest lists
-only ACTIVE facts (superseded ones are history).  D: every model
-request passes ONE retry boundary (`llm/retry.py` at `Sdk.pump`): a
-failure BEFORE the attempt's first committed event is retried
+SUBAGENTS (`delegate_research`): delegation open on balanced and
+deep tiers, closed on speed (2026-12: tier user picked is ceiling,
+no probe grades question -- four-field brief + batch cap + shared
+registry make delegation safe), `<research_policy>` states round
+budget.  THE CHILD IS A WHOLE RESEARCHER: toolset
+carries `record_findings_spec()` (THE LEDGER IS ITS DIGEST — delegation
+contract promises facts + gaps, `_sub_digest` builds exactly those
+from `child.facts`/`child.gaps`; child without tool returned
+bare 「来源 N 条已入册」 (N sources registered), its report discarded) and `evaluate` under
+lead's decision gate; its SPEND joins run's account
+(`_promote_child` merges child's spend-ledger deltas — rerank /
+decision / embedding / gates — judgments tagged `sub:` —
+un-promoted, four subagents were dark matter on model-stats card).
+Digest lists only ACTIVE facts (superseded ones are history).  D: every model
+request passes ONE retry boundary (`llm/retry.py` at `Sdk.pump`):
+failure BEFORE attempt's first committed event retried
 invisible — status/`Retry-After` classified (429/5xx/408/503,
 transport/timeouts, provider "overloaded" text), jittered exponential
-2s×2 capped at 30s, 3 attempts; once the stream was alive the failure
-propagates to the loop's own recovery paths (research blip → writer,
-reactive compact).  A 400-tier rejection is never retried — a context
-overflow is the reactive compact's job.  One-shot structured
-completions (the gates) carry a NARROWER retry of their own
-(`jsongate._await_tier`): 2 extra attempts only when the provider
-clearly did not run the tier (429 / 5xx / transport, the wait capped at
-5s), never a timeout or a 4xx — and a timed-out attempt is cancelled
-towards the loop.
+2s×2 capped at 30s, 3 attempts; once stream alive, failure
+propagates to loop's own recovery paths (research blip → writer,
+reactive compact).  400-tier rejection never retried — context
+overflow is reactive compact's job.  One-shot structured
+completions (gates) carry NARROWER retry of their own
+(`jsongate._await_tier`): 2 extra attempts only when provider
+clearly did not run tier (429 / 5xx / transport, wait capped at
+5s), never timeout or 4xx — timed-out attempt cancelled
+towards loop.
 
-SUBAGENTS ARE ADDRESSABLE, not one-shot (the compression stays — the
-lead still receives digests only): every delegation mints a
-`SubagentHandle` in `state.subagents` — stable key `S1, S2, …` (the
-digest's 【子任务 Sn】 (Subtask Sn) tag) and a PERMANENT wire id slot (`gid =
-SUB_ENTRY_BASE + (seq-1)*64`; the old per-batch `job_idx` ids reused the
-space every delegation round, merging two different children into one
-UI row).  `message_subtask(id, message)` resumes a settled child: the
-lead's message joins the child's OWN conversation (`handle.messages`
-mutates in place — sources, ledger and reads are all still in its
-context), the same loop re-runs it (fresh `SUB_ROUNDS` budget, the
-per-child `FOLLOWUP_MAX` 4 caps the channel, `ChildControl.reset()`
-unbinds a previous stop), and only the NEW material promotes —
-`_promote_child` folds against the handle's marks (feed/judgment
-positions, the spend-ledger snapshot, `corpus.absorb_new` by chunk
-identity because the corpus EVICTS and positional marks would drift).  The
-child's browser session closes at settle and the resume re-opens the
-SAME keyed session lazily (the persistent context keeps cookies).
-`<lead_followup>` is the child's taught shape for these turns.
-STOPPING: children carry their own `ChildControl` (the loop's
-RunHandle-shaped duck type); the event pump (`_interleave`) polls the
-LEAD's ControlBox through `peek_interrupt()` (NON-destructive — the
-preempt slot must survive for the lead's loop to consume) every drain,
-so the user's stop/preempt lands in every running child within ~1s —
-the batch settles honestly (「已被提前终止」 (terminated early) digest note) instead of
-holding the run's stop hostage until every child burnt its own budget.
-Delegation rows address settlements by `call:` (the in-round position)
-— the old `id: wire_id` payloads hijacked `_stamp`'s entry address and
-the digest receipt never landed on the row.
+SUBAGENTS ARE ADDRESSABLE, not one-shot (compression stays —
+lead still receives digests only): every delegation mints
+`SubagentHandle` in `state.subagents` — stable key `S1, S2, …`
+(digest's 【子任务 Sn】 (Subtask Sn) tag) and PERMANENT wire id slot (`gid =
+SUB_ENTRY_BASE + (seq-1)*64`; old per-batch `job_idx` ids reused
+space every delegation round, merging two children into one
+UI row).  `message_subtask(id, message)` resumes settled child:
+lead's message joins child's OWN conversation (`handle.messages`
+mutates in place — sources, ledger, reads still in
+context), same loop re-runs it (fresh `SUB_ROUNDS` budget,
+per-child `FOLLOWUP_MAX` 4 caps channel, `ChildControl.reset()`
+unbinds previous stop); only NEW material promotes —
+`_promote_child` folds against handle's marks (feed/judgment
+positions, spend-ledger snapshot, `corpus.absorb_new` by chunk
+identity because corpus EVICTS and positional marks would drift).
+Child's browser session closes at settle; resume re-opens
+SAME keyed session lazily (persistent context keeps cookies).
+`<lead_followup>`: child's taught shape for these turns.
+STOPPING: children carry own `ChildControl` (loop's
+RunHandle-shaped duck type); event pump (`_interleave`) polls
+LEAD's ControlBox through `peek_interrupt()` (NON-destructive —
+preempt slot must survive for lead's loop to consume) every drain,
+so user's stop/preempt lands in every running child within ~1s —
+batch settles honestly (「已被提前终止」 (terminated early) digest note) instead of
+holding run's stop hostage until every child burnt own budget.
+Delegation rows address settlements by `call:` (in-round position)
+— old `id: wire_id` payloads hijacked `_stamp`'s entry address,
+digest receipt never landed on row.
 
-GOAL is the LOOP mode: the four depths are budget/decomposition/
-output-shape differences on ONE loop, and goal's contract is "researches
-until the goal is met" — the loop ends on the task ledger closing (the
-model stops calling tools) or a stalled run (3 unproductive rounds),
-never on a small count.  `max_rounds: 32` is the runaway guard, not the
-plan (the ceiling is INTERNAL: mode budgets 6/60/120 -- deliberately not a deployment knob); the prompt
-tells the researcher to keep working open ledger items and to switch
-tools freely (searches, page reads, the calculate).  THE BUDGET TAIL
-(2026-12; the probe that once clamped the run at START is gone -- the
-tier the user picked is the ceiling): the loop's
+GOAL is LOOP mode: four depths are budget/decomposition/
+output-shape differences on ONE loop, goal's contract "researches
+until goal is met" — loop ends on task ledger closing (model
+stops calling tools) or stalled run (3 unproductive rounds),
+never on small count.  `max_rounds: 32` is runaway guard, not
+plan (ceiling INTERNAL: mode budgets 6/60/120 -- deliberately not
+deployment knob); prompt tells researcher to keep working open ledger
+items and switch tools freely (searches, page reads, calculate).  THE BUDGET TAIL
+(2026-12; probe that once clamped run at START gone --
+tier user picked is ceiling): loop's
 budget-tail gate (`gates.extend_budget_gate`, ONE structured
-completion over the ledger's live state — open gaps, fact count,
-rounds spent) judges the OTHER end: genuinely mid-flight research with
+completion over ledger's live state — open gaps, fact count,
+rounds spent) judges OTHER end: genuinely mid-flight research with
 material gaps earns ONE extension (clamped to `max(2, base//6)` extra
-rounds, the model learns through a `<budget_extension>` user message);
-anything else wraps to the writer.  Fail-open in the wrap direction —
-a broken gate never blocks finishing.
+rounds, model learns through `<budget_extension>` user message);
+anything else wraps to writer.  Fail-open in wrap direction —
+broken gate never blocks finishing.
 
 ## Failure becomes information (the stall policy + the findings ledger)
 
-FAILURE IS RETRYABLE: the dedup registry marks queries/pages at
-COMPLETION, never at plan time — a query whose engines errored and a
-page whose read failed stay re-runnable (an executed query — empty or
-not — is honestly remembered; only an errored one is not).  THE JUDGED
-ESCAPE (2026-10-15): `search_web` accepts `refresh: true` — the model
-deliberately re-runs an executed query (live material: a score, a
-just-published release, a page the user says updated); the duplicate
-refusal is bypassed while page-level dedup still applies (already-
-numbered urls keep their [n] — the re-search dupes path renders the
-row), and the refusal feed itself teaches the escape.  The search
-dedup key describes the search AS EXECUTED: excludes wear their
-`-site:` operator (a role swap is a different search) and
-category/time_range ride along — the prompt's own recovery recipe
+FAILURE IS RETRYABLE: dedup registry marks queries/pages at
+COMPLETION, never at plan time — query whose engines errored and
+page whose read failed stay re-runnable (executed query — empty or
+not — honestly remembered; only errored one is not).  THE JUDGED
+ESCAPE (2026-10-15): `search_web` accepts `refresh: true` — model
+deliberately re-runs executed query (live material: score,
+just-published release, page user says updated); duplicate
+refusal bypassed while page-level dedup still applies (already-numbered
+urls keep [n] — re-search dupes path renders row), refusal feed
+itself teaches escape.  Search
+dedup key describes search AS EXECUTED: excludes wear their
+`-site:` operator (role swap is different search), category/time_range
+ride along — prompt's own recovery recipe
 ("a filtered search came back empty: retry without the filter") must
-never settle as a duplicate.  An unproductive round (gathered work,
-zero new sources) appends a change-the-angle note to the round's tool
-results BEFORE the stall detector fires — Jina's diary discipline:
-`stall_rounds: 2` modes get one warning then the halt, goal's 3 get
+never settle as duplicate.  Unproductive round (gathered work,
+zero new sources) appends change-the-angle note to round's tool
+results BEFORE stall detector fires — Jina's diary discipline:
+`stall_rounds: 2` modes get one warning then halt, goal's 3 get
 two.  Pure bookkeeping rounds (plan writes, findings, memory saves)
-are NEITHER progress NOR stall.  The researcher never sees the stall
-halt itself — that note (`STALL_NOTE`) stays the writer's honesty
-context.  A settlement generator guards everything after its future
-resolves: one malformed result degrades THAT call to an error row, the
+are NEITHER progress NOR stall.  Researcher never sees stall
+halt itself — that note (`STALL_NOTE`) stays writer's honesty
+context.  Settlement generator guards everything after its future
+resolves: one malformed result degrades THAT call to error row,
 round's remaining calls still settle.
 
-PLUGIN ANSWERS ARE MODEL-VISIBLE: the AI search runs the real
-`SearchWithPlugins` path, and a query that triggers an answerer
-(`$AAPL` / `AAPL stock` -> stock_quote) now carries the answer as the
+PLUGIN ANSWERS ARE MODEL-VISIBLE: AI search runs real
+`SearchWithPlugins` path, query triggering an answerer
+(`$AAPL` / `AAPL stock` -> stock_quote) now carries answer as
 FIRST line of that search's feed block ("Direct answers") --
-SearchWithPlugins computed answers all along and the old code dropped
-them at `get_ordered_results()`; an answer-only search also counts as
-productive for the stall detector, and the search_web spec teaches the
+SearchWithPlugins computed answers all along; old code dropped
+them at `get_ordered_results()`.  Answer-only search also counts as
+productive for stall detector; search_web spec teaches
 trigger syntax.  WEB_BROWSER HAS NO BUILT-IN SEARCH ACTION (2026-10-12,
-the ZCode Browser-Use doctrine): the tool is a PURE browser surface
+ZCode Browser-Use doctrine): tool is PURE browser surface
 (open/snapshot/click/type/press/scroll/screenshot/read/wait_user) --
-the model discovers on its own that a bot-walled round means opening
-baidu/xiaohongshu in the session and driving the site's own search box
-(snapshot+click+type), the same way it drives any platform; the old
-`search` action (SERP URL templates, the scrape JS, the relevance
-guard) is REMOVED, and the cross-references point at the TOOL, never at
-a search feature (search_web's spec: "a real interactive browser --
-open and drive sites with it directly"; the researcher prompt's
+model discovers itself that bot-walled round means opening
+baidu/xiaohongshu in session and driving site's own search box
+(snapshot+click+type), same way it drives any platform; old
+`search` action (SERP URL templates, scrape JS, relevance
+guard) REMOVED, cross-references point at TOOL, never at
+search feature (search_web's spec: "a real interactive browser --
+open and drive sites with it directly"; researcher prompt's
 change-the-instrument note says "the browser session").
 
-THE SESSION'S PLATFORM DOCTRINE: the browse spec explicitly
-licenses driving the session at ANY public platform (xiaohongshu /
-zhihu / bilibili / weibo / e-commerce / forums) -- open the site's
+THE SESSION'S PLATFORM DOCTRINE: browse spec explicitly
+licenses driving session at ANY public platform (xiaohongshu /
+zhihu / bilibili / weibo / e-commerce / forums) -- open site's
 on-site search URL (`xiaohongshu.com/search_result?keyword=...`) or
 drive its search box via snapshot+click+type, then read/click/
-screenshot like a user.  The model constructs the URL itself (verified
-live: it went straight to XHS's search_result page); a login wall is
-reported honestly and the wait_user mirror is the user's way through.
+screenshot like user.  Model constructs URL itself (verified
+live: went straight to XHS's search_result page); login wall
+reported honestly, wait_user mirror is user's way through.
 
-THE BROWSER-USE MERGE (2026-10-12, ONE tool over ONE engine): the old
-`web_reader` / `browse` split is GONE — `browse` is the single
-browser tool, browser-use-style, and `read` is POLYMORPHIC: with a url
-it rides the PARALLEL pool lane unchanged (worker pool, TTL cache, read
-dedup, the read gate, corpus + feed trim — the old web_reader path,
-executor-branch level), with NO url it reads the page the serialized
-session is currently on.  The spec's doctrine says "the plain read is
-always first": the session actions are for pages a read cannot see
-through (sign-in walls, verification) or when interaction is the only
-way through.  A session page becomes a FIRST-CLASS source: `open` mints
-its [n] (citable identity), `read`/the post-`wait_user` snapshot
-register the full text under it (corpus + writer feed + coverage, the
-reader settlement's exact pattern) — the answer can cite what the user
-logged into.  NO COMPAT LAYER (user decision): the old name has no
-alias anywhere — a pre-merge call replaying from stored history lands
-on the run's unknown-tool fallback, and pre-merge threads' reader rows
-render through the client's unknown-tool fallback; the web_reader
-PACKAGE is gone too (the read lane lives in
-`tools/browse/read.py`, one package per tool).  The takeover UX
-contract (the
-rail's live mirror card
-pins FIRST; a `wait_user` window AUTO-OPENS the takeover ONCE per
-window — the run blocks on the user, a prompt hidden behind a rail
-card would stall the run silently; the window-end frame retires the
-countdown; below lg a FIXED bottom bar keeps the window reachable from
-anywhere on the page; the timeline's browse rows render the
-ACTION's result — the screenshot shows its shot (click zooms), open/
-snapshot render the session's interactive-element outline, click/type/
-press/scroll render the location line, read/wait_user render the
-reading pane; the screenshot's shot persists (shot-marked), the mirror
-frames are volatile — replays keep the trail, not their bytes).  THE
-TAKEOVER'S OWN CHROME (2026-10-14): the address row grew the user's
+THE BROWSER-USE MERGE (2026-10-12, ONE tool over ONE engine): old
+`web_reader` / `browse` split GONE — `browse` single browser tool,
+browser-use-style, `read` POLYMORPHIC: with url rides
+PARALLEL pool lane unchanged (worker pool, TTL cache, read
+dedup, read gate, corpus + feed trim — old web_reader path,
+executor-branch level), with NO url reads page serialized
+session currently on.  Spec's doctrine says "the plain read is
+always first": session actions for pages read cannot see
+through (sign-in walls, verification) or when interaction only
+way through.  Session page becomes FIRST-CLASS source: `open` mints
+its [n] (citable identity), `read`/post-`wait_user` snapshot
+register full text under it (corpus + writer feed + coverage,
+reader settlement's exact pattern) — answer can cite what user
+logged into.  NO COMPAT LAYER (user decision): old name has no
+alias anywhere — pre-merge call replaying from stored history lands
+on run's unknown-tool fallback, pre-merge threads' reader rows
+render through client's unknown-tool fallback; web_reader
+PACKAGE gone too (read lane lives in
+`tools/browse/read.py`, one package per tool).  Takeover UX
+contract (rail's live mirror card pins FIRST; `wait_user` window AUTO-OPENS
+takeover ONCE per window — run blocks on user, prompt hidden behind rail
+card would stall run silently; window-end frame retires
+countdown; below lg FIXED bottom bar keeps window reachable
+page-wide; timeline's browse rows render ACTION's result — screenshot shows its shot (click zooms),
+open/snapshot render session's interactive-element outline, click/type/
+press/scroll render location line, read/wait_user render
+reading pane; screenshot's shot persists (shot-marked), mirror
+frames volatile — replays keep trail, not their bytes).  THE
+TAKEOVER'S OWN CHROME (2026-10-14): address row grew user's
 history actions (`back`/`forward`/`reload` -- Playwright's native
-go_back/go_forward/reload in `session_input`, the SSRF gate already
-shared) and the input route returns the POST-ACTION frame with every
-forwarded input (between the model's settlements the takeover stared at
-the stale prior frame -- fatally so for a navigation, whose whole
-effect IS the new page; the client overlays the frame locally until the
+go_back/go_forward/reload in `session_input`, SSRF gate already
+shared); input route returns POST-ACTION frame with every
+forwarded input (between model's settlements takeover stared at
+stale prior frame -- fatally so for navigation, whose whole
+effect IS new page; client overlays frame locally until
 next wire frame supersedes it).  THE BROWSER CONSOLE LIVES IN ZJDESIGN
 (2026-12, `@hezhijie0327/zjdesign/ai` `mirror/` — ZJSearch renders
-`BrowserMirrorSection` from `AiSearchRunSection` and keeps NO local copy):
-both the rail card and the takeover ride the package `MonitorFrame` on
+`BrowserMirrorSection` from `AiSearchRunSection`, keeps NO local copy):
+rail card and takeover ride package `MonitorFrame` on
 ZJKVM's console grammar — status strip (`StatusChip` live/wait + mono
 resolution + countdown/Done/picture-fullscreen/close; on multi-session
-a status-bar `SessionMenu` dropdown labeled by session IDENTITY
-`主会话` / `Subagent {name}`, NEVER the page `<title>`), ONE `PageTabs`
-Globe-icon row ONLY when the active session holds >1 page (NEVER a
-stacked `SessionTabs` row above it — that two-row identical-chip stack
+status-bar `SessionMenu` dropdown labeled by session IDENTITY
+`主会话` / `Subagent {name}`, NEVER page `<title>`), ONE `PageTabs`
+Globe-icon row ONLY when active session holds >1 page (NEVER
+stacked `SessionTabs` row above it — two-row identical-chip stack
 read as duplicate tabs), seam `BrowserToolbar` address bar
-(`type: navigate` runs the same public-url guard as the model's open
-lane), and a fixed-black media well.  The rail card uses
-`density="compact"` and a corner takeover chip revealed on hover/focus
-(always visible on touch).  Desktop window mode fits the well
-to the frame's exact `aspectRatio` on the `--bg` desk; phone portrait
-(`useIsMobile`) drops to a flush black cinema well between status strip
-and a bottom `ActionDock` (Back/Forward/Reload direct, Tabs/Keys opening
+(`type: navigate` runs same public-url guard as model's open
+lane), fixed-black media well.  Rail card uses
+`density="compact"`, corner takeover chip revealed on hover/focus
+(always visible on touch).  Desktop window mode fits well
+to frame's exact `aspectRatio` on `--bg` desk; phone portrait
+(`useIsMobile`) drops to flush black cinema well between status strip
+and bottom `ActionDock` (Back/Forward/Reload direct, Tabs/Keys opening
 `MobileSheet`s with always-visible close buttons).  `画面全屏` (Picture
 fullscreen) and short landscape phones (`useLandscapeCompact`) switch to
 `MonitorFrame fullscreen immersive` — native fullscreen on
-`document.documentElement` with a visual-immersive fallback — showing
-only a centred exact-aspect picture (`[data-mirror-frame-box]`) plus ONE
-auto-hiding `TOOLBAR` glass pill (2.5s non-touch idle, never while a panel
-is open).  Panels (`Popover` / `MobileSheet`) portal into the dialog via
-`container` so their z-60/z-90 tiers and Escape/focus stay nested inside
-the z-100 modal.  EVERY live session and page is directly controllable at
+`document.documentElement` with visual-immersive fallback —
+showing only centred exact-aspect picture (`[data-mirror-frame-box]`)
+plus ONE auto-hiding `TOOLBAR` glass pill (2.5s non-touch idle, never while panel
+open).  Panels (`Popover` / `MobileSheet`) portal into dialog via
+`container` so z-60/z-90 tiers and Escape/focus stay nested inside
+z-100 modal.  EVERY live session and page directly controllable at
 ALL times -- no wait window needed, no read-only background tabs:
-every input payload carries `session` and `POST /api/v1/browser` accepts
-any live session id (lead or a subagent's keyed session), answering the
-post-action frame; the overlay clears when the next wire frame arrives.
+every input payload carries `session`, `POST /api/v1/browser` accepts
+any live session id (lead or subagent's keyed session), answering
+post-action frame; overlay clears when next wire frame arrives.
 `postBrowserInput` in ZJDesign also maps drag `x1`/`y1` onto wire `x`/`y`
-(the Python route reads `x`/`y` as the drag origin — do NOT remove that
+(Python route reads `x`/`y` as drag origin — do NOT remove that
 mapping without updating both ends).  Mirror/takeover labels come from
 ZJDesign's OWN `aiBrowser` catalog via `useZjT()` (`LocaleProvider`), NOT
-the host catalog.  The byte-less frame renders a designed placeholder
-(dot-grid ground + icon disc + page identity) with no stray action mark,
-and `frameSrc` accepts raw base64 (server frames) or a data URL (debug
-fixtures).  The MODEL ACTION MARK rides the wire
+host catalog.  Byte-less frame renders designed placeholder
+(dot-grid ground + icon disc + page identity) with no stray action
+mark; `frameSrc` accepts raw base64 (server frames) or data URL
+(debug fixtures).  MODEL ACTION MARK rides wire
 frames: `click`/`type_text`/`hover`/`select` track their target
 element's bounding box (`_mark_ref_action` — box + landing point +
-intent label), `drag` carries its full from→to gesture, the aimed
-screenshot marks the captured box — the client's `ActionMark` draws the
-highlight box, the drag line and the label chip ON the mirror frame
-(`px/py/pk` + `box`/`x2`/`y2`/`label` — the bare cursor is the
-fallback), so the viewer sees WHAT the model did, not just where its
-cursor rests; the user's own forwarded inputs never move it (the mark
-is the MODEL's).
+intent label), `drag` carries full from→to gesture, aimed
+screenshot marks captured box — client's `ActionMark` draws
+highlight box, drag line, label chip ON mirror frame
+(`px/py/pk` + `box`/`x2`/`y2`/`label` — bare cursor fallback),
+so viewer sees WHAT model did, not just where cursor rests; user's
+own forwarded inputs never move it (mark is MODEL's).
 
-THE READER'S RENDER CONTRACT (the built-in browser): the reader has
-exactly ONE render backend — the local Camoucat anti-detect Firefox (formerly Camoucat)
+THE READER'S RENDER CONTRACT (built-in browser): reader has
+exactly ONE render backend — local Camoucat anti-detect Firefox (formerly Camoucat)
 (`searx/zjsearch/ai/browser/`, opt-in via `zjsearch.browser.enabled`;
-the Browserless provider code was REMOVED, and with it the whole
+Browserless provider code REMOVED, with it whole
 `zjsearch.reader` provider surface — `base_url`/`api_key`/`query`/
-`params` are dead keys, only `enabled`/`max_chars` remain).  Reads
-dispatch onto the shared loop, one page per read under a `max_pages`
-semaphore, `load` + DOCUMENT-STABILITY + settle, then the WHOLE rendered
-page goes to ONE markdown engine — the shared markitdown service
-(`core/convert.py`; `html-to-markdown` is GONE).  DOCUMENT-STABILITY:
-the `load` event fires on bot-challenge shells and mid-hydration apps
-alike, so the capture waits for the document to STOP MOVING — no
-main-frame navigation (the challenge-clearance reload), no in-flight
-requests, no DOM mutations (an init-script MutationObserver, re-armed
+`params` dead keys, only `enabled`/`max_chars` remain).  Reads
+dispatch onto shared loop, one page per read under a `max_pages`
+semaphore, `load` + DOCUMENT-STABILITY + settle, then WHOLE rendered
+page goes to ONE markdown engine — shared markitdown service
+(`core/convert.py`; `html-to-markdown` GONE).  DOCUMENT-STABILITY:
+`load` event fires on bot-challenge shells and mid-hydration apps
+alike, so capture waits for document to STOP MOVING — no
+main-frame navigation (challenge-clearance reload), no in-flight
+requests, no DOM mutations (init-script MutationObserver, re-armed
 by every navigation), each quiet for its small window, bounded by
-`zjsearch.browser.stabilize_budget_ms` (default 20s — a ~3x margin
-over an observed Fastly clearance); at the deadline the capture happens
-anyway, making the old fixed timing the floor of the wait, never its
+`zjsearch.browser.stabilize_budget_ms` (default 20s — ~3x margin
+over observed Fastly clearance); at deadline capture happens
+anyway, making old fixed timing floor of wait, never its
 ceiling.  NO readability
 extraction, NO drop-tree: silent content loss is the one unacceptable
-failure in the reader, and page chrome (nav, footer, banners) is
-visible noise the model navigates past on its own.  Title and the
-capped links appendix ride a read-only bs4 parse.  DOCUMENT urls
-(`.pdf` / `.docx` / `.pptx` / `.xlsx` / `.xls` -- the
-`core/convert.py` document-extension set) skip the browser entirely: a
-direct fetch (the attachments image network's shape, same `guard_url`
-gate) + markitdown's converter for the kind — the browser renders
-PDFs as viewer chrome and Office files as download prompts, never
-content.  Conversion failures are `PageReadError`s (the model moves
-on).
-uBlock Origin (camoucat's default addon) is the adblock — default ON,
-`adblock: false` excludes it (the offline audit sets that; a first
-launch without network would otherwise try an addons.mozilla.org
-download, which fails open with a log line and retries next launch).
-Firefox does NOT inherit the shell's proxy env — a proxied deployment
-names it in `zjsearch.browser.proxy` (the `{server, bypass, username,
-password}` shape).
-Deployments: install the browser once with
+failure in reader; page chrome (nav, footer, banners) visible
+noise model navigates past on its own.  Title and capped links appendix ride read-only bs4 parse.  DOCUMENT urls
+(`.pdf` / `.docx` / `.pptx` / `.xlsx` / `.xls` -- `core/convert.py` document-extension set) skip browser entirely: direct fetch (attachments image network's shape, same `guard_url`
+gate) + markitdown's converter for kind — browser renders PDFs as viewer chrome, Office files as download prompts, never
+content.  Conversion failures are `PageReadError`s (model moves
+on).  uBlock Origin (camoucat's default addon) is adblock — default ON,
+`adblock: false` excludes it (offline audit sets that; first launch without network would otherwise try addons.mozilla.org
+download, which fails open with log line, retries next launch).
+Firefox does NOT inherit shell's proxy env — proxied deployment
+names it in `zjsearch.browser.proxy` (`{server, bypass, username,
+password}` shape).  Deployments: install browser once with
 `python -m searx.zjsearch.ai.browser.install` (= `camoucat fetch`,
-lands in the user cache) — the module ALSO prefetches the launch-time
-payloads into the same cache (the fingerprint model, the GeoIP
-databases, uBlock Origin), so a first launch needs none of them on the
-network.  Docker: the image recipe lives in the repo now —
-`client/zjsearch/Dockerfile` pins `XDG_CACHE_HOME=/app`, runs the
-installer, then `trim_fonts windows` (the launch pins `os: "windows"`,
-so the other OSes' exclusive font groups drop, ~850 MB), and the
-runtime stage installs the Firefox/GTK library set explicitly
+lands in user cache) — module ALSO prefetches launch-time
+payloads into same cache (fingerprint model, GeoIP
+databases, uBlock Origin), so first launch needs none on
+network.  Docker: image recipe lives in repo now —
+`client/zjsearch/Dockerfile` pins `XDG_CACHE_HOME=/app`, runs
+installer, then `trim_fonts windows` (launch pins `os: "windows"`,
+so other OSes' exclusive font groups drop, ~850 MB); runtime
+stage installs Firefox/GTK library set explicitly
 (xvfb, libgtk-3-0, libdbus-glib-1-2, …) — playwright's
-`install-deps` is NOT part of it.
+`install-deps` NOT part of it.
+(Point `zjsearch.browser.profile` into container's data volume so cookie store survives recreation.)
+`zjsearch.browser.allow_hosts` is sanctioned intranet escape
+hatch: exact hosts both SSRF gates (reader's string-level
+`guard_url` AND browser's request gate) let through — how
+audit reads its loopback fixture offline.
 
-(Point `zjsearch.browser.profile` into the
-container's data volume so the cookie store survives recreation.)
-`zjsearch.browser.allow_hosts` is the sanctioned intranet escape
-hatch: exact hosts both SSRF gates (the reader's string-level
-`guard_url` AND the browser's request gate) let through — it is how
-the audit reads its loopback fixture offline.
-
-THE FINDINGS LEDGER (`record_findings` tool, dzhng's findings as a
-first-class surface; the wire event keeps the name `findings`): the
-researcher records what the sources ESTABLISHED (up to 8 facts and 6 gaps
-per call; gaps close via `close_gaps` with the EXACT open-gap `q`, capped
-at 6/call, deduped into the run's ledger); the wire `findings` event is the
-authoritative snapshot, the writer receives the same list as a `<findings>` block
-beside the raw sources (support, never substitute — the citation
-contract still binds), and the client renders a findings card under the
+THE FINDINGS LEDGER (`record_findings` tool, dzhng's findings as
+first-class surface; wire event keeps name `findings`): researcher
+records what sources ESTABLISHED (up to 8 facts and 6 gaps
+per call; gaps close via `close_gaps` with EXACT open-gap `q`, capped
+at 6/call, deduped into run's ledger); wire `findings` event
+authoritative snapshot, writer receives same list as a `<findings>` block
+beside raw sources (support, never substitute — citation
+contract still binds); client renders findings card under
 research-plan card (plan above, evidence below; each fact expands
-through the source cards' measured 查看更多 (view more) clamp).  Plans/next steps
-belong to `update_plan`, narration to the step notes — the prompt says
-so.  THE FACT TAGS (2026-10-13, the tag graph's evidence layer): each
-fact optionally carries 1-3 SHORT concept tags the model names at write
-time (`tags` in the findings schema, zero extra calls; dedup merges
-union them, cap 6; the promotion ops carry them over) — the findings
-card renders them as meta chips, and settleRun folds the active facts'
-tags into the run row's tag set (cap 12).  THE TAGS ARE THE ONLY SOURCE
-(2026-10-24): the mechanical seed layer (query/title tokens via
-deriveTags/seedTags) is GONE — run/source/document rows are born
-untagged and the settle's flow-back lands the citing facts' tags on the
+through source cards' measured 查看更多 (view more) clamp).  Plans/next steps
+belong to `update_plan`, narration to step notes — prompt says
+so.  THE FACT TAGS (2026-10-13, tag graph's evidence layer): each
+fact optionally carries 1-3 SHORT concept tags model names at write
+time (`tags` in findings schema, zero extra calls; dedup merges
+union them, cap 6; promotion ops carry them over) — findings
+card renders them as meta chips, settleRun folds active facts'
+tags into run row's tag set (cap 12).  THE TAGS ARE THE ONLY SOURCE
+(2026-10-24): mechanical seed layer (query/title tokens via
+deriveTags/seedTags) GONE — run/source/document rows born
+untagged, settle's flow-back lands citing facts' tags on
 cited source rows (n -> url_hash, per-source distinct merge, cap 12) —
-the graph, the directory and the recall's three tag legs read ONLY the
-model's own semantic vocabulary, so the GENERIC_TAGS stopword
-enumeration left with the seeds that needed it.  THE TAGS ARE TAUGHT, NOT HOPED FOR
-(2026-10-14): an optional schema field's description alone is a coin
-flip on the model noticing it (a balanced run's 20 facts carried zero)
-— the `<findings>` block carries the binding sentence (every fact
-tags, reusing earlier facts' exact words), and the examples speak the
-house vocabulary (DeepSeek-V4, the fact example's own natural tags —
-a biopharma test-run leftover was the one outlier in the prompt
-corpus).  The writer's `<findings>` block and the
-thread ledger stay text-only (tags are KB metadata, not writer
-material).  FACT IDS, REFS AND THE SOLO COUNTER: facts carry ids from a
-dedicated `_fact_seq` (independent of gaps and never consumed by dedup
-merges), and the `record_findings` receipt's `ledger_echo` prints active
-`#id` heads (`Active fact ids:`, last 30) plus up to 12 open gaps so the
+graph, directory, recall's three tag legs read ONLY
+model's own semantic vocabulary, so GENERIC_TAGS stopword
+enumeration left with seeds that needed it.  THE TAGS ARE TAUGHT, NOT HOPED FOR
+(2026-10-14): optional schema field's description alone a coin
+flip on model noticing it (balanced run's 20 facts carried zero)
+— `<findings>` block carries binding sentence (every fact
+tags, reusing earlier facts' exact words), examples speak
+house vocabulary (DeepSeek-V4, fact example's own natural tags —
+biopharma test-run leftover was the one outlier in prompt
+corpus).  Writer's `<findings>` block and thread ledger stay text-only (tags are KB metadata, not writer
+material).  FACT IDS, REFS AND THE SOLO COUNTER: facts carry ids from
+dedicated `_fact_seq` (independent of gaps, never consumed by dedup
+merges), `record_findings` receipt's `ledger_echo` prints active
+`#id` heads (`Active fact ids:`, last 30) plus up to 12 open gaps so
 model can pass `supersedes`/`retracts` ids and verbatim `close_gaps` `q`
-that actually exist.  The single-source line counts ONLY facts with
+that actually exist.  Single-source line counts ONLY facts with
 exactly one `refs` entry (`source-cited facts rest on ONE source`), so
-0-ref calculate/calendar/clock facts never trigger a search-for-second-
-source nudge.  Every web fact's `text` must carry inline `[n]`; the
+0-ref calculate/calendar/clock facts never trigger search-for-second-source nudge.  Every web fact's `text` must carry inline `[n]`;
 writer's `<findings>` bullet (`_finding_line` in writer.py) appends any
-`refs` number missing from `text` as a fallback and lets inline finding
+`refs` number missing from `text` as fallback, lets inline finding
 `[n]` be cited even when `<context>` evicted raw blocks.  `build_table`
-artifacts are appended to `state.feed` (and `corpus`), so their full
-markdown tables with per-row `[n]` reach the writer's `<context>`.
-Ranking (rank.py) is deliberately NOT a tool: ranking fixes the
-order of things about to be SHOWN (before the reveal, mechanical,
-Bocha/Jina-style); tools give access to things the model cannot see.
+artifacts appended to `state.feed` (and `corpus`), so full
+markdown tables with per-row `[n]` reach writer's `<context>`.
+Ranking (rank.py) deliberately NOT a tool: ranking fixes
+order of things about to be SHOWN (before reveal, mechanical,
+Bocha/Jina-style); tools give access to things model cannot see.
 
-CONTINUE (checkpoint resume): an interrupted research is a STORAGE question, not
-a server session — `startRun` persists the run row from run start, the
-1.5s evt flush keeps the log current, and the failed box's 继续 button
-(`useAiSearch.continue`) RESUMES THE SAME RUN in place: the loop emits a
+CONTINUE (checkpoint resume): interrupted research is STORAGE
+question, not server session — `startRun` persists run row from run start,
+1.5s evt flush keeps log current, failed box's 继续 button
+(`useAiSearch.continue`) RESUMES SAME RUN in place: loop emits
 storage-only `ctx` wire event at every round boundary (`{round,
-messages}` — the researcher's EXACT message list, a JSON-frozen copy;
-the client upserts it into ONE knowledge row of kind `runctx`,
-out-of-log because the full list is redundant across rounds), and the
-continue POST carries the run's ADDRESS back as `resume_from`
-(resume-by-reference, D5: the server loads the checkpoint envelope, the
-thread's sources, the outline and the write mark from the store -- the
-client uploads no transcript; the v2 envelope carries the id-space
-seeds, the subagent registry and the pending steers beside the
-messages; a legacy client's full `resume` payload still wins) — the
-route's `parse_resume` validates the rebuilt payload (malformed/oversized
+messages}` — researcher's EXACT message list, JSON-frozen copy;
+client upserts it into ONE knowledge row of kind `runctx`,
+out-of-log because full list redundant across rounds); continue POST
+carries run's ADDRESS back as `resume_from` (resume-by-reference, D5:
+server loads checkpoint envelope, thread's sources, outline, write mark
+from store -- client uploads no transcript; v2 envelope carries id-space
+seeds, subagent registry, pending steers beside messages; legacy client's full `resume` payload still wins) —
+route's `parse_resume` validates rebuilt payload (malformed/oversized
 ⇒ silent fresh-conversation fallback), strips assistant `thinking`
-blocks (their
-signatures never survive a process border), reseeds the [n] registry
-from the stored sources (a repeat url reuses ITS number; `sources_base`'
-s clamp is 2000 — a heavy deep run gathers hundreds), and replaces
-`initial_messages()` with the replayed conversation + a
+blocks (their signatures never survive process border), reseeds [n] registry
+from stored sources (repeat url reuses ITS number; `sources_base`'
+s clamp is 2000 — heavy deep run gathers hundreds), replaces
+`initial_messages()` with replayed conversation + a
 `<resume_note>` continuation instruction.  THE PROBE COMES FIRST
-(2026-10-13): the failed box's 继续 ATTACH-PROBES the run handle
-(`client.reattach` fold — failure marks revert, the stage spine stays;
-a 6s two-attempt budget, the run's host replays its buffer from the
-client's seq watermark) and only a 404 (server restart, swept TTL) or
-a dead-network probe falls through to the ctx-replay restart — the
-alive case (the old 31s ladder gave up long before the host's 90s
-grace, the run kept writing) finishes the run IN PLACE, and the
-`run/keepalive` beat verdicts gate the stream watchdog (a fresh beat +
-silent stream = half-open socket → reattach).  The engine seeds
-`entry_base`/`round_base` so the resumed stream's timeline ids continue
-the stored ones (the client's `client.resume` fold resets only the
-failure state AND the stage spine — steps, sources, ledger and cards
-all survive; the re-fired plan/research phases must not append echo
-duplicates; a death mid-WRITE restarts the document, noted limit).
-CONTINUE HYGIENE (the 2026-10 round's data-loss lesson): the evt-log
-seq counters are MEMORY-ONLY — a fresh tab MUST reseed them from the
-store before appending (`seedSeqCounterFromStore` on continue, from the
-loaded rows on thread replay), or every resumed event collides with the
-stored `run_event` PK and `ON CONFLICT DO NOTHING` silently drops the
-whole resumed wire.  Continue locks the run's OWN mode (the dropdown's
-pick must not convert an interrupted report), sends
-`clarify: answered-EMPTY` (a parse_resume failure then degrades to a
-fresh run, with no confirmed direction seeded), guards the double-click
-(`continuingRef`), stops a still-alive hosted run only when its attach
-probe failed on the network (a 404 handle is already gone; a successful
-probe is the run itself), and bails the attach backoff on HTTP 404 (a
-swept handle never revives).  A REPORT
-continue sends the stored outline back as `resume.outline` — the server
-re-validates it through `restored_outline()` and uses it as the writer's
-skeleton
-(the TOC the user already saw stays; key_questions regenerate empty,
-accepted).  The ENTRY POINTS: the failed box's 继续 (scoped to the LAST
-run — continue/regenerate act on `core.runs[end]`), and for a
-USER-STOPPED run the quiet accent pill beside the run footer (the
-failed box stays exempt for stopped runs; without the pill the kept
-checkpoint was unreachable).  A checkpoint-less run
-(predating the feature) falls back to the legacy contract: a NEW run
-whose findings travel as the confirmed `<clarified>` direction.  A
-still-alive hosted run is stopped via run/control BEFORE the resume
-starts (two researchers on one question is pure waste).  The server
+(2026-10-13): failed box's 继续 ATTACH-PROBES run handle
+(`client.reattach` fold — failure marks revert, stage spine stays;
+6s two-attempt budget, run's host replays buffer from
+client's seq watermark); only a 404 (server restart, swept TTL) or
+dead-network probe falls through to ctx-replay restart —
+alive case (old 31s ladder gave up long before host's 90s
+grace, run kept writing) finishes run IN PLACE, and the
+`run/keepalive` beat verdicts gate stream watchdog (fresh beat +
+silent stream = half-open socket → reattach).  Engine seeds
+`entry_base`/`round_base` so resumed stream's timeline ids continue
+stored ones (client's `client.resume` fold resets only
+failure state AND stage spine — steps, sources, ledger, cards
+all survive; re-fired plan/research phases must not append echo
+duplicates; death mid-WRITE restarts document, noted limit).
+CONTINUE HYGIENE (2026-10 round's data-loss lesson): evt-log
+seq counters MEMORY-ONLY — fresh tab MUST reseed them from
+store before appending (`seedSeqCounterFromStore` on continue, from
+loaded rows on thread replay), or every resumed event collides with
+stored `run_event` PK, `ON CONFLICT DO NOTHING` silently drops
+whole resumed wire.  Continue locks run's OWN mode (dropdown's
+pick must not convert interrupted report), sends
+`clarify: answered-EMPTY` (parse_resume failure then degrades to
+fresh run, no confirmed direction seeded), guards double-click
+(`continuingRef`), stops still-alive hosted run only when its attach
+probe failed on network (404 handle already gone; successful
+probe is run itself), bails attach backoff on HTTP 404 (swept
+handle never revives).  A REPORT
+continue sends stored outline back as `resume.outline` — server
+re-validates it through `restored_outline()`, uses it as writer's
+skeleton (TOC user already saw stays; key_questions regenerate empty,
+accepted).  ENTRY POINTS: failed box's 继续 (scoped to LAST
+run — continue/regenerate act on `core.runs[end]`), and for
+USER-STOPPED run quiet accent pill beside run footer (failed box
+stays exempt for stopped runs; without pill kept checkpoint
+unreachable).  A checkpoint-less run
+(predating feature) falls back to legacy contract: NEW run
+whose findings travel as confirmed `<clarified>` direction.  A
+still-alive hosted run stopped via run/control BEFORE resume
+starts (two researchers on one question pure waste).  Server
 stays stateless.  A stale-run sweep (2h silent + "streaming", once per
-session at the first directory read) corrects rows whose tab died
-mid-research; the client live-fold accepts the wire's LATE events
-(related/memory/tags/
+session at first directory read) corrects rows whose tab died
+mid-research; client live-fold accepts wire's LATE events (related/memory/tags/
 
-THE RUN HOST (`runtime/host.py`, v2.1 R1): a research run's life is
-DECOUPLED from its client connection — the loop executes on a driver
-thread and every wire event publishes into a per-run handle (seq-stamped
-buffer + subscribers); the HTTP response is just the FIRST SUBSCRIBER.
-Each drain leaves the response as ONE chunk (one socket write per batch,
-not per line), every subscriber queue is BOUNDED (4096 queued lines /
-8 MB — a stalled reader is dropped and its client's reattach ladder
-resubscribes from its last seen `seq`), and `finish()` puts a sentinel
-into every live queue so a parked reader wakes at once.  A dropped
-connection is a DETACH, not a death: the run finishes its
-current round, holds at the round boundary, and `POST
-/api/v1/runs/<run_key>/stream` (body: tk from the page-data; run_key from the `X-Zjs-Run-Id` response
-header + after_seq) replays the SAME run — the client's `useAiSearch`
-tracks the last seen `seq` (stripped before the evt log) and retries the
-attach with backoff before falling back to the local error settle.  A
-run detached longer than the grace window (`detach_grace`, default 90s)
-wraps gracefully at its next boundary — halt note to the writer AND the
-settle — so every run ends with a real terminal state (the 2h stale
-sweep stops firing for this class); a finished handle stays fetchable
-for a TTL (1h) then the sweep drops it.  Stopping is an INSTRUCTION:
-`POST /api/v1/runs/<run_key>/control {action:"stop"}` (the client's stop
-button fires it before aborting) — the loop sees the flag mid-turn
-(1s-sliced event waits; an interrupted turn is an `interrupted` outcome,
-never `died`) or at the boundary, skips the writer, settles
-`error/halt=研究已按用户要求停止` (research stopped at the user's request).  The research run's settle usage
-merges AT GENERATION on the driver (`_SettleTail`, shared with the
-request-thread `_Ndjson` the clarify/no-research paths still use), and
-the late work (related fallback / memory extraction) runs there too —
-a detached client costs neither.  `flask.copy_current_request_context`
-is captured in `SearchesCore.__init__` (the driver thread has no request
-context).  R2 landed the FULL control plane on that ControlBox: the
+THE RUN HOST (`runtime/host.py`, v2.1 R1): research run's life
+DECOUPLED from client connection — loop executes on driver
+thread, every wire event publishes into per-run handle (seq-stamped
+buffer + subscribers); HTTP response just FIRST SUBSCRIBER.
+Each drain leaves response as ONE chunk (one socket write per batch,
+not per line), every subscriber queue BOUNDED (4096 queued lines /
+8 MB — stalled reader dropped, its client's reattach ladder
+resubscribes from last seen `seq`), `finish()` puts sentinel
+into every live queue so parked reader wakes at once.  A dropped
+connection is DETACH, not death: run finishes current round,
+holds at round boundary, `POST /api/v1/runs/<run_key>/stream`
+(body: tk from page-data; run_key from `X-Zjs-Run-Id` response
+header + after_seq) replays SAME run — client's `useAiSearch`
+tracks last seen `seq` (stripped before evt log), retries
+attach with backoff before falling back to local error settle.  A
+run detached longer than grace window (`detach_grace`, default 90s)
+wraps gracefully at next boundary — halt note to writer AND
+settle — so every run ends with real terminal state (2h stale
+sweep stops firing for this class); finished handle stays fetchable
+for TTL (1h) then sweep drops it.  Stopping is INSTRUCTION:
+`POST /api/v1/runs/<run_key>/control {action:"stop"}` (client's stop
+button fires it before aborting) — loop sees flag mid-turn
+(1s-sliced event waits; interrupted turn is `interrupted` outcome,
+never `died`) or at boundary, skips writer, settles
+`error/halt=研究已按用户要求停止` (research stopped at user's request).  Research run's settle usage
+merges AT GENERATION on driver (`_SettleTail`, shared with
+request-thread `_Ndjson` clarify/no-research paths still use); late
+work (related fallback / memory extraction) runs there too —
+detached client costs neither.  `flask.copy_current_request_context`
+captured in `SearchesCore.__init__` (driver thread has no request
+context).  R2 landed FULL control plane on that ControlBox:
 wire's `steer` event (`{text, delivery: guide|preempt, status:
-drained|discarded}`) records every user steering — Enter queues a guide
-(ONE drain per round boundary, FIFO, cap 3; a steer outranks the
-continuation note and injects as `<user_steering>` — the researcher
+drained|discarded}`) records every user steering — Enter queues guide
+(ONE drain per round boundary, FIFO, cap 3; steer outranks
+continuation note, injects as `<user_steering>` — researcher
 prompt's block teaches: latest steer wins, act don't re-ask), ⚡/Shift+
-Enter PREEMPTS (the in-flight turn cancels via the same interrupted
-outcome and the run CONTINUES on the steered course), and the write
-phase closes the lane with VISIBLE discards.  The composer is dual-mode
+Enter PREEMPTS (in-flight turn cancels via same interrupted
+outcome, run CONTINUES on steered course), write phase closes lane
+with VISIBLE discards.  Composer dual-mode
 (`useAiSteer`: streaming = amber steer box + pending chips; settled =
-follow-up as before); the wrap-up button (`handle.wrap()`) ends the
-research gracefully into the writer.  `RunHandle.wrap()` also sets the
-wrap flag on the shared `ControlBox` (`wrapping()`), which is
-non-destructively readable (never drains steers): the subagent pump
-`_interleave` polls it and calls `wrap()` on every running child's
-`ChildControl`, so children close research at their next round boundary
-into their closing write turn instead of holding the delegation batch
-open, and background lanes stop chaining queued follow-up messages once
-wrap is set.  Stop still outranks wrap.  Per-subagent flags land on the
+follow-up as before); wrap-up button (`handle.wrap()`) ends
+research gracefully into writer.  `RunHandle.wrap()` also sets
+wrap flag on shared `ControlBox` (`wrapping()`), non-destructively
+readable (never drains steers): subagent pump
+`_interleave` polls it, calls `wrap()` on every running child's
+`ChildControl`, so children close research at next round boundary
+into closing write turn instead of holding delegation batch
+open; background lanes stop chaining queued follow-up messages once
+wrap set.  Stop still outranks wrap.  Per-subagent flags land on
 same box in R3.
 usage) AFTER the settle — memory saves persist live, tags park before
 settleRun; everything else post-settle stays dropped.  THE BACKGRAOUND
-TAB KEEPAIVE (E): a backgrounded tab's fetch dies to the OS or its
-timers throttle — the grace window now counts from the LAST HEARTBEAT:
-`RunHandle.touch()` restarts the detach clock and `POST
-/api/v1/runs/<run_key>/keepalive {tk}` beats every 45s from an INLINE
-BLOB WORKER (`lib/keepalive.ts` — a worker's timers are NOT throttled
-by tab visibility, the window's setInterval clamps to ~1/min under
-Chrome's intensive throttling).  A living tab whose fetch the OS
-dropped keeps its run alive; a closed tab stops beating and the grace
-wrap takes over as before.  The client also self-heals on return:
-`visibilitychange→visible` / `online` / Page-Lifecycle `resume` fire a
-debounced extra ATTACH (after_seq = last seen seq — the seq guard
-dedups against a still-live stream), which is what folds a settle that
-happened server-side while the tab was away into the local projections.
+TAB KEEPAIVE (E): backgrounded tab's fetch dies to OS or its
+timers throttle — grace window now counts from LAST HEARTBEAT:
+`RunHandle.touch()` restarts detach clock, `POST
+/api/v1/runs/<run_key>/keepalive {tk}` beats every 45s from INLINE
+BLOB WORKER (`lib/keepalive.ts` — worker's timers NOT throttled
+by tab visibility, window's setInterval clamps to ~1/min under
+Chrome's intensive throttling).  Living tab whose fetch OS
+dropped keeps its run alive; closed tab stops beating, grace
+wrap takes over as before.  Client also self-heals on return:
+`visibilitychange→visible` / `online` / Page-Lifecycle `resume` fire
+debounced extra ATTACH (after_seq = last seen seq — seq guard
+dedups against still-live stream), folding a settle that
+happened server-side while tab was away into local projections.
 
 ## Context compaction (the research conversation's three tiers)
 
-The researcher's `messages` list is the one thing that grows without
-bound (fail-open page reads are its bulk) — `agent/compact.py` ports
-ZCode's compact system at the round boundary (loop's top-of-round hook,
-skipped while a stop/preempt is pending and on the budget's last
-round).  Token counting prefers the PROVIDER's number — the last
-turn's `usage.input` IS the prompt size that request billed — and
-falls back to chars/3; the threshold is `context_window − 21k (output
-reserve) − 13k (buffer)` out of the `zjsearch.compact` settings block
-(`context_window` MUST name the real model limit — it rides cfg, so
-subagent children inherit the policy).  **MICROCOMPACT** (free, no
+Researcher's `messages` list is the one thing growing without
+bound (fail-open page reads its bulk) — `agent/compact.py` ports
+ZCode's compact system at round boundary (loop's top-of-round hook,
+skipped while stop/preempt pending and on budget's last
+round).  Token counting prefers PROVIDER's number — last
+turn's `usage.input` IS prompt size that request billed — falls
+back to chars/3; threshold `context_window − 21k (output
+reserve) − 13k (buffer)` out of `zjsearch.compact` settings block
+(`context_window` MUST name real model limit — rides cfg, so
+subagent children inherit policy).  **MICROCOMPACT** (free, no
 model call): old rounds' `web_reader`/`browse` result bodies
-beyond the keep-5 window collapse to their citation head (~240 chars —
-the `Opened {url} … source [n]` line) + a sentinel; the sentinel never
-promises a re-read (the read-dedup registry makes re-reads settle as
-duplicates — the ledger is where the facts live).  **AUTO-COMPACT**:
-at/above the threshold, everything before the last round summarizes
+beyond keep-5 window collapse to citation head (~240 chars —
+`Opened {url} … source [n]` line) + sentinel; sentinel never
+promises re-read (read-dedup registry makes re-reads settle as
+duplicates — ledger is where facts live).  **AUTO-COMPACT**:
+at/above threshold, everything before last round summarizes
 through ONE text-only completion (no tools, ≤4k output, spend joins
-the run's tally; 3 consecutive failures trip the breaker) and
-re-injects as a `<compacted_context>` USER message = model summary +
-the MECHANICAL state block (`compact_state` callback →
-`state_block()`: active facts, open gaps, task card, the `[n]→title`
-source table) + the preserved last round verbatim.  The prefix
-(system + history + opener) never moves — it is the cache-stable zone.
-**PRECOMPUTE** (2026-12, Stage 3): a boundary spent ON the summary is a
-stalled run -- once the size climbs into `PRECOMPUTE_HEADROOM_TOKENS`
-(30k) below the threshold the summary starts in the BACKGROUND over a
-private snapshot (`_maybe_start_precompute`; ONE per epoch, so a size
-hovering in the band never re-spends the call), and the boundary that
-crosses the threshold applies the ready result WITHOUT a model call
-(the spend folds into the tally at harvest, on the driver).  The
-COVERAGE GATE keeps it honest: a precompute applies only when it covers
-every round the commit will drop (`groups_covered >= dropped`, with the
-commit's `_retained` shared by both sides) -- a stale one (the
-conversation grew past its span), a failed one (the breaker counts it)
-or an unfinished one (the trigger joins `PRECOMPUTE_JOIN_S`, then falls
-back) runs the synchronous pass as before.  A run that settles before
-crossing loses at most one summary call's spend.
-**REACTIVE**: a provider rejection matching the overflow patterns gets
-ONE forced compaction (min-rounds relaxed) and a turn retry.  The wire
-`compact` event (`{round, trigger: micro|auto|reactive, pre, post,
-summarized, kept, summary?}`) renders as a separator line; the generated
-`summary` digest (auto/reactive) rides the event and the line toggles it
-open in a ThinkScroll pane (micro carries no summary).  A compacted list is
-just messages — `ctx` checkpoints, `parse_resume` and every dialect
-projection need nothing.  The B tier rides the same loop: a
+run's tally; 3 consecutive failures trip breaker) and
+re-injects as `<compacted_context>` USER message = model summary +
+MECHANICAL state block (`compact_state` callback →
+`state_block()`: active facts, open gaps, task card, `[n]→title`
+source table) + preserved last round verbatim.  Prefix
+(system + history + opener) never moves — cache-stable zone.
+**PRECOMPUTE** (2026-12, Stage 3): boundary spent ON summary is
+stalled run -- once size climbs into `PRECOMPUTE_HEADROOM_TOKENS`
+(30k) below threshold, summary starts in BACKGROUND over private
+snapshot (`_maybe_start_precompute`; ONE per epoch, so size
+hovering in band never re-spends call); boundary crossing
+threshold applies ready result WITHOUT model call (spend folds into
+tally at harvest, on driver).  COVERAGE GATE keeps it
+honest: precompute applies only when it covers every round commit
+will drop (`groups_covered >= dropped`, commit's `_retained` shared
+by both sides) -- stale one (conversation grew past span), failed
+one (breaker counts it), unfinished one (trigger joins
+`PRECOMPUTE_JOIN_S`, then falls back) run synchronous pass as before.  Run settling before
+crossing loses at most one summary call's spend.  **REACTIVE**:
+provider rejection matching overflow patterns gets ONE forced
+compaction (min-rounds relaxed) and turn retry.  Wire `compact`
+event (`{round, trigger: micro|auto|reactive, pre, post,
+summarized, kept, summary?}`) renders as separator line; generated
+`summary` digest (auto/reactive) rides event, line toggles it
+open in ThinkScroll pane (micro carries no summary).  Compacted list is
+just messages — `ctx` checkpoints, `parse_resume`, every dialect
+projection need nothing.  B tier rides same loop: a
 `finish=length` turn with text and no calls appends its partial
-assistant message + a resume-directly note (cap 3), and the task card
-re-minds every 6 rounds through the note channel (`_append_note`).
+assistant message + resume-directly note (cap 3); task card
+re-minds every 6 rounds through note channel (`_append_note`).
 
 ## Subagents: persistence + the background lane
 
-C1: the CONTINUE checkpoint's `ctx` payload carries an optional
+C1: CONTINUE checkpoint's `ctx` payload carries optional
 `subagents` section (`snapshot_extra` → `serialize_subagents`: key,
-seq, brief, conversation ≤150k chars/child, follow-ups, the child's
+seq, brief, conversation ≤150k chars/child, follow-ups, child's
 active ledger; ≤600k total, oldest dropped) — `parse_resume`
-re-validates it and `restore_subagents` re-hydrates the registry with
+re-validates it, `restore_subagents` re-hydrates registry with
 FRESH child executors (promotion marks restart at zero against them),
-so `message_subtask` reaches across a process border.  C2: a
-delegation batch past `zjsearch.subagents.auto_background_ms` (default
-180s) is PROMOTED: the still-running delegations settle in place
-(「still running in the background」), a daemon lane keeps pumping
-their timelines into `state.late_events`, and the loop drains the lane
-at every round boundary (events) — a settled child promotes + queues
-its digest, which the next boundary injects as a
-`<task_result subagent="Sn">` user message.  `message_subtask` to a
-busy child QUEUES onto `handle.pending_messages`; the settling lane
-chains each queued message as a full resume.  The write boundary waits
-the lanes bounded (120s) — their digests are already in the writer's
+so `message_subtask` reaches across process border.  C2: delegation
+batch past `zjsearch.subagents.auto_background_ms` (default
+180s) is PROMOTED: still-running delegations settle in place
+(「still running in the background」), daemon lane keeps pumping
+their timelines into `state.late_events`, loop drains lane
+at every round boundary (events) — settled child promotes + queues
+its digest, next boundary injects as
+`<task_result subagent="Sn">` user message.  `message_subtask` to
+busy child QUEUES onto `handle.pending_messages`; settling lane
+chains each queued message as full resume.  Write boundary waits
+lanes bounded (120s) — their digests already in writer's
 feed via promotion.
 
 ## The human-in-the-loop doctrine (the first turn / ask_user / direct_answer)
 
-The agent must NOT plow ahead on a guess: the first-turn teaching block
-in the researcher's `<examples>` and the `ask_user` tool spec license
-asking the moment the run could miss what the user wants — a genuinely
-ambiguous subject, a scope/success criterion only the user can state,
-and ALWAYS on high-stakes deliverables (forecasts,
-investment/purchase/health/legal) whose assumptions change the answer.
+Agent must NOT plow ahead on guess: first-turn teaching block
+in researcher's `<examples>`, `ask_user` tool spec license
+asking the moment run could miss what user wants — genuinely
+ambiguous subject, scope/success criterion only user can state,
+ALWAYS on high-stakes deliverables (forecasts,
+investment/purchase/health/legal) whose assumptions change answer.
 
-NO FRAMEWORK GATE ASKS OR CLASSIFIES BEFORE THE FIRST TURN (2026-12):
-the route's clarify pre-screen, clarify gate, research gate, standalone
-follow-up rewrite, depth probe and tier auto-sizing are gone, and the
-framework never calls a chat or decision model before the researcher's
-first turn (measured: 1 ms from the admission to the first entry's
-start).  The model makes three decisions itself in its first turn,
-taught by one toolset-gated block: a question that needs no gathering
-is answered outright with `direct_answer` (the control tool that
-replaced the research gate: a SOLO, usable call ends the research and
-one write entry streams the submitted text — no writer call; a mixed or
-empty call reaches the executor and settles as an error row), a
-question whose subject or success criterion it would have to guess is
-settled FIRST with `ask_user`, a request that names a deliverable is
+NO FRAMEWORK GATE ASKS OR CLASSIFIES BEFORE FIRST TURN (2026-12):
+route's clarify pre-screen, clarify gate, research gate, standalone
+follow-up rewrite, depth probe, tier auto-sizing gone;
+framework never calls chat or decision model before researcher's
+first turn (measured: 1 ms from admission to first entry's
+start).  Model makes three decisions itself in first turn,
+taught by one toolset-gated block: question needing no gathering
+answered outright with `direct_answer` (control tool that
+replaced research gate: SOLO, usable call ends research, one write
+entry streams submitted text — no writer call; mixed or
+empty call reaches executor, settles as error row);
+question whose subject or success criterion it would have to guess
+settled FIRST with `ask_user`; request naming deliverable
 committed with `set_deliverable`; everything else it researches.  Torn
-between asking and searching: one quick search that would settle the
-doubt beats a question, but a question beats a whole run on a guess.
-Guardrails stay: one ask per turn, max 3 questions, never for what a
-quick search settles.  SHAPE EQUALITY is a contract: the tool spec
+between asking and searching: one quick search settling doubt
+beats question, but question beats whole run on guess.
+Guardrails stay: one ask per turn, max 3 questions, never for what
+quick search settles.  SHAPE EQUALITY is contract: tool spec
 advertises exactly what `gates.sanitize_questions` passes (single/multi
-+ 2-4 options; the client's free-text line covers yes/no and open
-answers — a type the sanitizer would downgrade must not be offered to
-the model).
++ 2-4 options; client's free-text line covers yes/no and open
+answers — type sanitizer would downgrade must not be offered to
+model).
 
 ## The evaluate tool and the retired referee passes (2026-12)
 
-The `evaluate` tool is the decision model's ONE in-run caller (the
-browser proxy `POST /api/v1/decision` is the other, outside runs): no
-framework pass asks a chat or decision model any more.  Retired with the
-pre-flight gates: `plan_review`, the coverage referee, the pre-write
-evidence and claim checks (`RefereeMixin`, `referee.py` and the loop's
-`pre_write` hook are gone), and the ledger's conflict scan
-(`conflict.finding_conflict` -- a fact's `conflict_with` is a
-STORED-THREAD shape now; `near_duplicate` stays as the ledger's dedup
+`evaluate` tool is decision model's ONE in-run caller (browser
+proxy `POST /api/v1/decision` the other, outside runs): no
+framework pass asks chat or decision model any more.  Retired with
+pre-flight gates: `plan_review`, coverage referee, pre-write
+evidence and claim checks (`RefereeMixin`, `referee.py`, loop's
+`pre_write` hook gone), ledger's conflict scan
+(`conflict.finding_conflict` -- fact's `conflict_with` is
+STORED-THREAD shape now; `near_duplicate` stays as ledger's dedup
 gate).  `FEATURE_DEFAULTS` keeps `diversity` and `memory_dedup` only.
-What remains is mechanical: dedup, the stall detector, the loop guard,
-the budget-tail extension (`gates.extend_budget_gate`), the paid-engine
-hold.  The researcher's INSTRUCTIONS teach the verification instead --
-every load-bearing claim is checked before the research stops -- and
-there is NO continuation nudge (a nudge is a framework gate in
-disguise; add one only on evidence that the model skips it).
+What remains is mechanical: dedup, stall detector, loop guard,
+budget-tail extension (`gates.extend_budget_gate`), paid-engine
+hold.  Researcher's INSTRUCTIONS teach verification instead --
+every load-bearing claim checked before research stops -- and
+NO continuation nudge (nudge is framework gate in disguise; add one only on evidence model
+skips it).
 
-THE BY-REFERENCE LANE: an evaluate call's `sources: [n, ...]` (max 6)
-names gathered sources and the executor attaches their archived text
-(`Corpus.texts_for` -- the run's corpus holds every result snippet, read
-page and lane answer) to the judged state as numbered excerpts, so the
-model pastes no evidence; `state` is optional then, an unknown number is
-skipped, and the whole state stays within 6000 chars (the model's own
-words keep at most 1500 when sources ride along).  The settlement
-carries `refs` (the numbers actually attached) and the feed tells the
-model which; the fold keeps `call.refs` and the row resolves them into
-its result strip exactly like a re-search's `dupes` -- the ZJDesign
-evaluate view renders the judged sources under the verdict cards.
+THE BY-REFERENCE LANE: evaluate call's `sources: [n, ...]` (max 6)
+names gathered sources, executor attaches their archived text
+(`Corpus.texts_for` -- run's corpus holds every result snippet, read
+page, lane answer) to judged state as numbered excerpts, so
+model pastes no evidence; `state` optional then, unknown number
+skipped, whole state stays within 6000 chars (model's own
+words keep at most 1500 when sources ride along).  Settlement
+carries `refs` (numbers actually attached), feed tells
+model which; fold keeps `call.refs`, row resolves them into
+result strip exactly like re-search's `dupes` -- ZJDesign
+evaluate view renders judged sources under verdict cards.
 
 ## The DECK output shape (the report machinery on a slide contract)
 
 The deck IS deep research's slide-shaped OUTPUT FORMAT, never a depth of
-its own: the dropdown shows THREE tiers and the deep tier carries a
-报告|演示文稿 (report|presentation) format pair beside it (`DepthControls` in depth.tsx; the
+its own: dropdown shows THREE tiers, deep tier carries a
+报告|演示文稿 (report|presentation) format pair beside it (`DepthControls` in depth.tsx;
 wire stays `mode: "deep"` + `deck: true` — `report` and `deck` are
-mutually exclusive, the report flag wins the ambiguity; legacy
-`?mode=deck` URLs still parse).  Everything outline-driven is SHARED with
-the report shape: the outline
+mutually exclusive, report flag wins ambiguity; legacy
+`?mode=deck` URLs still parse).  Everything outline-driven SHARED with
+report shape: outline
 completion (the `set_deliverable` flip's deck wording -- chapters that
-become 1-4 slides), the single-write dialects (`REPORT_DOCUMENT_SHAPE` /
-`DECK_DOCUMENT_DIALECT` in writer.py), the `<document_structure>`
-skeleton block, CONTINUE's `resume.outline` restore, and the rail's
-输出结构 template pick (no model call).  THE UNIFIED SINGLE WRITE: the
+become 1-4 slides), single-write dialects (`REPORT_DOCUMENT_SHAPE` /
+`DECK_DOCUMENT_DIALECT` in writer.py), `<document_structure>`
+skeleton block, CONTINUE's `resume.outline` restore, rail's
+输出结构 template pick (no model call).  THE UNIFIED SINGLE WRITE:
 write boundary ALWAYS defers to ONE write turn (`synthesizer` in
-`api/routes/search.py` resolves shape/template/outline and returns None)
+`api/routes/search.py` resolves shape/template/outline, returns None)
 -- report/deck runs stream `answer` deltas.  The `section` event and
-per-section buffers are DELETED end-to-end (`core/wire_format.py` EVENTS,
-`agent/wire.py` docs, `search_stream.py` `_CONTENT_EVENTS`, the store's
+per-section buffers DELETED end-to-end (`core/wire_format.py` EVENTS,
+`agent/wire.py` docs, `search_stream.py` `_CONTENT_EVENTS`, store's
 projection/`sections_json.texts`+`think`/`section_think` columns' payload
 -- `sections_json` now carries only `{"report": ...}` outline metadata --
 and `timeline.ts`'s fold/`LATE_KINDS`; old `section` rows in stored logs
-hit the fold's default no-op).  `lib/documentSections.ts` projects that
-single `answer` onto the skeleton at render time on BOTH the run page
-(`AiSearchRunSection.tsx`) and the knowledge inspector (`InspectorView.tsx`)
+hit fold's default no-op).  `lib/documentSections.ts` projects that
+single `answer` onto skeleton at render time on BOTH run page
+(`AiSearchRunSection.tsx`) and knowledge inspector (`InspectorView.tsx`)
 so `DocumentView` / `DeckView` mount on live and stored runs alike: a
-report strips the leading `# ` H1 (`ReportPaper` renders its own H1) and
+report strips leading `# ` H1 (`ReportPaper` renders own H1),
 two-pass matches `## ` headings to `outline.sections` (exact normalized
 titles forward first, paraphrased titles only into unfilled slots between
-matched neighbours, unmatched overflow kept on the last section so no
-text is lost) while deriving live per-section statuses; a deck maps
-`run.answer` to ONE `__slides__` body partition (DeckView mints the cover
-itself and compiles `---` pages natively).  Copy-as-markdown rides the same
+matched neighbours, unmatched overflow kept on last section so no
+text lost) while deriving live per-section statuses; deck maps
+`run.answer` to ONE `__slides__` body partition (DeckView mints cover
+itself, compiles `---` pages natively).  Copy-as-markdown rides same
 projected sections.
-Differences: no
-executive-summary section (the chapters' own closings carry it), and the
-first `outline` snapshot carries `shape: "deck"` — the wire has NO new
-event, the client fold reads the field (`run.deck`) and swaps
+Differences: no executive-summary section (chapters' own closings carry it);
+first `outline` snapshot carries `shape: "deck"` — wire has NO new
+event, client fold reads field (`run.deck`), swaps
 DocumentView for DeckView.
 
-THE SLIDE DIALECT (`prompts/deck.py`): a constrained Marpit subset —
-`---` page breaks (NEVER a horizontal rule; the generic
-`markdown_surface` teaches `---` as a rule, the dialect block is composed
+THE SLIDE DIALECT (`prompts/deck.py`): constrained Marpit subset —
+`---` page breaks (NEVER horizontal rule; generic
+`markdown_surface` teaches `---` as rule, dialect block composed
 AFTER it and overrides), `# ` slide titles, 3-6 one-line bullets with
 **bold** lead terms and dense [n] citations, compact tables (~5 rows),
 callouts, ```mermaid xychart, `<!-- ... -->` speaker notes; FORBIDDEN:
 raw HTML, markdown images, front-matter, `<!-- _class -->` style
-directives, a document-level title (the cover is client-minted from the
-outline).  The renderer compiles model content with `html: false`
-(the package `./deck` / `./markdown` compile path) — an injected tag renders as visible escaped
-text, which IS the prompt-injection trust model; marpit's directive
+directives, document-level title (cover client-minted from
+outline).  Renderer compiles model content with `html: false`
+(package `./deck` / `./markdown` compile path) — injected tag renders as visible escaped
+text, which IS prompt-injection trust model; marpit's directive
 comments and speaker-note comments still parse under html:false
-(verified against the real kernel).
+(verified against real kernel).
 
 CLIENT: Deck compilation (`compileDeck`, `deckCallouts`, `MARP_THEME_CSS`
 with `#ref-` citation chips and `var(--shiki-light, var(--ink))` fallback)
 ships from `@hezhijie0327/zjdesign/markdown` — single source shared with
-ZJBlog (no local `src/lib/deck/` fork). `DeckView.tsx` calls
+ZJBlog (no local `src/lib/deck/` fork).  `DeckView.tsx` calls
 `compileDeck(source, { html: false, math: true, stripPageRule: false })`.
 `vite.config.ts` aliases `mathjax-full` and `highlight.js` to
-`tools/deck-stubs/empty-dep.cjs` (a Proxy answering anything; the pinned
+`tools/deck-stubs/empty-dep.cjs` (Proxy answering anything; pinned
 config — math:"katex" + highlight:()=>"" — never executes those paths;
 verified 3.6MB→~0.9MB).  RECHECK THE ALIASES ON KERNEL UPGRADES.
-`DeckView.tsx` is the DeckViewer twin with three runtime deltas: (a)
+`DeckView.tsx` is DeckViewer twin with three runtime deltas: (a)
 per-part compile+cache — one `div.marpit` container per outline section
-(the theme's `div.marpit > section` scoping holds per container),
-settled sections never recompile, the streaming tail recompiles at
-350 ms, and islands track elements so untouched parts never flick;
-(b) citation chips via `citeToLinks` + one delegated click on the canvas
+(theme's `div.marpit > section` scoping holds per container),
+settled sections never recompile, streaming tail recompiles at
+350 ms, islands track elements so untouched parts never flick;
+(b) citation chips via `citeToLinks` + one delegated click on canvas
 — no second citation tokenizer; (c) NO in-canvas page numbers (marpit's
-pagination counters would restart per part) — the control bar's N/total
-is the pager.  Paged and stacked (连续 — continuous) modes, dual-track fullscreen,
-speaker-notes panel and the print path are the blog viewer's mechanics
-verbatim; deck print switches to stacked first and defers
-`printDocument` one tick so every page is measured before the clone.
+pagination counters would restart per part) — control bar's N/total
+is pager.  Paged and stacked (连续 — continuous) modes, dual-track fullscreen,
+speaker-notes panel, print path are blog viewer's mechanics
+verbatim; deck print switches to stacked first, defers
+`printDocument` one tick so every page measured before clone.
 
-OVERFLOW AUTO-FIT (`deckFit.ts`, twin of ZJBlog's): the compile wraps
-every slide body in `.deck-body`; the viewer measures the WRAPPER's
-scrollHeight against the section's content box and applies
-`transform: scale(s)` + width compensation (`width: 100/s%`) with a 0.5
-floor.  Two traps are load-bearing: `section.scrollHeight` clamps to
-`clientHeight` and counts padding-bottom — it would mis-fit clean pages
-by exactly one padding (measure the wrapper); the default
-`transform-origin: center` drifts the scaled page (pin `top left`).
+OVERFLOW AUTO-FIT (`deckFit.ts`, twin of ZJBlog's): compile wraps
+every slide body in `.deck-body`; viewer measures WRAPPER's
+scrollHeight against section's content box, applies
+`transform: scale(s)` + width compensation (`width: 100/s%`) with 0.5
+floor.  Two traps load-bearing: `section.scrollHeight` clamps to
+`clientHeight`, counts padding-bottom — would mis-fit clean pages
+by exactly one padding (measure wrapper); default
+`transform-origin: center` drifts scaled page (pin `top left`).
 display:none pages can't be measured — pages fit when revealed (page
-flips, stacked reveal); mermaid/image late renders re-fit through a
+flips, stacked reveal); mermaid/image late renders re-fit through
 debounced MutationObserver (fit writes style/attributes only — no
 observer loop).
 
-PERSISTENCE + EXPORT: the settle writes the report/deck skeleton into
-`runs.sections_json.report` (the `deck` flag included) and the
-per-section slide markdown into `sections_json.texts` — the knowledge
-inspector re-renders the deck through the same DeckView, and its 复制为
-Markdown emits `buildDeckMarkdown` (gray-matter head + `deck: true`: a
-drop-in ZJBlog deck post the blog re-renders with the SAME kernel).
+PERSISTENCE + EXPORT: settle writes report/deck skeleton into
+`runs.sections_json.report` (`deck` flag included), per-section slide
+markdown into `sections_json.texts` — knowledge inspector re-renders
+deck through same DeckView, its 复制为
+Markdown emits `buildDeckMarkdown` (gray-matter head + `deck: true`:
+drop-in ZJBlog deck post blog re-renders with SAME kernel).
 
 ## Knowledge base (server-side: SQLite + zvec)
 
-The research memory is a SERVER store (`searx/zjsearch/store/`, opt-in
-via the `zjsearch.store` settings block): SQLite (`zjsearch.db`, WAL, one
-writer lock) owns the relational truth — `threads`, `runs`, `run_events`,
+Research memory is SERVER store (`searx/zjsearch/store/`, opt-in
+via `zjsearch.store` settings block): SQLite (`zjsearch.db`, WAL, one
+writer lock) owns relational truth — `threads`, `runs`, `run_events`,
 `items` (source/document/call/task/clarify/template), `citations`
 (run→source), `memories`, `attachments` (metadata; bytes on disk),
-`run_resume`, `usage_events`, `meta` — and zvec owns the two retrieval
+`run_resume`, `usage_events`, `meta` — zvec owns two retrieval
 indexes (`vectors/items`, `vectors/memories`) with BM25 (jieba) + cosine
 vectors.  ONE FOLDER, ONE LIBRARY: `<path>/zjsearch.db`,
-`<path>/vectors/`, `<path>/attachments/`; backup, migration or wipe is a
+`<path>/vectors/`, `<path>/attachments/`; backup, migration or wipe is
 directory operation.
 
 Layers: `store/core/` (db/index/text/rows) -> `store/services/` (reads,
-writes, settle) -> `store/pipeline/` (the run projection, primers, tag
-normalization) -> `store/api/routes.py` (the HTTP shell).  The HTTP ops
-are list/search/recall/ingest/delete; `ingest` carries only the user's
+writes, settle) -> `store/pipeline/` (run projection, primers, tag
+normalization) -> `store/api/routes.py` (HTTP shell).  HTTP ops:
+list/search/recall/ingest/delete; `ingest` carries only user's
 explicit mutations (`memory_*`, `template_*`, `rename_thread`).
 
 - **The server is the ONLY writer of run-derived data**:
-  `store/pipeline/projection.py` consumes the wire events the run emits —
-  the start row, the `run_events` log (the run's STRUCTURE: text deltas
-  are live-only, the `close` row carries the text — the durable boundary
-  in the wire protocol section), reader full-text archives, upload
-  documents, memory ops, `ctx` checkpoints, the terminal settle
-  (runs/items/citations/tags), open-gap memories, primer consolidation and
-  the tag-normalization kick.  A detached browser costs nothing; the run
-  settles when the server finishes.  The client never posts
+  `store/pipeline/projection.py` consumes wire events run emits —
+  start row, `run_events` log (run's STRUCTURE: text deltas
+  live-only, `close` row carries text — durable boundary
+  in wire protocol section), reader full-text archives, upload
+  documents, memory ops, `ctx` checkpoints, terminal settle
+  (runs/items/citations/tags), open-gap memories, primer consolidation,
+  tag-normalization kick.  Detached browser costs nothing; run
+  settles when server finishes.  Client never posts
   start/settle/archive/events/attachment_save/resume_*.
-- **Account scoping**: every table keys on `(account_id, id)` (the
-  events/citations on their composite keys) and both zvec collections
-  carry `account_id`; zvec document ids are namespaced `account:id`, so
-  the same url hash or thread id in two accounts never collides.  The
-  source identity is the unique `(account_id, url_hash)` index.
-  `db.current_account()` returns `"anonymous"` today; the authentication
-  layer replaces that one value and every read/write/delete stays scoped.
-- **Retrieval**: `services/reads.py` issues the zvec legs (BM25 + vector),
-  fuses them with the existing RRF recipe (`searx/zjsearch/ranking.py`),
-  and optionally reranks the head via `ai/llm/rerank.py`; embeddings come
-  from `ai/llm/embed.py` on the server.  The embedding backfill is a
-  single-flight daemon thread.  `recall_history` reads the store
-  IN-PROCESS (no browser round trip), the run's pre-flight context
-  (memories/site notes/past sources/uploads/episodes) is assembled
-  server-side, and the source cards' cross-session badge is the
-  server-computed `pastRefs`.  Settled findings flow their tags back onto
-  the cited sources; the graph unions item tags AND the runs' own tags.
-- **Client**: `client/zjsearch/src/lib/kb/*` reads the five endpoints
-  (HMAC-gated by the page-data token); `live.ts` polls every 2s.  The
-  Library header icon shows a danger dot when `/health` is down.  The
-  client is READ-ONLY for run data: its only writes are explicit user
+- **Account scoping**: every table keys on `(account_id, id)` (events/citations on composites), both zvec collections
+  carry `account_id`; zvec document ids namespaced `account:id`, so
+  same url hash or thread id in two accounts never collides.  Source
+  identity is unique `(account_id, url_hash)` index.
+  `db.current_account()` returns `"anonymous"` today; authentication
+  layer replaces that one value, every read/write/delete stays scoped.
+- **Retrieval**: `services/reads.py` issues zvec legs (BM25 + vector),
+  fuses with existing RRF recipe (`searx/zjsearch/ranking.py`),
+  optionally reranks head via `ai/llm/rerank.py`; embeddings from
+  `ai/llm/embed.py` on server.  Embedding backfill is single-flight daemon thread.  `recall_history` reads store
+  IN-PROCESS (no browser round trip); run's pre-flight context
+  (memories/site notes/past sources/uploads/episodes) assembled
+  server-side, source cards' cross-session badge is
+  server-computed `pastRefs`.  Settled findings flow tags back onto
+  cited sources; graph unions item tags AND runs' own tags.
+- **Client**: `client/zjsearch/src/lib/kb/*` reads five endpoints
+  (HMAC-gated by page-data token); `live.ts` polls every 2s.  Library header icon shows danger dot when `/health` down.  Client
+  READ-ONLY for run data: only writes are explicit user
   actions (rename/delete/reset, memory edits, templates).
-- **Single-writer deployment**: granian runs ONE worker by default and
-  zvec takes a process-wide lock; never set `GRANIAN_WORKERS > 1`
-  against a local store directory.  The WSGI blocking-thread pool
-  defaults to 128 (`webapp.py`): every attached AI stream parks a thread
-  for minutes and a parked thread does not hold the GIL — the old
+- **Single-writer deployment**: granian runs ONE worker by default, zvec takes process-wide lock; never set `GRANIAN_WORKERS > 1`
+  against local store directory.  WSGI blocking-thread pool
+  defaults to 128 (`webapp.py`): every attached AI stream parks thread
+  for minutes; parked thread does not hold GIL — old
   cores-derived cap of 16 let a dozen viewers starve every request.
-- **Memory**: the projection executes the wire ops; exact-body dedupe
-  plus a cosine near-dup gate (> .92 reinforces the stored row instead of
-  duplicating it), fail-open when embeddings are absent.
-- **Schema evolution**: the schema is the ordered SQL series in
+- **Memory**: projection executes wire ops; exact-body dedupe
+  plus cosine near-dup gate (> .92 reinforces stored row instead of
+  duplicating it), fail-open when embeddings absent.
+- **Schema evolution**: schema is ordered SQL series in
   `store/migrations/` (`0001_initial.sql`, `0002_*.sql` ...); boot applies
-  every newer file and records the number in `meta.schema_version`.  A
-  new table or column is ONE new numbered SQL file -- never an edit to an
-  applied file, never an application-code change.
-- **Reset**: `/delete reset` clears the current account's rows, its zvec
-  docs and its attachment files; the AdminView's 重置数据库 calls it.
+  every newer file, records number in `meta.schema_version`.  New table or column is ONE new numbered SQL file -- never edit an
+  applied file, never application-code change.
+- **Reset**: `/delete reset` clears current account's rows, its zvec
+  docs, its attachment files; AdminView's 重置数据库 calls it.
 - **The browser engine is GONE**: no PGlite/WASM/worker/boot card, no
-  browser store; the text policy (`segment_keywords` / `url_hash` /
+  browser store; text policy (`segment_keywords` / `url_hash` /
   `body_segments`) lives in `store/core/text.py`.
 ## User memory (server-side durable facts)
 
-The `memories` table in the server store holds durable facts about the
-user — one flat layer of self-contained sentences.  The wire events are
-unchanged: the `memory` tool / post-run extractor emit `memory` ops and
-the SERVER projection executes them against the table (save / update /
-reinforce / forget).  The near-duplicate gate and the embedding backfill
-live server-side (body hash + cosine), so a small model rephrasing the
-same fact still settles a duplicate instead of a second row.
+`memories` table in server store holds durable facts about
+user — one flat layer of self-contained sentences.  Wire events
+unchanged: `memory` tool / post-run extractor emit `memory` ops,
+SERVER projection executes them against table (save / update /
+reinforce / forget).  Near-duplicate gate and embedding backfill
+live server-side (body hash + cosine), so small model rephrasing
+same fact still settles duplicate instead of second row.
 ## vNext batch 1 (2026-10-09): deliverable entities, living plan, markdown v2
 
-- **THE DELIVERABLE-ENTITY HEURISTIC IS RETIRED** (2026-12): the Cytiva
-  case (a "recommend opportunities for Cytiva on RCX's pipelines" request
-  that never researched Cytiva itself) was answered by a route-time
-  entity screen, an `<deliverable_entities>` prompt block and an entity
-  gate on the first `update_plan`; with the framework gates gone the
-  MODEL owns the blind spot itself (its plan and the `evaluate` tool) --
-  `entity_gate.py`, `uncovered_entities()` and the outline's entity
-  paragraph are deleted.
-- **THE LIVING PLAN**: update_plan is a full-snapshot replace (2-8 items
-  after the harmonization), and the researcher prompt teaches the plan
-  as a LIVING HYPOTHESIS -- revise (add/split/merge/reword/drop) by
-  resending the complete list whenever cross-checking proves an earlier
-  assumption wrong, and a SURPRISE (an unexpected player, a
-  contradicting number, an unconsidered facet) is a plan edit, not a
-  footnote; the old "system marks done automatically" coverage
-  lie is gone from every prompt (statuses are the model's; no referee
-  reads them).  A rewrite CARRIES PROVENANCE (`Coverage.carry_provenance`
-  moves the outgoing items' gathered-sources counts onto the
+- **THE DELIVERABLE-ENTITY HEURISTIC IS RETIRED** (2026-12): Cytiva
+  case ("recommend opportunities for Cytiva on RCX's pipelines" request
+  that never researched Cytiva itself) was answered by route-time
+  entity screen, `<deliverable_entities>` prompt block, entity
+  gate on first `update_plan`; with framework gates gone MODEL owns
+  blind spot itself (its plan and `evaluate` tool) --
+  `entity_gate.py`, `uncovered_entities()`, outline's entity
+  paragraph deleted.
+- **THE LIVING PLAN**: update_plan is full-snapshot replace (2-8 items
+  after harmonization); researcher prompt teaches plan
+  as LIVING HYPOTHESIS -- revise (add/split/merge/reword/drop) by
+  resending complete list whenever cross-checking proves earlier
+  assumption wrong; SURPRISE (unexpected player, contradicting number,
+  unconsidered facet) is plan edit, not footnote; old "system marks done
+  automatically" coverage lie gone from every prompt (statuses are model's; no referee
+  reads them).  Rewrite CARRIES PROVENANCE (`Coverage.carry_provenance`
+  moves outgoing items' gathered-sources counts onto
   containment-matching rewrites) -- without it every re-plan flickered
-  the task card's evidence back to zero.
-- **MARKDOWN VOCABULARY IS A MIRROR CONTRACT** (DESIGN.md §5.1): the
-  prompts teach exactly what the shared remark chain
+  task card's evidence back to zero.
+- **MARKDOWN VOCABULARY IS A MIRROR CONTRACT** (DESIGN.md §5.1): prompts teach exactly what shared remark chain
   (`client/zjsearch/src/lib/markdownParts.ts`: GFM + ==mark== + emoji +
   callouts + deflist, math lazy) renders -- update DESIGN.md §5.1, then
-  the chain, then `spine.markdown_surface()`, in that order.  Report
-  sections get the same vocabulary (`SECTION_SYSTEM` composes
-  `markdown_surface()`; REPORT_SHAPE carries the form doctrine: matrices
+  chain, then `spine.markdown_surface()`, in that order.  Report
+  sections get same vocabulary (`SECTION_SYSTEM` composes
+  `markdown_surface()`; REPORT_SHAPE carries form doctrine: matrices
   → tables, numeric series → mermaid `xychart`, verdicts/risks →
-  `[!IMPORTANT]`/`[!WARNING]` callouts).  The knowledge inspector renders
-  the SAME chain (InspectorMarkdown).  Mermaid 13's chart diagram is
-  registered as `xychart` -- the old `xychart-beta` name is GONE and
-  falls back to a code block.  Callout styles + themed `mark` live in
-  styles/base.css (token-driven, palette-flip and print safe).  The
-  taught diagram set is the FULL mermaid 13 registration (21 types +
-  xychart) plus the `geojson`/`geojson-nobasemap` map fences -- the
-  chain renders more (stl, plantuml, marp embeds, legacy sequence/flow)
-  but those stay deliberately UNtaught: raw HTML renders escaped
-  (untrusted model output), markdown images are untaught, PlantUML
-  calls a PUBLIC rendering service (research content would leak), STL
+  `[!IMPORTANT]`/`[!WARNING]` callouts).  Knowledge inspector renders
+  SAME chain (InspectorMarkdown).  Mermaid 13's chart diagram
+  registered as `xychart` -- old `xychart-beta` name GONE, falls back to code block.  Callout styles + themed `mark` live in
+  styles/base.css (token-driven, palette-flip and print safe).  Taught diagram set is FULL mermaid 13 registration (21 types +
+  xychart) plus `geojson`/`geojson-nobasemap` map fences -- chain
+  renders more (stl, plantuml, marp embeds, legacy sequence/flow),
+  those stay deliberately UNtaught: raw HTML renders escaped
+  (untrusted model output), markdown images untaught, PlantUML
+  calls PUBLIC rendering service (research content would leak), STL
   has no research use case (teaching it invites invented payloads),
-  embedded slides belong to the deck shape, and the mermaid modern
+  embedded slides belong to deck shape, mermaid modern
   syntax supersedes sequence/flow.
-- **SETTLE HALTS ARE MACHINE KEYS**: the server emits
-  `stopped_by_user` / `wrap_grace_ended` (loop `_STOP_HALT`/`_WRAP_HALT`)
-  and the client's the package `ai/render/halts` renders them through i18n
+- **SETTLE HALTS ARE MACHINE KEYS**: server emits
+  `stopped_by_user` / `wrap_grace_ended` (loop `_STOP_HALT`/`_WRAP_HALT`),
+  client's package `ai/render/halts` renders them through i18n
   (unknown halt strings stay verbatim -- legacy stored threads keep
-  reading).  The GUARD-caused early ends ride `halt_reason` instead
+  reading).  GUARD-caused early ends ride `halt_reason` instead
   (closed set `stalled | time_budget | round_budget | loop_detected` --
-  `halt` stays the writer-facing prose): the stall detector's verdict is
-  a `(note, reason)` pair (progress.py), the round-budget tail and the
-  spent-continuation case record theirs, and the run footer shows the
-  reason as an amber flag chip so an early wrap is never silent.  THE
-  TOOL-CALL LOOP GUARD (loop.py, beside the stall detector -- deer-flow's
-  LoopDetectionMiddleware against its blind spot): a round whose calls
-  are byte-identical to the previous round's (sorted name+normalized-args
-  fingerprint) makes round progress while learning nothing -- the first
-  repetition earns ONE `<loop_warning>` user message, the second sets
-  `_LOOP_NOTE` + `loop_detected` and the writer answers from what was
+  `halt` stays writer-facing prose): stall detector's verdict is
+  `(note, reason)` pair (progress.py), round-budget tail and
+  spent-continuation case record theirs, run footer shows
+  reason as amber flag chip so early wrap never silent.  THE
+  TOOL-CALL LOOP GUARD (loop.py, beside stall detector -- deer-flow's
+  LoopDetectionMiddleware against its blind spot): round whose calls
+  are byte-identical to previous round's (sorted name+normalized-args
+  fingerprint) makes round progress while learning nothing -- first
+  repetition earns ONE `<loop_warning>` user message, second sets
+  `_LOOP_NOTE` + `loop_detected`, writer answers from what was
   gathered; content-level duplicate refusals only cover
-  search_web/reader keys, browser/MCP actions are what the guard catches.  The writer-facing half of the wrap halt is the English
-  `_WRAP_NOTE` (the model never sees a key).  Report-synthesized text
-  follows the run language (the summary section title, the section-gap
+  search_web/reader keys, browser/MCP actions are what guard catches.  Writer-facing half of wrap halt is English
+  `_WRAP_NOTE` (model never sees key).  Report-synthesized text
+  follows run language (summary section title, section-gap
   note) -- no hardcoded Chinese reaches en users.
 
 ## vNext batch 2/3 (2026-10-09): transparency, templates, fusion
 
-- **WRITE-PHASE VISIBILITY**: the writer's reasoning surfaces in the
-  answer column as the AiAnswerCard TOGGLE language (the writer's thinks
-  = every think step after the LAST research calls step, joined --
-  reports may reopen entries per section; keyed on the write turn's
-  OPEN -- `wrappingUp`, not the phase event: the wire can deliver either
-  first and the direct/wrap paths skip the phase spine): expanded while
-  the think streams, folded once the answer takes over, and it STAYS
-  above the answer/document after the settle as a re-openable 思考过程 (thinking process)
-  header -- it never folds back into the research record (a settled
-  think readable only inside the folded 研究过程 (research process) box read as content
-  loss).  The outline shapes surface it at the document's top once
-  SETTLED only -- while a report/deck writes, the document itself is
-  the progress surface and an expanded think pane above it would fight
-  it for the column.
+- **WRITE-PHASE VISIBILITY**: writer's reasoning surfaces in
+  answer column as AiAnswerCard TOGGLE language (writer's thinks
+  = every think step after LAST research calls step, joined --
+  reports may reopen entries per section; keyed on write turn's
+  OPEN -- `wrappingUp`, not phase event: wire can deliver either
+  first, direct/wrap paths skip phase spine): expanded while
+  think streams, folded once answer takes over, STAYS
+  above answer/document after settle as re-openable 思考过程 (thinking process)
+  header -- never folds back into research record (settled
+  think readable only inside folded 研究过程 (research process) box read as content
+  loss).  Outline shapes surface it at document's top once
+  SETTLED only -- while report/deck writes, document itself is
+  progress surface; expanded think pane above it would fight
+  for column.
 - **REPORT/DECK TEMPLATES**: presets live CLIENT-side
-  (`aiSearch/reportTemplates.ts` -- REPORT shape: 商业情报 (business intelligence)/尽调 (due diligence)/竞品对比 (competitive comparison)/
-  行业综述 (industry overview); DECK shape (sections = presentation chapters, each chapter's
+  (`aiSearch/reportTemplates.ts` -- REPORT shape: 商业情报 (business intelligence)/尽调 (due diligence)/竞品对比 (competitive comparison)/行业综述 (industry overview); DECK shape (sections = presentation chapters, each chapter's
   1-4 slides the model's): 项目汇报 (project report)/方案介绍 (proposal introduction)/行业分享 (industry sharing)); every template
-  carries `shape` (aicontracts `TemplateShape`), the locked
-  FileText|Presentation icon split lives in
-  `TEMPLATE_SHAPE_ICONS`; the server stays STATELESS (`parse_template`
-  validates (and ignores the `shape` key); the
-  write boundary builds the template's skeleton from its own sections --
-  the structure is binding, an `optional` section with no title drops,
-  the writer adapts the wording to the question).  THE PICK IS RUN-TIME
-  ONLY: the start
-  request carries no template and the hero carries NO picker (the old
-  `?template=` URL param is gone) -- the choice lives in the run rail's
-  输出结构 card after the research starts (see the vNext finishers
-  below); the card is SHAPE-AWARE (templatesForShape: the run's shape
-  filters presets AND user rows; the free option reads 智能报告 (smart report) /
-  智能PPT (smart PPT) per shape).
+  carries `shape` (aicontracts `TemplateShape`), locked
+  FileText|Presentation icon split in
+  `TEMPLATE_SHAPE_ICONS`; server stays STATELESS (`parse_template`
+  validates, ignores `shape` key; write boundary builds template's skeleton from own sections --
+  structure binding, `optional` section with no title drops,
+  writer adapts wording to question).  THE PICK IS RUN-TIME
+  ONLY: start request carries no template, hero carries NO picker (old
+  `?template=` URL param gone) -- choice lives in run rail's
+  输出结构 card after research starts (see vNext finishers
+  below); card is SHAPE-AWARE (templatesForShape: run's shape
+  filters presets AND user rows; free option reads 智能报告 (smart report) / 智能PPT (smart PPT) per shape).
 - **The knowledge store**: `RunSnapshot.outline` settles into `run.meta.report`
-  (title/subtitle/section statuses) -- the knowledge base knows the
-  document's shape without replaying the event log.
-- **OVERVIEW HAS NO REPORT ACTION**: the AI Overview card's done-state cluster
-  carries NO 生成深度报告 (deep report) button -- it and its `host.search`
-  upgrade jump were removed by owner decision (2026-12-25); `OverviewCard`'s
-  `host` prop is `Pick<AiHost, "followupThread">` only.  An overview run
-  (`mode: "overview"`, the zero-tool single-write branch of `/runs`) emits
-  its full seeded source list (results + infobox + direct answers + recalled
-  pages, with snippets/favicons) as a `sources` wire event via the `Ndjson`
-  `preamble`, so both `run_events` replay (thread page, share lane) and the
-  store's `items`/`citations` persist the exact `[n]` sources the model
+  (title/subtitle/section statuses) -- knowledge base knows
+  document's shape without replaying event log.
+- **OVERVIEW HAS NO REPORT ACTION**: AI Overview card's done-state cluster
+  carries NO 生成深度报告 (deep report) button -- it and `host.search`
+  upgrade jump removed by owner decision (2026-12-25); `OverviewCard`'s
+  `host` prop is `Pick<AiHost, "followupThread">` only.  Overview run
+  (`mode: "overview"`, zero-tool single-write branch of `/runs`) emits
+  full seeded source list (results + infobox + direct answers + recalled
+  pages, with snippets/favicons) as `sources` wire event via `Ndjson`
+  `preamble`, so both `run_events` replay (thread page, share lane) and
+  store's `items`/`citations` persist exact `[n]` sources model
   cites.  DocumentView's TOC scroll-spies (IntersectionObserver,
   upper-third band).
 - **CROSS-SECTION DEDUP**: `corpus.pack(avoid=...)` demotes chunks whose
-  vectors clear the shared 0.92 repeat floor against already-written
-  section heads (one batch embed per section, fail-open).  The citation
+  vectors clear shared 0.92 repeat floor against already-written
+  section heads (one batch embed per section, fail-open).  Citation
   gate samples 3..6 claims by section length.  THE CROSS-SECTION
-  WORKSPACE (the IterResearch refinement): beyond `<previous_section_tail>`
-  (the previous section's last 600 chars), every EARLIER written section
-  contributes its title + first ~200 chars as an
-  `<earlier_sections_digest>` row -- a later section writes against ALL
-  prior positions, not just the previous one's ending; purely mechanical
-  (zero extra model calls), and the executive summary's call (no
+  WORKSPACE (IterResearch refinement): beyond `<previous_section_tail>`
+  (previous section's last 600 chars), every EARLIER written section
+  contributes title + first ~200 chars as an
+  `<earlier_sections_digest>` row -- later section writes against ALL
+  prior positions, not just previous one's ending; purely mechanical
+  (zero extra model calls); executive summary's call (no
   prev_tail) digests EVERYTHING.
-- **SEARCH QUALITY LOOP**: the ranking cascade reports `no_signal` /
-  head duplicate ratio; a search that matched nothing textually or came
-  back >60% near-duplicates appends a REPHRASE-ADVICE note to its own
-  feed.  An EMPTY result set gets its own explicit ZERO verdict (distinct
-  from the no-signal note, which also fires for results without textual
+- **SEARCH QUALITY LOOP**: ranking cascade reports `no_signal` /
+  head duplicate ratio; search matched nothing textually or came
+  back >60% near-duplicates appends REPHRASE-ADVICE note to own
+  feed.  EMPTY result set gets own explicit ZERO verdict (distinct
+  from no-signal note, which also fires for results without textual
   signal): "this query returned ZERO results -- rewrite it ... never
-  repeat it verbatim -- the duplicate guard will refuse"; the model must
-  know the engine found NOTHING so it rewrites instead of re-reading an
-  empty page.  `RERANK_HEAD` is 30 (the whole engine fan-out rides the
-  cross-encoder); searx's `result.score` joins the BM25 fusion as a
+  repeat it verbatim -- the duplicate guard will refuse"; model must
+  know engine found NOTHING so it rewrites instead of re-reading
+  empty page.  `RERANK_HEAD` is 30 (whole engine fan-out rides
+  cross-encoder); searx's `result.score` joins BM25 fusion as
   third RRF leg (0.4 -- authority prior, tie-break only, fail-open).
 
 ## vNext finishers (2026-10-09): user templates, live structure control, report face
 
 - **USER-DEFINED TEMPLATES** live as server `items` rows of kind `template`
-  (lib/kb/templates.ts -- the same store as the research memory, the
-  owner's call over a localStorage sketch; the body JSON is
-  `{shape, sections}` -- a legacy BARE array reads as "report").
-  MANAGEMENT lives in the knowledge drawer's 模板 (templates) tab
-  (`TemplateManagerPanel` -- a STRUCTURED editor: name + the
+  (lib/kb/templates.ts -- same store as research memory, owner's call over
+  localStorage sketch; body JSON is
+  `{shape, sections}` -- legacy BARE array reads as "report").
+  MANAGEMENT lives in knowledge drawer's 模板 (templates) tab
+  (`TemplateManagerPanel` -- a STRUCTURED editor: name +
   报告|演示文稿 shape pair + section rows: title / brief / key-questions /
   optional (deck rows title CHAPTERS), add+remove, 2-10; new, edit and
-  delete; the list filters by shape chips and searches names AND section
-  titles) -- library work stays in the library, NOT a hero dialog.  A
-  user template and a preset reach the
-  identical server adaptation gate through the same rail pick.
-- **THE RAIL'S 输出结构 CONTROL**: a report/deck run's right rail carries the
-  output-structure card through the WHOLE run, and the structure is FIXED
-  once the writer takes over.  Before the write boundary it is the
-  PICKER (while the research streams or the run awaits clarify -- THE only
+  delete; list filters by shape chips, searches names AND section
+  titles) -- library work stays in library, NOT hero dialog.  User
+  template and preset reach identical server adaptation gate via same rail pick.
+- **THE RAIL'S 输出结构 CONTROL**: report/deck run's right rail carries
+  output-structure card through WHOLE run; structure FIXED
+  once writer takes over.  Before write boundary it is
+  PICKER (while research streams or run awaits clarify -- THE only
   template
-  surface, the hero
-  has none); the list is ONE MERGED LIST (the free 智能报告/智能PPT pair
-  pinned top, then presets and user templates report and deck side by
-  side, the locked shape icons the only shape signal), everything
-  TWO-STEP (a click only PREVIEWS, the 确认切换 (confirm switch) pill submits).  From the
-  write boundary on the card is READ-ONLY and NEVER hides: the outline
-  landed → `ActiveStructureCard` (the StructureFace identity -- the
-  template's own name or the free shape's label + description -- over
-  the numbered section rows with live per-section status marks,
-  persisting into the settled record); the writer runs WITHOUT a
-  skeleton (the model never committed one), the run was
-  interrupted pre-outline, or a replay → `StructureIdentityCard` (the
-  shape identity alone -- before this card the structure simply
-  vanished after the output and the user could not tell what had been
-  used).  The identity is HONEST data: the flip's outline completion and
-  the synthesizer's template skeleton stamp
-  the template's name into the skeleton, the `outline` wire event
-  carries it (`template`), the client stores it on `run.outline` and the
+  surface, hero
+  has none); list is ONE MERGED LIST (free 智能报告/智能PPT pair
+  pinned top, then presets and user templates report and deck side
+  by side, locked shape icons only shape signal), everything
+  TWO-STEP (click only PREVIEWS, 确认切换 (confirm switch) pill submits).  From
+  write boundary on card is READ-ONLY, NEVER hides: outline
+  lands → `ActiveStructureCard` (StructureFace identity --
+  template's own name or free shape's label + description -- over
+  numbered section rows with live per-section status marks,
+  persisting into settled record); writer runs WITHOUT
+  skeleton (model never committed one), run was
+  interrupted pre-outline, or replay → `StructureIdentityCard` (shape
+  identity alone -- before this card structure
+  vanished after output, user could not tell what had been
+  used).  Identity is HONEST data: flip's outline completion and
+  synthesizer's template skeleton stamp
+  template's name into skeleton, `outline` wire event
+  carries it (`template`), client stores it on `run.outline`,
   CONTINUE's `resume.outline` round-trips it (`restored_outline`
-  preserves it) -- so a resumed report keeps its identity face.  The
-  picker card is the rail's row language: the PICKED template's
+  preserves it) -- so resumed report keeps identity face.  Picker card is rail's row language: PICKED template's
   own section list as numbered rows (可选 (optional) markers on droppable sections,
-  the section count in the header; free outline = one muted state line
-  `ai_output_structure_free` / the deck's `template_deck_hint`).  Picking POSTs `run/control
-  {action:"template"}`; ControlBox holds ONE pending template and the
-  SYNTHESIZER consumes it at the write boundary: the template skeleton is
-  built from the pick's own sections WITHOUT a model call and announced
-  there (the client TOC follows).
-  Research keeps its own ledger either way; only the document's shape
-  changes.  The lane is naturally writer-safe: the consume is one-shot,
-  and once the write phase owns the loop nothing reads it (the picker's
-  gate is `stage !== "write"` -- the writer's takeover closes it even
+  section count in header; free outline = one muted state line
+  `ai_output_structure_free` / deck's `template_deck_hint`).  Picking POSTs `run/control
+  {action:"template"}`; ControlBox holds ONE pending template,
+  SYNTHESIZER consumes it at write boundary: template skeleton
+  built from pick's own sections WITHOUT model call, announced
+  there (client TOC follows).
+  Research keeps own ledger either way; only document's shape
+  changes.  Lane naturally writer-safe: consume one-shot,
+  once write phase owns loop nothing reads it (picker's
+  gate `stage !== "write"` -- writer's takeover closes it even
   when no outline will ever land).
 - **THE KNOWLEDGE BASE'S REPORT FACE**: `thread_head.reports` (idempotent
-  ALTER + recompute from `meta->'report'` at both upserts) drives the
-  directory's 报告 (report) ×N badge, a 报告 filter chip, and the run inspector's
-  reading TOC (the settled outline above the glued answer).
-- **METADATA RECALL** (batch 3.3): the client's pre-run recall distills
-  to `history_topics` (titles only, ≤8) and the flip's outline completion
-  receives a
-  `<prior_research_topics>` block -- build on, refresh, or differentiate
-  from adjacent past work; metadata only, the researcher-feed red line
+  ALTER + recompute from `meta->'report'` at both upserts) drives
+  directory's 报告 (report) ×N badge, a 报告 filter chip, run inspector's
+  reading TOC (settled outline above glued answer).
+- **METADATA RECALL** (batch 3.3): client's pre-run recall distills
+  to `history_topics` (titles only, ≤8), flip's outline completion
+  receives `<prior_research_topics>` block -- build on, refresh, or differentiate
+  from adjacent past work; metadata only, researcher-feed red line
   untouched.
 
 ## Thread titles (2026-10-09): writer-generated, manually final
 
-- **THE WRITER TITLES THE RESEARCH**: the related fence's contract is now
+- **THE WRITER TITLES THE RESEARCH**: related fence's contract now
   `{"title": ..., "questions": [...]}` -- one short subject noun phrase
-  (8-20 chars, answer language) written by the same completion that wrote
-  the answer; report runs' title candidate is the outline editor's own
-  title.  The fence parse splits `parse_related_title`; `_fence` emits a
+  (8-20 chars, answer language) written by same completion that wrote
+  answer; report runs' title candidate is outline editor's own
+  title.  Fence parse splits `parse_related_title`; `_fence` emits
   new wire event `title` (closed set + LATE set).
-- **THE TITLE STANDS AS WRITTEN** (`SettleTail._title_pass`, 2026-12: the
-  decision noul that judged it is gone): the candidate is the writer's
-  fence title or the report's outline title; MISSING falls to one small
+- **THE TITLE STANDS AS WRITTEN** (`SettleTail._title_pass`, 2026-12:
+  decision noul that judged it gone): candidate is writer's fence title or
+  report's outline title; MISSING falls to one small
   generation completion (`gates.generate_title`, outline-title hint,
-  fail-open -- two attempts); a dead transport leaves the client's
+  fail-open -- two attempts); dead transport leaves client's
   mechanical derive (first question clause, 24 chars) standing.
-- **PRIORITY CHAIN** at the thread_head projection, behind the NEW
+- **PRIORITY CHAIN** at thread_head projection, behind NEW
   `title_manual` lock (idempotent ALTER): manual rename > writer fence
   title > outline title > mechanical derive.  `renameThread()` sets both;
-  the knowledge directory's thread rows carry an inline rename (pencil,
-  Enter saves / Escape cancels) and a renamed title survives every settle.
+  knowledge directory's thread rows carry inline rename (pencil,
+  Enter saves / Escape cancels); renamed title survives every settle.
 
 ## Deck becomes a FORMAT, not a depth (2026-10-11): the three-tier recomposition
 
 - **THE DEPTH DROPDOWN IS THREE TIERS AGAIN** (极速/均衡/深度调研 — speed/balanced/deep research),
-  and the composer carries NOTHING BUT depth: the output format is
-  decided INSIDE the run at the rail's 输出结构 picker (智能报告 /
-  智能PPT free options + deck templates flip the shape with the
-  two-step confirm) -- an earlier revision put a 报告|演示文稿 chip pair
-  beside the dropdown in all three composers, and it was REMOVED once
-  the unified picker owned the decision (two places deciding one thing
-  read as redundancy).  Picking the deep tier keeps the current format
-  (a first entry lands on 报告).  The wire
-  union (`AiSearchMode` = speed|balanced|report|deck) and the `mode`
-  URL param are UNCHANGED -- stored threads, continue's mode lock and
-  `?mode=deck` links all keep working; the change is the picker's
-  presentation only.  Zero Python: the server always was
+  composer carries NOTHING BUT depth: output format decided INSIDE
+  run at rail's 输出结构 picker (智能报告 /
+  智能PPT free options + deck templates flip shape with
+  two-step confirm) -- earlier revision put 报告|演示文稿 chip pair
+  beside dropdown in all three composers, REMOVED once
+  unified picker owned decision (two places deciding one thing
+  read as redundancy).  Picking deep tier keeps current format
+  (first entry lands on 报告).  Wire
+  union (`AiSearchMode` = speed|balanced|report|deck) and `mode`
+  URL param UNCHANGED -- stored threads, continue's mode lock and
+  `?mode=deck` links all keep working; change is picker's
+  presentation only.  Zero Python: server always was
   `mode: "deep"` + shape flags.
 - **THE SHAPE SPLIT IS TYPED**: `TemplateShape` ("report"|"deck") on
-  every template -- presets tagged, user rows pick theirs in the manager
-  editor (报告|演示文稿 pair; a legacy bare-array body reads as
-  "report").  `templatesForShape()` filters the rail's 输出结构 list per
-  run shape; the free option reads 智能报告 (report) / 智能PPT (deck,
-  sub = `template_deck_hint` 大纲定章节，每章 1-4 页由模型撰写 (the outline sets the chapters; the model writes each chapter's 1-4 slides)); the
+  every template -- presets tagged, user rows pick theirs in manager
+  editor (报告|演示文稿 pair; legacy bare-array body reads as
+  "report").  `templatesForShape()` filters rail's 输出结构 list per
+  run shape; free option reads 智能报告 (report) / 智能PPT (deck,
+  sub = `template_deck_hint` 大纲定章节，每章 1-4 页由模型撰写 (the outline sets the chapters; the model writes each chapter's 1-4 slides));
   THREE deck presets (项目汇报/方案介绍/行业分享) write presentation-
   cadence chapters.  THE ICON SPLIT IS LOCKED:
   `TEMPLATE_SHAPE_ICONS` (report=FileText, deck=Presentation) is the one
-  source -- the rail picker's option rows, the manager's list rows and
-  the editor's shape pair all draw from it.
+  source -- rail picker's option rows, manager's list rows,
+  editor's shape pair all draw from it.
 
 ## The AI debug stages — the simulator and its coverage contract
 
-TWO addresses, no query flags (both 404 unless the deployment opts
-in with `zjsearch.feature.debug.enabled: true` — the client-settable
-theme preference is a second fence, never the only one):
-`/debug/thread` (the literal
-`debug` thread id -- the route special-cases it before the UUID regex
-and the client diverts on `data.thread === "debug"`) replays wire-event
+TWO addresses, no query flags (both 404 unless deployment opts
+in with `zjsearch.feature.debug.enabled: true` — client-settable
+theme preference is second fence, never only one):
+`/debug/thread` (literal
+`debug` thread id -- route special-cases it before UUID regex,
+client diverts on `data.thread === "debug"`) replays wire-event
 SCRIPTS (`src/features/ai/engine/debug/` -- ONE module per
-scenario; the catalog and its COVERAGE MAP live in `debug/scenarios.ts`)
-through the REAL fold and the REAL run
-section, and `/debug/overview` (a SYNTHETIC host -- the real
-AI Overview card lives on the results page and has no route of its own)
-replays the card's RAW stream chunks through the REAL `AiAnswerCard`
-(`AI_OVERVIEW_SCENARIOS`: streaming mid-states, citation chips, the
-fence splitter, the trailing run-meta sentinel, the failed settle).
-Both share the transport scrubber (drag / step / replay -- every
-intermediate state is a freezable QA surface) and the same gated shell
-family.  THE RULE: a new tool row, wire event or state ships with a
-fixture in the same change -- if the simulator can't show it, the UI
+scenario; catalog and its COVERAGE MAP live in `debug/scenarios.ts`)
+through REAL fold and REAL run
+section; `/debug/overview` (SYNTHETIC host -- real
+AI Overview card lives on results page, has no route of its own)
+replays card's RAW stream chunks through REAL `AiAnswerCard`
+(`AI_OVERVIEW_SCENARIOS`: streaming mid-states, citation chips,
+fence splitter, trailing run-meta sentinel, failed settle).
+Both share transport scrubber (drag / step / replay -- every
+intermediate state freezable QA surface) and same gated shell
+family.  THE RULE: new tool row, wire event or state ships with
+fixture in same change -- if simulator can't show it, UI
 can't render it.
 
 THE FIXTURES ARE DEMO MATERIAL, NEVER A REAL CASE (2026-11-24): every
-scenario is set in one fictional place -- a school paper-plane club --
-with invented numbers and `example.com`-style pages, so the stage shows
-every surface without telling a reader what anyone actually researches.
-Keep new fixtures inside that universe (or an equally fictional one).
-`[n]` is the order a page JOINS the registry, so a scenario never
-hard-codes a number: it draws its pages from `PAGES` through a
-`sourceBook()` (`S.join` builds the `sources` event, `S.cite` the
-prose's [n] marks, `S.reserve` numbers the pages a call's own arguments
-cite before their round gathers them); a `clarifyTail` builds its own
-book inside the function.  The calendar payloads (`debug/calendar.ts`)
-are FUNCTIONAL data computed by the real tools against the demo clock --
+scenario set in one fictional place -- a school paper-plane club --
+with invented numbers and `example.com`-style pages, so stage shows
+every surface without telling reader what anyone actually researches.
+Keep new fixtures inside that universe (or equally fictional one).
+`[n]` is order page JOINS registry, so scenario never
+hard-codes number: draws pages from `PAGES` through a
+`sourceBook()` (`S.join` builds `sources` event, `S.cite` prose's [n]
+marks, `S.reserve` numbers pages a call's own arguments
+cite before their round gathers them); `clarifyTail` builds own
+book inside function.  Calendar payloads (`debug/calendar.ts`)
+are FUNCTIONAL data computed by real tools against demo clock --
 regenerate them, never hand-edit.
 
-Scenario inventory (22, ONE surface each -- there is no kitchen-sink;
-the table in `debug/scenarios.ts` is the source of truth):
-`report` (the DEFAULT: attachments · the model-committed outline landing
-at the flip · section streaming with reasoning · unwritten sections at
-the settle), `direct` (the `direct_answer` control tool: a no-research
-question answered in the first turn), `search`
+Scenario inventory (22, ONE surface each -- no kitchen-sink;
+table in `debug/scenarios.ts` source of truth):
+`report` (DEFAULT: attachments · model-committed outline landing
+at flip · section streaming with reasoning · unwritten sections at
+settle), `direct` (`direct_answer` control tool: no-research
+question answered in first turn), `search`
 (search_web ok/error/duplicate · list_engines inventory · search_tools
-· recall_history · update_plan · findings superseded · a gap ·
-plan sources · a task left pending at the settle), `tools` (calculate ·
+· recall_history · update_plan · findings superseded · gap ·
+plan sources · task left pending at settle), `tools` (calculate ·
 clock · calendar ×4 · evaluate · build_table ok + error + artifact ·
-inspect_image · ask_user recorded · memory ×4 · mcp · the decision
-card, evaluate alone), `batch-read` (background tabs × multi-index read with a FAILED
-tab × viewport × an open that dies), `browser-ops` (annotated frame ×
+inspect_image · ask_user recorded · memory ×4 · mcp · decision
+card, evaluate alone), `batch-read` (background tabs × multi-index read with FAILED
+tab × viewport × open that dies), `browser-ops` (annotated frame ×
 tab strip × scroll-to-text × fetch × multi click-through ×
-browser-minted sources), `browser` (the login collaboration: mirror
+browser-minted sources), `browser` (login collaboration: mirror
 frames × wait_user × aimed screenshots, then hover / select / drag /
-type / press / history / scroll / snapshot), the DECK shape (`deck`:
+type / press / history / scroll / snapshot), DECK shape (`deck`:
 mode deck: Smart PPT picker + deck presets
 pre-outline, `shape: "deck"` flip to DeckView, slide-markdown chapters,
-the settled chapter structure card), `shape-flip` (the reader's deck
-pick steering a report-born run), `model-flip` (set_deliverable:
-balanced → report), `rewrite` (a section cut mid-sentence → the
+settled chapter structure card), `shape-flip` (reader's deck
+pick steering report-born run), `model-flip` (set_deliverable:
+balanced → report), `rewrite` (section cut mid-sentence →
 post-settle rewrite), panorama (`panorama`: gallery + related/title/
-memory/tags + gates usage), steer, subagents (`sub`, and `sub-pending`
-for the interrupted sweep), the paid-engine hold → ask_user → approved
-re-run (`paid`), awaiting/clarify (`awaiting`; `clarifyTail` replays the
-continuation), the pasted brief (`longtext`), balanced single-write
-(`done`), the durable-boundary replay (`replay`: no text deltas, every
-entry's whole text on its close), stopped (title lock), failed (receipt +
+memory/tags + gates usage), steer, subagents (`sub`, `sub-pending`
+for interrupted sweep), paid-engine hold → ask_user → approved
+re-run (`paid`), awaiting/clarify (`awaiting`; `clarifyTail` replays
+continuation), pasted brief (`longtext`), balanced single-write
+(`done`), durable-boundary replay (`replay`: no text deltas, every
+entry's whole text on close), stopped (title lock), failed (receipt +
 continue).
-Writer-think coverage: the
-write turns of the report/balanced/deck scenarios carry `think` deltas,
-QA-ing the 思考过程 toggle (expanded live pre-outline, folded at the
-answer, settled at the document top).
+Writer-think coverage: write
+turns of report/balanced/deck scenarios carry `think` deltas,
+QA-ing 思考过程 toggle (expanded live pre-outline, folded at
+answer, settled at document top).
 
-BEFORE COMMITTING a fixture change, replay through the REAL fold without
-a browser: bundle a tiny entry (imports `DEBUG_SCENARIOS` +
-`applyEvent`) with rolldown and the `@` alias, then fold every scenario
-at EVERY prefix the way the stage scrubs -- it must not throw, every
-run must settle, a DONE run must leave no `interrupted` row (a `calls`
-batch whose id is not its entry's id never settles), and every `[n]`
-in the prose must resolve to a gathered source with the numbering
-running 1..N.  The fold cannot see a component's expectations, so a
-browser pass over every scenario is still the last gate.
+BEFORE COMMITTING fixture change, replay through REAL fold without
+browser: bundle tiny entry (imports `DEBUG_SCENARIOS` +
+`applyEvent`) with rolldown and `@` alias, fold every scenario
+at EVERY prefix way stage scrubs -- must not throw, every
+run must settle, DONE run must leave no `interrupted` row (`calls`
+batch whose id is not its entry's id never settles), every `[n]`
+in prose must resolve to gathered source with numbering
+running 1..N.  Fold cannot see component's expectations, so
+browser pass over every scenario still last gate.
 
-Coverage notes from the 2026-10-11 audit: every wire kind except the
-storage-only `ctx` has a fixture (ctx never renders -- it upserts the
-resume checkpoint); `run.direct` is a DEAD flag (declared, gated on in
-two places, never assigned by the fold) -- a speed run renders exactly
-like the balanced fixture until that changes; keepalive/attach are
-transport-layer and out of the fold's scope.
+Coverage notes from 2026-10-11 audit: every wire kind except
+storage-only `ctx` has fixture (ctx never renders -- upserts
+resume checkpoint); `run.direct` is DEAD flag (declared, gated on in
+two places, never assigned by fold) -- speed run renders exactly
+like balanced fixture until that changes; keepalive/attach
+transport-layer, out of fold's scope.
 
-CONTINUE AFTER A WRITER-PHASE DEATH + RUN DELETE (2026-10-11): the
-continue contract covers the WRITER phase now -- continueRun relaxes its
-answer guard (a report/deck's partial document MAY continue; only an
-answered single-write is terminal) and a dead run whose stage is write
-marks the resume `write_direct` -- the route swaps in RESUME_NOTE_WRITE
-(gathering DONE, no new searches, wrap up from the material above; at
-most one targeted search on a red-line gap), so the resumed run goes
-STRAIGHT back into the writer instead of re-researching.  The
-no-checkpoint legacy fallback (a NEW run seeded with the findings as the
+CONTINUE AFTER WRITER-PHASE DEATH + RUN DELETE (2026-10-11): continue
+contract covers WRITER phase now -- continueRun relaxes its
+answer guard (report/deck's partial document MAY continue; only
+answered single-write terminal); dead run whose stage is write
+marks resume `write_direct` -- route swaps in RESUME_NOTE_WRITE
+(gathering DONE, no new searches, wrap up from material above; at
+most one targeted search on red-line gap), so resumed run goes
+STRAIGHT back into writer instead of re-researching.  No-checkpoint
+legacy fallback (NEW run seeded with findings as
 clarified direction) remains for pre-feature rows only.  RUN DELETE:
-the run header carries a hover trash (two-step inline confirm -- armed
-danger pill + cancel, 4s auto-disarm); deleteRunData drops the run's evt
-rows, head row, runctx and every knowledge row tied to the run
-(run/source_ref/answer/attachment), then recomputes the thread_head
-counters (a zero-run thread leaves the directory); the
-client.delete_run fold drops the section from the timeline in memory.
+run header carries hover trash (two-step inline confirm -- armed
+danger pill + cancel, 4s auto-disarm); deleteRunData drops run's evt
+rows, head row, runctx, every knowledge row tied to run
+(run/source_ref/answer/attachment), then recomputes thread_head
+counters (zero-run thread leaves directory);
+client.delete_run fold drops section from timeline in memory.
 RESEARCH-FEED ROWS CARRY FULL URLs (2026-10-11, real-config finding):
-the feed line used `[n] netloc: title` -- the researcher could see hosts
-but never paths, and burned rounds guessing reader targets ("search
+feed line used `[n] netloc: title` -- researcher could see hosts
+but never paths, burned rounds guessing reader targets ("search
 again with site:... just to get a URL") or detouring through browser
-SERPs.  All four line templates now print `url or netloc` -- the raw
-result URL in place of the bare host (~30-60 chars/row, the reader aims
-directly).  BROWSER BEHIND A MITM PROXY / CERT VALIDATION OFF BY
-DEFAULT (2026-10-12): the engine launches with `ignore_https_errors:
+SERPs.  All four line templates now print `url or netloc` -- raw
+result URL in place of bare host (~30-60 chars/row, reader aims
+directly).  BROWSER BEHIND MITM PROXY / CERT VALIDATION OFF BY
+DEFAULT (2026-10-12): engine launches with `ignore_https_errors:
 True` -- expired/self-signed certs and TLS-intercepting corporate
-proxies (SEC_ERROR_UNKNOWN_ISSUER) are dead reads on the long-tail
-pages the reader exists for, not pages to refuse;
+proxies (SEC_ERROR_UNKNOWN_ISSUER) are dead reads on long-tail
+pages reader exists for, not pages to refuse;
 `zjsearch.browser.params: {ignore_https_errors: false}` restores strict
-validation (the params passthrough reaches playwright's
+validation (params passthrough reaches playwright's
 launch_persistent_context verbatim via launch_options' catch-all
 spread).  THE EXTERNAL-TRUST-SOURCE DEAD END (2026-11-24, wired up in
-WSL against Linux camoucat (the camoucat-era build 159.0-beta.43) — the same family as the
-Docker image — with a local self-signed HTTPS service as the verdict
-probe): every programmatic lane to give camoucat an external trust
-bundle measured DEAD.  (1) The CAMOU_CONFIG `certificatePaths` /
-`certificates` properties are DECLARED in the build's properties.json
-and survive the whole launch chain into the `CAMOU_CONFIG_1..n` env
-payload, but the browser never applies them — a self-signed root rides
-both keys and the strict-validation probe still dies with
-SSL_ERROR_UNKNOWN.  (2) The Firefox enterprise-policies lane
+WSL against Linux camoucat (camoucat-era build 159.0-beta.43) — same family as Docker image — with local self-signed HTTPS service as verdict
+probe): every programmatic lane to give camoucat external trust
+bundle measured DEAD.  (1) CAMOU_CONFIG `certificatePaths` /
+`certificates` properties DECLARED in build's properties.json, survive launch chain into `CAMOU_CONFIG_1..n` env
+payload, but browser never applies them — self-signed root rides
+both keys, strict-validation probe still dies with SSL_ERROR_UNKNOWN.  (2) Firefox enterprise-policies lane
 (`<bundledir>/distribution/policies.json` → `Certificates.Install`) is
-WORSE: with the file present the browser's navigation wedges outright
-(even `about:policies` times out) — camoucat's patches break the
-policies engine.  (3) NSS `certutil -A -t "CT,,"` imports into the
+WORSE: with file present browser's navigation wedges outright
+(even `about:policies` times out) — camoucat's patches break
+policies engine.  (3) NSS `certutil -A -t "CT,,"` imports into
 persistent profile's cert9.db (Ubuntu libnss3-tools extracted without
-root, LD_LIBRARY_PATH against the bundle's own NSS libs) list the roots
-correctly but Firefox still rejects the probe — AND a CONTROL test on
-clean playwright Firefox 145 with a fresh profile fails the same way,
-so it is not a camoucat quirk: the certutil-on-a-prepared-profile
-recipe itself does not earn trust on current Firefox.  (4) The
-OS-system-store lane — `security.enterprise_roots.enabled: true` plus
-the root installed via `update-ca-certificates`, then the full
-p11-kit machinery (p11-kit-trust.so registered into the profile's
-secmod.db via `modutil -add -libfile`, the root as a
-`/etc/pki/p11-kit/*.p11-kit` anchor visible in `trust list` as the
-"System Trust" token) — ALSO fails the probe: Firefox on Linux does
-not honor the OS store this way (the policies `SecurityDevices`
-documented channel is the only official one, and policies wedge
-camoucat per (2)).  Until a lane
-verifies LIVE, the engine default stays accept-all; strict validation
-remains the deployment's explicit `params` call.  One real fix DID
-land from this session: `_merge_params` MERGES a params `config` dict
-over the code-built one instead of letting the shallow update silently
-drop its keys (any future trust-source retry needs that merge).  SAME DAY, THE TOOL MERGED: web_reader folded into browse
-(ONE tool, polymorphic `read` — see THE BROWSER-USE MERGE below), and
-the cross-references name the merged tool only (search_web's spec:
+root, LD_LIBRARY_PATH against bundle's own NSS libs) list roots
+correctly, Firefox still rejects probe — AND CONTROL test on
+clean playwright Firefox 145 with fresh profile fails same way,
+so not camoucat quirk: certutil-on-prepared-profile
+recipe itself does not earn trust on current Firefox.  (4) OS-system-store lane — `security.enterprise_roots.enabled: true` plus
+root installed via `update-ca-certificates`, then full
+p11-kit machinery (p11-kit-trust.so registered into profile's
+secmod.db via `modutil -add -libfile`, root as
+`/etc/pki/p11-kit/*.p11-kit` anchor visible in `trust list` as
+"System Trust" token) — ALSO fails probe: Firefox on Linux does
+not honor OS store this way (policies `SecurityDevices`
+documented channel only official one, policies wedge
+camoucat per (2)).  Until lane
+verifies LIVE, engine default stays accept-all; strict validation
+remains deployment's explicit `params` call.  One real fix DID
+land from this session: `_merge_params` MERGES params `config` dict
+over code-built one instead of letting shallow update silently
+drop its keys (any future trust-source retry needs that merge).  SAME DAY, TOOL MERGED: web_reader folded into browse
+(ONE tool, polymorphic `read` — see THE BROWSER-USE MERGE below),
+cross-references name merged tool only (search_web's spec:
 "the browse tool's read reads that page in full … the same tool is
 a real interactive browser -- open and drive sites with it directly";
-the researcher prompt's change-the-instrument note says "the browser
+researcher prompt's change-the-instrument note says "the browser
 session").
 
-THE THREAD SUB-TOPIC CONTRACT (2026-10-11, layered): a thread is ONE
-main run (root, undeletable) plus sub-topic follow-ups, and the
-follow-ups carry the thread's material in THREE layers --
-(1) LEDGER (default, every follow-up): the client gathers all prior
+THE THREAD SUB-TOPIC CONTRACT (2026-10-11, layered): thread is ONE
+main run (root, undeletable) plus sub-topic follow-ups, follow-ups
+carry thread's material in THREE layers --
+(1) LEDGER (default, every follow-up): client gathers all prior
 runs' active findings + open gaps (dedup, cap 40+12) into
-`thread_ledger` on the request body; the route validates/caps and
-`initial_messages(thread_ledger=...)` renders a `<thread_context>` block
-in the researcher's run_context (`<established>` facts -- build on them,
-never re-research without cause, re-affirm into your own ledger --
-`<open_gaps>` -- cover the ones this question touches); (2) ATTACHMENTS
-(thread-scoped): FILE attachments attached earlier in the thread
-auto-ride every follow-up (dedup by name, cap 6, removable from the
-run's own picker; images stay run-scoped) -- a domain framework pinned
-once covers the whole thread (the researcher's `<attached_file>` block
-already renders their full text); (3) DEEP CONTINUE (opt-in, machinery
-exists): resume the last run's exact conversation with the new question
--- the write-direct/normal continue path.  Raw whole-transcript
-concatenation across runs is deliberately NOT the default (a deep run's
-transcript is six figures of chars -- every follow-up would pay it as
-input; the ledger is the distilled cross-run state, compaction's
+`thread_ledger` on request body; route validates/caps,
+`initial_messages(thread_ledger=...)` renders `<thread_context>` block
+in researcher's run_context (`<established>` facts -- build on them,
+never re-research without cause, re-affirm into own ledger --
+`<open_gaps>` -- cover ones this question touches); (2) ATTACHMENTS
+(thread-scoped): FILE attachments attached earlier in thread
+auto-ride every follow-up (dedup by name, cap 6, removable from
+run's own picker; images stay run-scoped) -- domain framework pinned
+once covers whole thread (researcher's `<attached_file>` block
+already renders full text); (3) DEEP CONTINUE (opt-in, machinery
+exists): resume last run's exact conversation with new question
+-- write-direct/normal continue path.  Raw whole-transcript
+concatenation across runs deliberately NOT default (deep run's
+transcript six figures of chars -- every follow-up would pay it as
+input; ledger distilled cross-run state, compaction's
 cross-run twin).
 
-THE UNIFIED PICKER — ONE LIST, EVERYTHING TWO-STEP: the rail's
+THE UNIFIED PICKER — ONE LIST, EVERYTHING TWO-STEP: rail's
 输出结构 card (research phase, pre-outline) has NO shape filter — ONE
-merged list leads with the two free options (智能报告 / 智能PPT, pinned,
-each wearing its shape icon) and then every preset + user template side
-by side (the locked FileText|Presentation icons are the only shape
-signal).  EVERY pick is TWO-STEP: clicking an option only PREVIEWS (the
-trigger + section rows mirror it, nothing is sent — users clicking
-around to look must never fire a control); the explicit 确认切换到{name} (confirm switch to {name})
-pill (with an explicit cancel) submits.  Submitting an option whose
-shape differs from the run's ALSO posts `run/control
+merged list leads with two free options (智能报告 / 智能PPT, pinned,
+each wearing shape icon), then every preset + user template side
+by side (locked FileText|Presentation icons only shape
+signal).  EVERY pick TWO-STEP: clicking option only PREVIEWS (trigger + section rows mirror it, nothing sent — users clicking
+around to look must never fire control); explicit 确认切换到{name} (confirm switch to {name})
+pill (with explicit cancel) submits.  Submitting option whose
+shape differs from run's ALSO posts `run/control
 {action:"shape", shape, lang}` —
-`ControlBox.set_shape()` parks the write-boundary shape (the synthesizer
-rebinds its dialect at the boundary via `take_deck`: section prompt, the
-claim gate's sampling window, executive summary added/dropped, the
-snapshot's `shape` field → the client swaps DocumentView/DeckView off
-the SNAPSHOT, `run.mode` stays the request-time value), and — only on a
+`ControlBox.set_shape()` parks write-boundary shape (synthesizer
+rebinds dialect at boundary via `take_deck`: section prompt, claim
+gate's sampling window, executive summary added/dropped, snapshot's `shape` field → client swaps DocumentView/DeckView off
+SNAPSHOT, `run.mode` stays request-time value), and — only on
 REAL flip (`set_shape` returns changed; flip-flops never burn guide
-slots) — a canonical server-worded steer notice joins the guide queue so
-the RESEARCHER's remaining rounds adapt (slide-ready points vs narrative
-evidence; `lang` picks the wording).  Best-effort: a full guide queue
-never blocks the flip.  Picking a FREE option posts action=template
-WITHOUT a payload → `ControlBox.clear_template()` withdraws a previous
-pick (the free outline stands) plus the shape flip when needed.  The
-outline itself is NOT re-minted (its section titles work as either
-shape's chapters; the model's committed skeleton stands); the pick
-window closes when the outline lands (the card swaps to the active-
-structure view).  Fixture: the 形状切换 (shape switch) scenario (steer row + the
-flipped outline rendering DeckView on a report-mode run).
+slots) — canonical server-worded steer notice joins guide queue so
+RESEARCHER's remaining rounds adapt (slide-ready points vs narrative
+evidence; `lang` picks wording).  Best-effort: full guide queue
+never blocks flip.  Picking FREE option posts action=template
+WITHOUT payload → `ControlBox.clear_template()` withdraws previous
+pick (free outline stands) plus shape flip when needed.  Outline
+itself NOT re-minted (its section titles work as either
+shape's chapters; model's committed skeleton stands); pick
+window closes when outline lands (card swaps to active-
+structure view).  Fixture: 形状切换 (shape switch) scenario (steer row + flipped outline rendering DeckView on report-mode run).
 
 ## OPS RULE: never restart an instance while runs are streaming
 
-The run host decouples runs from CLIENT connections, but the run's
-driver thread lives ON the server process -- a restart kills every
-in-flight run (the client shows 搜索失败 (search failed); the stored checkpoint makes it
-resumable via 继续, but the in-flight work is lost).  Before ANY
-instance restart: check the thread pages for streaming runs (or ask the
-user); defer the restart until they settle.  Discovered live when a
-real-config deck run at 74 calls died to a routine restart.
+Run host decouples runs from CLIENT connections, but run's
+driver thread lives ON server process -- restart kills every
+in-flight run (client shows 搜索失败 (search failed); stored checkpoint makes it
+resumable via 继续, but in-flight work lost).  Before ANY
+instance restart: check thread pages for streaming runs (or ask
+user); defer restart until they settle.  Discovered live when
+real-config deck run at 74 calls died to routine restart.
 
 ## Custom plugin behaviour (server side, keep with the theme)
 
 - `unit_converter` / `currency_convert`: value-less queries ("kg to lb",
-  "usd to cny") convert **1** by default.  The keyword split takes the FIRST
-  keyword word and answers that ONE pair, cutting the to-side at the next
-  keyword: "5 usd to eur in gbp" answers usd→eur — never a later keyword's
-  re-pairing (usd→gbp), and never duplicate answers.  Both ship the
-  sibling-unit table so the client converter can re-pair without new
+  "usd to cny") convert **1** by default.  Keyword split takes FIRST
+  keyword word, answers that ONE pair, cutting to-side at next
+  keyword: "5 usd to eur in gbp" answers usd→eur — never later keyword's
+  re-pairing (usd→gbp), never duplicate answers.  Both ship
+  sibling-unit table so client converter can re-pair without new
   requests.
-- `advanced_search_syntax` is a query-operator POST-FILTER engine, not a
-  pass-through: it parses `site:`/`-site:` (subdomain-aware), `filetype:`
+- `advanced_search_syntax` is query-operator POST-FILTER engine, not
+  pass-through: parses `site:`/`-site:` (subdomain-aware), `filetype:`
   (URL path extension), `before:`/`after:` (vs `publishedDate`),
-  `intitle:`/`inurl:`/`intext:`, `+term`/`-term` (each also as `/regex/`),
-  `"exact phrase"` and a remaining-plain-terms OR filter, strips all of them
-  — plus bang/language tokens (`!wp`, `:fr`) — from the query the engines
+  `intitle:`/`inurl:`/`intext:`, `+term`/`-term` (each also `/regex/`),
+  `"exact phrase"`, remaining-plain-terms OR filter, strips all of them
+  — plus bang/language tokens (`!wp`, `:fr`) — from query engines
   receive, then enforces every constraint authoritatively in `on_result`
   regardless of engine support.  Word terms use `\b` boundaries for ASCII
   but SUBSTRING for CJK: word boundaries never fire inside unspaced CJK
   text, so `\b教程\b` ("tutorial") would make `+教程`/`intitle:教程` drop every result
   and `-教程` exclude nothing (see `_word_matcher`).  A domain-shaped bare
-  `-word` ("test -wikipedia.org") is ALSO promoted into the site-exclude
-  set — the plain -word matcher runs against title+content only, so the
+  `-word` ("test -wikipedia.org") ALSO promoted into site-exclude
+  set — plain -word matcher runs against title+content only, so
   domain would otherwise survive on every result whose text never spells
-  it out (number-like words such as `-1.5` match the shape too, but
-  promoting them excludes a host nobody has; the word matcher still runs).
-  A query that cleans to nothing (a bare `site:host`) sends the
-  include-domain(s) as the engine query instead of the literal operator
-  string.  It must be active wherever the theme ships — the help dialog
-  documents the operators — so it is enabled in
-  `client/zjsearch/dev-settings.yml`; a deployment host has to enable it
-  in its own settings (the upstream `searx/settings.yml` is left
-  untouched by the theme).
-- `bm25_reranker` (internal, bm25s): post_search BM25 reranking of the
-  merged results — the ranking primitives (CJK-aware tokenization, title
-  weight, weighted reciprocal-rank fusion, the zero-signal guard) live in
-  `searx/zjsearch/ranking.py`, the fork's ONE ranking core shared with
-  the AI feed's cascade and the `/zjsearch/suggest` endpoint; this plugin
-  is the classic page's adapter (it reads the result fields, ranks, and
-  rewrites each result's `positions` before the container closes).  The
-  fusion is BM25 1.0 vs engine order 0.25, k=60; when no query term
-  matches any result the engine order stands.  Depends on `bm25s`
-  (requirements.txt).  Toggle via the preferences plugin switch;
+  it out (number-like words such as `-1.5` match shape too, but
+  promoting them excludes a host nobody has; word matcher still runs).
+  Query cleaning to nothing (bare `site:host`) sends
+  include-domain(s) as engine query instead of literal operator
+  string.  Must be active wherever theme ships — help dialog
+  documents operators — so enabled in
+  `client/zjsearch/dev-settings.yml`; deployment host has to enable it
+  in own settings (upstream `searx/settings.yml` left
+  untouched by theme).
+- `bm25_reranker` (internal, bm25s): post_search BM25 reranking of
+  merged results — ranking primitives (CJK-aware tokenization, title
+  weight, weighted reciprocal-rank fusion, zero-signal guard) live in
+  `searx/zjsearch/ranking.py`, fork's ONE ranking core shared with
+  AI feed's cascade and `/zjsearch/suggest` endpoint; plugin
+  is classic page's adapter (reads result fields, ranks, rewrites each result's `positions` before container closes).  The
+  fusion BM25 1.0 vs engine order 0.25, k=60; when no query term
+  matches any result engine order stands.  Depends on `bm25s`
+  (requirements.txt).  Toggle via preferences plugin switch;
   per-request A/B with `&disabled_plugins=bm25_reranker`.
-- `time_zone`: an unknown location is silence (ValueError swallowed), not a
-  plugin error.  The filler word "in" is stripped from the search term, so
+- `time_zone`: unknown location is silence (ValueError swallowed), not
+  plugin error.  Filler word "in" stripped from search term, so
   "time in tokyo" resolves like "time tokyo" instead of going silent.
 - `calculate` (AI tool, `searx/zjsearch/ai/tools/calculate.py`):
-  the researcher's NON-NEGOTIABLE number rule — every non-trivial figure
-  (ratios, growth, averages, financial/forecast math) goes through the
-  tool, never in-head; the `<calculate>` prompt block names earnings and
-  forecast material explicitly.  The writer/overview have NO tools, so
-  the spine's `<figures>` rule does the honest second half: derive only
-  from cited inputs, keep the derivation visible, never present a
-  computed number as if a source stated it.
+  researcher's NON-NEGOTIABLE number rule — every non-trivial figure
+  (ratios, growth, averages, financial/forecast math) goes through
+  tool, never in-head; `<calculate>` prompt block names earnings and
+  forecast material explicitly.  Writer/overview have NO tools, so
+  spine's `<figures>` rule does honest second half: derive only
+  from cited inputs, keep derivation visible, never present a
+  computed number as if source stated it.
 - `inspect_image` (AI tool, `searx/zjsearch/ai/tools/inspect_image.py`):
-  the researcher's eyes — a feed source line carrying an `img=` mark:
-  the tool fetches that image and feeds it back as the next round's
+  researcher's eyes — feed source line carrying `img=` mark:
+  tool fetches that image, feeds it back as next round's
   user message (user turns accept image parts in every dialect).
-  SSRF-gated; image transport follows the `zjsearch.llm.images`
-  setting (`base64`: server-side fetch inlined, the default; `url`:
-  the public reference passed straight through for the endpoint to
+  SSRF-gated; image transport follows `zjsearch.llm.images`
+  setting (`base64`: server-side fetch inlined, default; `url`:
+  public reference passed straight through for endpoint to
   fetch itself).
-- `stock_quote`: `$AAPL`, `AAPL stock` render the `Stock.tsx` DDG-style
-  card: price hero, change with the locale's red/green convention (zh-CN:
+- `stock_quote`: `$AAPL`, `AAPL stock` render `Stock.tsx` DDG-style
+  card: price hero, change with locale's red/green convention (zh-CN:
   red up), range pills (1D/5D/1M/YTD/1Y/5Y/MAX, all series pre-fetched in
-  one parallel round), prev-close reference line, last-price tag and a
-  statistics grid (open/high/low/52W/P-E/market-cap/avg-volume; PE is CN/HK
-  only).  Data: eastmoney first, with automatic fallback to tencent when
-  eastmoney fails or does not know the listing (tencent's history
-  endpoints are unreliable for non-CN/HK symbols).  60 s in-process cache;
-  any resolve/fetch failure is silence.  The answer text doubles as the
-  no-JS/RSS form of the quote.
+  one parallel round), prev-close reference line, last-price tag,
+  statistics grid (open/high/low/52W/P-E/market-cap/avg-volume; PE CN/HK
+  only).  Data: eastmoney first, automatic fallback to tencent when
+  eastmoney fails or does not know listing (tencent's history
+  endpoints unreliable for non-CN/HK symbols).  60 s in-process cache;
+  any resolve/fetch failure silence.  Answer text doubles as
+  no-JS/RSS form of quote.
 
 ## DashScope + typesafe decision surface (alibaba families)
 
-The SDK registry gained the DASHSCOPE family (``zjsearch.llm.sdk:
-dashscope``, `llm/sdk/dashscope.py`) and the typesafe decision family
-(`llm/sdk/typesafe.py`): the native qwen Generation API
+SDK registry gained DASHSCOPE family (``zjsearch.llm.sdk:
+dashscope``, `llm/sdk/dashscope.py`) and typesafe decision family
+(`llm/sdk/typesafe.py`): native qwen Generation API
 (thinking via ``reasoning_content``, function calling, mm auto-routing --
-a parts message carrying an image turns the call into
-MultiModalConversation, and ``zjsearch.llm.surface: multimodal`` forces
-that surface for every turn) plus TextEmbedding through the same bound
-surface (``zjsearch.embedding.sdk: dashscope``, the width rides
-``params.dimension``).  base_url rides VERBATIM (a dedicated MaaS
-workspace includes its own ``/api/v1``).  Wire facts, probed LIVE on a
+parts message carrying image turns call into
+MultiModalConversation, ``zjsearch.llm.surface: multimodal`` forces
+that surface for every turn) plus TextEmbedding through same bound
+surface (``zjsearch.embedding.sdk: dashscope``, width rides
+``params.dimension``).  base_url rides VERBATIM (dedicated MaaS
+workspace includes own ``/api/v1``).  Wire facts, probed LIVE on
 dedicated workspace (2026-10):
 
-- The workspace proxies the native text-generation path for its DEPLOYED
-  models (qwen-plus / qwen-flash / qwen-turbo / qwen-max) plus the
-  native embedding + rerank paths; a model it does not deploy answers
-  the native path with a 400 ``url error`` (surfaced loudly by the
-  pump).  A workspace without the native chat path still takes
+- Workspace proxies native text-generation path for its DEPLOYED
+  models (qwen-plus / qwen-flash / qwen-turbo / qwen-max) plus
+  native embedding + rerank paths; model it does not deploy answers
+  native path with 400 ``url error`` (surfaced loudly by
+  pump).  Workspace without native chat path still takes
   ``sdk: openai.chat_completions`` with
   ``base_url: {workspace}/compatible-mode/v1``.
-- The qwen3.8/3.7 **plus/flash models are MULTIMODAL-NATIVE**: even
-  text-only turns serve ONLY on the multimodal-generation endpoint (the
-  text-generation path 400s ``url error`` for them) -- set
-  ``surface: multimodal``.  The mm surface's native parts are
+- qwen3.8/3.7 **plus/flash models are MULTIMODAL-NATIVE**: even
+  text-only turns serve ONLY on multimodal-generation endpoint (text-generation path 400s ``url error`` for them) -- set
+  ``surface: multimodal``.  mm surface's native parts are
   ``{"text": ...}`` / ``{"image": <url>}`` (NO ``type`` discriminator --
-  the openai-style part shape is the COMPATIBLE API's), its stream
-  chunks carry ``content`` as a parts list, and it speaks tools +
+  openai-style part shape is COMPATIBLE API's); stream
+  chunks carry ``content`` as parts list, speaks tools +
   ``response_format`` + thinking natively.
-- Stream fragments accumulate on ``choices[0].MESSAGE`` (never a
-  ``delta``): first fragment carries id+name, later ones the
-  ``arguments`` increment plus ``index``.  Idle chunks say the STRING
-  ``finish_reason: "null"``.  Usage: the cache hit rides
-  ``prompt_tokens_details.cached_tokens`` and a reasoning model's
-  thinking spend ``output_tokens_details.reasoning_tokens`` (the
-  canonical ``thoughts`` bucket).
-- The reasoning echo rides the shared ``zjsearch.llm.reasoning_passback``
-  flag: qwen3.8's ``preserve_thinking`` defaults true and REQUIRES the
-  full history ``reasoning_content`` echo (GLM's preserved thinking the
-  same; the ``preserve_thinking`` / ``clear_thinking`` knobs themselves
+- Stream fragments accumulate on ``choices[0].MESSAGE`` (never
+  ``delta``): first fragment carries id+name, later ones
+  ``arguments`` increment plus ``index``.  Idle chunks say STRING
+  ``finish_reason: "null"``.  Usage: cache hit rides
+  ``prompt_tokens_details.cached_tokens``, reasoning model's
+  thinking spend ``output_tokens_details.reasoning_tokens`` (canonical
+  ``thoughts`` bucket).
+- Reasoning echo rides shared ``zjsearch.llm.reasoning_passback``
+  flag: qwen3.8's ``preserve_thinking`` defaults true, REQUIRES
+  full history ``reasoning_content`` echo (GLM's preserved thinking same;
+  ``preserve_thinking`` / ``clear_thinking`` knobs themselves
   ride ``params`` verbatim).
-- Embeddings: the native TextEmbedding path (``params.dimension`` is
+- Embeddings: native TextEmbedding path (``params.dimension`` is
   DashScope's width key -- ``llm/config.dimensions`` reads it per
-  family; ``text_type`` / ``output_type`` / ``instruct`` ride the params
-  passthrough) and the MultiModal-Embedding path via
+  family; ``text_type`` / ``output_type`` / ``instruct`` ride params
+  passthrough), MultiModal-Embedding path via
   ``zjsearch.embedding.surface: multimodal`` (input items become
   ``{"text": ...}`` parts, results key on ``index`` not ``text_index``,
-  the dimension kwarg goes out only when the params set one -- several
-  mm models fix their width and reject the parameter).  ``instruct`` on
+  dimension kwarg goes out only when params set one -- several
+  mm models fix width and reject parameter).  ``instruct`` on
   TextReRank rides ``zjsearch.rerank.extra_body``; both rerank legs
-  (openai + dashscope) honor the block's ``extra_headers`` /
+  (openai + dashscope) honor block's ``extra_headers`` /
   ``extra_body``.
 - qwen-family models IMITATE transcript-style few-shots: a
-  ``User:/You:/Action:`` example block teaches them to WRITE the calls
-  into their text output (ReAct text, zero native calls -- probed).
-  The researcher's ``<examples>`` block is therefore RECIPES (situation +
-  calls as tool semantics) plus an explicit "a call written in text
+  ``User:/You:/Action:`` example block teaches them to WRITE calls
+  into text output (ReAct text, zero native calls -- probed).
+  Researcher's ``<examples>`` block therefore RECIPES (situation +
+  calls as tool semantics) plus explicit "a call written in text
   executes nothing" line; with it qwen-plus/3.8-flash call natively 3/3.
 
 RERANK (`zjsearch.rerank.sdk`): TWO wires -- ``dashscope`` (native
-TextReRank leg, living on the DashscopeSdk family surface like
-Generation / TextEmbedding) and ``openai`` (the default: the OpenAI
+TextReRank leg, living on DashscopeSdk family surface like
+Generation / TextEmbedding) and ``openai`` (default: OpenAI
 SDK's generic ``client.post(<path>)`` serving ANY HTTP-shape gateway --
-``DEFAULT_PATH`` is ``/rerank``, the industry convention (Cohere / Jina
-/ bigmodel / SiliconFlow); the dashscope compatible-api's ``/reranks``
-is the documented outlier, overridden with ``path: /reranks``; the
-cohere PYTHON SDK itself was evaluated and REJECTED: its fixed /v1|v2
-path convention misses every gateway shape we serve).  The provider
-legs live in `llm/rerank.py` (the rerank SERVICE: config + wires); the
+``DEFAULT_PATH`` is ``/rerank``, industry convention (Cohere / Jina
+/ bigmodel / SiliconFlow); dashscope compatible-api's ``/reranks``
+documented outlier, overridden with ``path: /reranks``; cohere
+PYTHON SDK itself evaluated and REJECTED: fixed /v1|v2
+path convention misses every gateway shape we serve).  Provider
+legs live in `llm/rerank.py` (rerank SERVICE: config + wires);
 cascade POLICY (BM25 fusion, head selection, splice) stays in
 `tasks/search/rank.py`.
 
 The DECISION capability (`zjsearch.decision`,
 `llm/decision.py` + `api/routes/decision.py`: ``POST
-/api/v1/decision``, HMAC-gated like the embed proxy): one forward
-pass answers NAMED questions about a state -- choice / score / noul,
-each with its probability distribution -- no text generation.  TWO SDK
-families, pre-embedded selection (`zjsearch.decision.sdk`, the registry
-+ package gate are the seam for the next): ``typesafe`` (default; that
-vendor's own API is their "SystemOne" endpoint, ``/v1/systemone``) and
+/api/v1/decision``, HMAC-gated like embed proxy): one forward
+pass answers NAMED questions about state -- choice / score / noul,
+each with probability distribution -- no text generation.  TWO SDK
+families, pre-embedded selection (`zjsearch.decision.sdk`, registry
++ package gate are seam for next): ``typesafe`` (default; that
+vendor's own API is their "SystemOne" endpoint, ``/v1/systemone``),
 ``openai`` (`llm/sdk/openai.py` -- OpenAI's ``/v1/decisions`` endpoint
-through the typed ``client.decisions.create``, openai >= 3.26).  The
-family surfaces follow the embedding service's ``embed()`` pattern: the
-method is ``decide(state, questions, timeout)`` on each family module's
-class, `evaluate()` resolves the family and returns JSON-safe answers in
-the SAME canonical shapes whatever the family (the SDKs' typed models
-downgrade through model_dump / the openai wire mapping), so no consumer
-knows which served: noul -> ``predicate`` (the yes probability IS the
+through typed ``client.decisions.create``, openai >= 3.26).  Family
+surfaces follow embedding service's ``embed()`` pattern: method
+is ``decide(state, questions, timeout)`` on each family module's
+class, `evaluate()` resolves family, returns JSON-safe answers in
+SAME canonical shapes whatever family (SDKs' typed models
+downgrade through model_dump / openai wire mapping), so no consumer
+knows which served: noul -> ``predicate`` (yes probability IS
 condition probability), choice criteria -> ``choices``, score criteria
--> ``levels``; back from the wire, choice/score answers carry
-``probabilities`` and score regains its ``legend`` from the per-level
-data, a ``refusal`` keeps its name as ``{"type": "refusal"}`` (the
-consumers' fail-open reads it as no-verdict).  base_url per family
-convention: the typesafe workspace serves
+-> ``levels``; back from wire, choice/score answers carry
+``probabilities``, score regains ``legend`` from per-level
+data, ``refusal`` keeps name as ``{"type": "refusal"}`` (consumers'
+fail-open reads it as no-verdict).  base_url per family
+convention: typesafe workspace serves
 ``{workspace}/compatible-mode/v1/systemone`` -- ``base_url`` ends at
-``.../compatible-mode`` (the SDK appends ``/v1/systemone``); the openai
-family takes the ``.../v1`` root (the SDK appends ``/decisions``,
-absent rides the public endpoint).  A question the Decisions wire
-cannot express (a choice with <2 options, a score with <2 levels) drops
-on the openai family -- its answer stays absent, the consumers'
-fail-open covers it -- because a malformed question would 400 the
+``.../compatible-mode`` (SDK appends ``/v1/systemone``); openai
+family takes ``.../v1`` root (SDK appends ``/decisions``,
+absent rides public endpoint).  Question Decisions wire
+cannot express (choice with <2 options, score with <2 levels) drops
+on openai family -- answer stays absent, consumers'
+fail-open covers it -- because malformed question would 400
 WHOLE request.  IMAGES (both families take pictures): ``evaluate(...,
 images=[urls])`` resolves each URL (data or public http/https through
-``guard.public_url_rejection`` -- the model names URLs, the server
-fetches) into assets the state/instructions reference as PLAIN
-``image-1..N`` text: the typesafe family ships the vendor's top-level
-``assets`` map + the ``TypeSafe-Danger-Zone-Images`` gate header
-(reference strings matched verbatim; an unreferenced asset 400s), the
-openai family attaches data-URL ``input_image`` parts in the same
-order.  The resolver drops unusable pictures instead of failing the
-call (SSRF-refused, non-image, over 6 MiB, below the 256px/78,400px
-geometry floor) and DOWNSCALES the oversized into the
-1568px/2.4MP window; a dropped image leaves an ORDINAL GAP so the
-caller's ``image-2`` mention keeps pointing at the same picture;
-webp/gif transcode to PNG and in-window PNG/JPEG bytes ride verbatim
-(PIL optional -- without it only the wire-native formats pass,
-unchecked).  The evaluate TOOL gains ``images`` (url strings off the
-gathered material, cap ``decision.MAX_IMAGES``, parsed as a third
-tuple element); the browser proxy + ``lib/decision.ts``'s ``decide()``
-carry the same optional list.  USAGE COVERAGE (every model spend lands
-in the settle's usage): ONE run-scoped ledger --
-``llm.accounts.ModelAccount``, owned by the Searches state and passed
-with the call -- carries every model class (run attribution is
-explicit: the model services are stateless module functions and a
-process serves concurrent runs, while an ambient context would have to
-survive the gather workers, the dispatch pools and the driver thread --
-the flask-context lesson).  The SERVICES parse their own wire usage and
-record (family knowledge stays in the family -- the decision family
-surfaces even bind the account at factory time and self-record, so no
-evaluate call site folds a bucket): ``rerank`` / ``decision`` /
-``embedding`` from their endpoints, and the LLM's small structured
+``guard.public_url_rejection`` -- model names URLs, server
+fetches) into assets state/instructions reference as PLAIN
+``image-1..N`` text: typesafe family ships vendor's top-level
+``assets`` map + ``TypeSafe-Danger-Zone-Images`` gate header
+(reference strings matched verbatim; unreferenced asset 400s),
+openai family attaches data-URL ``input_image`` parts in same
+order.  Resolver drops unusable pictures instead of failing
+call (SSRF-refused, non-image, over 6 MiB, below 256px/78,400px
+geometry floor), DOWNSCALES oversized into
+1568px/2.4MP window; dropped image leaves ORDINAL GAP so
+caller's ``image-2`` mention keeps pointing at same picture;
+webp/gif transcode to PNG, in-window PNG/JPEG bytes ride verbatim
+(PIL optional -- without it only wire-native formats pass,
+unchecked).  Evaluate TOOL gains ``images`` (url strings off
+gathered material, cap ``decision.MAX_IMAGES``, parsed as third
+tuple element); browser proxy + ``lib/decision.ts``'s ``decide()``
+carry same optional list.  USAGE COVERAGE (every model spend lands
+in settle's usage): ONE run-scoped ledger --
+``llm.accounts.ModelAccount``, owned by Searches state, passed
+with call -- carries every model class (run attribution is
+explicit: model services are stateless module functions, process
+serves concurrent runs, ambient context would have to
+survive gather workers, dispatch pools, driver thread --
+flask-context lesson).  SERVICES parse own wire usage,
+record (family knowledge stays in family -- decision family
+surfaces even bind account at factory time, self-record, so no
+evaluate call site folds bucket): ``rerank`` / ``decision`` /
+``embedding`` from their endpoints, LLM's small structured
 completions (``gates``) from ``jsongate.json_completion``'s ONE choke
-point (``record`` is shape-agnostic -- numeric fields merge per model
-class).  The MAIN loop tokens stay with the engine tally (they carry
-the research/write phase split).  The settle's merge is GENERIC over
-the account's kinds (a new model class is one new kind string, one
-service-side record, and it reaches the wire with zero branches); the
-subagent promote merges deltas against the handle's snapshot; the
-overview folds its ordering spend into its own settle; the browser
-proxies return usage to their callers unaccounted.
+point (``record`` shape-agnostic -- numeric fields merge per model
+class).  MAIN loop tokens stay with engine tally (they carry
+research/write phase split).  Settle's merge GENERIC over
+account's kinds (new model class = one new kind string, one
+service-side record, reaches wire with zero branches);
+subagent promote merges deltas against handle's snapshot;
+overview folds ordering spend into own settle; browser
+proxies return usage to callers unaccounted.
 
 ## Volcengine ark embedding family (volcengine ark)
 
-The SDK registry gained the ARK family (``zjsearch.embedding.sdk: ark``,
-`llm/sdk/ark.py`): the volcengine MULTIMODAL vectorization wire
+SDK registry gained ARK family (``zjsearch.embedding.sdk: ark``,
+`llm/sdk/ark.py`): volcengine MULTIMODAL vectorization wire
 (``doubao-embedding-vision-*`` class models -- ``POST
-{base}/embeddings/multimodal``, a parts list fuses into ONE vector per
-call, so a text batch is one call per text).  Probed live
-(doubao-embedding-vision-251215): 2048 native dims, the call ACCEPTS
-``dimensions`` 1024/2048 and REJECTS others (InvalidParameter names the
-param) -- ``params.dimensions`` rides the call ONLY when the deployment
-sets it, and the width must match the store's zvec collections.  ALL the wire's
+{base}/embeddings/multimodal``, parts list fuses into ONE vector per
+call, so text batch is one call per text).  Probed live
+(doubao-embedding-vision-251215): 2048 native dims, call ACCEPTS
+``dimensions`` 1024/2048 and REJECTS others (InvalidParameter names
+param) -- ``params.dimensions`` rides call ONLY when deployment
+sets it, width must match store's zvec collections.  ALL wire's
 own params ride ``zjsearch.embedding.params`` verbatim
 (``encoding_format`` / ``instructions`` / ``multi_embedding``{type,
-compression} / ``sparse_embedding`` -- probed live: the response's
+compression} / ``sparse_embedding`` -- probed live: response's
 ``data.multi_embedding`` / ``data.sparse_embedding`` extras come back
-when enabled and the surface takes the DENSE vector only, so the
-knowledge base stays float-dense).  The usage meta folds as
-``{"input": prompt_tokens}`` (the details split text/image tokens).
-The CHAT side needs no family: ark is OpenAI-compatible there
+when enabled, surface takes DENSE vector only, so
+knowledge base stays float-dense).  Usage meta folds as
+``{"input": prompt_tokens}`` (details split text/image tokens).
+CHAT side needs no family: ark OpenAI-compatible there
 (``zjsearch.llm.sdk: openai.chat_completions`` + ``base_url:
-https://ark.cn-beijing.volces.com/api/v3``), and a plain ark
-TEXT-embedding model rides the openai family's ``/embeddings`` the same
-way.  base_url per the SDK convention
-(``https://ark.cn-beijing.volces.com/api/v3``); the sync SDK rides a
-thread (never the shared loop) and the client caches per (base, key).
+https://ark.cn-beijing.volces.com/api/v3``), plain ark
+TEXT-embedding model rides openai family's ``/embeddings`` same
+way.  base_url per SDK convention
+(``https://ark.cn-beijing.volces.com/api/v3``); sync SDK rides
+thread (never shared loop), client caches per (base, key).
 
 ## Python CI (upstream gates for searx/ changes)
 
-The upstream Integration workflow (`.github/workflows/integration.yml`) is the
+Upstream Integration workflow (`.github/workflows/integration.yml`) is
 quality gate for every engine/plugin change: `make ci.test` = yamllint,
-black, pyright, pylint, unit, robot, rst, shell, shfmt + pybabel. For python
-work the relevant checks are **black, pylint, nose2 unit tests** (plus an
-advisory basedpyright pass). Two structural facts:
+black, pyright, pylint, unit, robot, rst, shell, shfmt + pybabel.  For python
+work relevant checks are **black, pylint, nose2 unit tests** (plus
+advisory basedpyright pass).  Two structural facts:
 
-- CI triggers only on push/PR to `master` — the `zjsearch` branch is never
-  CI-checked remotely. Run the checks locally before committing python
-  changes; the branch once accumulated black + pylint failures (including in
+- CI triggers only on push/PR to `master` — `zjsearch` branch never
+  CI-checked remotely.  Run checks locally before committing python
+  changes; branch once accumulated black + pylint failures (including in
   committed theme files) that went unnoticed for weeks for exactly this
   reason.
-- Tool versions are pinned in `requirements-dev.txt` (black==26.5.1,
-  pylint==4.0.8, basedpyright==1.40.1, nose2==0.16.0). Match the pins: a
-  different black flags ~230 upstream files and buries the signal; unit tests
+- Tool versions pinned in `requirements-dev.txt` (black==26.5.1,
+  pylint==4.0.8, basedpyright==1.40.1, nose2==0.16.0).  Match pins: a
+  different black flags ~230 upstream files and buries signal; unit tests
   run under **nose2, not pytest**.
 
-`make`/`./manage` do not work on Windows — run the tools directly with the
-venv, using the EXACT options `manage` hardcodes (`BLACK_OPTIONS`/
-`BLACK_TARGETS` near the top of `manage`; pylint options in
+`make`/`./manage` do not work on Windows — run tools directly with the
+venv, using EXACT options `manage` hardcodes (`BLACK_OPTIONS`/
+`BLACK_TARGETS` near top of `manage`; pylint options in
 `utils/lib_sxng_test.sh`):
 
 ```sh
@@ -4213,168 +4088,167 @@ local/py3/Scripts/python -m basedpyright --level warning <changed .py files>
 
 Gotchas learned the hard way:
 
-- Piping pylint through `tail` hides its exit code (`$?` is tail's); check
-  the score/exit unpiped when scripting.
-- `import searx.webapp` outside the app **exits 1** unless `SEARXNG_SECRET`
-  is set (default secret_key is fatal) and `SEARXNG_SETTINGS_PATH` points at
-  a settings file.
-- On Windows the unit suite is 339/340:
+- Piping pylint through `tail` hides exit code (`$?` is tail's); check
+  score/exit unpiped when scripting.
+- `import searx.webapp` outside app **exits 1** unless `SEARXNG_SECRET`
+  set (default secret_key fatal) and `SEARXNG_SETTINGS_PATH` points at
+  settings file.
+- On Windows unit suite is 339/340:
   `test_webapp.ViewsTestCase.test_search_html` fails with
-  `TemplateNotFound: result_templates/default.html` — the documented
+  `TemplateNotFound: result_templates/default.html` — documented
   Windows path-separator bug, not our code (`webutils.get_result_templates()`
   os.walk-joins backslashes; `webapp.get_result_template` compares forward
-  slashes, so the themed path never matches and the bare fallback can't
-  resolve). Linux CI is green. Prove the mechanism in one line:
+  slashes, so themed path never matches, bare fallback can't
+  resolve).  Linux CI green.  Prove mechanism in one line:
   normalize `webapp.result_templates` separators, then
-  `get_result_template('simple', 'default.html')` returns the themed path.
+  `get_result_template('simple', 'default.html')` returns themed path.
 
-Engine changes additionally get a load smoke test through the REAL
-registration path — `searx.engines.load_engine(engine_data)` takes the
-settings.yml engine dict, NOT a module; it resolves imports, required
-attributes, traits and categories in one shot. Rules discovered:
+Engine changes additionally get load smoke test through REAL
+registration path — `searx.engines.load_engine(engine_data)` takes
+settings.yml engine dict, NOT module; resolves imports, required
+attributes, traits, categories in one shot.  Rules discovered:
 
-- Engine `name` must NOT contain underscores, or the engine is **silently
+- Engine `name` must NOT contain underscores, or engine **silently
   marked inactive**: module `brave_api` must be registered as
-  `name: braveapi` (etc.). No error surfaces — the engine just never runs.
-- Engines whose `setup()`/`init()` probe the network need credentials at
+  `name: braveapi` (etc.).  No error surfaces — engine just never runs.
+- Engines whose `setup()`/`init()` probe network need credentials at
   load: `marginalia` refuses to load without `api_key`; `brave_api` /
   `google_custom_search` load with dummy keys but need real ones for
   results.
-- Data-format rules for engines: the video `length` field is a
+- Data-format rules for engines: video `length` field is a
   `datetime.timedelta` (bare int seconds render as raw numbers in
   simple/RSS — zjsearch's macros tolerate all three shapes); `thumbnail_src`
-  is valid on the typed `Image` result class and on the `LegacyResult` dict
+  valid on typed `Image` result class and `LegacyResult` dict
   path (with `template: images.html`); package results need
   `package_name`/`version` for `packages.html`; `python-dateutil` IS in
   requirements.txt.
 - House style: no broad `except Exception` in engines (pylint W0718, no
-  upstream precedent for disabling it — narrow the types instead);
-  unavoidable unused args take a trailing
-  `# pylint: disable=unused-argument` (see `dummy-offline.py`); a >120-char
+  upstream precedent for disabling it — narrow types instead);
+  unavoidable unused args take trailing
+  `# pylint: disable=unused-argument` (see `dummy-offline.py`); >120-char
   def line with both noqa and pylint comments violates `max-line-length`
-  (drop the noqa — this repo has no flake8).
+  (drop noqa — this repo has no flake8).
 
-Helper scripts live outside the repo in `C:\Users\zhijie.he\Lab\zjs-stubs\`
-(`pwd.py`, `smoke_engines.py` — loads every current engine and prints
+Helper scripts live outside repo in `C:\Users\zhijie.he\Lab\zjs-stubs\`
+(`pwd.py`, `smoke_engines.py` — loads every current engine, prints
 LOADED/NOT LOADED).
 
 ## zjsearch performance notes
 
-- Every content `<img>` is `loading="lazy" decoding="async"` inside an
-  aspect-ratio container (no CLS); the first four result thumbnails are
+- Every content `<img>` is `loading="lazy" decoding="async"` inside
+  aspect-ratio container (no CLS); first four result thumbnails are
   `loading="eager" fetchPriority="high"` (LCP).
-- Route-level code splitting: Preferences/Stats/Info AND the whole results
+- Route-level code splitting: Preferences/Stats/Info AND whole results
   feature tree load through `src/pages/lazyPages.ts` (`React.lazy` +
   `Suspense` skeleton fallbacks in app.tsx and features/overlay/OverlayProvider.tsx);
-  the results chunk is **stable-named** (`chunk/zjs-results.min.js`, see
-  `manualChunks` in vite.config) and pre-warmed by an inline `import()` in
-  the streamed results shell while the engines run — main.tsx additionally
-  awaits it before React takes over so the three-way boot swap stays
-  gapless, and the hero search box preloads it on focus for SPA searches.
-  If you rename the chunk, update `results.html` in the same change.
-  OpenLayers is dynamically imported only when a map result expands. Keep
-  heavy features out of the eager graph. `pnpm run audit` Lighthouse-gates
-  every result presentation AND the AI surfaces **fully offline** —
-  audit-settings.yml reduces the engine list (keep_only) to `zjaudit`
-  (searx/engines/zjsearch_fixtures.py), a deterministic offline engine
-  whose fixture sets are keyed by the query token, and points
-  `zjsearch.llm` at the MOCK transport (`scripts/ai-mock.mjs`, spawned by
-  the gate on :8909) — the AI counterpart of the fixture engine, routing
+  results chunk **stable-named** (`chunk/zjs-results.min.js`, see
+  `manualChunks` in vite.config), pre-warmed by inline `import()` in
+  streamed results shell while engines run — main.tsx additionally
+  awaits it before React takes over so three-way boot swap stays
+  gapless; hero search box preloads it on focus for SPA searches.
+  If you rename chunk, update `results.html` in same change.
+  OpenLayers dynamically imported only when map result expands.  Keep
+  heavy features out of eager graph.  `pnpm run audit` Lighthouse-gates
+  every result presentation AND AI surfaces **fully offline** —
+  audit-settings.yml reduces engine list (keep_only) to `zjaudit`
+  (searx/engines/zjsearch_fixtures.py), deterministic offline engine
+  whose fixture sets keyed by query token; points
+  `zjsearch.llm` at MOCK transport (`scripts/ai-mock.mjs`, spawned by
+  gate on :8909) — AI counterpart of fixture engine, routing
   fixed completions by request shape (gates via
-  `response_format.json_schema.name`, the researcher via `tools` presence,
-  the writer via the `<follow_ups>` system marker, everything else the
-  overview).  The audited AI pages: `?q=zjaudit+general&ai=1` (the full
-  takeover: reasoning timeline + intent + a search_web AND a web_reader
-  round -- the browser engine reads the mock's own fixture page
+  `response_format.json_schema.name`, researcher via `tools` presence,
+  writer via `<follow_ups>` system marker, everything else
+  overview).  Audited AI pages: `?q=zjaudit+general&ai=1` (full
+  takeover: reasoning timeline + intent + search_web AND web_reader
+  round -- browser engine reads mock's own fixture page
   (`GET /read-fixture`, reachable because audit-settings.yml exempts
-  127.0.0.1 via `zjsearch.browser.allow_hosts`), exercising the real
-  render+extract path, the reading-pane, the char count
-  and the read-in-full badge offline -- plus the cited synthesis with an
+  127.0.0.1 via `zjsearch.browser.allow_hosts`), exercising real
+  render+extract path, reading-pane, char count, read-in-full badge offline -- plus cited synthesis with
   inline gallery strip) and
-  `?q=zjaudit+general&ai_overview=1` (the classic page whose answer card
-  auto-opens via the client's `ai_overview=1` deep link — Lighthouse
-  cannot click).  The AI pages carry their own performance floor
-  (80 desktop / 70 mobile): the NDJSON stream holds the network busy
-  through the trace, so the streamed rendering phase is INSIDE the
+  `?q=zjaudit+general&ai_overview=1` (classic page whose answer card
+  auto-opens via client's `ai_overview=1` deep link — Lighthouse
+  cannot click).  AI pages carry own performance floor
+  (80 desktop / 70 mobile): NDJSON stream holds network busy
+  through trace, so streamed rendering phase INSIDE the
   measurement window.  Raw LHRs + scores.json archive under
-  `.lighthouse-archive/<run>/` (git-ignored) and
-  `pnpm run audit:diff -- <runA> <runB>` compares two runs.  Desktop is the
+  `.lighthouse-archive/<run>/` (git-ignored);
+  `pnpm run audit:diff -- <runA> <runB>` compares two runs.  Desktop
   default profile, `LH_FORM_FACTOR=mobile` for mobile floors; search-page
-  SEO is exempt — upstream robots.txt disallows `?q=`.  chrome-launcher
-  falls back to the Microsoft Edge app bundles when no Chrome is
+  SEO exempt — upstream robots.txt disallows `?q=`.  chrome-launcher
+  falls back to Microsoft Edge app bundles when no Chrome
   installed.
-- No webfonts (system font stack) and no third-party scripts; icons come
-  from `lucide-react` (tree-shaken, imported directly per usage site with
-  `aria-hidden`); the brand is typeset text — instance_name + accent dot —
-  not an SVG mark. Never add an icon font.
-- Prompt caching is designed PER DIALECT in `llm.py`, enabled by one fact:
-  the system prompts are byte-stable per mode+language (stable contract
+- No webfonts (system font stack), no third-party scripts; icons from
+  `lucide-react` (tree-shaken, imported directly per usage site with
+  `aria-hidden`); brand is typeset text — instance_name + accent dot —
+  not SVG mark.  Never add icon font.
+- Prompt caching designed PER DIALECT in `llm.py`, enabled by one fact:
+  system prompts byte-stable per mode+language (stable contract
   blocks first, per-run notes last — see `_writer_messages`).  OpenAI
   dialects ride `prompt_cache_key` in extra_body on EVERY endpoint,
-  bucketed per model (`zjsearch-ai/<model>`; official API groups the
-  cache, OpenAI-compatible servers ignore the unknown field); Anthropic
+  bucketed per model (`zjsearch-ai/<model>`; official API groups
+  cache, OpenAI-compatible servers ignore unknown field); Anthropic
   marks explicit `cache_control` breakpoints — LobeChat's THREE anchors:
-  system block + LAST TOOL + last message (the tools spec is the run's
-  biggest byte-stable prefix; 3 of the 4 allowed breakpoints, each turn
-  prefix-hits at 0.1x and writes only the tail) — ON BY DEFAULT for every
-  Anthropic-dialect endpoint, `zjsearch.llm.cache_control: false` is the
-  opt-out for a gateway that validates strictly; Gemini runs on implicit
-  prefix caching (no wire field; explicit `cachedContent` resources are a
+  system block + LAST TOOL + last message (tools spec is run's
+  biggest byte-stable prefix; 3 of 4 allowed breakpoints, each turn
+  prefix-hits at 0.1x and writes only tail) — ON BY DEFAULT for every
+  Anthropic-dialect endpoint, `zjsearch.llm.cache_control: false` opt-out
+  for gateway that validates strictly; Gemini runs on implicit
+  prefix caching (no wire field; explicit `cachedContent` resources are
   managed TTL/billing surface deliberately not adopted).
 - Drawer/lightbox overlays render conditionally (zero cost when closed).
 
 ## Windows (Git Bash) development notes
 
-`./manage` and `make` assume a POSIX host and **do not work on Windows**:
+`./manage` and `make` assume POSIX host and **do not work on Windows**:
 `utils/lib.sh` sources `/etc/os-release`, `manage` needs a `python3` command
-and a POSIX venv layout (`local/py3/bin/python`), and `make` is absent from
-Git Bash. To run the dev instance on Windows anyway (all outside the repo, no
-Python edits — the repo policy forbids them):
+and POSIX venv layout (`local/py3/bin/python`), `make` absent from
+Git Bash.  To run dev instance on Windows anyway (all outside repo, no
+Python edits — repo policy forbids them):
 
-- Create the venv manually: `python -m venv local/py3` (Windows layout:
+- Create venv manually: `python -m venv local/py3` (Windows layout:
   `local/py3/Scripts/`), then
   `local/py3/Scripts/python -m pip install -r requirements.txt -r requirements-dev.txt`.
-- `searx/valkeydb.py` imports the POSIX-only `pwd` module at top level and
-  crashes on import. Put a tiny `pwd` stub outside the repo on `PYTHONPATH`
+- `searx/valkeydb.py` imports POSIX-only `pwd` module at top level,
+  crashes on import.  Put tiny `pwd` stub outside repo on `PYTHONPATH`
   (working copy: `C:\Users\zhijie.he\Lab\zjs-stubs\pwd.py`).
-- The app bundle URLs live at the static ROOT (`/static/zjsearch.min.js`):
-  `webapp.custom_url_for` only maps a bare filename when it exists in
-  `searx/static/`, so the build publishes `zjsearch.min.js`, `zjsearch.min.css`
-  and `chunk/` there itself (`tools/assets.ts` closeBundle, `chunk/` rebuilt
-  from scratch each build). Beware STALE root copies: they shadow every
-  rebuild (a running instance keeps answering with the old ETag bytes even
-  after restart-proof rebuilds — the served bundle lacks your new classes
-  while the file on disk has them). On Windows the root copies additionally
-  need the POSIX-path workaround below; the old manual `os.link` recipe is
-  OBSOLETE since the build publishes by copy.
+- App bundle URLs live at static ROOT (`/static/zjsearch.min.js`):
+  `webapp.custom_url_for` only maps bare filename when it exists in
+  `searx/static/`, so build publishes `zjsearch.min.js`, `zjsearch.min.css`,
+  `chunk/` there itself (`tools/assets.ts` closeBundle, `chunk/` rebuilt
+  from scratch each build).  Beware STALE root copies: they shadow every
+  rebuild (running instance keeps answering with old ETag bytes even
+  after restart-proof rebuilds — served bundle lacks new classes
+  while file on disk has them).  On Windows root copies additionally
+  need POSIX-path workaround below; old manual `os.link` recipe
+  OBSOLETE since build publishes by copy.
 - Windows path separators break theme asset URLs:
   `webutils.get_static_file_list()` returns `themes\zjsearch\...` while
   `webapp.custom_url_for` compares with forward slashes, so
   `/static/themes/zjsearch/img/...` URLs 404 (works fine on POSIX).
-  The bundle files above are immune (they live at the static root under
-  plain names). If a themed asset URL ever 404s on Windows, check the
+  Bundle files above immune (they live at static root under
+  plain names).  If themed asset URL ever 404s on Windows, check
   separator in `get_static_file_list()` first.
-- Start the app directly, mirroring `manage`'s `webapp.run` env vars:
+- Start app directly, mirroring `manage`'s `webapp.run` env vars:
   `SEARXNG_SETTINGS_PATH=<settings.yml> GRANIAN_INTERFACE=wsgi
   GRANIAN_HOST=127.0.0.1 GRANIAN_PORT=8888 local/py3-win/Scripts/granian
   searx.zjsearch.webapp:app` -- or simply
-  `local/py3-win/Scripts/python.exe -m searx.zjsearch.webapp` (the
-  module's `__main__` reads `server.bind_address`/`port` from the
-  settings). Granian needs the `granian[pname,reload]` extra for the
+  `local/py3-win/Scripts/python.exe -m searx.zjsearch.webapp` (module's
+  `__main__` reads `server.bind_address`/`port` from
+  settings).  Granian needs `granian[pname,reload]` extra for
   `GRANIAN_PROCESS_NAME`/reload vars; they can simply be omitted).
-- Granian workers inherit the listening socket. Killing the shell wrapper (or
-  a task manager's "stop") can leave an orphan worker bound to :8888; a second
-  instance can then bind the same port too (SO_REUSEADDR) and requests race
-  between an old and a new server — the classic symptom is "rebuilt assets
-  but the page serves stale ones". Before starting an instance, check
-  `netstat -ano | grep :8888` and `taskkill //PID <pid> //F` every listener.
+- Granian workers inherit listening socket.  Killing shell wrapper (or
+  task manager's "stop") can leave orphan worker bound to :8888;
+  second instance can then bind same port too (SO_REUSEADDR) and requests race
+  between old and new server — classic symptom is "rebuilt assets
+  but page serves stale ones".  Before starting instance, check
+  `netstat -ano | grep :8888`, `taskkill //PID <pid> //F` every listener.
 
 ## Key Docs
 
-- `AUDIT.md` (repo root) — the full-theme audit playbook: environment
-  bootstrap, gates, test matrix, browser measurement recipes and the
-  fix→regress→docs loop. Run audits FROM that file.
-- The family `DESIGN.md` (ZJBlog repository) — design tokens, fragments,
-  motion and quality contract the theme must conform to.
-- `docs/dev/templates.rst` — result field reference (the upstream render contract).
-- `docs/dev/plugins/` — server plugin registry used by the preferences UI.
+- `AUDIT.md` (repo root) — full-theme audit
+  playbook: environment bootstrap, gates, test matrix, browser
+  measurement recipes, fix→regress→docs loop.  Run audits FROM that file.
+- Family `DESIGN.md` (ZJBlog repository) — design tokens, fragments,
+  motion, quality contract theme must conform to.
+- `docs/dev/templates.rst` — result field reference (upstream render contract).
+- `docs/dev/plugins/` — server plugin registry used by preferences UI.
