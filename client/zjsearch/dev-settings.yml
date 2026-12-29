@@ -316,6 +316,24 @@ engines:
     disabled: false
     timeout: 10.0
 
+  # Exa (fork-native engine) -- neural web search for AI applications;
+  # billed per request, contents highlights per result page, and the
+  # deployment key goes into the git-ignored .local settings.  One lane per
+  # instance: web rides general, news rides the API's (legacy but
+  # deterministic) category=news; time_range rides startPublishedDate.
+  - name: exa
+    engine: exa
+    shortcut: exa
+    disabled: false
+    timeout: 10.0
+  - name: exa news
+    engine: exa
+    shortcut: exan
+    exa_category: news
+    categories: news
+    disabled: false
+    timeout: 10.0
+
 # ── the LLM transport (zjsearch.llm) ─────────────────────────────────────
 # One transport serves BOTH AI features: the whole-page AI Overview
 # (features/results/AiSummary.tsx) and AI Search (features/results/aiSearch/).
