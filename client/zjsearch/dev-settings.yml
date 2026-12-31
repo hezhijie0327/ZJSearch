@@ -362,6 +362,37 @@ engines:
     disabled: false
     timeout: 5.0
 
+  # Perplexity Search API (fork-native engine) -- ranked web rows from
+  # Perplexity's own index (title/url/page text/dates, no generated
+  # answer); billed per call, the API key goes into the git-ignored .local
+  # settings.  api.perplexity.ai is unreachable direct from this network --
+  # the lane rides the alternate proxy like the yuanbao/context7 lanes.
+  - name: perplexity
+    engine: perplexity
+    shortcut: pplx
+    disabled: false
+    timeout: 10.0
+    network:
+      proxies:
+        all://:
+          - http://192.168.20.23:7890
+
+  # AnySearch unified search (fork-native engine) -- the gateway's general
+  # lane (query in, intent-routed fused/reranked rows out); keyless calls
+  # ride the small anonymous allowance, the deployment key goes into the
+  # git-ignored .local settings.  Direct works, but the default LAN proxy
+  # above is dead from this network -- the lane rides the alternate proxy
+  # like the yuanbao/context7 lanes.
+  - name: anysearch
+    engine: anysearch
+    shortcut: any
+    disabled: false
+    timeout: 10.0
+    network:
+      proxies:
+        all://:
+          - http://192.168.20.23:7890
+
 # ── the LLM transport (zjsearch.llm) ─────────────────────────────────────
 # One transport serves BOTH AI features: the whole-page AI Overview
 # (features/results/AiSummary.tsx) and AI Search (features/results/aiSearch/).
