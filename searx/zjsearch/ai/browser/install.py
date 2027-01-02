@@ -24,13 +24,20 @@ in-process, together with camoucat's own 0.5-compat marker: the CLI
 ``camoucat fetch`` entry rmtree's a flag-less install dir ("Cleaning
 old data...", the config.json holding the pin included) before it
 resolves anything -- without the marker the pin silently reverts to
-the package-paired build.  The fetch itself stays on the CLI (sync,
-channel bounds and cache resolution are upstream machinery).  After
-the browser lands, the LAUNCH-TIME
-downloads are prefetched into the same cache -- the fingerprint
-generator's model, the GeoIP databases and uBlock Origin (the default
-adblock addon) -- so the browser's first launch needs none of them on
-the network.  Every prefetch is fail-open (a deployment without them
+the package-paired build.  The release LISTING is read here too: the
+Official repo's raw GitHub listing, ONE API call (the CLI's ``sync``
+asks every configured source, the community forks included, and
+downloads each release's manifest.json -- and a plain ``fetch``
+re-synced on top, so one install paid two full rounds).  The selected
+build is then fetched BY TAG (``camoucat fetch <version-build>``): one
+more API call, no sync.  When the listing is unreachable (GitHub's
+anonymous quota is 60 requests per hour per source IP), the install
+falls back to the package-paired build -- zero listing, the one build
+the package release was tested with.  After the browser lands, the
+GeoIP databases are prefetched into the same cache as a FALLBACK leg
+(``fetch`` itself provisions them, the BrowserForge model data and the
+default addons; a firewalled deployment would otherwise fail its first
+proxied launch).  The prefetch is fail-open (a deployment without it
 works once online; the GeoIP db additionally ages on camoucat's own
 re-check schedule, so the prefetch buys freshness, not permanent
 independence).
@@ -58,43 +65,65 @@ def _latest_official() -> str | None:
     camoucat's own channel-latest selects ``latest_per_build(...)[0]``,
     a LEXICOGRAPHIC first ("158.0-beta.40" > "158.0.1-beta.41" since
     '-' > '.'), which installs the wrong build whenever a new version
-    line opens.  ``None`` when the cache holds nothing usable (the
-    caller keeps whatever the plain fetch installed)."""
+    line opens.  Read off the repo's RAW release listing (the Official
+    source alone, no manifest.json round trips); ``None`` when the
+    listing is unreachable or holds nothing usable (the caller falls
+    back to the package-paired fetch)."""
     try:
         # pylint: disable=import-outside-toplevel
-        from camoucat.multiversion import load_repo_cache
+        from camoucat.pkgman import RepoConfig
+        from camoucore.launcher.pkgman import github_api
     except ImportError:
         return None
-    for repo_data in load_repo_cache().get("repos", []):
-        if repo_data.get("name", "").lower() != "official":
-            continue
-        versions = repo_data.get("versions", [])
-        if not versions:
-            return None
+    official = RepoConfig.find_by_name("official")
+    if official is None:
+        return None
+    try:
+        releases = github_api(f"repos/{official.repo}/releases")
+    except Exception as exc:  # pylint: disable=broad-except
+        print(f"warning: the Official release listing failed ({exc})", file=sys.stderr)
+        return None
 
-        def key(v: dict) -> tuple:
-            try:
-                base = tuple(int(part) for part in str(v.get("version") or "0").split("."))
-            except ValueError:
-                base = (0,)
-            try:
-                build_tail = int(str(v.get("build") or "0").rsplit(".", 1)[-1])
-            except ValueError:
-                build_tail = 0
-            return (base, build_tail, str(v.get("asset_updated_at") or ""))
+    pattern = official.build_pattern()
+    versions = []
+    for release in releases:
+        for asset in release.get("assets", []):
+            match = pattern.fullmatch(asset.get("name") or "")
+            if match:
+                versions.append(
+                    {
+                        "version": match["version"],
+                        "build": match["build"],
+                        "asset_updated_at": asset.get("updated_at"),
+                    }
+                )
+    if not versions:
+        return None
 
-        best = max(versions, key=key)
-        return f"{best['version']}-{best['build']}"
-    return None
+    def key(v: dict) -> tuple:
+        try:
+            base = tuple(int(part) for part in str(v.get("version") or "0").split("."))
+        except ValueError:
+            base = (0,)
+        try:
+            build_tail = int(str(v.get("build") or "0").rsplit(".", 1)[-1])
+        except ValueError:
+            build_tail = 0
+        return (base, build_tail, str(v.get("asset_updated_at") or ""))
+
+    best = max(versions, key=key)
+    return f"{best['version']}-{best['build']}"
 
 
-def _fetch_once() -> int:
-    """One CLI fetch (sync + channel bounds + cache resolution are
-    upstream machinery); a prerelease selection triggers an interactive
-    confirm -- a non-interactive install answers it through stdin
-    (non-prerelease builds never read it)."""
+def _fetch_once(version: str | None = None) -> int:
+    """One CLI fetch of ``version`` (a ``version-build`` the CLI resolves
+    through its release tag) or, with none, of the package-paired build;
+    a prerelease selection triggers an interactive confirm -- a
+    non-interactive install answers it through stdin (non-prerelease
+    builds never read it)."""
+    spec = [version] if version else []
     return subprocess.run(
-        [sys.executable, "-m", "camoucat", "fetch", *sys.argv[1:]],
+        [sys.executable, "-m", "camoucat", "fetch", *spec, *sys.argv[1:]],
         input='y\n',
         text=True,
         check=False,
@@ -118,7 +147,6 @@ def main() -> int:
         print("user cache (set XDG_CACHE_HOME to relocate)")
     from camoucat.multiversion import (  # pylint: disable=import-outside-toplevel
         COMPAT_FLAG,
-        REPO_CACHE_FILE,
         load_config,
         save_config,
     )
@@ -143,34 +171,23 @@ def main() -> int:
     cfg.pop("active_version", None)
     save_config(cfg)
     COMPAT_FLAG.touch()
-    # and force a FRESH release listing: REPO_CACHE_FILE answers with the
-    # cycle it was written in -- the beta.42 selection depends on a list
-    # that actually contains beta.42
-    REPO_CACHE_FILE.unlink(missing_ok=True)
 
-    # refresh the LISTING first (sync only queries the repos -- no
-    # download), compute the true numeric max, pin it, and fetch exactly
-    # ONE build: letting the CLI fetch choose downloads its lexicographic
-    # pick AND our pinned latest (~1.3 GB each)
-    sync = subprocess.run([sys.executable, "-m", "camoucat", "sync"], check=False)
-    if sync.returncode != 0:
-        print("warning: the release-listing sync failed -- falling back to the channel fetch", file=sys.stderr)
-    target = _latest_official()
-    if target is None:
-        print("zjsearch browser: no release listing resolved -- falling back to the channel fetch", file=sys.stderr)
-        result = _fetch_once()
-        if result != 0:
-            return result
-    else:
-        cfg["channel"] = CHANNEL
-        cfg["pinned"] = target
-        cfg.pop("pinned_sha", None)
-        cfg.pop("active_version", None)
+    latest = _latest_official()
+    if latest is None:
+        print(
+            "zjsearch browser: no release listing resolved -- installing the package-paired build",
+            file=sys.stderr,
+        )
+        # the paired build resolves through camoucat's own package pin,
+        # which the explicit channel above switches off -- withdraw it
+        cfg.pop("channel", None)
         save_config(cfg)
-        print(f"zjsearch browser: selected the numeric latest {target}")
         result = _fetch_once()
-        if result != 0:
-            return result
+    else:
+        print(f"zjsearch browser: selected the numeric latest {latest}")
+        result = _fetch_once(latest)
+    if result != 0:
+        return result
     try:
         from camoucat.pkgman import installed_verstr  # pylint: disable=import-outside-toplevel
 
@@ -181,29 +198,8 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    _prefetch_fingerprint_model()
     _prefetch_launch_payloads()
     return 0
-
-
-def _prefetch_fingerprint_model() -> None:
-    """The fingerprint GENERATOR's model is a separate one-time download
-    (a scrapfly/fingerprint-generator release on github) that camoucat
-    otherwise fetches on the browser's FIRST launch -- a firewalled
-    deployment would fail its first read with a timeout.  Pull it here,
-    while the build/dev network is expected to work; a failure only
-    warns (the first online launch retries it)."""
-    try:
-        from camoucore.fpgen_model import ensure_fpgen_model  # pylint: disable=import-outside-toplevel
-
-        ensure_fpgen_model()
-    except Exception as exc:  # pylint: disable=broad-except
-        print(
-            f"warning: the fingerprint model pre-fetch failed ({exc});" " the browser's first launch retries it",
-            file=sys.stderr,
-        )
-        return
-    print("zjsearch browser: fingerprint model in place (first launch needs no network)")
 
 
 def _prefetch_launch_payloads() -> None:
@@ -212,13 +208,12 @@ def _prefetch_launch_payloads() -> None:
     default ``download_mmdb()`` source IS the launch path's source) and
     uBlock Origin (the default adblock addon; camoucat skips a cached
     copy on the manifest check).  camoucat's own fetch command ends by
-    provisioning BOTH (0.5.8: ``download_mmdb`` + addons + the fpgen
-    model after the browser lands), so this is the FALLBACK leg:
+    provisioning them all (``download_mmdb`` + addons + the BrowserForge
+    model data after the browser lands), so this is the FALLBACK leg:
     ``download_mmdb`` has no freshness check (it always re-downloads),
     the geoip call gates on ``needs_update()`` -- fresh-from-fetch costs
-    nothing here, a missing/stale database still prefetches.  Fail-open
-    like the fingerprint model above: a deployment whose prefetch failed
-    works once online."""
+    nothing here, a missing/stale database still prefetches.  Fail-open:
+    a deployment whose prefetch failed works once online."""
     try:
         from camoucore.geolocation import download_mmdb, needs_update  # pylint: disable=import-outside-toplevel
 

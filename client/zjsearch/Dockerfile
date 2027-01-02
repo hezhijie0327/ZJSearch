@@ -61,8 +61,16 @@ WORKDIR /app
 COPY --from=build_zjsearch_frontend /tmp/BUILDTMP/SEARXNG/requirements.txt /tmp/BUILDTMP/SEARXNG/requirements-server.txt /app/
 COPY --from=build_zjsearch_frontend /tmp/BUILDTMP/SEARXNG/searx /app/searx
 
+# the browser bundle is a GitHub release: listing it and downloading it
+# ride the GitHub API, whose anonymous quota (60 requests per hour per
+# source IP -- a shared proxy exit burns through it, answering 403 "rate
+# limit exceeded") the build host may arrive with already spent.  An
+# optional token lifts that; empty keeps the anonymous lane
+ARG GITHUB_TOKEN=""
+
 ENV \
-    XDG_CACHE_HOME="/app"
+    XDG_CACHE_HOME="/app" \
+    GITHUB_TOKEN="${GITHUB_TOKEN}"
 
 RUN \
     apt update \
@@ -85,14 +93,15 @@ RUN \
     # stage ships it together with the venv (the runtime ENV re-exports
     # the same path)
     && python3 -m searx.zjsearch.ai.browser.install \
-    # the launch pins the identity OS to windows (browser/engine.py) -- the
-    # trimmer drops the font groups windows does not read (~850 MB), keyed
-    # on the bundle's own groups.json (searx/zjsearch/ai/browser/trim_fonts
-    # .py, riding the patched /app/searx).  IMAGE-ONLY: a dev workstation's
-    # install keeps every group.  Same RUN ON PURPOSE: the venv is still
-    # activated here and the bundle just landed; a later RUN would need the
-    # /app/bin interpreter spelled out
-    && python3 -m searx.zjsearch.ai.browser.trim_fonts windows \
+    # the launch takes the host's own OS as the identity (browser/engine
+    # .py; the image is Linux) -- the trimmer drops the font groups linux
+    # does not read (~850 MB), keyed on the bundle's own groups.json
+    # (searx/zjsearch/ai/browser/trim_fonts.py, riding the patched
+    # /app/searx).  IMAGE-ONLY: a dev workstation's install keeps every
+    # group.  Same RUN ON PURPOSE: the venv is still activated here and
+    # the bundle just landed; a later RUN would need the /app/bin
+    # interpreter spelled out
+    && python3 -m searx.zjsearch.ai.browser.trim_fonts linux \
     && python3 -m compileall -q searx \
     # the vite build's closeBundle pass (tools/assets.ts) already wrote
     # .gz/.br siblings for the zjsearch artifacts -- -f makes this pass

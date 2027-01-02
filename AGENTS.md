@@ -426,20 +426,30 @@ render context into `<script id="page-data" type="application/json">`, boots
     subprocess per relaunch); launch raises process's soft fd limit
     toward 8192 -- browser child inherits it, two accounts browsing
     together died with "too many open files" on stock 256-1024 limits.
-    Identity OS PINNED `windows` in launch kwargs (camoucat would
-    otherwise randomize all three OSes per launch; windows is
-    mainstream desktop claim, Linux fingerprint is itself rarity
-    flag); Docker build leans on that exact pin to trim font groups
-    windows does not read (~850 MB — ~2GB font library packed per
-    SPOOF-OS group, `fonts/groups.json` readBy; move pin and trim
+    Identity OS is the HOST's own (camoucat's default since camoucore
+    0.10: a standard build renders as this machine does, and the
+    former `os: "windows"` pin now raises UnsupportedOSSpoof unless
+    the caller accepts a measurable foreign fingerprint); the image
+    is Linux, so its identity is, and the Docker build trims the font
+    groups linux does not read (upstream ships all seven groups in
+    every package and only gates them through fontconfig -- ~850 MB
+    dead weight, `fonts/groups.json` readBy; move identity and trim
     together), bridges every call onto shared network loop via
     `run_coroutine_threadsafe` (mcp tool's pattern); `install` is
     build-time browser downloader
-    (`python -m searx.zjsearch.ai.browser.install` → `camoucat fetch`),
-    also PREFETCHES launch-time payloads into same cache — fingerprint
-    model, GeoIP databases, uBlock Origin — so first launch needs none
-    on network (all fail-open; GeoIP db still ages on camoucat's own
-    re-check schedule).  Engine RENDERS AND EXTRACTS, nothing more:
+    (`python -m searx.zjsearch.ai.browser.install`): reads the
+    Official repo's raw release listing (ONE GitHub API call -- the
+    CLI `sync` asks every source and downloads each release's
+    manifest.json, twice per install through `fetch`'s own re-sync,
+    and a shared proxy exit exhausts the anonymous 60/hour quota),
+    picks the numeric latest, runs `camoucat fetch <version-build>`
+    (one more API call, by tag); an unreachable listing falls back to
+    the package-paired build (zero listing).  `fetch` itself
+    provisions GeoIP databases, BrowserForge model data and uBlock
+    Origin -- the module's GeoIP prefetch is only the fallback leg
+    (fail-open; the db still ages on camoucat's own re-check
+    schedule).  The Dockerfile takes an optional `GITHUB_TOKEN`
+    build arg for the API quota.  Engine RENDERS AND EXTRACTS, nothing more:
     sign-in wall is model's judgment on returned content (web_reader
     spec says so), not engine heuristic.  Display tiers
     (`zjsearch.browser.mode`): `headless` default everywhere, `virtual`
@@ -2855,14 +2865,16 @@ download, which fails open with log line, retries next launch).
 Firefox does NOT inherit shell's proxy env — proxied deployment
 names it in `zjsearch.browser.proxy` (`{server, bypass, username,
 password}` shape).  Deployments: install browser once with
-`python -m searx.zjsearch.ai.browser.install` (= `camoucat fetch`,
-lands in user cache) — module ALSO prefetches launch-time
-payloads into same cache (fingerprint model, GeoIP
-databases, uBlock Origin), so first launch needs none on
-network.  Docker: image recipe lives in repo now —
+`python -m searx.zjsearch.ai.browser.install` (numeric-latest
+listing + `camoucat fetch <version-build>`, lands in user cache) —
+module also prefetches the GeoIP databases into same cache as the
+fallback leg (`fetch` itself provisions them, the BrowserForge model
+data and uBlock Origin).  Docker: image recipe lives in repo now —
 `client/zjsearch/Dockerfile` pins `XDG_CACHE_HOME=/app`, runs
-installer, then `trim_fonts windows` (launch pins `os: "windows"`,
-so other OSes' exclusive font groups drop, ~850 MB); runtime
+installer, then `trim_fonts linux` (identity OS is the host's own and
+the image is Linux, so the other OSes' exclusive font groups drop,
+~850 MB; upstream ships all seven groups and only gates them through
+fontconfig); runtime
 stage installs Firefox/GTK library set explicitly
 (xvfb, libgtk-3-0, libdbus-glib-1-2, …) — playwright's
 `install-deps` NOT part of it.

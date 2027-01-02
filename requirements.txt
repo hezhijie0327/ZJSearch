@@ -66,7 +66,7 @@ mcp==2.4.1
 # web_reader tool -- unregistered); the browser BUNDLE downloads at build time
 # via `python -m searx.zjsearch.ai.browser.install` (the Docker recipe lives in
 # AGENTS.md's render-contract section)
-camoucat[geoip]==0.5.12
+camoucat[geoip]==0.5.13
 
 # zjsearch theme: the clock tool's lunar + statutory-holiday calendar
 # engines (searx/zjsearch/ai/tools/clock.py -- solar<->lunar dates,

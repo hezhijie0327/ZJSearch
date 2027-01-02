@@ -266,6 +266,14 @@ async def _launch(account: str) -> "BrowserContext":
         raise browser_config.RenderError(
             f"the built-in browser's profile directory is unusable: {profile} ({exc})"
         ) from exc
+    # the identity OS is the HOST's own (camoucat's default since camoucore
+    # 0.10): a standard build renders as this machine does, and asking
+    # for another OS -- the former `os: "windows"` pin -- raises
+    # UnsupportedOSSpoof unless the caller accepts a fingerprint a page
+    # can measure as foreign.  The image is Linux, so its identity is,
+    # and the Dockerfile's font trim (trim_fonts linux) drops the other
+    # OSes' exclusive font groups (~850 MB) on exactly that -- move the
+    # two together
     launch_kwargs: dict[str, t.Any] = {
         "persistent_context": True,
         "user_data_dir": profile,
@@ -280,13 +288,6 @@ async def _launch(account: str) -> "BrowserContext":
         # inert for the reader's pure reads, load-bearing the moment the
         # login stage starts touching pages
         "humanize": True,
-        # the identity OS is PINNED, not randomized (camoucat would otherwise
-        # pick all three per launch): windows is the mainstream desktop claim
-        # -- a Linux fingerprint is itself a rarity flag -- and the image
-        # build leans on this exact pin to drop the other OSes' exclusive
-        # font groups (~850 MB, client/zjsearch/Dockerfile) -- move the two
-        # together
-        "os": "windows",
         # cert failures (expired/self-signed, TLS-intercepting corporate
         # proxies) are dead reads on the long-tail pages the reader exists
         # for -- accepted by default; zjsearch.browser.params restores
