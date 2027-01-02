@@ -25,7 +25,7 @@
     "not dead"
   ],
   "dependencies": {
-    "@hezhijie0327/zjdesign": "0.14.0-5336178",
+    "@hezhijie0327/zjdesign": "0.14.0-a2a80e4",
     "@icons-pack/react-simple-icons": "^13.16.0",
     "animejs": "^5.1.0",
     "katex": "^0.19.2",
