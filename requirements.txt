@@ -29,10 +29,10 @@ typing-extensions==4.16.0
 #                     and rides the openai family)
 # consumers: infra/sdk/*.py, infra/embed.py, infra/decision.py,
 # runtime/rank.py
-openai==3.76.1
+openai==3.77.0
 anthropic==2.25.0
 google-genai==3.12.0
-dashscope==2.1.8
+dashscope==2.2.0
 typesafe-sdk==0.7.6
 arkruntime==0.30.0
 # the SOCKS schemes of outgoing.proxies -- the SDK transports mount the
@@ -44,7 +44,7 @@ socksio==1.0.0
 
 # zjsearch theme: the BM25 result reranker (searx/plugins/bm25_reranker.py)
 # -- Apache-2.0, numpy is its only runtime dependency
-bm25s==0.3.17
+bm25s==0.3.18
 
 # zjsearch theme: the AI stack's unified document converter
 # (searx/zjsearch/ai/core/convert.py -- the page reader's HTML -> Markdown
@@ -89,7 +89,7 @@ chinesecalendar==1.12.1
 # ships prebuilt wheels (Windows + manylinux); every consumer is
 # OPTIONAL: an absent install degrades to honest feed errors, nothing
 # else changes
-zxing-cpp==3.2.2
+zxing-cpp==3.2.3
 
 # zjsearch theme: the server-side knowledge base's retrieval index
 # (searx/zjsearch/knowledge/ -- SQLite owns the rows, zvec owns the
