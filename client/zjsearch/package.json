@@ -28,8 +28,8 @@
     "@hezhijie0327/zjdesign": "0.14.0-81d64ad",
     "@icons-pack/react-simple-icons": "^13.16.0",
     "animejs": "^5.1.0",
-    "katex": "^0.19.2",
-    "lucide-react": "^1.96.0",
+    "katex": "^0.19.8",
+    "lucide-react": "^1.98.0",
     "mermaid": "^13.0.0",
     "ol": "^10.11.0",
     "react": "^19.3.1",
@@ -41,7 +41,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "browserslist": "^4.30.0",
+    "browserslist": "^4.30.1",
     "browserslist-to-esbuild": "^2.1.1",
     "chrome-launcher": "^1.2.3",
     "husky": "^9.1.7",
@@ -56,5 +56,5 @@
       "biome check --write --no-errors-on-unmatched"
     ]
   },
-  "packageManager": "pnpm@12.30.1"
+  "packageManager": "pnpm@12.31.0"
 }
