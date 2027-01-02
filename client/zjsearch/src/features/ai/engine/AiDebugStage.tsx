@@ -3,6 +3,7 @@
 import { Dropdown, IconButton, Slider, ToggleGroup } from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { OverviewCard } from "@hezhijie0327/zjdesign/ai";
+import { animate, type JSAnimation } from "animejs/animation";
 import { ChevronLeft, ChevronRight, FlaskConical, Pause, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AiSearchRunSection } from "@/features/ai/engine/AiSearchRunSection.tsx";
@@ -26,6 +27,46 @@ import { useT } from "@/lib/i18n/instance.ts";
  */
 
 const TICK_MS = 220;
+
+/** Drive deterministic QA replay steps on an anime.js linear playhead instead of a
+ *  hand-rolled setInterval timer. Emits integer steps only when the step index changes
+ *  so React never re-renders 60 times a second for identical values; `cancel()` on
+ *  cleanup never fires `onDone`. */
+function playStepsOnAnime(
+  start: number,
+  total: number,
+  stepMs: number,
+  onStep: (next: number) => void,
+  onDone: () => void,
+): () => void {
+  const steps = Math.max(0, total - start);
+  if (steps <= 0) {
+    onStep(total);
+    onDone();
+    return () => {};
+  }
+  const proxy = { i: start };
+  let lastEmitted = start;
+  const anim: JSAnimation = animate(proxy, {
+    i: total,
+    duration: steps * stepMs,
+    ease: "linear",
+    onUpdate: () => {
+      const next = Math.min(total, Math.floor(proxy.i + 1e-6));
+      if (next !== lastEmitted) {
+        lastEmitted = next;
+        onStep(next);
+      }
+    },
+    onComplete: () => {
+      onStep(total);
+      onDone();
+    },
+  });
+  return () => {
+    anim.cancel();
+  };
+}
 
 function fold(scenario: DebugScenario, events: Array<Record<string, unknown>>, upto: number): Core {
   let core: Core = {
@@ -64,25 +105,14 @@ export function AiDebugStage() {
 
   // the replay resumes from the scrubber's position; pressing play on the
   // final state restarts from the top
-  // biome-ignore lint/correctness/useExhaustiveDependencies: at/count are read ONCE at effect start (the resume point); the interval owns the ticking, re-running on every tick would restart it
+  // biome-ignore lint/correctness/useExhaustiveDependencies: at is read ONCE at effect start (the resume point); the anime playhead owns stepping, re-running on every step would restart it
   useEffect(() => {
     if (!playing) {
       return;
     }
-    let i = at >= total ? 0 : at;
-    setCount(i);
-    const timer = window.setInterval(() => {
-      i += 1;
-      setCount(i);
-      if (i >= total) {
-        window.clearInterval(timer);
-        setPlaying(false);
-      }
-    }, TICK_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- at/count are read ONCE at effect start (the resume point); the interval owns the rest
+    const start = at >= total ? 0 : at;
+    setCount(start);
+    return playStepsOnAnime(start, total, TICK_MS, setCount, () => setPlaying(false));
   }, [playing, events, total]);
 
   const seek = useCallback(
@@ -279,25 +309,14 @@ export function AiOverviewDebugStage() {
   const text = useMemo(() => scenario.chunks.slice(0, at).join(""), [scenario, at]);
   const phase: "streaming" | "done" | "error" = at < total ? "streaming" : scenario.phase;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: at/count are read ONCE at effect start (the resume point); the interval owns the ticking, re-running on every tick would restart it
+  // biome-ignore lint/correctness/useExhaustiveDependencies: at is read ONCE at effect start (the resume point); the anime playhead owns stepping, re-running on every step would restart it
   useEffect(() => {
     if (!playing) {
       return;
     }
-    let i = at >= total ? 0 : at;
-    setCount(i);
-    const timer = window.setInterval(() => {
-      i += 1;
-      setCount(i);
-      if (i >= total) {
-        window.clearInterval(timer);
-        setPlaying(false);
-      }
-    }, 260);
-    return () => {
-      window.clearInterval(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- at/count are read ONCE at effect start (the resume point); the interval owns the rest
+    const start = at >= total ? 0 : at;
+    setCount(start);
+    return playStepsOnAnime(start, total, 260, setCount, () => setPlaying(false));
   }, [playing, total]);
 
   const seek = (next: number): void => {
