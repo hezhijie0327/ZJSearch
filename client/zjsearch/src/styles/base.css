@@ -32,9 +32,10 @@
       §5.1/§7) — the torn strip sweeps the lower half, ink text.  The bare
       <mark> element itself is zjdesign's GLOBAL element default now
       (zjdesign tokens/base.css) — this rule is only the .highlight span.
-      Geometry follows @utility mark-highlight (zjdesign paper.css) — a
-      selector cannot apply a utility — sharing its --torn-strip-clip var,
-      with ONE local divergence: the strip carries NO horizontal bleed.  The
+      Geometry shares @utility mark-highlight (zjdesign paper.css) verbatim
+      on bottom / height (0.52em lower-half band) / --highlight-bg fill and
+      --torn-strip-clip, with ONE registered divergence: NO horizontal bleed
+      (`inset-inline: 0` instead of `-0.22em`).  The
       family's -0.25em side bleed made two marks separated by a narrow
       separator ("/", a space) double-paint each other, and the SERP marks
       every query term in dense CJK results, so the seams were everywhere;
@@ -56,8 +57,10 @@
     content: "";
     position: absolute;
     z-index: -1;
-    inset: 0.45em 0 0.08em;
-    background: var(--accent-soft);
+    bottom: calc((100% - 1em) / 2 - 0.06em);
+    inset-inline: 0;
+    height: 0.52em;
+    background: var(--highlight-bg);
     clip-path: var(--torn-strip-clip);
     transform: rotate(-0.5deg);
   }
