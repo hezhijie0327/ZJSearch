@@ -1,24 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import {
+  Button,
+  Checkbox,
   ConfirmDialog,
   EmptyState,
   Field,
   FormDialog,
+  IconButton,
   Input,
   Pagination,
   Segmented,
+  ToggleGroup,
   toast,
 } from "@hezhijie0327/zjdesign";
-import {
-  CHIP_BTN,
-  CHIP_OUTLINE,
-  CHIP_OUTLINE_ACTIVE,
-  CHIP_OUTLINE_IDLE,
-  cn,
-  EYEBROW,
-} from "@hezhijie0327/zjdesign/styles";
-import { Check, FileText, Pencil, Plus, Presentation, Search, Trash2, TriangleAlert } from "lucide-react";
+import { cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
+import { FileText, Pencil, Plus, Presentation, Search, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import {
@@ -195,29 +192,27 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
             {t("knowledge_tab_templates")} · {shown.length}
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
-            {!loading && templates.length > 0
-              ? filters.map((filter) => {
-                  const active = shapeFilter === filter.value;
-                  return (
-                    <button
-                      aria-pressed={active}
-                      className={`${CHIP_OUTLINE} ${active ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE}`}
-                      key={filter.value}
-                      onClick={() => {
-                        setShapeFilter(filter.value);
-                      }}
-                      type="button"
-                    >
-                      {filter.icon ? <filter.icon aria-hidden="true" className="size-3" /> : null}
-                      {filter.label}
-                    </button>
-                  );
-                })
-              : null}
-            <button className={cn(CHIP_OUTLINE, CHIP_OUTLINE_IDLE)} onClick={startNew} type="button">
+            {!loading && templates.length > 0 ? (
+              <ToggleGroup
+                className="gap-1.5"
+                label={t("template_shape")}
+                onValueChange={(value) => {
+                  if (typeof value === "string") {
+                    setShapeFilter(value as TemplateShape | "all");
+                  }
+                }}
+                options={filters.map((filter) => ({
+                  value: filter.value,
+                  label: filter.label,
+                  ...(filter.icon ? { icon: <filter.icon aria-hidden="true" className="size-3.5" /> } : {}),
+                }))}
+                value={shapeFilter}
+              />
+            ) : null}
+            <Button onClick={startNew} size="xs" variant="outline">
               <Plus aria-hidden="true" className="size-3.5" />
               {t("template_new")}
-            </button>
+            </Button>
           </div>
         </div>
         {loading ? (
@@ -276,17 +271,15 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
                     </span>
                   </div>
                   <RowActions onRemove={() => setDeleting(template)}>
-                    <button
-                      aria-label={t("template_edit")}
-                      className={CHIP_BTN}
+                    <IconButton
+                      label={t("template_edit")}
                       onClick={() => {
                         startEdit(template);
                       }}
-                      title={t("template_edit")}
-                      type="button"
+                      size="xs"
                     >
                       <Pencil aria-hidden="true" className="size-3.5" />
-                    </button>
+                    </IconButton>
                   </RowActions>
                 </div>
               );
@@ -362,34 +355,27 @@ export function TemplateManagerPanel({ onChanged, search }: { onChanged?: () => 
                       }
                       value={section.title}
                     />
-                    <button
-                      aria-pressed={section.optional}
-                      className={`flex min-h-6 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[13px] transition-colors ${
-                        section.optional
-                          ? "border-accent-strong bg-accent-soft text-accent"
-                          : "border-line text-ink-3 hover:text-ink"
-                      }`}
-                      onClick={() => {
+                    <Checkbox
+                      checked={section.optional}
+                      className="shrink-0 items-center"
+                      onCheckedChange={(checked) => {
                         const sections = [...editing.sections];
-                        sections[index] = { ...section, optional: !section.optional };
+                        sections[index] = { ...section, optional: checked };
                         setEditing({ ...editing, sections });
                       }}
-                      type="button"
                     >
-                      <Check aria-hidden="true" className="size-3" />
                       {t("template_optional_short")}
-                    </button>
-                    <button
-                      aria-label={t("knowledge_menu_delete")}
-                      className="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-danger"
+                    </Checkbox>
+                    <IconButton
+                      className="shrink-0 hover:text-danger"
+                      label={t("knowledge_menu_delete")}
                       onClick={() => {
                         setEditing({ ...editing, sections: editing.sections.filter((_, i) => i !== index) });
                       }}
-                      title={t("knowledge_menu_delete")}
-                      type="button"
+                      size="xs"
                     >
                       <Trash2 aria-hidden="true" className="size-3.5" />
-                    </button>
+                    </IconButton>
                   </div>
                   <Input
                     className="w-full"

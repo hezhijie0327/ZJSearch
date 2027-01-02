@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import {
+  Button,
   ConfirmDialog,
   coTagGraph,
   Dropdown,
   Pagination,
   SearchBox,
   Tabs,
+  Tag,
   TagGraphCard,
+  ToggleGroup,
   toast,
 } from "@hezhijie0327/zjdesign";
 import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
-import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
@@ -689,33 +691,28 @@ export function MePage() {
                 {kind === "reading" ? (
                   <>
                     <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
-                    {READ_FILTER_CHIPS.map((chip) => {
-                      const active = readFilter === chip.id;
-                      const count = readFilterCounts[chip.id];
-                      return (
-                        <button
-                          aria-pressed={active}
-                          className={`${CHIP_OUTLINE} ${active ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE}`}
-                          key={chip.id}
-                          onClick={() => setReadFilter(chip.id)}
-                          type="button"
-                        >
-                          {t(chip.label)} <span className="tabular-nums">{count}</span>
-                        </button>
-                      );
-                    })}
+                    <ToggleGroup
+                      className="gap-1.5"
+                      label={t("filter_content")}
+                      onValueChange={(value) => {
+                        if (typeof value === "string") {
+                          setReadFilter(value as typeof readFilter);
+                        }
+                      }}
+                      options={READ_FILTER_CHIPS.map((chip) => ({
+                        value: chip.id,
+                        label: (
+                          <>
+                            {t(chip.label)} <span className="tabular-nums">{readFilterCounts[chip.id]}</span>
+                          </>
+                        ),
+                      }))}
+                      value={readFilter}
+                    />
                     {tagFilter ? (
-                      <button
-                        className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_ACTIVE}`}
-                        onClick={() => {
-                          setTagFilter(null);
-                        }}
-                        title={t("clear")}
-                        type="button"
-                      >
+                      <Tag accent onClose={() => setTagFilter(null)}>
                         {tagFilter}
-                        <X aria-hidden="true" className="size-3" />
-                      </button>
+                      </Tag>
                     ) : null}
                   </>
                 ) : null}
@@ -813,8 +810,11 @@ export function MePage() {
                           </p>
                           <div className="flex flex-wrap gap-1.5 px-2">
                             {tagHits.map((node) => (
-                              <button
-                                className={`${CHIP_OUTLINE} ${tagFilter === node.tag ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE}`}
+                              <Button
+                                className={cn(
+                                  CHIP_OUTLINE,
+                                  tagFilter === node.tag ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE,
+                                )}
                                 key={node.tag}
                                 onClick={() => {
                                   setTagFilter(node.tag);
@@ -823,9 +823,10 @@ export function MePage() {
                                   setDebounced("");
                                 }}
                                 type="button"
+                                variant="bare"
                               >
                                 {node.tag} <span className="text-ink-3 tabular-nums">{node.uses}</span>
-                              </button>
+                              </Button>
                             ))}
                           </div>
                           {primaryTagHit ? (

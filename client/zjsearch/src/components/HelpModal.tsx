@@ -2,8 +2,7 @@
 
 /** Keyboard shortcuts help dialog (opened with "?"). */
 
-import { Hotkey, Kbd, Modal } from "@hezhijie0327/zjdesign";
-import { ICON_BTN } from "@hezhijie0327/zjdesign/styles";
+import { Button, Hotkey, IconButton, Kbd, Modal } from "@hezhijie0327/zjdesign";
 import { Lightbulb, X } from "lucide-react";
 import { type Translate, useT } from "@/lib/i18n/instance.ts";
 import { useHotkeyHint } from "@/lib/useHotkeyHint.ts";
@@ -136,9 +135,9 @@ export function HelpModal({
     <Modal className="max-w-5xl p-6 lg:max-w-6xl" label={t("help_title")} onClose={onClose} open={open}>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-ink">{t("hotkeys")}</h2>
-        <button aria-label={t("close")} className={ICON_BTN} onClick={onClose} type="button">
+        <IconButton label={t("close")} onClick={onClose}>
           <X className="size-4.5" />
-        </button>
+        </IconButton>
       </div>
       <p className="mb-4 max-w-3xl text-[13px] leading-relaxed text-ink-3">{t("help_syntax_intro")}</p>
       <div className="@container">
@@ -165,16 +164,17 @@ export function HelpModal({
       </div>
       {hintHidden ? (
         <div className="mt-6 flex justify-end border-t border-line pt-3">
-          <button
+          <Button
             className="inline-flex items-center gap-1.5 text-[13px] text-accent transition-colors hover:text-ink"
             onClick={() => {
               setHintHidden(false);
             }}
             type="button"
+            variant="bare"
           >
             <Lightbulb aria-hidden="true" className="size-3.5" />
             {t("help_show_hint_again")}
-          </button>
+          </Button>
         </div>
       ) : null}
     </Modal>

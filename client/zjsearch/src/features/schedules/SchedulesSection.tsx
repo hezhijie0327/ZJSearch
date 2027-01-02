@@ -8,8 +8,18 @@
     state row, and the latest result as one subtle link.  The run history
     folds open into a timeline whose rows open their thread directly. */
 
-import { Collapse, ConfirmDialog, EmptyState, Pagination, Switch, toast } from "@hezhijie0327/zjdesign";
-import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
+import {
+  Button,
+  Collapse,
+  ConfirmDialog,
+  EmptyState,
+  IconButton,
+  Pagination,
+  StatusChip,
+  Switch,
+  toast,
+} from "@hezhijie0327/zjdesign";
+import { cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
 import { ArrowUpRight, Gauge, History, Pencil, Play, Plus, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
@@ -18,7 +28,6 @@ import {
   KNOWLEDGE_ROW,
   KNOWLEDGE_ROW_META,
   KNOWLEDGE_ROW_TITLE,
-  META_CHIP,
   MODE_GEAR,
   modeGearKey,
   RowActions,
@@ -51,20 +60,6 @@ import {
   triggerSchedule,
   updateSchedule,
 } from "@/lib/schedules.ts";
-
-function statusDotClass(status: string): string {
-  switch (scheduleStatusTone(status)) {
-    case "ok":
-      return "bg-ok";
-    case "danger":
-      return "bg-danger";
-    case "pending":
-    case "demo":
-      return "bg-accent-strong";
-    default:
-      return "bg-ink-3";
-  }
-}
 
 function statusTextClass(status: string): string {
   switch (scheduleStatusTone(status)) {
@@ -262,10 +257,10 @@ export function SchedulesSection({ onOpenThread }: { onOpenThread: (threadId: st
           <p className={cn(EYEBROW, "min-w-0")}>
             {t("knowledge_tab_schedules")} · {rows.length}
           </p>
-          <button className={cn(CHIP_OUTLINE, CHIP_OUTLINE_IDLE)} onClick={openNew} type="button">
+          <Button onClick={openNew} size="xs" variant="outline">
             <Plus aria-hidden="true" className="size-3.5" />
             {t("schedule_new")}
-          </button>
+          </Button>
         </div>
         {schedules === null && !loadFailed ? (
           <BootRowsCard rows={3} />
@@ -309,29 +304,31 @@ export function SchedulesSection({ onOpenThread }: { onOpenThread: (threadId: st
                         {describeCron(schedule.cron, t)} · {schedule.timezone}
                       </span>
                     </span>
-                    <button
+                    <Button
                       className="mt-1 block w-full min-w-0 text-start"
                       onClick={() => {
                         openEdit(schedule);
                       }}
                       type="button"
+                      variant="bare"
                     >
                       <span className={KNOWLEDGE_ROW_TITLE}>{schedule.name}</span>
-                    </button>
+                    </Button>
                     <p className="mt-0.5 line-clamp-1 text-xs leading-relaxed text-ink-3">{schedule.spec?.q ?? ""}</p>
                     <span className={KNOWLEDGE_ROW_META}>
                       {status ? (
-                        <span className={META_CHIP}>
-                          <span aria-hidden="true" className={cn("size-1.5 rounded-full", statusDotClass(status))} />
-                          {t(scheduleStatusKey(status))}
-                        </span>
+                        <StatusChip
+                          size="compact"
+                          text={t(scheduleStatusKey(status))}
+                          tone={scheduleStatusTone(status)}
+                        />
                       ) : null}
                       <span>
                         {schedule.enabled && schedule.nextRunAt
                           ? t("schedule_next_run", { time: formatDateTime(schedule.nextRunAt, locale) })
                           : t("schedule_paused")}
                       </span>
-                      <button
+                      <Button
                         aria-expanded={historyOpen}
                         className={cn(
                           "inline-flex items-center gap-1 transition-colors hover:text-ink",
@@ -341,24 +338,26 @@ export function SchedulesSection({ onOpenThread }: { onOpenThread: (threadId: st
                           setExpanded(historyOpen ? null : schedule.id);
                         }}
                         type="button"
+                        variant="bare"
                       >
                         <History aria-hidden="true" className="size-3" />
                         {t("schedule_history")}
-                      </button>
+                      </Button>
                     </span>
                     {latest?.threadId ? (
-                      <button
+                      <Button
                         className="mt-1.5 flex w-full min-w-0 items-center gap-1 text-start text-xs font-medium text-accent transition-colors hover:underline"
                         onClick={() => {
                           onOpenThread(latest.threadId ?? "");
                         }}
                         type="button"
+                        variant="bare"
                       >
                         <span className="truncate">
                           {running ? t("schedule_open_running") : latest.summary || t("schedule_view_result")}
                         </span>
                         <ArrowUpRight aria-hidden="true" className="size-3 shrink-0" />
-                      </button>
+                      </Button>
                     ) : latest?.status === "error" && latest.summary ? (
                       <p className="mt-1.5 line-clamp-1 text-xs text-danger">{latest.summary}</p>
                     ) : null}
@@ -392,16 +391,17 @@ export function SchedulesSection({ onOpenThread }: { onOpenThread: (threadId: st
                               </>
                             );
                             return run.threadId ? (
-                              <button
+                              <Button
                                 className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-xs transition-colors hover:bg-surface-2/50"
                                 key={run.id}
                                 onClick={() => {
                                   onOpenThread(run.threadId ?? "");
                                 }}
                                 type="button"
+                                variant="bare"
                               >
                                 {body}
-                              </button>
+                              </Button>
                             ) : (
                               <div className="flex items-center gap-2 px-2 py-1 text-xs" key={run.id}>
                                 {body}
@@ -421,34 +421,30 @@ export function SchedulesSection({ onOpenThread }: { onOpenThread: (threadId: st
                       }}
                     />
                     <div className="flex items-center gap-0.5">
-                      <button
-                        aria-label={t("schedule_run_now")}
-                        className={cn(CHIP_BTN, "disabled:cursor-default disabled:opacity-40")}
+                      <IconButton
                         disabled={running}
+                        label={t("schedule_run_now")}
                         onClick={() => {
                           runNow(schedule);
                         }}
-                        title={t("schedule_run_now")}
-                        type="button"
+                        size="sm"
                       >
                         <Play aria-hidden="true" className="size-3.5" />
-                      </button>
+                      </IconButton>
                       <RowActions
                         onRemove={() => {
                           setDeleting(schedule);
                         }}
                       >
-                        <button
-                          aria-label={t("schedule_edit")}
-                          className={CHIP_BTN}
+                        <IconButton
+                          label={t("schedule_edit")}
                           onClick={() => {
                             openEdit(schedule);
                           }}
-                          title={t("schedule_edit")}
-                          type="button"
+                          size="sm"
                         >
                           <Pencil aria-hidden="true" className="size-3.5" />
-                        </button>
+                        </IconButton>
                       </RowActions>
                     </div>
                   </div>

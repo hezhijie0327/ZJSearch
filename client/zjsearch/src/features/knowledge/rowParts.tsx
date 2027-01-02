@@ -7,6 +7,7 @@
     Page-private to MePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
+import { Button } from "@hezhijie0327/zjdesign";
 import { useCopy } from "@hezhijie0327/zjdesign/hooks";
 import { CHIP_BTN, CHIP_OUTLINE_SM, CHIP_OUTLINE_SM_IDLE, cn } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
@@ -137,7 +138,7 @@ export function RowActions({
     <div className={reveal ? KNOWLEDGE_ROW_ACTIONS : "flex shrink-0 items-center gap-0.5"}>
       {children}
       {onCopy ? (
-        <button
+        <Button
           aria-label={t("knowledge_copy_excerpt")}
           className={cn(CHIP_BTN, copied ? "text-ok" : "text-ink-3")}
           onClick={(event) => {
@@ -146,15 +147,16 @@ export function RowActions({
           }}
           title={t("knowledge_copy_excerpt")}
           type="button"
+          variant="bare"
         >
           {copied ? (
             <Check aria-hidden="true" className="size-3.5" />
           ) : (
             <Copy aria-hidden="true" className="size-3.5" />
           )}
-        </button>
+        </Button>
       ) : null}
-      <button
+      <Button
         aria-label={t("knowledge_menu_delete")}
         className={cn(CHIP_BTN, "text-ink-3 hover:text-danger")}
         onClick={(event) => {
@@ -162,9 +164,10 @@ export function RowActions({
           onRemove();
         }}
         type="button"
+        variant="bare"
       >
         <Trash2 aria-hidden="true" className="size-3.5" />
-      </button>
+      </Button>
     </div>
   );
 }

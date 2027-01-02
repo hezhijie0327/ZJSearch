@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Collapse } from "@hezhijie0327/zjdesign";
+import { Button, Collapse } from "@hezhijie0327/zjdesign";
 import { type AiSourceMeta, type CitationMap, ThinkPane } from "@hezhijie0327/zjdesign/ai";
 import { inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { META_TOGGLE } from "@hezhijie0327/zjdesign/styles";
@@ -98,18 +98,19 @@ function ThinkSegment({
   const markdownProps = useThinkMarkdownProps(sourceMeta, citationMap, onCite);
   return (
     <div className="animate-fade-in">
-      <button
+      <Button
         aria-expanded={expanded}
         className={`${META_TOGGLE} text-xs`}
         onClick={() => {
           setForced(!expanded);
         }}
         type="button"
+        variant="bare"
       >
         <Brain aria-hidden="true" className="size-3 shrink-0" />
         {t("ai_thinking")}
         <ChevronDown aria-hidden="true" className={`size-3 transition-transform ${expanded ? "rotate-180" : ""}`} />
-      </button>
+      </Button>
       <Collapse className={expanded ? "mt-1" : ""} open={expanded}>
         <ThinkPane active={live && expanded} {...markdownProps} text={step.text} />
       </Collapse>
@@ -148,13 +149,14 @@ function SubSegment({
   );
   return (
     <div className={index > 0 ? "mt-2" : ""}>
-      <button
+      <Button
         aria-expanded={open}
         className="flex w-full items-center gap-1.5 rounded-lg px-1 py-1 text-start transition-colors hover:bg-surface-2/50"
         onClick={() => {
           setOpen(!open);
         }}
         type="button"
+        variant="bare"
       >
         {live ? (
           <LoaderCircle aria-hidden="true" className="size-3.5 shrink-0 animate-spin text-accent" />
@@ -173,7 +175,7 @@ function SubSegment({
           aria-hidden="true"
           className={`size-3.5 shrink-0 text-ink-3 transition-transform ${open ? "rotate-180" : ""}`}
         />
-      </button>
+      </Button>
       <Collapse className={open ? "mt-1" : ""} open={open}>
         <div className="ms-4 rounded-lg border border-line/70 bg-surface-2/30 p-2">
           {step.objective ? (
@@ -245,7 +247,7 @@ function CompactSegment({
   }
   return (
     <div className={index > 0 ? "mt-1.5" : ""}>
-      <button
+      <Button
         aria-expanded={open}
         className="group flex w-full items-center gap-1.5 px-1 py-0.5 text-start"
         onClick={() => {
@@ -253,6 +255,7 @@ function CompactSegment({
         }}
         title={t("ai_compact_summary")}
         type="button"
+        variant="bare"
       >
         <FoldVertical aria-hidden="true" className="size-3 shrink-0 text-ink-3" />
         <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-line/60" />
@@ -263,7 +266,7 @@ function CompactSegment({
           aria-hidden="true"
           className={`size-3 shrink-0 text-ink-3 transition-transform ${open ? "rotate-180" : ""}`}
         />
-      </button>
+      </Button>
       <Collapse className={open ? "mt-1" : ""} open={open}>
         <ThinkPane active={false} {...markdownProps} text={summary} />
       </Collapse>

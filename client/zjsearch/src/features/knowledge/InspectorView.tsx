@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { EmptyState, formatDate } from "@hezhijie0327/zjdesign";
+import { Button, CopyButton, EmptyState, formatDate } from "@hezhijie0327/zjdesign";
 import {
   AiRunFooter,
   type AiSearchSource,
@@ -18,8 +18,7 @@ import {
   extractRunMeta,
   newTabLinkProps,
 } from "@hezhijie0327/zjdesign/ai";
-import { useCopy } from "@hezhijie0327/zjdesign/hooks";
-import { printDocument } from "@hezhijie0327/zjdesign/print";
+import { PrintButton } from "@hezhijie0327/zjdesign/print";
 import { CacheUrlProvider } from "@hezhijie0327/zjdesign/results";
 import {
   CHIP_BTN,
@@ -30,17 +29,7 @@ import {
   EYEBROW,
   SCROLLBAR_NONE,
 } from "@hezhijie0327/zjdesign/styles";
-import {
-  BookOpen,
-  Check,
-  ChevronLeft,
-  Copy,
-  ExternalLink,
-  FileDown,
-  MessageCircleQuestion,
-  Network,
-  Printer,
-} from "lucide-react";
+import { BookOpen, ChevronLeft, ExternalLink, FileDown, MessageCircleQuestion, Network } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { InspectorMarkdown } from "@/features/knowledge/InspectorMarkdown.tsx";
 import {
@@ -115,15 +104,18 @@ function BackRow({ onClick }: { onClick: () => void }) {
     ref.current?.focus();
   }, []);
   return (
-    <button
-      className="inline-flex items-center gap-1 text-[13px] text-ink-3 transition-colors hover:text-ink"
+    <Button
+      className="h-auto inline-flex items-center gap-1 px-0 text-control text-ink-3 transition-colors hover:text-ink"
       onClick={onClick}
       ref={ref}
+      size="xs"
+      title={t("knowledge_back")}
       type="button"
+      variant="ghost"
     >
       <ChevronLeft aria-hidden="true" className="size-3.5" />
       {t("knowledge_back")}
-    </button>
+    </Button>
   );
 }
 
@@ -302,42 +294,7 @@ export function InspectorView({
             exportLabels,
           )
         : buildAnswerMarkdown(item.title || item.url || t("me_title"), answerText, exportSources, exportLabels);
-  // copy-as-markdown: the family useCopy hook (1.6s feedback window, the
-  // icon is the feedback, a failed write stays silent)
-  const { copied, copy: copyTextToClipboard } = useCopy(1600);
-  const copyMd = () => {
-    void copyTextToClipboard(exportMarkdown());
-  };
-  const printCard = () => {
-    const card = bodyColumnRef.current;
-    if (!card) {
-      return;
-    }
-    const heading = item.title || item.url || t("me_title");
-    printDocument({
-      brand: "ZJSearch",
-      // a deck doc prints on its own 16:9 sheets -- the cover slide is
-      // the title page (the injected heading would buy a near-blank page 1)
-      wordmark: !reportDoc?.deck,
-      paper: reportDoc?.deck ? "deck" : "a4",
-      hint: t("print_hint_webview"),
-      heading: reportDoc?.deck ? null : heading,
-      source: card,
-      // the CITED set in the document's own local numbers -- the paper
-      // agrees with the body above it
-      sources: citedRows.map((source) => ({
-        n: source.local,
-        netloc: source.host || source.url,
-        title: source.title || source.url,
-      })),
-      sourcesLabel: t("knowledge_inspector_sources"),
-      closeLabel: t("print_close"),
-      title: heading,
-      // the pane's own title heading would print twice (the injected
-      // heading IS the same line)
-      dropSelectors: ["[data-zjs-pane-title]"],
-    });
-  };
+  const printHeading = item.title || item.url || t("me_title");
   const bodyColumnRef = useRef<HTMLDivElement>(null);
 
   // ── the rail: cited evidence over the stored record ──────────────────
@@ -406,29 +363,29 @@ export function InspectorView({
           <div className="flex items-center gap-1">
             {item.kind === "run" ? (
               <>
-                <button
-                  aria-label={t("copy_md")}
-                  className={`${CHIP_BTN} disabled:pointer-events-none disabled:opacity-40`}
-                  disabled={copied}
-                  onClick={copyMd}
-                  title={t("copy_md")}
-                  type="button"
-                >
-                  {copied ? (
-                    <Check aria-hidden="true" className="size-3.5" />
-                  ) : (
-                    <Copy aria-hidden="true" className="size-3.5" />
-                  )}
-                </button>
-                <button
-                  aria-label={t("print")}
-                  className={CHIP_BTN}
-                  onClick={printCard}
-                  title={t("print")}
-                  type="button"
-                >
-                  <Printer aria-hidden="true" className="size-3.5" />
-                </button>
+                <CopyButton label={t("copy_md")} size="sm" value={exportMarkdown} variant="icon" />
+                {/* a deck doc prints on its own 16:9 sheets -- the cover slide is
+                    the title page (the injected heading would buy a near-blank page 1).
+                    The pane's own title heading is dropped so it never prints twice. */}
+                <PrintButton
+                  brand="ZJSearch"
+                  closeLabel={t("print_close")}
+                  dropSelectors={["[data-zjs-pane-title]"]}
+                  getSource={() => bodyColumnRef.current}
+                  heading={reportDoc?.deck ? null : printHeading}
+                  hint={t("print_hint_webview")}
+                  label={t("print")}
+                  paper={reportDoc?.deck ? "deck" : "a4"}
+                  size="sm"
+                  sources={citedRows.map((source) => ({
+                    n: source.local,
+                    netloc: source.host || source.url,
+                    title: source.title || source.url,
+                  }))}
+                  sourcesLabel={t("knowledge_inspector_sources")}
+                  title={printHeading}
+                  wordmark={!reportDoc?.deck}
+                />
               </>
             ) : null}
             <RowActions onRemove={() => onRemove(item)} reveal={false} />
@@ -478,14 +435,9 @@ export function InspectorView({
           </p>
           <div className="flex flex-wrap gap-1.5">
             {item.tags.map((tag) => (
-              <button
-                className={`${CHIP_OUTLINE} ${CHIP_OUTLINE_IDLE}`}
-                key={tag}
-                onClick={() => onOpenGraph?.(tag)}
-                type="button"
-              >
+              <Button key={tag} onClick={() => onOpenGraph?.(tag)} size="xs" type="button" variant="outline">
                 {tag}
-              </button>
+              </Button>
             ))}
           </div>
         </section>

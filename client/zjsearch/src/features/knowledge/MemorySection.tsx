@@ -8,18 +8,20 @@
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
 import {
+  Button,
   coTagGraph,
   EmptyState,
   Field,
   FormDialog,
   formatDate,
+  IconButton,
   Input,
   Pagination,
   Segmented,
   TagGraphCard,
   Textarea,
 } from "@hezhijie0327/zjdesign";
-import { CHIP_BTN, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
+import { cn, EYEBROW } from "@hezhijie0327/zjdesign/styles";
 import { Check, MemoryStick, Pencil, Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
@@ -137,10 +139,10 @@ export function MemorySection({
           {t("knowledge_kind_memory")} · {memories.length}
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
-          <button className={cn(CHIP_OUTLINE, CHIP_OUTLINE_IDLE)} onClick={openAdd} type="button">
+          <Button onClick={openAdd} size="xs" variant="outline">
             <Plus aria-hidden="true" className="size-3.5" />
             {t("knowledge_memory_add")}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -259,35 +261,22 @@ function MemoryCard({
       <RowActions onRemove={() => onForget(memory.id)}>
         {memory.state === "provisional" ? (
           <>
-            <button
-              aria-label={t("knowledge_mem_confirm")}
-              className={`${CHIP_BTN} text-accent`}
+            <IconButton
+              className="text-accent"
+              label={t("knowledge_mem_confirm")}
               onClick={() => onConfirm(memory.id)}
-              title={t("knowledge_mem_confirm")}
-              type="button"
+              size="sm"
             >
               <Check aria-hidden="true" className="size-3.5" />
-            </button>
-            <button
-              aria-label={t("knowledge_mem_dismiss")}
-              className={CHIP_BTN}
-              onClick={() => onDismiss(memory.id)}
-              title={t("knowledge_mem_dismiss")}
-              type="button"
-            >
+            </IconButton>
+            <IconButton label={t("knowledge_mem_dismiss")} onClick={() => onDismiss(memory.id)} size="sm">
               <X aria-hidden="true" className="size-3.5" />
-            </button>
+            </IconButton>
           </>
         ) : null}
-        <button
-          aria-label={t("knowledge_memory_edit")}
-          className={CHIP_BTN}
-          onClick={onEdit}
-          title={t("knowledge_memory_edit")}
-          type="button"
-        >
+        <IconButton label={t("knowledge_memory_edit")} onClick={onEdit} size="sm">
           <Pencil aria-hidden="true" className="size-3.5" />
-        </button>
+        </IconButton>
       </RowActions>
     </div>
   );

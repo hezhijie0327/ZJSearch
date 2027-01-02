@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Input, SectionLabel, SettingRow, SettingsCard, TabButton } from "@hezhijie0327/zjdesign";
+import { Button, Input, SectionLabel, SettingRow, SettingsCard, TabButton } from "@hezhijie0327/zjdesign";
 import { CATEGORY_ICONS } from "@hezhijie0327/zjdesign/results";
-import { OUTLINE_PILL } from "@hezhijie0327/zjdesign/styles";
 import { Check, Globe, Key, LayoutGrid, X } from "lucide-react";
 import { categoryLabel } from "@/lib/categories.ts";
 import { useT } from "@/lib/i18n/instance.ts";
@@ -57,26 +56,28 @@ export function EnginesPane({
       >
         {currentEngineTab ? (
           <div className="flex items-center gap-1.5">
-            <button
-              className={`${OUTLINE_PILL} hover:border-ok hover:text-ok`}
+            <Button
+              className="hover:border-ok hover:text-ok"
               onClick={() => {
                 form.setAllEngines(tabEngineKeys, true);
               }}
-              type="button"
+              size="sm"
+              variant="outline"
             >
               <Check className="size-3.5" />
               {t("enable_all")}
-            </button>
-            <button
-              className={`${OUTLINE_PILL} hover:border-danger hover:text-danger`}
+            </Button>
+            <Button
+              className="hover:border-danger hover:text-danger"
               onClick={() => {
                 form.setAllEngines(tabEngineKeys, false);
               }}
-              type="button"
+              size="sm"
+              variant="outline"
             >
               <X className="size-3.5" />
               {t("disable_all")}
-            </button>
+            </Button>
           </div>
         ) : null}
       </SettingRow>

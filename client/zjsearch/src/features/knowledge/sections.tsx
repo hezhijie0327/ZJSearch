@@ -7,7 +7,7 @@
     Page-private to MePage -- nothing here exports beyond it
     EXCEPT the glyph identity map, which the drawer's views wear too. */
 
-import { EmptyState, formatDate, Pagination, Snippet } from "@hezhijie0327/zjdesign";
+import { Button, EmptyState, formatDate, Pagination, Snippet } from "@hezhijie0327/zjdesign";
 import { escapeHtml, inlineMdHtml } from "@hezhijie0327/zjdesign/markdown";
 import { CacheUrlProvider, DefaultCard, type GlobalData, type ResultItem } from "@hezhijie0327/zjdesign/results";
 import {
@@ -93,9 +93,9 @@ export function ThreadRows({
     return (
       <EmptyState icon={<KNOWLEDGE_KIND_ICONS.run />} line={t("knowledge_empty_hint")} title={t("knowledge_empty")}>
         {onHome ? (
-          <button className={CHIP_SOLID} onClick={onHome} type="button">
+          <Button className={CHIP_SOLID} onClick={onHome} type="button" variant="bare">
             {t("back_to_search")}
-          </button>
+          </Button>
         ) : (
           <Link className={CHIP_SOLID} href="/">
             {t("back_to_search")}
@@ -111,15 +111,16 @@ export function ThreadRows({
           {t("knowledge_kind_run")} · {shown.length}
         </p>
         {threads.some((thread) => thread.reports > 0) ? (
-          <button
+          <Button
             className={`${CHIP_OUTLINE} ${reportsOnly ? CHIP_OUTLINE_ACTIVE : CHIP_OUTLINE_IDLE}`}
             onClick={() => {
               setReportsOnly((on) => !on);
             }}
             type="button"
+            variant="bare"
           >
             {t("knowledge_filter_reports")}
-          </button>
+          </Button>
         ) : null}
       </div>
       {shown.length === 0 ? (
@@ -139,14 +140,15 @@ export function ThreadRows({
             return (
               <div className={KNOWLEDGE_ROW} key={thread.id}>
                 <div className="min-w-0 flex-1">
-                  <button
+                  <Button
                     className="block w-full min-w-0 text-start"
                     onClick={() => onOpen(thread)}
                     title={thread.title}
                     type="button"
+                    variant="bare"
                   >
                     <span className={KNOWLEDGE_ROW_TITLE}>{thread.title || t("ai_search")}</span>
-                  </button>
+                  </Button>
                   {thread.preview ? (
                     // the answer's head carries the model's inline markdown -- the
                     // one-line chrome pass (bold, code) renders it; block syntax in
@@ -230,27 +232,30 @@ function ThreadTopics({
   }
   return (
     <div className="mt-1.5">
-      <button
+      <Button
+        aria-expanded={open}
         className="flex items-center gap-1 text-xs text-ink-3 transition-colors hover:text-ink"
         onClick={() => setOpen((v) => !v)}
         type="button"
+        variant="bare"
       >
         <GitBranch aria-hidden="true" className="size-3 shrink-0" />
         {t("knowledge_subtopics")} · {topics.length}
         <ChevronDown aria-hidden="true" className={cn("size-3 transition-transform", open && "rotate-180")} />
-      </button>
+      </Button>
       {open ? (
         <ul className="ms-1 mt-1.5 space-y-1.5 border-s border-line ps-3">
           {topics.map((topic) => (
             <li key={topic.n}>
-              <button
+              <Button
                 className="line-clamp-2 w-full text-start text-xs leading-relaxed text-ink-2 transition-colors hover:text-ink"
                 onClick={() => onOpenTopic(thread, topic.n)}
                 title={topic.q}
                 type="button"
+                variant="bare"
               >
                 {topic.q}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -365,7 +370,7 @@ export function SearchResults({
             <div className="space-y-2">
               {items.map((item) => (
                 <div className={KNOWLEDGE_ROW} key={item.id}>
-                  <button
+                  <Button
                     className="min-w-0 flex-1 text-start"
                     onClick={() => {
                       if (item.kind === "source" || item.kind === "document") {
@@ -377,6 +382,7 @@ export function SearchResults({
                       }
                     }}
                     type="button"
+                    variant="bare"
                   >
                     <span className={KNOWLEDGE_ROW_TITLE}>
                       {item.title || (item.body ? listingExcerpt(item.body).slice(0, 80) : "") || item.url}
@@ -394,7 +400,7 @@ export function SearchResults({
                         <span className="min-w-0 flex-1 truncate">{listingExcerpt(item.body).slice(0, 90)}</span>
                       ) : null}
                     </span>
-                  </button>
+                  </Button>
                   <RowActions onRemove={() => onRemove(item)} />
                 </div>
               ))}
@@ -521,15 +527,16 @@ export function KindItemRows({
                         onCopy={item.body ? () => item.body ?? "" : undefined}
                         onRemove={() => onRemove(item)}
                       >
-                        <button
+                        <Button
                           aria-label={t("knowledge_open_inspector")}
                           className={cn(CHIP_BTN, "text-ink-3 hover:text-accent")}
                           onClick={() => onOpenInspector(item)}
                           title={t("knowledge_open_inspector")}
                           type="button"
+                          variant="bare"
                         >
                           <Eye aria-hidden="true" className="size-3.5" />
-                        </button>
+                        </Button>
                       </RowActions>
                     }
                   />
@@ -543,7 +550,7 @@ export function KindItemRows({
                     <FileText aria-hidden="true" className="size-4 shrink-0" />
                     <span className="truncate">{t("knowledge_kind_document")}</span>
                   </span>
-                  <button
+                  <Button
                     className="mt-1 block w-full min-w-0 text-start"
                     onClick={() => {
                       if (item.kind === "document") {
@@ -555,9 +562,10 @@ export function KindItemRows({
                       }
                     }}
                     type="button"
+                    variant="bare"
                   >
                     <span className={KNOWLEDGE_ROW_TITLE}>{item.title || item.url}</span>
-                  </button>
+                  </Button>
                   {item.body ? (
                     <Snippet
                       className="mt-0.5"

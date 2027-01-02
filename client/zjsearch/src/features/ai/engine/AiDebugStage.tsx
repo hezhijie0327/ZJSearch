@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Dropdown, IconButton, Slider } from "@hezhijie0327/zjdesign";
+import { Dropdown, IconButton, Slider, ToggleGroup } from "@hezhijie0327/zjdesign";
 import type { AiSourceMeta } from "@hezhijie0327/zjdesign/ai";
 import { OverviewCard } from "@hezhijie0327/zjdesign/ai";
 import { ChevronLeft, ChevronRight, FlaskConical, Pause, Play, RotateCcw } from "lucide-react";
@@ -337,23 +337,17 @@ export function AiOverviewDebugStage() {
             <FlaskConical aria-hidden="true" className="size-4 text-accent" />
             {t("ai_debug_overview")}
           </span>
-          {AI_OVERVIEW_SCENARIOS.map((item) => (
-            <button
-              aria-pressed={item.id === scenarioId}
-              className={`rounded-full border px-3 py-1 text-[13px] transition-colors ${
-                item.id === scenarioId
-                  ? "border-accent-strong bg-accent-soft font-medium text-accent"
-                  : "border-line text-ink-3 hover:text-ink"
-              }`}
-              key={item.id}
-              onClick={() => {
-                pick(item.id);
-              }}
-              type="button"
-            >
-              {item.label}
-            </button>
-          ))}
+          <ToggleGroup
+            className="gap-2"
+            label={t("ai_debug_overview")}
+            onValueChange={(value) => {
+              if (typeof value === "string") {
+                pick(value);
+              }
+            }}
+            options={AI_OVERVIEW_SCENARIOS.map((item) => ({ value: item.id, label: item.label }))}
+            value={scenarioId}
+          />
         </div>
         <div className="mt-2.5 flex items-center gap-2">
           <IconButton

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Collapse, IconButton } from "@hezhijie0327/zjdesign";
+import { Button, Collapse, IconButton } from "@hezhijie0327/zjdesign";
 import { CARD_FLAT, cn } from "@hezhijie0327/zjdesign/styles";
 import { Lightbulb, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
@@ -209,7 +209,7 @@ export function IndexPage({ data }: { data: IndexData }) {
               submitSearch(q);
             }}
             optionsToggle={
-              <button
+              <Button
                 aria-expanded={optionsOpen}
                 className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-control transition-colors ${
                   optionsOpen ? "bg-surface-2 text-ink" : "text-ink-3 hover:bg-surface-2/70 hover:text-ink"
@@ -218,10 +218,11 @@ export function IndexPage({ data }: { data: IndexData }) {
                   setOptionsOpen((open) => !open);
                 }}
                 type="button"
+                variant="bare"
               >
                 <SlidersHorizontal className="size-3.5" />
                 {t("search_options")}
-              </button>
+              </Button>
             }
             query={query}
             sendKey={sendKey}
@@ -259,15 +260,16 @@ export function IndexPage({ data }: { data: IndexData }) {
       <Collapse className="mx-auto mb-10 w-full max-w-xl px-4" open={!hintHidden}>
         <div className={cn(CARD_FLAT, "flex items-center gap-3 px-4 py-2.5 text-sm")}>
           <Lightbulb className="size-4 shrink-0 text-accent" />
-          <button
+          <Button
             className="min-w-0 flex-1 truncate text-left text-control text-ink-2 transition-colors hover:text-ink"
             onClick={() => {
               setHelpOpen(true);
             }}
             type="button"
+            variant="bare"
           >
             {t("hotkeys_hint")}
-          </button>
+          </Button>
           <IconButton
             className="shrink-0 text-ink-3"
             label={t("close")}

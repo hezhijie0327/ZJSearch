@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { Button, Popover, RunHeader, toast } from "@hezhijie0327/zjdesign";
+import { Button, IconButton, Popover, RunHeader, toast } from "@hezhijie0327/zjdesign";
 import { CHIP_BTN, CHIP_DANGER, cn } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import { AlignLeft, Blocks, Check, ChevronDown, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import {
   type ReportTemplate,
   TEMPLATE_SHAPE_ICONS,
@@ -49,43 +49,46 @@ export function RunDeleteButton({ onConfirm }: { onConfirm: () => void }) {
     // announcement, an exit animation would delay the dangerous action)
     return (
       <span className="flex shrink-0 items-center gap-1">
-        <button
+        <Button
           className={CHIP_DANGER}
           onClick={() => {
             setArming(false);
             onConfirm();
           }}
           type="button"
+          variant="bare"
         >
           <Trash2 aria-hidden="true" className="size-3.5" />
           {t("run_delete_confirm")}
-        </button>
-        <button
-          aria-label={t("ai_delete_cancel")}
+        </Button>
+        <IconButton
           className={cn(CHIP_BTN, "text-ink-3")}
+          label={t("ai_delete_cancel")}
           onClick={() => {
             setArming(false);
           }}
-          title={t("ai_delete_cancel")}
+          size="sm"
           type="button"
+          variant="bare"
         >
           <X aria-hidden="true" className="size-3.5" />
-        </button>
+        </IconButton>
       </span>
     );
   }
   return (
-    <button
-      aria-label={t("run_delete")}
-      className="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 opacity-0 transition-all hover:bg-surface-2 hover:text-danger focus-visible:opacity-100 group-hover/run:opacity-100"
+    <IconButton
+      className="opacity-0 transition-opacity hover:bg-surface-2 hover:text-danger focus-visible:opacity-100 group-hover/run:opacity-100"
+      label={t("run_delete")}
       onClick={() => {
         setArming(true);
       }}
-      title={t("run_delete")}
+      size="sm"
       type="button"
+      variant="bare"
     >
       <Trash2 aria-hidden="true" className="size-3.5" />
-    </button>
+    </IconButton>
   );
 }
 
@@ -152,6 +155,8 @@ export function OutputStructureCard({
   const [flipped, setFlipped] = useState<TemplateShape | null>(null);
   const userPickedRef = useRef(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const listboxId = useId();
+  const [focusId, setFocusId] = useState<string | null>(null);
   const restoredAppliedRef = useRef(false);
   useEffect(() => {
     // knowledge store capability off (no HMAC token): user templates live
@@ -261,7 +266,11 @@ export function OutputStructureCard({
   };
   const submitted = pickOf(current);
   const shown = chosen ?? submitted;
-  const shownOption = options.find((option) => option.id === (shown ? pickId(shown) : current));
+  const selectedOptionId = shown ? pickId(shown) : current;
+  const shownOption = options.find((option) => option.id === selectedOptionId);
+  const activeFocusId = options.some((option) => option.id === (focusId ?? selectedOptionId))
+    ? (focusId ?? selectedOptionId)
+    : (options[0]?.id ?? "");
   const effective: TemplateShape | null = flipped ?? shape;
   const previewing = chosen !== null && (!submitted || pickId(chosen) !== pickId(submitted));
   const confirm = () => {
@@ -322,8 +331,56 @@ export function OutputStructureCard({
     setChosen(pick && (!submitted || pickId(pick) !== pickId(submitted)) ? pick : null);
     setOpen(false);
   };
+  const onListboxKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
+      return;
+    }
+    const nodes = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="option"]'));
+    if (nodes.length === 0) {
+      return;
+    }
+    const domIndex = nodes.indexOf(document.activeElement as HTMLElement);
+    const stateIndex = options.findIndex((option) => option.id === activeFocusId);
+    const baseIndex = domIndex >= 0 ? domIndex : Math.max(0, stateIndex);
+    let nextIndex: number | null = null;
+    switch (event.key) {
+      case "ArrowDown":
+        nextIndex = (baseIndex + 1) % nodes.length;
+        break;
+      case "ArrowUp":
+        nextIndex = (baseIndex - 1 + nodes.length) % nodes.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = nodes.length - 1;
+        break;
+      default:
+        break;
+    }
+    if (nextIndex !== null) {
+      event.preventDefault();
+      const target = nodes[nextIndex];
+      const option = options[nextIndex];
+      if (target && option) {
+        setFocusId(option.id);
+        target.focus();
+      }
+      return;
+    }
+    if (event.key === "Enter") {
+      // preventDefault stops the native button click so choose runs once
+      event.preventDefault();
+      const option = options[baseIndex];
+      if (option) {
+        choose(option.id);
+      }
+    }
+  };
   const triggerButton = (
     <button
+      aria-controls={open ? listboxId : undefined}
       aria-expanded={open}
       aria-haspopup="listbox"
       className={cn(
@@ -369,6 +426,7 @@ export function OutputStructureCard({
     <Popover
       align="start"
       anchorRef={triggerRef}
+      focusOnOpen
       matchAnchorWidth
       onClose={() => {
         setOpen(false);
@@ -377,9 +435,15 @@ export function OutputStructureCard({
       side="auto"
       variant="strong"
     >
-      <div aria-label={t("ai_output_structure")} className="max-h-72 space-y-0.5 overflow-y-auto" role="listbox">
+      <div
+        aria-label={t("ai_output_structure")}
+        className="max-h-72 space-y-0.5 overflow-y-auto"
+        id={listboxId}
+        onKeyDown={onListboxKeyDown}
+        role="listbox"
+      >
         {options.map((option) => {
-          const isSelected = option.id === (shown ? pickId(shown) : current);
+          const isSelected = option.id === selectedOptionId;
           return (
             <button
               aria-selected={isSelected}
@@ -391,7 +455,11 @@ export function OutputStructureCard({
               onClick={() => {
                 choose(option.id);
               }}
+              onFocus={() => {
+                setFocusId(option.id);
+              }}
               role="option"
+              tabIndex={option.id === activeFocusId ? 0 : -1}
               type="button"
             >
               <span className="flex items-center justify-between gap-2 text-control">

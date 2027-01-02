@@ -8,6 +8,8 @@
     Page-private to MePage -- nothing here exports beyond it. */
 
 import {
+  Badge,
+  Button,
   ConfirmDialog,
   DatePicker,
   EmptyState,
@@ -15,14 +17,15 @@ import {
   FormDialog,
   formatFilesize,
   formatTokens,
+  IconButton,
   Input,
   SettingsCard,
+  Slider,
   StatTile,
   Switch,
   TimePicker,
   toast,
 } from "@hezhijie0327/zjdesign";
-import { ICON_BTN } from "@hezhijie0327/zjdesign/styles";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowDown,
@@ -131,6 +134,7 @@ function CropStage({
   scale: number;
   zoom: number;
 }) {
+  const t = useT();
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ px: number; py: number; off: { x: number; y: number } } | null>(null);
   return (
@@ -175,13 +179,13 @@ function CropStage({
           }}
         />
       </div>
-      <input
-        className="mt-3 w-full accent-[var(--accent)]"
+      <Slider
+        className="mt-3 w-full"
+        label={t("lightbox.zoomIn")}
         max={4}
         min={1}
-        onChange={(event) => onZoom(Number.parseFloat(event.target.value))}
+        onChange={onZoom}
         step={0.01}
-        type="range"
         value={zoom}
       />
     </div>
@@ -196,7 +200,9 @@ function AdminHeader({ icon: Icon, title, badge }: { icon: LucideIcon; title: st
         <h2 className="text-sm font-semibold text-ink">{title}</h2>
       </div>
       {badge ? (
-        <span className="rounded-full border border-line bg-surface px-2 py-0.5 text-xs text-ink-3">{badge}</span>
+        <Badge tone="neutral" variant="outline">
+          {badge}
+        </Badge>
       ) : null}
     </div>
   );
@@ -432,31 +438,27 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
             <Avatar className="size-12 text-lg" name={display} src={me.avatar} />
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
-                <p className="min-w-0 truncate text-[15px] font-semibold text-ink">
+                <p className="min-w-0 truncate text-base font-semibold text-ink">
                   {display || t("me_account_anonymous")}
                 </p>
-                <span
-                  className={
-                    me.admin
-                      ? "shrink-0 whitespace-nowrap rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"
-                      : "shrink-0 whitespace-nowrap rounded-full border border-line px-2 py-0.5 text-xs text-ink-3"
-                  }
+                <Badge
+                  className="shrink-0 whitespace-nowrap"
+                  size="xs"
+                  tone={me.admin ? "accent" : "neutral"}
+                  variant={me.admin ? "soft" : "outline"}
                 >
                   {me.admin ? t("me_role_admin") : t("me_role_user")}
-                </span>
+                </Badge>
                 {me.mode === "oidc" ? (
-                  <button
-                    aria-label={t("me_display_edit")}
-                    className={ICON_BTN}
+                  <IconButton
+                    label={t("me_display_edit")}
                     onClick={() => {
                       setNameValue(me.custom);
                       setNameOpen(true);
                     }}
-                    title={t("me_display_edit")}
-                    type="button"
                   >
                     <Pencil aria-hidden="true" className="size-4" />
-                  </button>
+                  </IconButton>
                 ) : null}
               </div>
               {me.mode === "oidc" ? (
@@ -467,14 +469,10 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
               ) : null}
             </div>
             {me.mode === "oidc" ? (
-              <button
-                className="flex shrink-0 items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-[13px] text-ink transition-colors hover:bg-surface-2"
-                onClick={() => setLogoutOpen(true)}
-                type="button"
-              >
+              <Button className="shrink-0" onClick={() => setLogoutOpen(true)} size="xs" variant="outline">
                 <LogOut aria-hidden="true" className="size-3.5" />
                 {t("me_logout")}
-              </button>
+              </Button>
             ) : null}
           </div>
         </SettingsCard>
@@ -563,24 +561,24 @@ export function AccountView({ onReset, stats }: { onReset: () => void; stats: Kn
                 <Avatar className="size-14 text-xl" name={me?.display || ""} src={me?.avatar || ""} />
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      className="flex items-center gap-1.5 rounded-xl border border-line px-3 py-1.5 text-[13px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
+                    <Button
                       disabled={avatarBusy}
                       onClick={() => avatarInputRef.current?.click()}
-                      type="button"
+                      size="xs"
+                      variant="outline"
                     >
                       <Camera aria-hidden="true" className="size-3.5" />
                       {t("me_avatar_change")}
-                    </button>
+                    </Button>
                     {me?.avatar_custom ? (
-                      <button
-                        className="rounded-xl px-2.5 py-1.5 text-[13px] font-medium text-danger transition-colors hover:bg-danger/5 disabled:opacity-50"
+                      <Button
                         disabled={avatarBusy}
                         onClick={() => applyAvatar(clearAvatar())}
-                        type="button"
+                        size="xs"
+                        variant="danger"
                       >
                         {t("me_avatar_remove")}
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                   <p className="text-xs text-ink-3">{t("me_avatar_hint")}</p>
@@ -629,7 +627,7 @@ function UsageBreakdown({ usage }: { usage?: KnowledgeUsage | null }) {
     { key: "decision", title: t("me_usage_decision"), tokens: decisionTokens },
   ].filter((item) => item.tokens > 0);
   if (llmTiles.length === 0 && side.length === 0) {
-    return <p className="mt-4 text-[13px] text-ink-3">{t("me_usage_empty")}</p>;
+    return <p className="mt-4 text-control text-ink-3">{t("me_usage_empty")}</p>;
   }
   return (
     <>
@@ -729,16 +727,18 @@ function AccountStorageList({
         const name = row.isSelf ? me.display || me.account : row.account;
         return (
           <div className="rounded-xl border border-line" key={row.account}>
-            <button
+            <Button
+              aria-expanded={isOpen}
               className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start transition-colors hover:bg-surface-2"
               onClick={() => {
                 setExpanded(isOpen ? null : row.account);
               }}
               type="button"
+              variant="bare"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <UserRound aria-hidden="true" className="size-3.5 shrink-0 text-ink-3" />
-                <span className="truncate text-[13px] font-medium text-ink">{name}</span>
+                <span className="truncate text-control font-medium text-ink">{name}</span>
               </span>
               <span className="flex shrink-0 items-center gap-2 text-xs text-ink-3">
                 {formatFilesize(row.lens.approxBytes) ?? "--"}
@@ -747,7 +747,7 @@ function AccountStorageList({
                   className={`size-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
                 />
               </span>
-            </button>
+            </Button>
             {isOpen && (
               <div className="border-t border-line px-3 py-3">
                 <StatsTiles cols={4} stats={row.lens} />
@@ -756,8 +756,7 @@ function AccountStorageList({
                   <UsageBreakdown usage={row.lens.usage} />
                 </div>
                 <div className="mt-3 flex justify-end">
-                  <button
-                    className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/5 disabled:opacity-50"
+                  <Button
                     disabled={wiping !== null}
                     onClick={() => {
                       if (row.isSelf) {
@@ -766,18 +765,20 @@ function AccountStorageList({
                       }
                       setWipeTarget(row.account);
                     }}
+                    size="xs"
                     type="button"
+                    variant="danger"
                   >
                     <Trash2 aria-hidden="true" className="size-3.5" />
                     {t("me_wipe")}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
           </div>
         );
       })}
-      {rows.length === 0 ? <p className="text-[13px] text-ink-3">{t("me_others_empty")}</p> : null}
+      {rows.length === 0 ? <p className="text-control text-ink-3">{t("me_others_empty")}</p> : null}
 
       {/* the admin's account wipe asks through the family confirm dialog --
           never the browser's native confirm */}
@@ -905,7 +906,7 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
     <SettingsCard>
       <div className="px-5 py-5 sm:px-6">
         <AdminHeader badge={String(keys.length)} icon={KeyRound} title={t("me_keys_title")} />
-        <p className="mt-2 text-[13px] leading-relaxed text-ink-3">{t("me_keys_desc")}</p>
+        <p className="mt-2 text-control leading-relaxed text-ink-3">{t("me_keys_desc")}</p>
         {minted ? (
           <div className="mt-3 rounded-xl border border-accent/40 bg-accent/5 px-3 py-2.5">
             <p className="text-xs font-medium text-ink-3">{t("me_keys_minted")}</p>
@@ -930,7 +931,7 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
               key={row.id}
             >
               <div className="min-w-0">
-                <p className="truncate text-[13px] text-ink">{row.label || t("me_keys_label_default")}</p>
+                <p className="truncate text-control text-ink">{row.label || t("me_keys_label_default")}</p>
                 <p className="mt-0.5 text-xs text-ink-3">
                   {row.last_used ? t("me_keys_last_used") : t("me_keys_never_used")}
                   {" · "}
@@ -961,10 +962,10 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
               </button>
             </li>
           ))}
-          {keys.length === 0 ? <li className="text-[13px] text-ink-3">{t("me_keys_empty")}</li> : null}
+          {keys.length === 0 ? <li className="text-control text-ink-3">{t("me_keys_empty")}</li> : null}
         </ul>
         <button
-          className="mt-3 flex w-full items-center justify-between rounded-xl border border-line px-4 py-3 text-start text-[13px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
+          className="mt-3 flex w-full items-center justify-between rounded-xl border border-line px-4 py-3 text-start text-control text-ink transition-colors hover:bg-surface-2 disabled:opacity-50"
           disabled={creating}
           onClick={() => setLabelOpen(true)}
           type="button"
@@ -993,7 +994,7 @@ function ApiKeysCard({ me }: { me: AuthMe | null }) {
           </Field>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5">
             <div>
-              <p className="text-[13px] font-medium text-ink">{t("me_keys_expires")}</p>
+              <p className="text-control font-medium text-ink">{t("me_keys_expires")}</p>
               {withExpiry ? null : <p className="mt-0.5 text-xs text-ink-3">{t("me_keys_expires_never")}</p>}
             </div>
             <Switch checked={withExpiry} label={t("me_keys_expires_set")} onChange={toggleExpiry} />

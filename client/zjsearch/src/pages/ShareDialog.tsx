@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { DatePicker, Field, FormDialog, Switch, TimePicker, toast } from "@hezhijie0327/zjdesign";
+import { Button, DatePicker, Field, FormDialog, IconButton, Switch, TimePicker, toast } from "@hezhijie0327/zjdesign";
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { errorMessage } from "@/lib/http.ts";
@@ -120,15 +120,16 @@ export function ShareDialog({ onClose, open, threadId }: { onClose: () => void; 
           <p className="text-xs font-medium text-ink-3">{t("share_minted")}</p>
           <div className="mt-1 flex items-center gap-2">
             <code className="min-w-0 flex-1 truncate font-mono text-xs text-ink">{minted}</code>
-            <button
+            <Button
               className="rounded-lg px-2 py-1 text-xs font-medium text-accent hover:bg-accent/10"
               onClick={() => {
                 void navigator.clipboard.writeText(minted);
               }}
               type="button"
+              variant="bare"
             >
               {t("copy")}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
@@ -177,20 +178,21 @@ export function ShareDialog({ onClose, open, threadId }: { onClose: () => void; 
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 {row.status === "active" ? (
-                  <button
+                  <Button
                     aria-label={t("copy")}
                     className="rounded-lg px-2 py-1 text-xs font-medium text-accent hover:bg-accent/10"
                     onClick={() => {
                       void navigator.clipboard.writeText(shareUrl(row.token));
                     }}
                     type="button"
+                    variant="bare"
                   >
                     {t("copy")}
-                  </button>
+                  </Button>
                 ) : null}
-                <button
-                  aria-label={t("share_revoke")}
-                  className="rounded-lg p-1.5 text-ink-3 hover:bg-danger/10 hover:text-danger"
+                <IconButton
+                  className="hover:bg-danger/10 hover:text-danger"
+                  label={t("share_revoke")}
                   onClick={() => {
                     void revokeShare(row.id)
                       .then(() => listShares(threadId).then(setShares))
@@ -198,10 +200,10 @@ export function ShareDialog({ onClose, open, threadId }: { onClose: () => void; 
                         toast(errorMessage(err), "danger");
                       });
                   }}
-                  type="button"
+                  size="sm"
                 >
                   <Trash2 aria-hidden="true" className="size-3.5" />
-                </button>
+                </IconButton>
               </div>
             </li>
           ))}

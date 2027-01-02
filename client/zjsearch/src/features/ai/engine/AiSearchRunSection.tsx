@@ -547,12 +547,13 @@ function AiSearchRunSectionImpl({
           {run.related.map((question, i) => (
             <div key={i}>
               <div className="h-px bg-line" />
-              <button
+              <Button
                 className="group flex w-full items-center justify-between gap-3 py-2 text-left"
                 onClick={() => {
                   onRelated?.(question);
                 }}
                 type="button"
+                variant="bare"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <CornerDownRight
@@ -563,7 +564,7 @@ function AiSearchRunSectionImpl({
                     {question}
                   </span>
                 </span>
-              </button>
+              </Button>
             </div>
           ))}
         </div>
@@ -703,13 +704,14 @@ function AiSearchRunSectionImpl({
                   left while ms-auto pinned the timer on the first line's right */}
               <div className="flex items-start gap-2 px-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <button
+                  <Button
                     aria-expanded={researchOpen}
                     className="inline-flex min-h-7 shrink-0 items-center gap-2 text-base font-semibold text-ink transition-colors dur-fast hover:text-ink-2"
                     onClick={() => {
                       setResearchForced(!researchOpen);
                     }}
                     type="button"
+                    variant="bare"
                   >
                     <Waypoints
                       aria-hidden="true"
@@ -720,7 +722,7 @@ function AiSearchRunSectionImpl({
                       aria-hidden="true"
                       className={cn("size-3.5 text-ink-3 transition-transform dur-base", researchOpen && "rotate-180")}
                     />
-                  </button>
+                  </Button>
                   {totalCalls > 0 ? (
                     <Badge tone="neutral" variant="soft">
                       {t("ai_search_calls_count", { n: String(totalCalls) })}
@@ -794,13 +796,14 @@ function AiSearchRunSectionImpl({
               is the progress surface. */}
           {writeThinkVisible ? (
             <div className="zjs-print-hide mt-2">
-              <button
+              <Button
                 aria-expanded={writeThinkOpen}
                 className={`${META_TOGGLE} text-xs`}
                 onClick={() => {
                   setWriteThinkForced(!writeThinkOpen);
                 }}
                 type="button"
+                variant="bare"
               >
                 <Brain aria-hidden="true" className="size-3 shrink-0" />
                 {t("ai_thinking")}
@@ -808,7 +811,7 @@ function AiSearchRunSectionImpl({
                   aria-hidden="true"
                   className={`size-3.5 transition-transform ${writeThinkOpen ? "rotate-180" : ""}`}
                 />
-              </button>
+              </Button>
               <Collapse className={writeThinkOpen ? "mt-1" : ""} open={writeThinkOpen}>
                 <ThinkPane active={streaming && !run.answer} {...writeThinkMarkdown} text={writeThinkText} />
               </Collapse>

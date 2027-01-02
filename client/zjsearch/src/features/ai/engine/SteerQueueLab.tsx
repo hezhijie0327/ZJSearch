@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
-import { CARD, CHIP_OUTLINE, CHIP_OUTLINE_IDLE, cn } from "@hezhijie0327/zjdesign/styles";
+import { Button, IconButton, Input } from "@hezhijie0327/zjdesign";
+import { CARD, cn } from "@hezhijie0327/zjdesign/styles";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { type FormEvent, useMemo, useRef, useState } from "react";
 import { SteerChips } from "@/features/ai/engine/SteerChips.tsx";
@@ -108,16 +109,11 @@ export function SteerQueueLab() {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-ink">{t("ai_debug_steer_lab")}</span>
         <span className="ms-auto flex flex-wrap items-center gap-1.5">
-          <button
-            className={cn(CHIP_OUTLINE, CHIP_OUTLINE_IDLE, "gap-1 py-1 text-ink-2")}
-            onClick={boundary}
-            type="button"
-          >
+          <Button className="gap-1" onClick={boundary} size="xs" variant="outline">
             <ArrowRight aria-hidden="true" className="size-3.5" />
             {t("ai_debug_steer_boundary")}
-          </button>
-          <button
-            className={cn(CHIP_OUTLINE, CHIP_OUTLINE_IDLE, "py-1 text-ink-2")}
+          </Button>
+          <Button
             disabled={phase === "done"}
             onClick={() => {
               // the real host's box dies with the run: the pending queue
@@ -126,25 +122,20 @@ export function SteerQueueLab() {
               setQueueView([]);
               setPhase("done");
             }}
-            type="button"
+            size="xs"
+            variant="outline"
           >
             {t("ai_debug_steer_settle")}
-          </button>
-          <button
-            aria-label={t("ai_debug_steer_reset")}
-            className="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
-            onClick={reset}
-            title={t("ai_debug_steer_reset")}
-            type="button"
-          >
+          </Button>
+          <IconButton label={t("ai_debug_steer_reset")} onClick={reset} size="sm">
             <RotateCcw aria-hidden="true" className="size-3.5" />
-          </button>
+          </IconButton>
         </span>
       </div>
       <form className="mt-3 flex items-center gap-2" onSubmit={send}>
-        <input
+        <Input
           aria-label={t("ai_debug_steer_add")}
-          className="h-9 min-w-0 flex-1 rounded-full border border-line bg-surface px-3.5 text-[13px] text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-accent"
+          className="h-9 min-w-0 flex-1 text-control"
           onChange={(event) => {
             setDraft(event.target.value);
           }}

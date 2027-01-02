@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
+import { Badge, IconButton } from "@hezhijie0327/zjdesign";
 import { GripVertical, X } from "lucide-react";
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
 import type { AiSteerChip } from "@/features/ai/engine/useAiSteer.ts";
@@ -117,6 +118,9 @@ export function SteerChips({
             onPointerDown={
               draggable
                 ? (event) => {
+                    if ((event.target as HTMLElement).closest("button")) {
+                      return;
+                    }
                     startDrag(event, i);
                   }
                 : undefined
@@ -132,9 +136,9 @@ export function SteerChips({
           >
             {draggable ? (
               <>
-                <button
-                  aria-label={t("ai_steer_reorder")}
-                  className="-my-1 -ms-1 grid size-6 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
+                <IconButton
+                  className="-my-1 -ms-1 hover:bg-surface-2"
+                  label={t("ai_steer_reorder")}
                   onKeyDown={(event) => {
                     const dir =
                       event.key === "ArrowUp" || event.key === "ArrowLeft"
@@ -148,26 +152,24 @@ export function SteerChips({
                     event.preventDefault();
                     commit(swap(i, i + dir));
                   }}
+                  size="xs"
                   type="button"
+                  variant="bare"
                 >
                   <GripVertical aria-hidden="true" className="size-3.5" />
-                </button>
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 rounded-full bg-accent-soft px-1.5 font-mono text-[0.6875rem] font-semibold tabular-nums text-accent"
-                  title={t("ai_steer_reorder")}
-                >
+                </IconButton>
+                <Badge className="tabular-nums shrink-0" mono size="xs" tone="accent">
                   {rank}
-                </span>
+                </Badge>
               </>
             ) : null}
             <span className="truncate" dir="auto">
               {chip.text}
             </span>
             {chip.state === "failed" ? <span>{t("ai_steer_failed")}</span> : null}
-            <button
-              aria-label={t("remove")}
-              className="-me-1 -my-1 grid size-6 shrink-0 place-items-center text-ink-3 transition-colors hover:text-danger"
+            <IconButton
+              className="-me-1 -my-1 hover:text-danger"
+              label={t("remove")}
               onClick={() => {
                 onRetract(chip.text);
               }}
@@ -176,10 +178,12 @@ export function SteerChips({
                 // would capture the gesture and swallow the click)
                 event.stopPropagation();
               }}
+              size="xs"
               type="button"
+              variant="bare"
             >
               <X aria-hidden="true" className="size-3" />
-            </button>
+            </IconButton>
           </span>
         );
       })}

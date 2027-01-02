@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 
 import type { SearchSuggestion } from "@hezhijie0327/zjdesign";
-import { SearchBox as FamilySearchBox, Kbd } from "@hezhijie0327/zjdesign";
+import { Button, SearchBox as FamilySearchBox, Hotkey } from "@hezhijie0327/zjdesign";
 import type { SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
 import { cn, MENU_ROW } from "@hezhijie0327/zjdesign/styles";
 import { Sparkles } from "lucide-react";
@@ -11,7 +11,6 @@ import { apiPath, fetchJson, fetchStreamed } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { useSettings } from "@/lib/settings.ts";
 import { useNavPending } from "@/lib/useNavPending.ts";
-import { isMacPlatform } from "@/lib/useSendKey.ts";
 
 interface Suggestion {
   /** the query inserted on pick (the row's own suggestion text) */
@@ -64,10 +63,6 @@ function parseClassicSuggestions(payload: unknown): Suggestion[] {
   const items = Array.isArray(payload[1]) ? (payload[1] as unknown[]) : payload;
   return items.filter((item): item is string => typeof item === "string").map((text) => ({ text }));
 }
-
-/** The ask-AI row's shortcut hint: Option on Apple keyboards (whose key
-    is RETURN), Alt+Enter elsewhere — two keycaps, never one string. */
-const ASK_AI_KEYS: readonly [string, string] = isMacPlatform() ? ["Option", "Return"] : ["Alt", "Enter"];
 
 /** The stock endpoint's rows (the fallback when the stream fails: an old
     server, a partial deploy) — plain strings, no rich metadata. */
@@ -485,16 +480,25 @@ export function SearchBox({
   const footer = showAskRow ? (
     // the AI hop's row: the typed query rides into the AI research mode
     // (the pill's retired [classic|AI] switch's replacement)
-    <button
+    <Button
       className={cn(MENU_ROW, "shrink-0 gap-3 border-t border-line/70 py-2")}
-      onMouseDown={(event) => {
-        // prevent blur before the hop
-        event.preventDefault();
+      onClick={() => {
+        if (!askText) {
+          return;
+        }
         setOpen(false);
         inputRef.current?.blur();
         onAskAi?.(askText);
       }}
+      onMouseDown={(event) => {
+        // prevent blur before the hop on left press; the action itself lives
+        // on click so keyboard Enter/Space fires it once as well
+        if (event.button === 0) {
+          event.preventDefault();
+        }
+      }}
       type="button"
+      variant="bare"
     >
       {/* the rich rows' 36px tile: the AI row sits on the same visual tier
           as the entity thumbnails above it */}
@@ -504,11 +508,8 @@ export function SearchBox({
       <span className="min-w-0 flex-1 truncate" dir="auto">
         {t("suggest_ask_ai", { q: askText })}
       </span>
-      <span className="flex shrink-0 items-center gap-1">
-        <Kbd>{ASK_AI_KEYS[0]}</Kbd>
-        <Kbd>{ASK_AI_KEYS[1]}</Kbd>
-      </span>
-    </button>
+      <Hotkey className="shrink-0" keys={["Alt", "Enter"]} />
+    </Button>
   ) : undefined;
 
   return (

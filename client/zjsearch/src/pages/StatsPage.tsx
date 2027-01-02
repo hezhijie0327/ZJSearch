@@ -2,6 +2,7 @@
 
 import {
   BarList,
+  Button,
   DonutChart,
   EmptyState,
   Meter,
@@ -320,8 +321,8 @@ function AdminReset() {
   return (
     <div className="mt-6 flex items-center justify-end gap-3">
       {done ? <span className="text-xs text-ok">{t("stats_reset_done")}</span> : null}
-      <button
-        className="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-ink-2 transition-colors hover:border-danger hover:text-danger disabled:opacity-50"
+      <Button
+        className="px-3 py-1.5 text-xs font-medium text-ink-2 hover:border-danger hover:text-danger"
         disabled={busy}
         onClick={() => {
           setBusy(true);
@@ -337,10 +338,12 @@ function AdminReset() {
               setBusy(false);
             });
         }}
+        size="sm"
         type="button"
+        variant="outline"
       >
         {t("stats_reset")}
-      </button>
+      </Button>
     </div>
   );
 }

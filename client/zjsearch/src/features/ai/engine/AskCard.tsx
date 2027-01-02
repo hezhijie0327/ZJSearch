@@ -5,7 +5,7 @@ import type { SendKeyBehavior } from "@hezhijie0327/zjdesign/chat";
 import { SendButton } from "@hezhijie0327/zjdesign/chat";
 import { cn, SEGMENT } from "@hezhijie0327/zjdesign/styles";
 import { LoaderCircle, Search, Sparkles } from "lucide-react";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { SearchBox } from "@/components/SearchBox.tsx";
 import { AttachmentPicker } from "@/features/ai/engine/AttachmentPicker.tsx";
 import { DepthControls } from "@/features/ai/engine/depth.tsx";
@@ -40,6 +40,43 @@ const SEND_PRESS = "transition active:scale-95";
     well: a borderless recess on a 40px body — with the capsule's own 4px
     trailing inset the arcs share the capsule's center (48px shell, 4px
     top/bottom/right all around), so the edges ALIGN. */
+const AI_MODE_COUNT = 2;
+
+/** APG radiogroup roving-keyboard contract for the icon-only mode circles:
+ *  arrows wrap selection + focus, Home/End jump to the ends, IME composition
+ *  keys never move selection. */
+function onModeRadioKeyDown(
+  event: KeyboardEvent<HTMLButtonElement>,
+  index: number,
+  onSelectIndex: (next: number) => void,
+): void {
+  if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
+    return;
+  }
+  let next: number;
+  switch (event.key) {
+    case "ArrowRight":
+    case "ArrowDown":
+      next = (index + 1) % AI_MODE_COUNT;
+      break;
+    case "ArrowLeft":
+    case "ArrowUp":
+      next = (index - 1 + AI_MODE_COUNT) % AI_MODE_COUNT;
+      break;
+    case "Home":
+      next = 0;
+      break;
+    case "End":
+      next = AI_MODE_COUNT - 1;
+      break;
+    default:
+      return;
+  }
+  event.preventDefault();
+  onSelectIndex(next);
+  event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
+}
+
 export function AiModeSwitch({
   ai,
   inset = false,
@@ -50,7 +87,7 @@ export function AiModeSwitch({
   onChange: (ai: boolean) => void;
 }) {
   const t = useT();
-  const option = (label: string, active: boolean, onSelect: () => void, icon: ReactNode) => (
+  const option = (label: string, active: boolean, nextAi: boolean, icon: ReactNode, index: number) => (
     <button
       aria-checked={active}
       aria-label={label}
@@ -59,8 +96,12 @@ export function AiModeSwitch({
         "size-8",
         active && "bg-surface text-accent shadow-card",
       )}
-      onClick={onSelect}
+      onClick={() => onChange(nextAi)}
+      onKeyDown={(event) => {
+        onModeRadioKeyDown(event, index, (nextIndex) => onChange(nextIndex === 1));
+      }}
       role="radio"
+      tabIndex={active ? 0 : -1}
       title={label}
       type="button"
     >
@@ -69,8 +110,8 @@ export function AiModeSwitch({
   );
   return (
     <div aria-label={t("search_mode")} className={cn(SEGMENT, inset && "bg-surface-2/70")} role="radiogroup">
-      {option(t("mode_classic"), !ai, () => onChange(false), <Search aria-hidden="true" className="size-4" />)}
-      {option(t("mode_ai"), ai, () => onChange(true), <Sparkles aria-hidden="true" className="size-4" />)}
+      {option(t("mode_classic"), !ai, false, <Search aria-hidden="true" className="size-4" />, 0)}
+      {option(t("mode_ai"), ai, true, <Sparkles aria-hidden="true" className="size-4" />, 1)}
     </div>
   );
 }
