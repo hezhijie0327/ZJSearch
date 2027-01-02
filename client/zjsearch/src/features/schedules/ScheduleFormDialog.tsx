@@ -6,7 +6,7 @@
     IS the stored task: name, spec (q/mode/lang), cron, timezone. */
 
 import { Field, FormDialog, Input, Segmented, Textarea } from "@hezhijie0327/zjdesign";
-import type { AiSearchMode } from "@/features/ai/engine/runModel.ts";
+import type { AiSearchMode } from "@hezhijie0327/zjdesign/ai";
 import { type CronFormState, defaultCronForm, formFromCron } from "@/features/schedules/cronPresets.ts";
 import { SchedulePicker } from "@/features/schedules/SchedulePicker.tsx";
 import { useT } from "@/lib/i18n/instance.ts";

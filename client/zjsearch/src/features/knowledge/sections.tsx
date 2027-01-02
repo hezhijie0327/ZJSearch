@@ -36,7 +36,7 @@ import {
   MODE_ORDER,
   modeGearKey,
   RowActions,
-} from "@/features/knowledge/rowParts.tsx";
+} from "@/components/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { ThreadSummary } from "@/lib/kb/listings.ts";
 import type { KnowledgeItem } from "@/lib/kb/shared.ts";

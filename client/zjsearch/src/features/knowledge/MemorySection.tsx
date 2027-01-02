@@ -31,7 +31,7 @@ import {
   KNOWLEDGE_ROW_META,
   META_CHIP,
   RowActions,
-} from "@/features/knowledge/rowParts.tsx";
+} from "@/components/rowParts.tsx";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { MemoryKind, MemoryRow } from "@/lib/kb/memory.ts";
 import { usePaged } from "@/lib/paging.ts";

@@ -17,10 +17,10 @@ import { CHIP_OUTLINE, CHIP_OUTLINE_ACTIVE, CHIP_OUTLINE_IDLE, cn, EYEBROW } fro
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
+import { KNOWLEDGE_KIND_ICONS } from "@/components/rowParts.tsx";
 import { AccountView } from "@/features/knowledge/AccountView.tsx";
 import { InspectorView } from "@/features/knowledge/InspectorView.tsx";
 import { MemorySection } from "@/features/knowledge/MemorySection.tsx";
-import { KNOWLEDGE_KIND_ICONS } from "@/features/knowledge/rowParts.tsx";
 import { KindItemRows, SearchResults, ThreadRows } from "@/features/knowledge/sections.tsx";
 import { useOverlay } from "@/features/overlay/OverlayProvider.tsx";
 import { SchedulesSection } from "@/features/schedules/SchedulesSection.tsx";

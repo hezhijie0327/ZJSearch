@@ -73,84 +73,82 @@ export function FollowUpComposer({
       : t("ai_steer_placeholder")
     : t("ai_search_followup");
   return (
-    <>
-      <form
-        aria-label={editorLabel}
-        className={cn(
-          "overflow-hidden rounded-card border bg-surface shadow-card transition-colors dur-base focus-within:border-accent",
-          steering ? "border-accent/60" : "border-line",
-        )}
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSend(false);
-        }}
-        ref={followupFormRef}
-      >
-        <TipTapEditor
-          className="border-0 focus-within:border-transparent"
-          label={editorLabel}
-          maxHeight="12rem"
-          onChange={onQueryChange}
-          onKeyDownCapture={(event) => {
-            if (event.nativeEvent.isComposing || event.key !== "Enter") {
-              return;
-            }
-            // Immediate-preempt gestures while steering: Ctrl/Cmd+Enter
-            // always; Shift+Enter too when it is NOT the primary send key
-            // (enter-send). In shift-enter-send mode Shift+Enter IS the
-            // primary send and submits a boundary GUIDE steer, so keyboard
-            // users can guide without hard-interrupting every turn.
-            const preemptGesture =
-              steering && (event.ctrlKey || event.metaKey || (event.shiftKey && sendKey === "enter-send"));
-            if (preemptGesture) {
-              event.preventDefault();
-              event.stopPropagation();
-              onSend(true);
-              return;
-            }
-            const sends = sendKey === "shift-enter-send" ? event.shiftKey : !event.shiftKey;
-            if (!sends) {
-              return;
-            }
+    <form
+      aria-label={editorLabel}
+      className={cn(
+        "overflow-hidden rounded-card border bg-surface shadow-card transition-colors dur-base focus-within:border-accent",
+        steering ? "border-accent/60" : "border-line",
+      )}
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSend(false);
+      }}
+      ref={followupFormRef}
+    >
+      <TipTapEditor
+        className="border-0 focus-within:border-transparent"
+        label={editorLabel}
+        maxHeight="12rem"
+        onChange={onQueryChange}
+        onKeyDownCapture={(event) => {
+          if (event.nativeEvent.isComposing || event.key !== "Enter") {
+            return;
+          }
+          // Immediate-preempt gestures while steering: Ctrl/Cmd+Enter
+          // always; Shift+Enter too when it is NOT the primary send key
+          // (enter-send). In shift-enter-send mode Shift+Enter IS the
+          // primary send and submits a boundary GUIDE steer, so keyboard
+          // users can guide without hard-interrupting every turn.
+          const preemptGesture =
+            steering && (event.ctrlKey || event.metaKey || (event.shiftKey && sendKey === "enter-send"));
+          if (preemptGesture) {
             event.preventDefault();
             event.stopPropagation();
-            onSend(false);
-          }}
-          placeholder={editorLabel}
-          value={query}
-        />
-        <div className="px-4 pt-1 pb-3">
-          <SteerChips chips={steerChips} onReorder={onSteerReorder} onRetract={onSteerRetract} />
-          <div className={cn("mt-2.5 flex flex-wrap items-center gap-2", steering ? "justify-end" : "justify-between")}>
-            {steering ? null : <DepthControls mode={researchMode} onChange={onResearchModeChange} />}
-            <div className="flex items-center gap-2">
-              <AttachmentPicker disabled={!canFollowup} items={attachments} onChange={onAttachmentsChange} />
-              {steering ? (
-                <IconButton
-                  className="text-accent hover:bg-accent-soft hover:text-accent"
-                  label={t("ai_steer_send")}
-                  onClick={() => {
-                    onSend(true);
-                  }}
-                  size="sm"
-                >
-                  <FastForward aria-hidden="true" className="size-4" />
-                </IconButton>
-              ) : null}
-              <SendButton
-                disabled={!query.trim() || (steering ? false : !canFollowup)}
-                labels={{ send: steering ? t("ai_steer_send") : t("ai_search_followup") }}
-                onSend={() => {
-                  followupFormRef.current?.requestSubmit();
+            onSend(true);
+            return;
+          }
+          const sends = sendKey === "shift-enter-send" ? event.shiftKey : !event.shiftKey;
+          if (!sends) {
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          onSend(false);
+        }}
+        placeholder={editorLabel}
+        value={query}
+      />
+      <div className="px-4 pt-1 pb-3">
+        <SteerChips chips={steerChips} onReorder={onSteerReorder} onRetract={onSteerRetract} />
+        <div className={cn("mt-2.5 flex flex-wrap items-center gap-2", steering ? "justify-end" : "justify-between")}>
+          {steering ? null : <DepthControls mode={researchMode} onChange={onResearchModeChange} />}
+          <div className="flex items-center gap-2">
+            <AttachmentPicker disabled={!canFollowup} items={attachments} onChange={onAttachmentsChange} />
+            {steering ? (
+              <IconButton
+                className="text-accent hover:bg-accent-soft hover:text-accent"
+                label={t("ai_steer_send")}
+                onClick={() => {
+                  onSend(true);
                 }}
-                onSendKeyChange={onSendKeyChange}
-                sendKey={sendKey}
-                sendKeyLabels={sendKeyLabels}
-              />
-            </div>
+                size="sm"
+              >
+                <FastForward aria-hidden="true" className="size-4" />
+              </IconButton>
+            ) : null}
+            <SendButton
+              disabled={!query.trim() || (steering ? false : !canFollowup)}
+              labels={{ send: steering ? t("ai_steer_send") : t("ai_search_followup") }}
+              onSend={() => {
+                followupFormRef.current?.requestSubmit();
+              }}
+              onSendKeyChange={onSendKeyChange}
+              sendKey={sendKey}
+              sendKeyLabels={sendKeyLabels}
+            />
           </div>
         </div>
-      </form>
-    </>
+      </div>
+    </form>
   );
 }

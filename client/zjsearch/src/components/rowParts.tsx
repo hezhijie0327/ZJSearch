@@ -4,8 +4,8 @@
     the grouped search results, the memory surface (LobeHub's timeline +
     cards), the inspector reading pane (morphic), the admin drawer (the
     admin drawer) and the shared confirm dialog.
-    Page-private to MePage -- nothing here exports beyond it
-    EXCEPT the glyph identity map, which the drawer's views wear too. */
+    Shared presentational row primitives worn by the knowledge sections,
+    the template/drawer views and the schedules section (components layer). */
 
 import { Button } from "@hezhijie0327/zjdesign";
 import { useCopy } from "@hezhijie0327/zjdesign/hooks";

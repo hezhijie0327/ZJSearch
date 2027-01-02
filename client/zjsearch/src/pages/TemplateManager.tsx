@@ -19,18 +19,18 @@ import { FileText, Pencil, Plus, Presentation, Search, Trash2, TriangleAlert } f
 import { useEffect, useState } from "react";
 import { BootRowsCard } from "@/components/BootGhosts.tsx";
 import {
-  type ReportTemplate,
-  TEMPLATE_SHAPE_ICONS,
-  type TemplateShape,
-  validateTemplate,
-} from "@/features/ai/engine/reportTemplates.ts";
-import {
   KNOWLEDGE_KIND_ICONS,
   KNOWLEDGE_ROW,
   KNOWLEDGE_ROW_META,
   KNOWLEDGE_ROW_TITLE,
   RowActions,
-} from "@/features/knowledge/rowParts.tsx";
+} from "@/components/rowParts.tsx";
+import {
+  type ReportTemplate,
+  TEMPLATE_SHAPE_ICONS,
+  type TemplateShape,
+  validateTemplate,
+} from "@/features/ai/engine/reportTemplates.ts";
 import { errorMessage } from "@/lib/http.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import { deleteTemplate, listTemplates, saveTemplate } from "@/lib/kb/templates.ts";

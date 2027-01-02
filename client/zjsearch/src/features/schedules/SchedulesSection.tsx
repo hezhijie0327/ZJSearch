@@ -31,7 +31,7 @@ import {
   MODE_GEAR,
   modeGearKey,
   RowActions,
-} from "@/features/knowledge/rowParts.tsx";
+} from "@/components/rowParts.tsx";
 import {
   browserTimezone,
   cronFromForm,

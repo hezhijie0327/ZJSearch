@@ -31,7 +31,6 @@ import {
 } from "@hezhijie0327/zjdesign/styles";
 import { BookOpen, ChevronLeft, ExternalLink, FileDown, MessageCircleQuestion, Network } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { InspectorMarkdown } from "@/features/knowledge/InspectorMarkdown.tsx";
 import {
   KIND_LABEL_KEYS,
   KNOWLEDGE_KIND_ICONS,
@@ -39,7 +38,8 @@ import {
   MODE_GEAR,
   modeGearKey,
   RowActions,
-} from "@/features/knowledge/rowParts.tsx";
+} from "@/components/rowParts.tsx";
+import { InspectorMarkdown } from "@/features/knowledge/InspectorMarkdown.tsx";
 import { resolveDeckDocumentView, resolveReportDocumentView } from "@/lib/documentSections.ts";
 import { useT } from "@/lib/i18n/instance.ts";
 import type { OverviewUsage, ThreadAnswer } from "@/lib/kb/inspector.ts";
