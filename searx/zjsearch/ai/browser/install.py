@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0 WITH Commons-Clause-1.0
 """Build-time installer for the built-in browser's Camoucat build
 (formerly Camoufox -- the project rebranded; the package, the CLI and the
-bundled executable all answer to camoucat now, the cache dir keeps the
-old camoufox name for install compatibility).
+bundled executable all answer to camoucat, and camoucore 0.10 moved the
+cache dir to the camoucat name as well).
 
 The ``camoucat`` PACKAGE is an ordinary requirements.txt dependency;
 this module downloads the BROWSER it drives (the anti-detect Firefox
@@ -14,7 +14,7 @@ build, ~1.3 GB compressed / ~2.4 GB extracted).  One entry, two audiences:
 
 - Docker image build -- run the same module in the BUILDER stage with
   ``XDG_CACHE_HOME`` pinned (Camoucat installs into
-  ``$XDG_CACHE_HOME/camoufox``); the theme's own recipe is
+  ``$XDG_CACHE_HOME/camoucat``); the theme's own recipe is
   ``client/zjsearch/Dockerfile`` (installer + font-group trimmer in
   one build stage, the runtime library set in the dist stage).
 
@@ -138,13 +138,6 @@ def main() -> int:
         print(f"error: the {missing} package is not installed in this environment", file=sys.stderr)
         print("       (pip install camoucat)", file=sys.stderr)
         return 1
-    target = os.environ.get("XDG_CACHE_HOME")
-    if target:
-        print(f"zjsearch browser: downloading the Camoucat build into {target}/camoufox")
-        print("(keep XDG_CACHE_HOME set at run time to the same path)")
-    else:
-        print("zjsearch browser: downloading the Camoucat build into the")
-        print("user cache (set XDG_CACHE_HOME to relocate)")
     from camoucat.multiversion import (  # pylint: disable=import-outside-toplevel
         COMPAT_FLAG,
         load_config,
@@ -152,6 +145,9 @@ def main() -> int:
     )
     from camoucat.pkgman import INSTALL_DIR  # pylint: disable=import-outside-toplevel
 
+    print(f"zjsearch browser: downloading the Camoucat build into {INSTALL_DIR}")
+    if os.environ.get("XDG_CACHE_HOME"):
+        print("(keep XDG_CACHE_HOME set at run time to the same path)")
     # the CHANNEL pin lives IN-PROCESS, written BEFORE the CLI fetch: the
     # fetch entry rmtree's a flag-less INSTALL_DIR ("Cleaning old
     # data...", the config.json holding the pin included) and silently
